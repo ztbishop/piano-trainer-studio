@@ -6,7 +6,9 @@ A new score/PDF pair opens in **Mark measures** with a blank map. Drag a box aro
 
 The browser remembers boxes and repeat assignments even for files opened directly from disk. To start over, choose **Scores → PDF → Forget markings…** and confirm the score and PDF names. The attached PDF opens in **Mark measures** on page one with empty boxes and the default written-measure numbering. If you opened a library entry with its saved PDF, the reset also saves to that entry. Other arrangements using the same PDF keep their markings.
 
-Click a box in reading view to pause and seek. The printed page fills the score pane. Open **Scores → PDF** to change **Page**, **Show notation**, or **Mark measures** on the page in view. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass. **Show PDF** returns from notation to the attached pages.
+With a companion PDF attached, use **Show notation** or **Show PDF** beside **Scores** to switch views at your current practice position. You can also Tab from **Scores** and press Enter or Space. Switching keeps your grades, zoom and PDF markings.
+
+Click a box in reading view to pause and seek. Open **Scores → PDF** to change **Page** or **Mark measures** on the page in view. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass.
 
 ## Repeats and endings
 
@@ -40,6 +42,8 @@ Two arrangements can share the same PDF file while keeping different boxes and r
 ## Implementation and credits
 
 The reading menu and the separate marking toolbar follow Guitar Trainer Studio’s companion PDF update. [Guitar Trainer commit b18beaf](https://github.com/ztbishop/guitar-trainer-studio/commit/b18beaf)
+
+The single view switch beside Scores follows [Guitar Trainer commit c6345f4](https://github.com/ztbishop/guitar-trainer-studio/commit/c6345f4).
 
 The page reader, editable box and divider tools, raster detector and editor layout come from Guitar Trainer Studio at commit `1e68d3e` under the project AGPL. Piano Trainer adapts them to OSMD visit positions and the existing looper. The detector recognizes the opening repeat dots on a paired piano staff. The local Mozilla PDF.js 6.5.438 distribution supplies the renderer, worker, maps, fonts and codecs with their accompanying licenses. [Guitar Trainer source](https://github.com/ztbishop/guitar-trainer-studio/tree/1e68d3e) · [Project license](../LICENSE) · [PDF.js provenance](../assets/vendor/pdfjs/SOURCE.md) · [PDF.js license](../assets/vendor/pdfjs/LICENSE)
 

@@ -138,6 +138,8 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ## Companion PDF checks
 
+`node tests/companion-pdf-browser.cjs` switches both ways beside Scores at widths from 320 to 1280 CSS pixels. It checks the button label, tab order, placement above the music and reachability of the other toolbar controls. The phone layouts use Chrome touch emulation. During Wait practice at 110% zoom, the test completes a chord in notation and checks the current PDF visit, grades, beat marks, measure boxes and repeat mapping on return. It also switches away from an unsaved scan and back before accepting the boxes.
+
 After the scan, the browser regression checks the numbered draft on both pages, scrolls to the second page before saving, and verifies the numbering on both pages after a first-page correction. One acceptance returns to the full-height reader. A separate Chrome check with the Arirang Fantasy MIDI and eight-page TAB PDF started the scan from page eight, previewed 145 boxes and accepted them in one action in an isolated profile.
 
 The library PDF browser regression exercises **Forget markings** on a MIDI/PDF pair opened from disk, checks cancellation, reloads the blank editor, and rescans. With two saved arrangements sharing one PDF, it resets one from notation view and verifies the other arrangement’s saved and cached markings and the shared PDF survive.

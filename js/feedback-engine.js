@@ -647,6 +647,10 @@ function enforceLooperBounds(followStart = false) {
 // ==========================================
 function handleAutoScroll(revealPdf = false) {
     if (window.CompanionPDF?.position(osmd.cursor?.Iterator, revealPdf)) return;
+    scrollNotationToCursor();
+}
+
+function scrollNotationToCursor() {
     const autoScrollCheckbox = document.getElementById('check-autoscroll');
     if (autoScrollCheckbox && !autoScrollCheckbox.checked) return;
     if (!osmd.cursor || !osmd.cursor.cursorElement) return;

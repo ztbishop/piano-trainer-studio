@@ -5303,7 +5303,26 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     background: var(--score-paper, white); color: inherit;
 }
-#pdf-view [hidden], #pdf-show[hidden], #pdf-forget[hidden] { display: none !important; }
+#pdf-view [hidden], #pdf-toggle[hidden], #pdf-forget[hidden] { display: none !important; }
+#pdf-toggle { min-width: 9.5em; }
+@media (min-width: 621px) {
+    #static-menu:has(#pdf-toggle:not([hidden])) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: 8px;
+    }
+    #static-menu:has(#pdf-toggle:not([hidden])) .menu-center {
+        position: static;
+        transform: none;
+        width: auto;
+        max-width: none;
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 360px) {
+    #static-menu:has(#pdf-toggle:not([hidden])) :is(.menu-left, .menu-right) button { padding-inline: 6px; }
+    #pdf-toggle { min-width: 8.4em; }
+}
 #pdf-reading-controls { display: grid; gap: 4px; max-width: min(19rem, 84vw); }
 #pdf-reading-controls[hidden], #pdf-reading-controls [hidden] { display: none !important; }
 #pdf-reading-controls label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem; }

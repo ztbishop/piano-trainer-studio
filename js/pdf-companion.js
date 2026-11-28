@@ -21,6 +21,7 @@ function initPdfCompanion() {
   const file = byId('file'), attach = byId('attach'), attachStatus = byId('attach-status');
   const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), target = byId('target');
   const native = document.getElementById('canvas-wrapper');
+  const toggle = byId('toggle');
   let pdf, documentTask, key, boxes = {}, page = 1, editing = false, visible = false, generation = 0;
   let drag, current, visits = [], mapping = [], currentVisit = 0, savedScroll = 0;
   let proposals=null, scanVersion=0, loopMeasures=null, loopKey;
@@ -52,7 +53,7 @@ function initPdfCompanion() {
     else markedVisits.clear();
   }
   function beginBeat(measure, timestamp, beats) {
-    if (!visible || editing) return;
+    if (!pdf || editing) return;
     cancelBeat();
     const number = mapping[currentVisit];
     if (!boxes[number] || !measure) return;
@@ -431,7 +432,9 @@ function initPdfCompanion() {
     view.hidden = !visible;
     native.inert = visible;
     musicArea.classList.toggle('reading-pdf', visible);
-    byId('show').hidden = !pdf || visible;
+    toggle.hidden = !pdf;
+    const label = visible ? 'Show notation' : 'Show PDF';
+    if (toggle.textContent !== label) toggle.textContent = label;
     byId('forget').hidden = !pdf;
     byId('reading-controls').hidden = !visible || editing;
     if (!pdf || !visits.length) return;
@@ -653,8 +656,22 @@ function initPdfCompanion() {
     byId('order').open = true;
     byId('from').focus({preventScroll:true});
   };
-  byId('native').onclick = () => { hideToolbarPanels(true); visible = false; sync(); musicArea.scrollTop = savedScroll; handleAutoScroll(); };
-  byId('show').onclick = () => { hideToolbarPanels(); savedScroll = musicArea.scrollTop; musicArea.scrollTop = 0; visible = true; current = undefined; sync(); };
+  toggle.onclick = () => {
+    hideToolbarPanels(true);
+    if (visible) {
+      visible = false;
+      sync();
+      musicArea.scrollTop = savedScroll;
+      // The iterator can already point to the next event while this beat is being graded.
+      scrollNotationToCursor();
+    } else {
+      savedScroll = musicArea.scrollTop;
+      musicArea.scrollTop = 0;
+      current = undefined;
+      visible = true;
+      sync();
+    }
+  };
   attach.onclick = () => file.click();
   file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
   new ResizeObserver(renderPage).observe(scroll);

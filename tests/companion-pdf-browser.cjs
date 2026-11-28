@@ -11,7 +11,7 @@ async function main() {
     const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
     let page;
     try {
-        page = await browser.newPage({viewport:{width:1160, height:800}});
+        page = await browser.newPage({viewport:{width:1160, height:800}, hasTouch:true});
         page.setDefaultTimeout(12000);
         const errors = [];
         page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
@@ -20,10 +20,30 @@ async function main() {
             route.continue() : route.abort());
         await page.addInitScript(() => {
             localStorage.setItem('pt_firstRunIntroSeen', 'true');
+            localStorage.setItem('pt_trainerZoom', '110');
             Object.defineProperty(navigator, 'requestMIDIAccess', {value: undefined});
         });
         await page.goto(origin);
         const el = id => page.locator('#' + id);
+        const toggle = el('pdf-toggle');
+        async function checkSwitch(label) {
+            const button = page.getByRole('button', {name:label, exact:true});
+            assert.equal(await button.count(), 1);
+            assert(await button.evaluate(b => {
+                const rect = b.getBoundingClientRect();
+                const scores = document.querySelector('#btn-scores').getBoundingClientRect();
+                return b.previousElementSibling?.id === 'btn-scores' && b.closest('#static-menu') &&
+                    rect.left >= scores.right && Math.abs(rect.top - scores.top) <= 2 &&
+                    rect.right <= innerWidth && rect.bottom <= document.querySelector('#music-area').getBoundingClientRect().top &&
+                    [rect.left + 2, rect.right - 2].every(x => document.elementFromPoint(x, rect.top + rect.height/2) === b);
+            }), label + ' must be reachable beside Scores and above the music');
+            assert(await el('static-menu').locator('button:visible').evaluateAll(buttons => buttons.every(b => {
+                const rect = b.getBoundingClientRect();
+                return rect.left >= 0 && rect.right <= innerWidth &&
+                    document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === b;
+            })), 'toolbar controls must stay on screen and clickable');
+            return button.boundingBox();
+        }
         const box = n => page.locator('.pdf-boxes [data-measure="' + n + '"]');
         async function attach() {
             await el('btn-scores').click();
@@ -91,12 +111,18 @@ async function main() {
         }
         await el('file-input').setInputFiles(fixture('mid'));
         await page.waitForFunction(() => !document.getElementById('pdf-attach').disabled);
+        assert(await toggle.isHidden());
         await attach();
         await expectBlankEditor();
         assert.equal(await savedMap(), null);
         await scanFromPageTwo();
         const previewNumbers = () => page.locator('.pdf-reading-page').evaluateAll(pages =>
             pages.map(p => [...p.querySelectorAll('.pdf-boxes .pdf-box')].map(b => Number(b.textContent))));
+        assert.deepEqual(await previewNumbers(), [[1,2],[3,4]]);
+        await toggle.press('Enter');
+        assert(await el('pdf-view').isHidden());
+        await toggle.press('Space');
+        assert(await el('pdf-use-score').isVisible());
         assert.deepEqual(await previewNumbers(), [[1,2],[3,4]]);
         assert.equal(await el('pdf-sheet').isVisible(), false);
         await page.locator('.pdf-reading-page[data-page="2"] .pdf-boxes .pdf-box').first().scrollIntoViewIfNeeded();
@@ -119,6 +145,25 @@ async function main() {
             boxes: [...document.querySelectorAll('.pdf-boxes .pdf-box')].map(b => [b.style.left,b.style.top,b.style.width,b.style.height])
         })));
         assert.equal(await el('pdf-from').locator('option').count(), 6);
+        for (const width of [320,390,621,768,1061,1160,1280]) {
+            await page.setViewportSize({width,height:width <= 390 ? 844 : 800});
+            await el('btn-scores').focus();
+            await page.keyboard.press('Tab');
+            assert(await toggle.evaluate(b => b === document.activeElement));
+            const before = await checkSwitch('Show notation');
+            if (width <= 390) await toggle.tap();
+            else await toggle.click();
+            assert(await el('pdf-view').isHidden() && await el('canvas-wrapper').isVisible());
+            const after = await checkSwitch('Show PDF');
+            assert.equal(after.x, before.x);
+            assert.equal(after.width, before.width);
+            assert(Math.abs(after.y - before.y) <= 1);
+            if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'notation-'+width+'.png')});
+            await toggle.press('Enter');
+            assert(await el('pdf-view').isVisible() && await el('canvas-wrapper').isHidden());
+            await checkSwitch('Show notation');
+            if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'pdf-'+width+'.png')});
+        }
         for (const width of [1160,390]) {
             await page.setViewportSize({width,height:800});
             const pane = await el('pdf-view').boundingBox();
@@ -298,10 +343,29 @@ async function main() {
         });
         await expectVisit(3,1);
         assert.deepEqual(await page.evaluate(() => AppState.score), {correct:1,wrong:2});
+        await toggle.press('Space');
         await press(48);
+        await page.waitForFunction(() => document.querySelector('#pdf-target').textContent.startsWith('Visit 4 ·'));
+        await toggle.press('Enter');
         await expectVisit(4,2);
+        assert.equal(await box(2).locator('.active-event').count(), 1);
         assert.equal(await box(1).locator('.missed-event').count(), 1);
         assert.deepEqual(await pitches(), [62]);
+        const practiceState = () => page.evaluate(() => ({
+            playing:AppState.isAudioBusy, position:osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue,
+            score:AppState.score, zoom:AppState.zoom, expected:AppState.expectedNotes.map(n => [n.midi,n.hit]),
+            visit:document.querySelector('#pdf-target').textContent,
+            marks:[...document.querySelectorAll('.pdf-beat-mark')].map(m => m.className)
+        }));
+        const beforeSwitch = await practiceState();
+        assert.equal(beforeSwitch.zoom, 1.1);
+        const beforeMap = await savedMap();
+        for (const key of ['Space','Enter']) {
+            await toggle.press(key);
+            assert.equal(await el('pdf-view').isVisible(), key === 'Enter');
+            assert.deepEqual(await practiceState(), beforeSwitch);
+        }
+        assert.deepEqual(await savedMap(), beforeMap);
         await page.waitForTimeout(350);
         assert.equal(await active(), '2');
         await press(62);
@@ -332,12 +396,9 @@ async function main() {
         assert.deepEqual(await pitches(), [64]); await press(64);
         await expectVisit(6,4);
         await el('btn-play').click();
-        await openPdfMenu(page);
-        await el('pdf-native').click();
+        await toggle.click();
         assert.equal(await el('canvas-wrapper').isVisible(), true);
-        await el('btn-scores').click();
-        await page.locator('.scores-tools summary', {hasText:'PDF'}).click();
-        await el('pdf-show').click();
+        await toggle.click();
         await el('scores-panel').waitFor({state:'hidden'});
         await box(1).click();
         await expectVisit(3,1);
@@ -374,6 +435,7 @@ async function main() {
         await el('pdf-map').click();
         await el('file-input').setInputFiles(fixture('musicxml'));
         await page.waitForFunction(() => document.getElementById('pdf-view').hidden && !document.getElementById('pdf-attach').disabled);
+        assert(await toggle.isHidden());
         await attach();
         // The same PDF paired with a different score starts blank. Hand-mark
         // the first grand-staff measure, then reopen this partial map.

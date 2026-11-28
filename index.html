@@ -63,6 +63,7 @@
     <nav id="static-menu">
         <div class="menu-left">
             <button id="btn-scores">🎼 Scores</button>
+            <button type="button" id="pdf-toggle" aria-controls="pdf-view canvas-wrapper" hidden>Show PDF</button>
             <input type="file" id="score-import-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" multiple style="display:none;">
             <input type="file" id="library-backup-input" accept=".json,application/json" style="display:none;">
             <input type="file" id="file-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" style="display:none;">
@@ -118,14 +119,12 @@
                             <div class="scores-tools-list">
                                 <div id="pdf-reading-controls" hidden>
                                     <span id="pdf-target"></span>
-                                    <button type="button" id="pdf-native">Show notation</button>
                                     <span id="pdf-menu-page"><label id="pdf-page-label">Page <select id="pdf-page"></select></label></span>
                                     <label id="pdf-position" hidden>Score visit <select id="pdf-visit"></select></label>
                                     <button type="button" id="pdf-start-marking">Mark measures</button>
                                     <button type="button" id="pdf-start-order">Map repeats and endings</button>
                                 </div>
                                 <button type="button" id="pdf-attach" disabled>Attach PDF</button>
-                                <button type="button" id="pdf-show" hidden>Show PDF</button>
                                 <button type="button" id="pdf-forget" hidden>Forget markings…</button>
                             </div>
                         </details>
