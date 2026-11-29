@@ -154,6 +154,11 @@ async function main() {
     }
     try {
         await profile();
+        await midi(fixture('mid'));
+        await attach(path.join(__dirname,'fixtures','grand-staff-excerpts.pdf'));
+        await require('./pdf-excerpts.cjs')(page,save,openScore,attach);
+        await page.context().close();
+        await profile();
         await midi(fixture('mid')); await attach(); await scan();
         await openPdfMenu(page); await el('pdf-start-order').click(); await range(3,4,1);
         const originalCache = await cachedPairs();

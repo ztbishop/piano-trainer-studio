@@ -10,10 +10,12 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 ## Things still to test or investigate
 
-- Check the [PDF beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Check whether the increased auto-scroll headroom (up to 80 px) keeps high notes and annotations visible at the usual zoom.
+- Check the [PDF beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
   - The reader now identifies a separate first-note position from supported PDF text glyphs. Chrome verified the Arirang opening bar and full-box fallback. Check additional system starts and exports in practice.
 
 ### Companion scores and practice workflows
+
+- [x] **Scan piano excerpts and choose PDF spacing.** Chrome verified cropped grand-staff detection, text-separated passages drawn out of page order, correction and renumbering, saved-map protection, library reopen and the three spacing choices. [Guide](COMPANION_PDF.md#find-measures-in-excerpts) · [Regression checks](DEVELOPMENT.md#companion-pdf-checks)
 
 - [x] **Review a whole PDF scan at once.** Numbered boxes appear across all printed pages before saving. A single acceptance saves the draft, including optional page corrections. [Workflow](COMPANION_PDF.md#correct-the-printed-boxes)
 

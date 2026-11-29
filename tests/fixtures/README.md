@@ -16,3 +16,7 @@ The harmony root/bass start at B-sharp/C-flat. Expected text after +1 is C-sharp
 Measure 2 adds ordinary B4/C4 and endpoint A0/C8 notes. A shifted endpoint may lie outside the player's configured range; this fixture does not introduce a clipping policy. Unit tests check pitch arithmetic independently of player-range filtering.
 
 This fixture deliberately omits explicit accidental elements. Microtones, timewise documents, staff-specific/mid-score keys, explicit accidental rewriting, instrument transposition and long tie chains remain separate investigations. It does not establish original-MXL engraving or hardware correctness.
+
+## Companion PDF excerpts
+
+`grand-staff-excerpts.pdf` rearranges the original CC0 MuseScore passages from `grand-staff-repeat.pdf`. Page one repeats the opening system below a line of instructions, with an annotation above the lower passage. Page two contains the closing system. The library PDF browser regression pairs it with `grand-staff-repeat.mid` to exercise cropped detection, numbering and reader spacing.

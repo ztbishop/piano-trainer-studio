@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-29 — Companion PDF excerpts and scroll spacing
+
+Scan a single piano excerpt or assemble several passages across pages. Review and correct their numbering before saving them to the score/PDF map. A per-PDF spacing choice controls how much of the page is visible above the active measure during playback and Reset. [Companion PDF guide](COMPANION_PDF.md)
+
 ## 2026-11-28 — Companion PDF view switch
 
 With a companion PDF attached, **Show notation** and **Show PDF** share one button beside **Scores**. Switch views during practice with a click, tap, Enter or Space. [Companion PDF guide](COMPANION_PDF.md)

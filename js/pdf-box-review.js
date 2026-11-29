@@ -53,23 +53,32 @@ function appendScoreBoxes(boxes, first, proposals, writtenCount) {
 
 // Number the entire draft in print order. Only an explicit first-number edit
 // pins a page; otherwise corrections flow through all subsequent pages.
-export function planScoreBoxes(pages, protectedBoxes, starts, writtenCount) {
+export function planScoreBoxes(pages, protectedBoxes, starts, writtenCount, selectionStart = null) {
   const boxes = {...protectedBoxes}, firsts = [];
   const preview = pages.map(() => new Map());
-  for (const [n, box] of Object.entries(protectedBoxes)) preview[box.page-1].set(Number(n), box);
-  let next = 1, error = '';
+  if (selectionStart === null) {
+    for (const [n, box] of Object.entries(protectedBoxes)) preview[box.page-1].set(Number(n), box);
+  }
+  let next = selectionStart ?? 1, error = '';
   for (const [i, proposals] of pages.entries()) {
     const first = starts[i] ?? next;
     firsts.push(first);
     next = first + proposals.length;
     for (const [j, box] of proposals.entries()) {
       const n = first + j;
+      if (!error && selectionStart !== null && protectedBoxes[n]) {
+        error = 'Measure ' + n + ' is already marked on page ' + protectedBoxes[n].page +
+          '. Choose an unused starting measure or remove the saved box.';
+      }
       if (!preview[i].has(n)) preview[i].set(n, box);
     }
     if (!error && proposals.length) {
       const result = appendScoreBoxes(boxes, first, proposals, writtenCount);
       if (result.error) error = 'Page ' + (i + 1) + ': ' + result.error;
     }
+  }
+  if (selectionStart !== null && next - 1 > writtenCount) {
+    error = 'The selection ends at measure ' + (next - 1) + ', past the last written measure (' + writtenCount + ').';
   }
   return {firsts, preview, boxes, error};
 }

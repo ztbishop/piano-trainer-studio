@@ -100,15 +100,19 @@ export function readingPages(scroll, root, onJump, onPage, onError) {
       targets.set(number, el);
     }
   }
-  function follow(el) {
+  function revealMeasure(number, space, align = false) {
+    const el = targets.get(number);
     if (!el) return;
     const frame = scroll.getBoundingClientRect(), rect = el.getBoundingClientRect();
-    const headroom = Math.min(80, Math.max(32, scroll.clientWidth * .06), scroll.clientHeight * .18);
-    if (rect.top < frame.top + headroom || rect.bottom > frame.bottom) {
+    const page = el.closest('[data-page]');
+    const fraction = {compact:.06, standard:.15, extra:.24}[space] ?? .15;
+    const headroom = Math.max(0, Math.min(width * fraction, rect.top - page.getBoundingClientRect().top,
+      scroll.clientHeight - rect.height));
+    if (align || rect.top < frame.top + headroom || rect.bottom > frame.top + scroll.clientHeight) {
       scroll.scrollTop += rect.top - frame.top - headroom;
     }
     if (rect.left < frame.left || rect.right > frame.right) scroll.scrollLeft += rect.left-frame.left-8;
-    onPage(Number(el.closest('[data-page]').dataset.page));
+    onPage(Number(page.dataset.page));
   }
   function preview(entries, makeBox) {
     targets.clear();
@@ -123,14 +127,14 @@ export function readingPages(scroll, root, onJump, onPage, onError) {
       }));
     });
   }
-  function update(number, loop, reveal) {
+  function update(number, loop, reveal, space) {
     targets.get(active)?.classList.remove('current');
     targets.get(number)?.classList.add('current');
     if (range !== loop) {
       for (const [n, el] of targets) el.classList.toggle('outside-loop', !!loop && !loop.has(n));
     }
     active = number; range = loop;
-    if (reveal) follow(targets.get(number));
+    if (reveal) revealMeasure(number, space);
   }
   scroll.addEventListener('scroll', () => {
     cancelAnimationFrame(scrollFrame);
@@ -148,8 +152,8 @@ export function readingPages(scroll, root, onJump, onPage, onError) {
   function placeEditor(number, sheet) {
     pages[number-1]?.node.append(sheet);
   }
-  function clearBeatMarks(numbers = targets.keys()) {
-    for (const number of numbers) targets.get(number)?.querySelectorAll('.pdf-beat-mark:not(.active-event)').forEach(mark => mark.remove());
+  function clearBeatMarks(numbers) {
+    for (const number of numbers ?? targets.keys()) targets.get(number)?.querySelectorAll('.pdf-beat-mark:not(.active-event)').forEach(mark => mark.remove());
   }
   function addBeatMark(number, start, end) {
     const target = targets.get(number);
@@ -162,5 +166,5 @@ export function readingPages(scroll, root, onJump, onPage, onError) {
     target.append(mark);
     return mark;
   }
-  return {clear, load, resize, populate, preview, update, jump, placeEditor, addBeatMark, clearBeatMarks};
+  return {clear, load, resize, populate, preview, update, revealMeasure, jump, placeEditor, addBeatMark, clearBeatMarks};
 }

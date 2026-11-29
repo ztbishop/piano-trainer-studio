@@ -10,9 +10,15 @@ With a companion PDF attached, use **Show notation** or **Show PDF** beside **Sc
 
 Click a box in reading view to pause and seek. Open **Scores → PDF** to change **Page** or **Mark measures** on the page in view. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass.
 
+### Space above the staff
+
+In **Scores → PDF → Space above staff**, choose **Compact** (6% of the rendered page width), **Standard** (15%, the default), or **Extra** (24%). Extra leaves more room for high notes, fingerings and instructions above the staff. The reader limits that space at the page top and in short viewports so the whole highlighted measure fits whenever possible. The browser remembers the choice for this PDF, including when another arrangement uses the same file.
+
+Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn it off to keep reading where you scrolled while the highlight follows the digital score.
+
 ## Repeats and endings
 
-While paused at the beginning of a loop, moving **Beginning Measure** earlier also moves the cursor and PDF highlight to the new start. **Reset** brings the mapped start back into view, even after browsing to another page. If you click a box with no assigned visit, the reader opens **Map repeats and endings**. Check the proposed visit and choose **Map range** to save the link. If a loop excludes an already mapped box, the message shows the active range.
+While paused at the beginning of a loop, moving **Beginning Measure** earlier also moves the cursor and PDF highlight to the new start. With **Auto Scroll** on, **Reset** brings the mapped start back into view, even after browsing to another page. If you click a box with no assigned visit, the reader opens **Map repeats and endings**. Check the proposed visit and choose **Map range** to save the link. If a loop excludes an already mapped box, the message shows the active range.
 
 A **visit** is one measure in playback order. For a score with repeat signs, OSMD supplies the order and each pass initially points to the same printed measure. A MIDI export can instead contain separate digital measures for each pass. The reader starts with matching measure numbers. Check the mapping when the arrangement differs from the print.
 
@@ -33,6 +39,14 @@ A rescan keeps hand-drawn boxes, adjusted dividers and boxes from older saved ma
 
 To change a saved rectangle directly, select its measure and drag around the grand staff. A blue divider adjusts two neighbors together and supports the arrow keys. **Find on this page** limits detection to the current page. Select **Replace saved boxes on this page** when you want its proposals to replace existing marks. Choose **Done marking** to practice.
 
+### Find measures in excerpts
+
+For one passage, choose **Mark measures → Find in selected area** and drag around the passage. Include both piano staves and their barlines, even when one hand rests. Only the pixels inside the rectangle are scanned. Check the suggested boxes and set **Selection starts at** to the first printed measure you want to assign.
+
+For several passages, choose **Select multiple areas** and draw a separate rectangle around each excerpt. Leave the text or exercises between them outside the rectangles. You can change pages as you work and use **Undo last area** to redraw your most recent rectangle. Choose **Find measures** when the selection is complete. The preview numbers pages in printed order. On each page, it numbers the excerpts in the order you drew them.
+
+Use **Correct this page** to draw a missing box inside an excerpt, adjust a divider, split, join or remove a suggestion. **Review selected areas** shows how the corrections renumber the rest of the song. **Use area boxes** saves the entire selection together. **Cancel** discards the draft. A number already assigned to a saved box, or a range extending past the last written digital measure, blocks saving. Change the start or correct the proposals, then review again. Existing boxes and repeat assignments stay in place.
+
 ## Save and reopen a marked PDF
 
 With the PDF attached, choose **Scores → Save to Library**. Opening that library score restores the PDF, its measure boxes and its repeat assignments, even if the original file has moved. Later box and repeat edits save automatically. To change editions, attach the replacement PDF and choose **Save to Library** again. **Save a copy** creates a separate library score with its own markings.
@@ -45,6 +59,8 @@ The reading menu and the separate marking toolbar follow Guitar Trainer Studio�
 
 The single view switch beside Scores follows [Guitar Trainer commit c6345f4](https://github.com/ztbishop/guitar-trainer-studio/commit/c6345f4).
 
+PDF follow spacing and cropped excerpt scans were adapted under the same project license. [Spacing](https://github.com/ztbishop/guitar-trainer-studio/commit/c00db95) · [Single area](https://github.com/ztbishop/guitar-trainer-studio/commit/74b7121) · [Multiple areas](https://github.com/ztbishop/guitar-trainer-studio/commit/fde5af7)
+
 The page reader, editable box and divider tools, raster detector and editor layout come from Guitar Trainer Studio at commit `1e68d3e` under the project AGPL. Piano Trainer adapts them to OSMD visit positions and the existing looper. The detector recognizes the opening repeat dots on a paired piano staff. The local Mozilla PDF.js 6.5.438 distribution supplies the renderer, worker, maps, fonts and codecs with their accompanying licenses. [Guitar Trainer source](https://github.com/ztbishop/guitar-trainer-studio/tree/1e68d3e) · [Project license](../LICENSE) · [PDF.js provenance](../assets/vendor/pdfjs/SOURCE.md) · [PDF.js license](../assets/vendor/pdfjs/LICENSE)
 
 The original CC0 two-page study and its MuseScore Studio 4.7.6 PDF and MIDI exports are checked in with the regression fixtures. [MusicXML](../tests/fixtures/grand-staff-repeat.musicxml) · [PDF](../tests/fixtures/grand-staff-repeat.pdf) · [MIDI](../tests/fixtures/grand-staff-repeat.mid)
@@ -55,7 +71,7 @@ Library attachment storage, reference cleanup and portable backups were adapted 
 
 The PDF shows a 14-pixel translucent blue guide above the current event during playback. **Practice → Visual Feedback → Highlight correct / incorrect notes (on staff)** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
 
-Completed marks remain after pausing or finishing. A loop restart clears marks in the loop range, and a repeated visit refreshes its printed measure. Reset or turning staff feedback off clears the completed marks. PDF auto-scroll aims for up to 80 pixels of room above the active box for higher notes and annotations, scaled down in narrower or shorter score panes.
+Completed marks remain after pausing or finishing. A loop restart clears marks in the loop range, and a repeated visit refreshes its printed measure. Reset or turning staff feedback off clears the completed marks.
 
 ### Beat guide trial and Guitar Trainer handoff
 

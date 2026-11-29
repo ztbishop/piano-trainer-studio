@@ -111,8 +111,8 @@ function hasOpeningRepeatDots(pixels, width, staff, stroke) {
   return false;
 }
 
-export function detectMeasureBoxes(pixels, width, height, page) {
-  const staves = findStaves(horizontalLines(pixels,width,height),width);
+export function detectMeasureBoxes(pixels, width, height, page, pageWidth = width, pairedOnly = false) {
+  const staves = findStaves(horizontalLines(pixels,width,height),pageWidth);
   for (const staff of staves) staff.columns = verticals(pixels,width,staff);
   const boxes = [];
   for (let i=0;i<staves.length;i++) {
@@ -120,13 +120,16 @@ export function detectMeasureBoxes(pixels, width, height, page) {
     let lower=upper;
     if (next && upper.lines===5 && Math.abs(upper.left-next.left)<upper.gap*3 &&
         next.top-upper.bottom<upper.gap*15) {
-      const linked=upper.columns.some(x=>x<upper.left+upper.gap*2 && (() => {
+      // A cropped passage may start after the brace. An interior connecting bar
+      // can also identify the two staves within that rectangle.
+      const linked=upper.columns.some(x=>(pairedOnly || x<upper.left+upper.gap*2) && (() => {
         let ink=0;
         for(let y=upper.bottom;y<=next.top;y++) if(pixels[y*width+x]<220) ink++;
         return ink>=(next.top-upper.bottom+1)*.88;
       })());
       if (next.lines===6 || linked) {lower=next;i++;}
     }
+    if (pairedOnly && lower === upper) continue;
     const gap=upper.gap;
     const strokes=[];
     for(const x of upper.columns) {
@@ -159,30 +162,40 @@ export function detectMeasureBoxes(pixels, width, height, page) {
   return boxes;
 }
 
-export async function detectPdfPage(pdfPage,page) {
+export async function detectPdfPage(pdfPage,page,area = null) {
   const base=pdfPage.getViewport({scale:1});
   const viewport=pdfPage.getViewport({scale:Math.min(1440/base.width,2400/base.height)});
   const canvas=document.createElement('canvas');
-  canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height);
+  const pageWidth = Math.ceil(viewport.width), pageHeight = Math.ceil(viewport.height);
+  const left = area ? Math.floor(area.x * pageWidth) : 0;
+  const top = area ? Math.floor(area.y * pageHeight) : 0;
+  canvas.width = area ? Math.min(pageWidth, Math.ceil((area.x + area.w) * pageWidth)) - left : pageWidth;
+  canvas.height = area ? Math.min(pageHeight, Math.ceil((area.y + area.h) * pageHeight)) - top : pageHeight;
   try {
     const context=canvas.getContext('2d',{willReadFrequently:true});
-    await pdfPage.render({canvas,canvasContext:context,viewport}).promise;
+    const transform = area ? [1,0,0,1,-left,-top] : undefined;
+    await pdfPage.render({canvas,canvasContext:context,viewport,transform}).promise;
     const rgba=context.getImageData(0,0,canvas.width,canvas.height).data;
     const gray=new Uint8Array(canvas.width*canvas.height);
     for(let i=0;i<gray.length;i++) gray[i]=(rgba[i*4]+2*rgba[i*4+1]+rgba[i*4+2])/4;
-    return detectMeasureBoxes(gray,canvas.width,canvas.height,page).map(box => ({...box, automatic:true}));
+    const found = detectMeasureBoxes(gray,canvas.width,canvas.height,page,pageWidth,!!area);
+    return found.map(box => ({page, automatic:true, x:(left + box.x * canvas.width) / pageWidth,
+      y:(top + box.y * canvas.height) / pageHeight, w:box.w * canvas.width / pageWidth,
+      h:box.h * canvas.height / pageHeight}));
   } finally {canvas.width=canvas.height=1;}
 }
 
 // Guitar Trainer 85803aa. Release each detection raster before starting the next page.
-export async function detectPdfScore(pdf, isCurrent, onPage) {
-  const pages = [];
-  for (let page = 1; page <= pdf.numPages; page++) {
+export async function detectPdfScore(pdf, isCurrent, onProgress, areas = null) {
+  const groups = Array.from({length:pdf.numPages}, () => []);
+  const count = areas?.length ?? pdf.numPages;
+  for (let i = 0; i < count; i++) {
     if (!isCurrent()) return null;
-    onPage(page);
+    const area = areas?.[i], page = area?.page ?? i + 1;
+    onProgress(i + 1, count);
     const sheet = await pdf.getPage(page);
     if (!isCurrent()) return null;
-    pages.push(await detectPdfPage(sheet, page));
+    groups[page-1].push({area, boxes:await detectPdfPage(sheet, page, area), index:i});
   }
-  return isCurrent() ? pages : null;
+  return isCurrent() ? groups : null;
 }
