@@ -137,8 +137,11 @@
         let score = null;
 
         try {
+            // The converter transfers the underlying buffer to its worker.
+            const pickup = format === 'gpx' ? window.GpxPickup.readLength(bytes) : 0;
             score = await WebMscore.load(format, bytes);
-            const rawData = await exportMusicXmlText(score);
+            const xml = await exportMusicXmlText(score);
+            const rawData = pickup ? window.GpxPickup.restore(xml, pickup) : xml;
             return {
                 rawData,
                 fileName: `${getBaseTitle(file.name || '')}.musicxml`,

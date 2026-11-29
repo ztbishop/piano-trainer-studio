@@ -4,8 +4,6 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
-- [ ] **GPX pickup becomes a full opening measure on import.** Reproduced with Brouwer’s *Estudio Sencillo No. 16*. The original has a sixteenth-note pickup, but the converted score starts with two full 4/4 bars labeled **1**, **2**. PDF box persistence and seeking passed. Check pickup duration and labels at the conversion step before changing PDF numbering. [File and browser evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
-
 The short-hairpin boundary defect is now fixed for valid source XML, with the four reported Chopin spans verified in captured playback. Malformed or ambiguous source parts retain the documented OSMD fallback. See [source recovery evidence](DEVELOPMENT.md#source-hairpin-boundary-checks).
 
 The previously reproduced runtime defects FIX-001–FIX-007 have implementations and recorded regression results. Their remaining device/score acceptance is consolidated below; they are not outstanding unfixed bugs. This does not establish that the app has no other defects.
@@ -16,6 +14,10 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
   - The reader now identifies a separate first-note position from supported PDF text glyphs. Chrome verified the Arirang opening bar and full-box fallback. Check additional system starts and exports in practice.
 
 ### Companion scores and practice workflows
+
+- [x] **Preserve marked GPX pickups on import.** Verified Brouwer’s opening sixteenth, the 0.25-second Realtime downbeat target at 60 BPM, PDF labels **0**, **1** and both saved box positions after reopening. [File and browser evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
+
+- [ ] **Check intermittent short sampler intervals after count-in.** Some headless Chrome runs sent the Brouwer pickup and first full downbeat 8–11 ms apart with the correct 250 ms Realtime target. Twelve instrumented reruns measured 240–259 ms. Four direct MusicXML controls measured 251–261 ms. Check startup on a physical audio device. [Timing evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
 
 - [x] **Show source measure labels in the PDF marker.** Chrome verified a pickup, repeated alphanumeric labels, repeat-pass seeking and reopening the numeric library mapping. [Companion PDF regression](DEVELOPMENT.md#companion-pdf-checks)
 

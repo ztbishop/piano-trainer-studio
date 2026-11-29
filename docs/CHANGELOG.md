@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-29 — Preserve Guitar Pro 6 pickups
+
+New GPX imports preserve the duration and measure numbering of a marked opening pickup. In Brouwer’s *Estudio Sencillo No. 16*, the first full downbeat follows the opening sixteenth at 0.25 seconds at 60 BPM. The PDF marker displays **0**, **1** and saves the two boxes at positions **1**, **2**. [Browser verification](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
+
 ## 2026-11-29 — Source measure labels in the PDF marker
 
 PDF markings, scan previews and repeat controls show the score’s pickup and printed measure labels. Existing boxes, repeat assignments and library backups keep their one-based positions. [Companion PDF guide](COMPANION_PDF.md)

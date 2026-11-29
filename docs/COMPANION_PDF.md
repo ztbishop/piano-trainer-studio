@@ -8,6 +8,8 @@ The marker uses the digital score’s measure labels. If the score labels a pick
 
 Labels can repeat. The measure choices stay in score order, and a mapped range advances one bar at a time. For a multipart score, labels come from the first part whose measure count matches the loaded score. Saved boxes and repeat assignments still refer to the same bar positions, so existing library scores need no edits. Visit numbers count playback order, and the Loop menu uses digital score positions starting at 1.
 
+For a Guitar Pro 6 (`.gpx`) score with a marked pickup, Piano Trainer reads its written length on import. A sixteenth-note pickup at 60 BPM lasts a quarter of a second. Mark it as **0** and the first full bar as **1**. If you saved the score before this correction, open the original GPX again to get the corrected timing. Saving the corrected import creates a separate arrangement. The earlier library entry keeps its PDF and markings.
+
 The browser remembers boxes and repeat assignments even for files opened directly from disk. To start over, choose **Scores → PDF → Forget markings…** and confirm the score and PDF names. The attached PDF opens in **Mark measures** on page one with empty boxes and the default written-measure numbering. If you opened a library entry with its saved PDF, the reset also saves to that entry. Other arrangements using the same PDF keep their markings.
 
 With a companion PDF attached, use **Show notation** or **Show PDF** beside **Scores** to switch views at your current practice position. You can also Tab from **Scores** and press Enter or Space. Switching keeps your grades, zoom and PDF markings.
