@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [ ] **GPX pickup becomes a full opening measure on import.** Reproduced with Brouwer’s *Estudio Sencillo No. 16*. The original has a sixteenth-note pickup, but the converted score starts with two full 4/4 bars labeled **1**, **2**. PDF box persistence and seeking passed. Check pickup duration and labels at the conversion step before changing PDF numbering. [File and browser evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
+
 The short-hairpin boundary defect is now fixed for valid source XML, with the four reported Chopin spans verified in captured playback. Malformed or ambiguous source parts retain the documented OSMD fallback. See [source recovery evidence](DEVELOPMENT.md#source-hairpin-boundary-checks).
 
 The previously reproduced runtime defects FIX-001–FIX-007 have implementations and recorded regression results. Their remaining device/score acceptance is consolidated below; they are not outstanding unfixed bugs. This does not establish that the app has no other defects.

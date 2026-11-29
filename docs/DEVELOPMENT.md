@@ -164,6 +164,13 @@ Additional Chrome smoke checks opened a MuseScore MXL export and the pinned Guit
 
 The whole-score regression starts in the editor on page two and verifies the scan reports pages one and two in that order. It removes a proposal on page one, checks the first number on page two, saves and reloads the score and PDF. It also exercises whole-score acceptance, hand-mark preservation, cross-page collisions, exceeding the written measure count, cancellation, and both native repeat passes after reopening. The Scores menu was checked at 320, 390, 768 and 1280 CSS pixels in Chrome, including keyboard dismissal, the import file chooser and a library backup download.
 
+### Real GPX pickup check (November 29, 2026)
+
+At `97adfe8`, an isolated desktop Chrome profile opened Leo Brouwer’s [Estudio Sencillo No. 16 GPX](https://github.com/otnemrasordep/gp-classical-guitar/blob/1a54990e905b68bdf0676bd75a1b7c013e3d5490/brouwer/gpx/brouwer_estudio16.gpx) through the normal score file picker. The original GPX SHA-256 is `eb677269d18024b6c288ac42f31ee5f849e34ec6c4bcb7f617502bd856cbd066`. Independently reading it with alphaTab confirmed 22 written bars, an opening anacrusis of 240 ticks and a full 4/4 bar of 3,840 ticks.
+
+- **Pickup labeling failed.** Piano Trainer’s bundled webmscore conversion produced MusicXML measure numbers **1** and **2**, with no implicit pickup attribute. OSMD reported four quarter notes of duration for each bar. The PDF marker showed **1**, **2** on import and after reopening. The expected labels were **0**, **1**.
+- **Library mapping passed.** A two-page PDF was exported from the same GPX with MuseScore Studio 4.7.6. After marking its first two bars, clicking the full bar and then the pickup selected digital positions 2 and 1. Saving to Library, reloading the app, and reopening the entry preserved the PDF hash, both box rectangles and the complete visit mapping. Clicking both boxes again produced the same cursor positions and highlights.
+
 ## Manual regression checklist
 
 Run checks relevant to the changed area. Timing/input/rendering changes need the corresponding protected-system checks, not just syntax validation. Record score, measure, browser, input device, mode, tempo, expected result, and actual result. Separate passed checks from those awaiting hardware or sample scores. Use backups before tests that intentionally change library/settings; never clear storage as a shortcut.
