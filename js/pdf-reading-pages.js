@@ -2,7 +2,7 @@
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
 import {beatInset, readBeatGlyphs} from './pdf-beat-anchors.js';
 
-export function readingPages(scroll, root, onJump, onPage, onError) {
+export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure) {
   let pages = [], width = 0, observer, active, range, scrollFrame = 0;
   const targets = new Map();
   function setBeatInset(el, box, glyphs) {
@@ -79,7 +79,7 @@ export function readingPages(scroll, root, onJump, onPage, onError) {
     root.style.width = w+'px';
     pages.filter(p => p.near).forEach(draw);
   }
-  function populate(boxes, makeBox, label) {
+  function populate(boxes, makeBox) {
     pages.forEach(p => {
       p.layer.replaceChildren();
       p.beatBoxes.clear();
@@ -91,7 +91,7 @@ export function readingPages(scroll, root, onJump, onPage, onError) {
       if (!p) continue;
       const el = makeBox(box, false, true);
       el.dataset.measure = key;
-      el.setAttribute('aria-label', 'Go to measure '+label(number));
+      el.setAttribute('aria-label', 'Go to measure '+printedMeasure(number));
       el.onclick = () => onJump(number);
       p.layer.append(el);
       p.beatBoxes.set(el, box);
@@ -121,7 +121,7 @@ export function readingPages(scroll, root, onJump, onPage, onError) {
       p.layer.replaceChildren(...Array.from(entries[i] || [], ([number,box]) => {
         const el = makeBox(box);
         const label = document.createElement('span');
-        label.textContent = number;
+        label.textContent = printedMeasure(number);
         el.append(label);
         return el;
       }));

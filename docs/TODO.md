@@ -15,6 +15,8 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 ### Companion scores and practice workflows
 
+- [x] **Show source measure labels in the PDF marker.** Chrome verified a pickup, repeated alphanumeric labels, repeat-pass seeking and reopening the numeric library mapping. [Companion PDF regression](DEVELOPMENT.md#companion-pdf-checks)
+
 - [x] **Scan piano excerpts and choose PDF spacing.** Chrome verified cropped grand-staff detection, text-separated passages drawn out of page order, correction and renumbering, saved-map protection, library reopen and the three spacing choices. [Guide](COMPANION_PDF.md#find-measures-in-excerpts) · [Regression checks](DEVELOPMENT.md#companion-pdf-checks)
 
 - [x] **Review a whole PDF scan at once.** Numbered boxes appear across all printed pages before saving. A single acceptance saves the draft, including optional page corrections. [Workflow](COMPANION_PDF.md#correct-the-printed-boxes)

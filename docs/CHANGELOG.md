@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-29 — Source measure labels in the PDF marker
+
+PDF markings, scan previews and repeat controls show the score’s pickup and printed measure labels. Existing boxes, repeat assignments and library backups keep their one-based positions. [Companion PDF guide](COMPANION_PDF.md)
+
 ## 2026-11-29 — Companion PDF excerpts and scroll spacing
 
 Scan a single piano excerpt or assemble several passages across pages. Review and correct their numbering before saving them to the score/PDF map. A per-PDF spacing choice controls how much of the page is visible above the active measure during playback and Reset. [Companion PDF guide](COMPANION_PDF.md)

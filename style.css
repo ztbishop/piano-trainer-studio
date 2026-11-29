@@ -5341,7 +5341,6 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-order { padding: .25rem .7rem; max-height: 50%; overflow: auto; border-bottom: 1px solid #a3b1bf; }
 #pdf-order summary { cursor: pointer; }
 #pdf-order p, #pdf-status { margin: .25rem .7rem; }
-#pdf-first { width: 4rem; }
 #pdf-scroll { overflow: auto; flex: 1; min-height: 0; scrollbar-gutter: stable; background: #cbd1d6; }
 #pdf-pages { margin-inline: auto; }
 .pdf-reading-page { position: relative; background: white; margin-bottom: 12px; }

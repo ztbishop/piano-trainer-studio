@@ -46,7 +46,7 @@ module.exports = async function checkExcerpts(page, save, openScore, attachOrigi
     await openPdfMenu(page);
     await el('pdf-start-order').click();
     await el('pdf-from').selectOption('5');
-    await el('pdf-first').fill('6');
+    await el('pdf-first').selectOption('6');
     await el('pdf-apply-range').click();
     await page.locator('#pdf-order summary').click();
     const single = await snapshot();

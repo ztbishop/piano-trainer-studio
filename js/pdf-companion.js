@@ -1,6 +1,6 @@
 // PDF reader and box editor adapted from Guitar Trainer Studio 1e68d3, 2026-11-24.
 // AGPL-3.0. See LICENSE and docs/COMPANION_PDF.md.
-import {scoreVisits, visitIndex, mapVisitRange} from './pdf-visits.js';
+import {sourceMeasureLabels, scoreVisits, visitIndex, mapVisitRange} from './pdf-visits.js';
 import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './pdf-box-review.js';
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
@@ -25,6 +25,8 @@ function initPdfCompanion() {
   const scrollSpace = byId('scroll-space'), autoScroll = document.getElementById('check-autoscroll');
   let pdf, documentTask, key, boxes = {}, page = 1, editing = false, visible = false, generation = 0;
   let drag, current, visits = [], mapping = [], currentVisit = 0, savedScroll = 0;
+  let labels = [];
+  const printedMeasure = position => labels[position - 1] ?? String(position);
   let proposals=null, scanVersion=0, loopMeasures=null, loopKey;
   let scoreReview = null;
   let attachedFile, attachedHash, boundScoreId, editRevision = 0, needsRetry = false;
@@ -86,7 +88,7 @@ function initPdfCompanion() {
     if(editing){
       if(!proposals && !drag && !find.disabled && !sheet.querySelector(':active'))goPage(number,false);
     } else {page=number;pageSelect.value=String(number);}
-  },message);
+  },message,printedMeasure);
   function message(text) {
     const status = byId('status');
     status.textContent = text;
@@ -151,7 +153,7 @@ function initPdfCompanion() {
       if (box?.page !== page) continue;
       const active = Number(number) === selected;
       const el = boxElement(box, active);
-      const label=Number.isFinite(Number(number)) ? String(number) : '—';
+      const label=Number.isFinite(Number(number)) ? printedMeasure(number) : '—';
       el.textContent = label;
       overlay.append(el);
       const group = groups?.find(g => g.boxes.includes(box));
@@ -181,7 +183,7 @@ function initPdfCompanion() {
   }
   function visitLabel(index) {
     const visit = visits[index];
-    return (index + 1) + ' · score ' + visit.measure + (visit.pass > 1 ? ' · pass ' + visit.pass : '');
+    return (index + 1) + ' · score ' + printedMeasure(visit.measure) + (visit.pass > 1 ? ' · pass ' + visit.pass : '');
   }
   function inLoop(visit) {
     return !document.getElementById('check-looper').checked ||
@@ -189,7 +191,7 @@ function initPdfCompanion() {
   }
   function describeRangeChoices(first, last) {
     for (let i = first; i <= last; i++) {
-      const description = visitLabel(i) + (mapping[i] == null ? ' → unmapped' : ' → print ' + mapping[i]);
+      const description = visitLabel(i) + (mapping[i] == null ? ' → unmapped' : ' → print ' + printedMeasure(mapping[i]));
       byId('from').options[i].text = description;
       byId('through').options[i].text = description;
     }
@@ -208,8 +210,8 @@ function initPdfCompanion() {
         byId('order').open = true;
       }
       message(mapped
-        ? 'Printed measure ' + number + ' is outside the current loop (' + AppState.looper.min + '–' + AppState.looper.max + '). Adjust the loop range to seek here.'
-        : 'Printed measure ' + number + ' has no score visit. Check the selected visit above and choose Map range to link it.');
+        ? 'Printed measure ' + printedMeasure(number) + ' is outside the current loop (' + AppState.looper.min + '–' + AppState.looper.max + '). Adjust the loop range to seek here.'
+        : 'Printed measure ' + printedMeasure(number) + ' has no score visit. Check the selected visit above and choose Map range to link it.');
       return;
     }
     const nearest = choices.reduce((best, i) =>
@@ -229,14 +231,14 @@ function initPdfCompanion() {
   function updateRange(unmap) {
     try {
       const first = Number(byId('from').value), last = Number(byId('through').value);
-      const printed = unmap ? null : byId('first').valueAsNumber;
+      const printed = unmap ? null : Number(byId('first').value);
       mapping = mapVisitRange(mapping, first, last, printed, measure.length);
       describeRangeChoices(first - 1, last - 1);
       saveBoxes();
       loopKey = undefined;
       sync();
       message('Score visits ' + first + '–' + last + (unmap ? ' are unmapped.' :
-        ' now follow printed measures ' + printed + '–' + (printed + last - first) + '.'));
+        ' now follow printed measures ' + printedMeasure(printed) + '–' + printedMeasure(printed + last - first) + '.'));
     } catch (error) { message(error.message); }
   }
   byId('apply-range').onclick = () => updateRange(false);
@@ -291,7 +293,7 @@ function initPdfCompanion() {
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
     if (scoreReview) {
       const {pages, protectedBoxes, starts} = scoreReview;
-      const plan = planScoreBoxes(pages, protectedBoxes, starts, osmd.Sheet.SourceMeasures.length, scoreReview.selectionStart);
+      const plan = planScoreBoxes(pages, protectedBoxes, starts, osmd.Sheet.SourceMeasures.length, scoreReview.selectionStart, printedMeasure);
       scoreReview.plan = plan;
       const count = pages.reduce((sum, group) => sum + group.length, 0);
       useScore.disabled = !!plan.error || (!!scoreReview.groups && !count);
@@ -308,7 +310,7 @@ function initPdfCompanion() {
         message(summary + (plan.error || 'Scroll to review, then choose ' + useScore.textContent + '.'));
       }
     } else {
-      const result = addScoreBoxes(boxes, Number(measure.value), proposals, measure.length);
+      const result = addScoreBoxes(boxes, Number(measure.value), proposals, measure.length, printedMeasure);
       byId('use').disabled = !proposals.length || !!result.error;
       message(proposals.length+' boxes on this page. '+(result.error ? result.error+' ' : '')+instructions[action.value]);
     }
@@ -509,7 +511,7 @@ function initPdfCompanion() {
       reader.placeEditor(page,sheet);
     } else {
       overlay.replaceChildren();
-      reader.populate(boxes,boxElement,String);
+      reader.populate(boxes,boxElement);
     }
     sheet.classList.toggle('mapping', editing);
     message(editing ? 'Drag a box around both staves for the selected measure, or choose Find boxes in score.' : '');
@@ -540,7 +542,7 @@ function initPdfCompanion() {
       loopMeasures = rangeKey ? new Set(mapping.filter((n,i) => n != null && inLoop(visits[i]))) : null;
     }
     target.textContent = 'Visit ' + visitLabel(currentVisit) +
-      (number == null ? ' · Unmapped' : ' · Printed ' + number + (boxes[number] ? '' : ' (no box)'));
+      (number == null ? ' · Unmapped' : ' · Printed ' + printedMeasure(number) + (boxes[number] ? '' : ' (no box)'));
     if (visible && (current !== number || changed)) {
       current = number;
       byId('position').hidden = true;
@@ -558,8 +560,8 @@ function initPdfCompanion() {
         message('');
         reader.update(number, loopMeasures, autoScroll.checked, scrollSpace.value);
       } else {
-        message(number == null ? 'Score measure ' + visits[next].measure + ' is unmapped. Choose its printed measure in Map repeats and endings.'
-          : 'Printed measure ' + number + ' has no box. Choose Mark measures to draw it.');
+        message(number == null ? 'Score measure ' + printedMeasure(visits[next].measure) + ' is unmapped. Choose its printed measure in Map repeats and endings.'
+          : 'Printed measure ' + printedMeasure(number) + ' has no box. Choose Mark measures to draw it.');
       }
     }
     return visible;
@@ -569,7 +571,7 @@ function initPdfCompanion() {
     attachedFile = attachedHash = boundScoreId = null; needsRetry = false;
     reader.clear();
     documentTask?.destroy(); documentTask = null;
-    pdf = null; key = null; boxes = {}; visits = []; mapping = []; visible = false;
+    pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; visible = false;
     current = undefined; loopKey = undefined; currentVisit = 0;
     file.value = ''; attach.disabled = true;
     setEditing(false); updateAttachStatus(''); sync();
@@ -581,7 +583,12 @@ function initPdfCompanion() {
     let task;
     try {
       updateAttachStatus('Opening PDF…');
-      const [lib, bytes] = await Promise.all([import('../assets/vendor/pdfjs/build/pdf.min.mjs'), selected.arrayBuffer()]);
+      const source = AppState.currentScoreData;
+      let xmlSource = typeof source === 'string' ? source : null;
+      if (xmlSource === null && String(AppState.currentScoreFileType).toLowerCase() === 'mxl') {
+        xmlSource = extractMusicXmlFromMxl(source).catch(() => null);
+      }
+      const [lib, bytes, xml] = await Promise.all([import('../assets/vendor/pdfjs/build/pdf.min.mjs'), selected.arrayBuffer(), xmlSource]);
       if (version !== generation) return;
       const hash = libraryPdf?.hash || LibraryPDF.hash(bytes);
       // PDF.js transfers its input buffer. Keep the exact opened contents for a later library save.
@@ -618,6 +625,7 @@ function initPdfCompanion() {
       const space = appLocalStorage.getItem('pt_pdfScrollSpace_' + hash);
       scrollSpace.value = space === 'compact' || space === 'extra' ? space : 'standard';
       visits = traversal;
+      labels = sourceMeasureLabels(xml,score.SourceMeasures);
       const limit = Math.max(score.SourceMeasures.length, ...Object.keys(boxes).map(Number));
       mapping = Array.isArray(saved?.mapping) && saved.mapping.length === visits.length &&
         saved.mapping.every(n => n === null || Number.isInteger(n) && n > 0 && n <= limit)
@@ -625,11 +633,16 @@ function initPdfCompanion() {
       page = 1; current = undefined; loopKey = undefined;
       pageSelect.replaceChildren(); measure.replaceChildren();
       for (let i = 1; i <= pdf.numPages; i++) pageSelect.add(new Option(i,i));
-      for (let i = 1; i <= limit; i++) measure.add(new Option(i,i));
+      byId('first').replaceChildren();
+      for (let i = 1; i <= limit; i++) {
+        measure.add(new Option(printedMeasure(i),i));
+        byId('first').add(new Option(printedMeasure(i),i));
+      }
       for (const id of ['from','through']) {
         byId(id).replaceChildren(...visits.map((_,i) => new Option(visitLabel(i),i+1)));
       }
       describeRangeChoices(0, visits.length - 1);
+      byId('first').value = String(mapping[0] ?? 1);
       if (!visible) savedScroll = musicArea.scrollTop;
       musicArea.scrollTop = 0;
       visible = true; updateAttachStatus(''); hideToolbarPanels();
@@ -746,9 +759,9 @@ function initPdfCompanion() {
     saveBoxes({forgetLocal:true});
     describeRangeChoices(0, visits.length - 1);
     byId('from').value = byId('through').value = byId('first').value = '1';
-    measure.length = osmd.Sheet.SourceMeasures.length;
+    byId('first').length = measure.length = osmd.Sheet.SourceMeasures.length;
     measure.value = '1';
-    reader.populate(boxes, boxElement, String);
+    reader.populate(boxes, boxElement);
     loopKey = undefined;
     if (!visible) savedScroll = musicArea.scrollTop;
     visible = true;

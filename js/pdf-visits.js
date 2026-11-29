@@ -1,3 +1,20 @@
+// Keep the original strings: a printed label can be "0", "7a", or repeated.
+// Align one complete part with OSMD's written bars before using its labels.
+export function sourceMeasureLabels(xml, sourceMeasures) {
+  const fallback = sourceMeasures.map((bar, i) => i === 0 && bar.ImplicitMeasure ? '0' : String(i + 1));
+  if (!xml) return fallback;
+  const root = new DOMParser().parseFromString(xml, 'application/xml').documentElement;
+  if (root.localName !== 'score-partwise') return fallback;
+  for (const part of root.children) {
+    if (part.localName !== 'part') continue;
+    const bars = Array.from(part.children).filter(node => node.localName === 'measure');
+    if (bars.length !== sourceMeasures.length) continue;
+    return bars.map((bar, i) => bar.getAttribute('text')?.trim() || bar.getAttribute('number')?.trim() ||
+      (i === 0 && bar.getAttribute('implicit') === 'yes' ? '0' : fallback[i]));
+  }
+  return fallback;
+}
+
 // Visits are in performance order. The score measure is OSMD's one-based
 // source index, the same unit as the existing looper. Neither is a PDF box ID.
 export function scoreVisits(sheet, skipInvisible) {

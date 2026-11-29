@@ -138,6 +138,8 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ## Companion PDF checks
 
+The library PDF regression opens the compressed pickup-label study, scans both pages and checks labels **0**, **1**, **7a**, **7a** in the editor, numbered preview and repeat selector. It maps a visit to the second **7a**, reopens the library entry, compares the saved numeric boxes and visits, and seeks to the second pass of the pickup. It also checks the repeat selector at phone width.
+
 The library PDF regression also runs `tests/pdf-excerpts.cjs` using the annotated, two-page [excerpt study](../tests/fixtures/grand-staff-excerpts.pdf). It draws a single-staff crop and then a complete grand staff, selects page two first, and draws the lower passage before the upper passage on page one. It checks undo, overlap, starting numbers, correction, overflow, collisions, cancellation and the saved boxes and repeat assignments after reopening. In Realtime it measures the three spacing choices, checks that Extra reveals the printed annotation, and verifies the short-viewport limit and the reader position during playback and Reset with Auto Scroll off.
 
 `node tests/companion-pdf-browser.cjs` switches both ways beside Scores at widths from 320 to 1280 CSS pixels. It checks the button label, tab order, placement above the music and reachability of the other toolbar controls. The phone layouts use Chrome touch emulation. During Wait practice at 110% zoom, the test completes a chord in notation and checks the current PDF visit, grades, beat marks, measure boxes and repeat mapping on return. It also switches away from an unsaved scan and back before accepting the boxes.

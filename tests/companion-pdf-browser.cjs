@@ -57,7 +57,7 @@ async function main() {
         async function range(from, through, first) {
             await el('pdf-from').selectOption(String(from));
             await el('pdf-through').selectOption(String(through));
-            if (first !== null) await el('pdf-first').fill(String(first));
+            if (first !== null) await el('pdf-first').selectOption(String(first));
             await el(first === null ? 'pdf-unmap' : 'pdf-apply-range').click();
         }
         async function expectBlankEditor() {

@@ -26,7 +26,7 @@ export function mountPdfEditor(view) {
             <div class="pdf-range">
               <label>From visit <select id="pdf-from"></select></label>
               <label>Through visit <select id="pdf-through"></select></label>
-              <label>First printed measure <input id="pdf-first" type="number" min="1" value="1"></label>
+              <label>First printed measure <select id="pdf-first"></select></label>
               <button type="button" id="pdf-apply-range">Map range</button>
               <button type="button" id="pdf-unmap">Leave unmapped</button>
             </div>

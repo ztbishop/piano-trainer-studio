@@ -33,17 +33,17 @@ export function replacePageBoxes(saved,page,numbers,proposals) {
 
 // Adapted from Guitar Trainer 85803aa. Build the entire candidate before
 // saving. Protected numbers on the same page keep their original geometry.
-export function addScoreBoxes(saved, first, proposals, writtenCount) {
-  return appendScoreBoxes({...saved}, first, proposals, writtenCount);
+export function addScoreBoxes(saved, first, proposals, writtenCount, label = String) {
+  return appendScoreBoxes({...saved}, first, proposals, writtenCount, label);
 }
 
-function appendScoreBoxes(boxes, first, proposals, writtenCount) {
+function appendScoreBoxes(boxes, first, proposals, writtenCount, label) {
   if (!Number.isInteger(first) || first < 1 || first + proposals.length - 1 > writtenCount)
-    return {error: 'The proposed numbering goes past the last written measure (' + writtenCount + ').'};
+    return {error: 'The proposed numbering goes past the last written measure (' + label(writtenCount) + ').'};
   for (const [i, box] of proposals.entries()) {
     const number = first + i;
     if (boxes[number] && boxes[number].page !== box.page) {
-      return {error: 'Measure ' + number + ' belongs to page ' + boxes[number].page +
+      return {error: 'Measure ' + label(number) + ' belongs to page ' + boxes[number].page +
         ' and is also proposed on page ' + box.page + '.'};
     }
     boxes[number] ??= box;
@@ -53,7 +53,7 @@ function appendScoreBoxes(boxes, first, proposals, writtenCount) {
 
 // Number the entire draft in print order. Only an explicit first-number edit
 // pins a page; otherwise corrections flow through all subsequent pages.
-export function planScoreBoxes(pages, protectedBoxes, starts, writtenCount, selectionStart = null) {
+export function planScoreBoxes(pages, protectedBoxes, starts, writtenCount, selectionStart = null, label = String) {
   const boxes = {...protectedBoxes}, firsts = [];
   const preview = pages.map(() => new Map());
   if (selectionStart === null) {
@@ -67,18 +67,18 @@ export function planScoreBoxes(pages, protectedBoxes, starts, writtenCount, sele
     for (const [j, box] of proposals.entries()) {
       const n = first + j;
       if (!error && selectionStart !== null && protectedBoxes[n]) {
-        error = 'Measure ' + n + ' is already marked on page ' + protectedBoxes[n].page +
+        error = 'Measure ' + label(n) + ' is already marked on page ' + protectedBoxes[n].page +
           '. Choose an unused starting measure or remove the saved box.';
       }
       if (!preview[i].has(n)) preview[i].set(n, box);
     }
     if (!error && proposals.length) {
-      const result = appendScoreBoxes(boxes, first, proposals, writtenCount);
+      const result = appendScoreBoxes(boxes, first, proposals, writtenCount, label);
       if (result.error) error = 'Page ' + (i + 1) + ': ' + result.error;
     }
   }
   if (selectionStart !== null && next - 1 > writtenCount) {
-    error = 'The selection ends at measure ' + (next - 1) + ', past the last written measure (' + writtenCount + ').';
+    error = 'The selection extends past the last written measure (' + label(writtenCount) + ').';
   }
   return {firsts, preview, boxes, error};
 }

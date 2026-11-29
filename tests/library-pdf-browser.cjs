@@ -137,7 +137,7 @@ async function main() {
     async function range(first, last, printed) {
         await el('pdf-from').selectOption(String(first));
         await el('pdf-through').selectOption(String(last));
-        await el('pdf-first').fill(String(printed));
+        await el('pdf-first').selectOption(String(printed));
         await el('pdf-apply-range').click();
     }
     async function verifyPlayback(expected) {
@@ -152,7 +152,59 @@ async function main() {
             document.querySelector('.pdf-reading-page[data-page="2"] .pdf-box.current')?.dataset.measure === '3');
         await el('btn-play').click();
     }
+    async function checkSourceLabels() {
+        await midi(path.join(__dirname,'fixtures','pickup-labels.mxl'));
+        await attach();
+        const options = id => el(id).locator('option').evaluateAll(nodes => nodes.map(o => [o.value,o.text]));
+        const expected = [['1','0'],['2','1'],['3','7a'],['4','7a']];
+        assert.deepEqual(await options('pdf-measure'),expected);
+        assert.deepEqual(await options('pdf-first'),expected);
+        await el('pdf-find').click();
+        await el('pdf-use-score').waitFor({state:'visible'});
+        assert.deepEqual(await page.locator('.score-preview .pdf-box span').allTextContents(),['0','1','7a','7a']);
+        if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'pickup-preview.png')});
+        await el('pdf-correct-page').click();
+        assert.deepEqual(await page.locator('#pdf-boxes .pdf-box').allTextContents(),['0','1']);
+        await el('pdf-use-score').click();
+        await openPdfMenu(page);
+        await el('pdf-start-order').click();
+        // The last two bars have the same label. Map to the fourth bar by position.
+        await range(5,5,4);
+        assert.match(await el('pdf-status').textContent(),/printed measures 7a–7a/);
+        await page.locator('#pdf-order summary').click();
+        await save('Pickup label study');
+        const saved = (await scores())[0].pdf;
+        assert.deepEqual(Object.keys(saved.boxes),['1','2','3','4']);
+        assert.deepEqual(saved.mapping,[1,2,1,2,4,4]);
+        await page.reload();
+        await openScore('Pickup label study');
+        assert.deepEqual(await page.evaluate(() => CompanionPDF.attachment().pdf),saved);
+        assert.deepEqual(await options('pdf-first'),expected);
+        assert.match(await el('pdf-target').textContent(),/Visit 1 · score 0 · Printed 0/);
+        assert.equal(await page.getByRole('button',{name:'Go to measure 7a',exact:true}).count(),2);
+        await page.getByRole('button',{name:'Go to measure 0',exact:true}).click();
+        await openPdfMenu(page);
+        await el('pdf-visit').selectOption('2');
+        assert.match(await el('pdf-target').textContent(),/Visit 3 · score 0 · pass 2 · Printed 0/);
+        assert.equal(await page.locator('.pdf-box.current').getAttribute('data-measure'),'1');
+        await page.setViewportSize({width:390,height:844});
+        await openPdfMenu(page);
+        await el('pdf-start-order').click();
+        const rect = await el('pdf-first').boundingBox();
+        assert(rect && rect.x >= 0 && rect.x + rect.width <= 390);
+        if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'pickup-repeat-phone.png')});
+        const fallback = await page.evaluate(async () => {
+            const {sourceMeasureLabels} = await import('./js/pdf-visits.js');
+            const bars = [{ImplicitMeasure:true},{}];
+            return [sourceMeasureLabels(null,bars), sourceMeasureLabels(null,[{},{}]),
+                sourceMeasureLabels('<score-partwise><part><measure text="intro"/></part></score-partwise>',bars)];
+        });
+        assert.deepEqual(fallback,[['0','2'],['1','2'],['0','2']]);
+    }
     try {
+        await profile();
+        await checkSourceLabels();
+        await page.context().close();
         await profile();
         await midi(fixture('mid'));
         await attach(path.join(__dirname,'fixtures','grand-staff-excerpts.pdf'));
