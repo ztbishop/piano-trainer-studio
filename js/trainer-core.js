@@ -3316,7 +3316,7 @@ async function startPlaybackFromToolbar() {
         applyToneLatencyProfileForMode();
 
         doCountInAndStart(() => {
-            AppState.anchorTime = Tone.now();
+            if (AppState.mode !== 'realtime') AppState.anchorTime = Tone.now();
             osmd.cursor.show();
             handleAutoScroll();
             Tone.Transport.bpm.value = AppState.baseBpm * AppState.speedPercent;
@@ -3324,7 +3324,7 @@ async function startPlaybackFromToolbar() {
             if (AppState.mode === 'wait' && document.getElementById('check-metronome')?.checked) {
                 startWaitModeMetronome(osmd?.cursor?.Iterator?.CurrentMeasureIndex ?? 0);
             }
-            playbackLoop();
+            playbackLoop(AppState.mode === 'realtime');
         });
     } finally {
         if (runId === playbackRunId) playbackStartPending = false;
@@ -4055,7 +4055,7 @@ window.addEventListener('blur', clearLooperHold);
 // WARNING:
 // This loop coordinates cursor movement, repeat/jump behavior, trainer expectations, and timer-based playback.
 // Change with regression testing for repeats, metronome drift, and complex score navigation.
-function playbackLoop() {
+function playbackLoop(startRealtimeClock = false) {
     if (!AppState.isPlaying) return;
     
     if (osmd.cursor.Iterator.EndReached) {
@@ -4072,7 +4072,7 @@ function playbackLoop() {
     if (!entries || entries.length === 0) {
         osmd.cursor.Iterator.moveToNext();
         osmd.cursor.update();
-        schedulePlaybackFrame(playbackLoop);
+        schedulePlaybackFrame(() => playbackLoop(startRealtimeClock));
         return;
     }
 
@@ -4096,6 +4096,9 @@ function playbackLoop() {
     renderFeedbackOverlay();
     renderVirtualKeyboard(entries, currentMeasureIdx, currentTimestamp);
 
+    // Startup display work can take longer than a short pickup. Start its
+    // interval at dispatch, then keep accumulating the normal score clock.
+    if (startRealtimeClock) AppState.anchorTime = Tone.now();
     const expressionOutputs = [];
     entries.forEach(e => e.Notes.forEach(n => {
         const handRole = HandAssignment.roleForNote(n);
@@ -4235,7 +4238,7 @@ function playbackLoop() {
                 
                 AppState.anchorTime = Tone.now(); 
                 Tone.Transport.start(); 
-                playbackLoop(); 
+                playbackLoop(AppState.loopCountInEnabled && AppState.mode === 'realtime');
             };
 
             if (AppState.loopCountInEnabled) {

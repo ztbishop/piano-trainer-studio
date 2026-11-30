@@ -17,7 +17,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 - [x] **Preserve marked GPX pickups on import.** Verified Brouwer’s opening sixteenth, the 0.25-second Realtime downbeat target at 60 BPM, PDF labels **0**, **1** and both saved box positions after reopening. [File and browser evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
 
-- [ ] **Check intermittent short sampler intervals after count-in.** Some headless Chrome runs sent the Brouwer pickup and first full downbeat 8–11 ms apart with the correct 250 ms Realtime target. Twelve instrumented reruns measured 240–259 ms. Four direct MusicXML controls measured 251–261 ms. Check startup on a physical audio device. [Timing evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
+- [x] **Preserve the first Realtime interval after count-in.** A 225 ms cursor-display delay reproduced a compressed pickup in regular Chrome. The corrected handoff preserved its duration under the same delay. Physical speaker and MIDI timing remain unmeasured. [Timing evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
 
 - [x] **Show source measure labels in the PDF marker.** Chrome verified a pickup, repeated alphanumeric labels, repeat-pass seeking and reopening the numeric library mapping. [Companion PDF regression](DEVELOPMENT.md#companion-pdf-checks)
 

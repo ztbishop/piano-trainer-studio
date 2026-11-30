@@ -70,7 +70,7 @@ function fixture(mode, enabled, staccato = true) {
         ['// Stop invalidates callbacks', "document.getElementById('canvas-wrapper')"],
         ['function findSatisfiedOrSustainedMatchForMidi(', 'function renderVirtualKeyboard('],
         ['function triggerVirtualKey(', '// UI LISTENERS & SYNC LOGIC'],
-        ['function playbackLoop()', 'const backupSettingsButton']
+        ['function playbackLoop(', 'const backupSettingsButton']
     ]) vm.runInContext(section(core, start, end), context);
     function advanceTo(time) {
         while (true) {

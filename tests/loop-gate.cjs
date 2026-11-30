@@ -65,7 +65,7 @@ function fixture(mode, { hits = [false, false], endReached = false, countIn = fa
     });
     vm.runInContext(section('// Stop invalidates callbacks', "document.getElementById('canvas-wrapper')"), context);
     vm.runInContext(section('function checkWaitModeAdvance()', '// UI LISTENERS & SYNC LOGIC'), context);
-    vm.runInContext(section('function playbackLoop()', 'const backupSettingsButton'), context);
+    vm.runInContext(section('function playbackLoop(', 'const backupSettingsButton'), context);
     function next() {
         assert(timers.size > 0, 'Expected a pending callback');
         const [id, timer] = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
@@ -128,6 +128,12 @@ if (baseline) {
     }
     const realtime = fixture('realtime'); realtime.context.playbackLoop(); realtime.next();
     assert.equal(realtime.resets, 1); assert.equal(realtime.misses, 2);
+    const pickup = fixture('realtime', { loop: false });
+    pickup.context.window.PTTiming.getTraversalBeatsToWait = () => 0.5;
+    pickup.context.renderFeedbackOverlay = () => pickup.setNow(225);
+    pickup.context.playbackLoop(true);
+    assert.equal(pickup.metronome[0][0], 0.225);
+    assert.equal(pickup.state.anchorTime, 0.475, 'Allow the full 250 ms after startup rendering');
     for (const [hitAt, expectedDelay] of [[0, 500], [100, 400], [450, 500], [700, 500]]) {
         const follow = fixture('follow'); follow.context.playbackLoop(); follow.setNow(hitAt);
         follow.expected.forEach(n => n.hit = true); follow.context.checkWaitModeAdvance();

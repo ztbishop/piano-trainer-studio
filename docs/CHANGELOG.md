@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-29 — Preserve pickup timing after count-in
+
+Realtime gives the opening note its full interval when showing the cursor or preparing the first score event takes extra time. [Browser timing check](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
+
 ## 2026-11-29 — Preserve Guitar Pro 6 pickups
 
 New GPX imports preserve the duration and measure numbering of a marked opening pickup. In Brouwer’s *Estudio Sencillo No. 16*, the first full downbeat follows the opening sixteenth at 0.25 seconds at 60 BPM. The PDF marker displays **0**, **1** and saves the two boxes at positions **1**, **2**. [Browser verification](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
