@@ -42,7 +42,7 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 ### Score and input investigations
 
 - [x] **Use score line breaks for notation.** Chrome verified the saved choice, system and page breaks, automatic wrapping and a layout switch during a partially played chord. [Browser checks](DEVELOPMENT.md#notation-layout-checks)
-- **Deferred notation ideas.** Revisit note spacing and a single-line view later. For single-line practice, the preferred starting point is to hold the view steady through the measure and advance at a barline when more music needs to come into view.
+- [x] **Single-line notation and note spacing.** Chrome checked barline turns in all three practice modes, manual panning, repeats, a one-bar loop and spacing at the same zoom. [Notation layout checks](DEVELOPMENT.md#notation-layout-checks)
 
 - [ ] **Feedback notehead comparison acceptance.** The owner reports occasional red/green markers over nearby dots; that exact case has not been reproduced. Debug now compares the unchanged production resolver with indexed rendered noteheads. The isolated preview reproduced a 29.91-SVG-unit disagreement in bundled Waltz in A Minor, app measure 13. Review that case, the reported score and the historical Mozart/Chopin dot, ornament and shifted-chord cases before proposing any production resolver change. A difference is diagnostic evidence, not an automatically confirmed defect; fixed-size marker overlap is a separate possibility. See [comparison semantics](RENDERING_AND_TRANSPOSE.md#observational-notehead-comparison) and [validation](DEVELOPMENT.md#feedback-comparison-checks).
 

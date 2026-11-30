@@ -199,6 +199,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     }
     syncZoomControls(zoomPercent);
     setNotationLayout(appLocalStorage.getItem(NOTATION_LAYOUT_STORAGE_KEY));
+    setNoteSpacing(appLocalStorage.getItem(NOTE_SPACING_STORAGE_KEY));
     applyZoom(zoomPercent, { save: false });
     globalThis.CompanionPDF?.loadZoom();
 
@@ -306,6 +307,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 
     updatePianoVolume(80);
     setNotationLayout('auto-fit');
+    setNoteSpacing('standard');
     applyZoom(100);
     globalThis.CompanionPDF?.loadZoom();
 
@@ -406,6 +408,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 // ===== Score renderer + transport primitives =====
 
 let osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay("osmd-container", {
+    followCursor: false, // The notation pane owns scrolling, including barline turns.
     autoResize: false, 
     drawTitle: true,
     cursorsOptions: [{ type: 0, color: '#4DAEEA', alpha: 0.4, follow: true }]
@@ -3478,19 +3481,41 @@ function resetPlaybackToLoopStart(fromToolbar) {
 }
 
 const notationLayout = document.getElementById('notation-layout');
+const noteSpacing = document.getElementById('note-spacing');
+const standardVoiceSpacing = osmd.EngravingRules.VoiceSpacingMultiplierVexflow;
+// The SVG backend sizes the final strip to its contents. Its default layout
+// ceiling of 32,767 px can wrap longer scores onto a second system.
+osmd.EngravingRules.SheetMaximumWidth = 1_000_000;
 function setNotationLayout(value) {
     const useScoreBreaks = value === 'score-breaks';
-    notationLayout.value = useScoreBreaks ? 'score-breaks' : 'auto-fit';
+    const singleLine = value === 'single-line';
+    notationLayout.value = singleLine || useScoreBreaks ? value : 'auto-fit';
+    osmd.EngravingRules.RenderSingleHorizontalStaffline = singleLine;
     osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute = useScoreBreaks;
     osmd.EngravingRules.NewSystemAtXMLNewPageAttribute = useScoreBreaks;
+    document.getElementById('music-area').classList.toggle('single-line', singleLine);
+}
+function setNoteSpacing(value) {
+    noteSpacing.value = value === 'compact' || value === 'spacious' ? value : 'standard';
+    const scale = { compact: 0.8, standard: 1, spacious: 1.4 }[noteSpacing.value];
+    osmd.EngravingRules.VoiceSpacingMultiplierVexflow = standardVoiceSpacing * scale;
+}
+function reflowNotation() {
+    if (osmd.IsReadyToRender()) {
+        const context = AppState.currentExpectedContext;
+        resizePracticeNotation(context?.enrolledTime ?? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
+        scrollNotationToCursor(context?.measureIndex);
+    }
 }
 notationLayout.addEventListener('change', () => {
     setNotationLayout(notationLayout.value);
     appLocalStorage.setItem(NOTATION_LAYOUT_STORAGE_KEY, notationLayout.value);
-    if (osmd.IsReadyToRender()) {
-        resizePracticeNotation(AppState.currentExpectedContext?.enrolledTime ?? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
-        scrollNotationToCursor();
-    }
+    reflowNotation();
+});
+noteSpacing.addEventListener('change', () => {
+    setNoteSpacing(noteSpacing.value);
+    appLocalStorage.setItem(NOTE_SPACING_STORAGE_KEY, noteSpacing.value);
+    reflowNotation();
 });
 
 let resizeTimer;
@@ -3500,7 +3525,10 @@ window.addEventListener('resize', () => {
         if (osmd.IsReadyToRender()) {
             clearFeedbackVisualStatePreserveScoring();
             // Height-only/duplicate resize events must not re-engrave an unchanged score.
-            if (scoreRenderWidthChanged()) renderScoreAndRefreshGeometry();
+            if (scoreRenderWidthChanged()) {
+                if (osmd.EngravingRules.RenderSingleHorizontalStaffline) reflowNotation();
+                else renderScoreAndRefreshGeometry();
+            }
         }
         positionLedCalibrationPanel();
     }, 300);
@@ -3535,7 +3563,8 @@ function applyZoom(val, { save = true } = {}) {
     if (osmd.IsReadyToRender()) {
         osmd.zoom = AppState.zoom;
         clearFeedbackVisualStatePreserveScoring();
-        renderScoreAndRefreshGeometry();
+        if (osmd.EngravingRules.RenderSingleHorizontalStaffline) reflowNotation();
+        else renderScoreAndRefreshGeometry();
     }
 }
 zoomSlider.addEventListener('input', (e) => syncZoomControls(e.target.value));
@@ -3694,6 +3723,9 @@ const autoScrollCheckbox = document.getElementById('check-autoscroll');
 if (autoScrollCheckbox) {
     autoScrollCheckbox.addEventListener('change', (e) => {
         setStoredBool(TRAINER_AUTOSCROLL_STORAGE_KEY, e.target.checked);
+        if (e.target.checked && !document.getElementById('music-area').inert) {
+            scrollNotationToCursor(undefined, true);
+        }
     });
 }
 
@@ -4246,7 +4278,7 @@ function playbackLoop(startRealtimeClock = false) {
             }
             osmd.cursor.update();
             globalThis.SpeedTrainer?.finishPass();
-            handleAutoScroll();
+            handleAutoScroll(false, true);
             clearVisuals();
 
             const restartLoopPlayback = () => {

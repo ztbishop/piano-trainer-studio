@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-29 — Single-line notation and note spacing
+
+Display offers a single grand staff that scrolls at barlines when the next measure needs room. Compact, Standard and Spacious spacing are available in every notation layout. Auto-fit and Standard are the defaults. [Display controls](RENDERING_AND_TRANSPOSE.md#notation-layout) · [Browser checks](DEVELOPMENT.md#notation-layout-checks)
+
 ## 2026-11-29 — Notation line breaks
 
 Display can now honor the line breaks stored in a MusicXML score. Auto-fit remains the default. [Notation layout](RENDERING_AND_TRANSPOSE.md#notation-layout) · [Browser checks](DEVELOPMENT.md#notation-layout-checks)

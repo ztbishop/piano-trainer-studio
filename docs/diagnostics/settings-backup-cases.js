@@ -5,7 +5,7 @@ function runSettingsBackupValidationChecks(api) {
     const assignmentKey = 'pt_handAssignment_v1_' + 'a'.repeat(32);
     const assignment = {mode:'voice',staff:{1:'right',2:'left'},voice:{'["P1","1"]':'accompaniment'},playAccompaniment:false};
     const values = {
-        pt_notationLayout: 'score-breaks',
+        pt_notationLayout: 'single-line', pt_noteSpacing: 'spacious',
         pt_ledPalette: JSON.stringify({ left: '#884422' }),
         pt_appearance:'soft-light',pt_playerPianoType:61,pt_savedMidiInName:'Old keyboard',pt_savedMidiOutName:'Piano',pt_savedMidiLightsName:'Lights',
         pt_savedMidiIn:'input-id',pt_savedMidiOut:'output-id',pt_savedMidiLights:'light-id',pt_wledIp:'piano.local',
@@ -40,6 +40,7 @@ function runSettingsBackupValidationChecks(api) {
         {settings:{pt_trainerZoom:''}},{settings:{pt_trainerZoom:Infinity}},{settings:{pt_trainerZoom:49}},
         {settings:{pt_pdfZoom:205}},
         {settings:{pt_notationLayout:'unsupported'}},
+        {settings:{pt_noteSpacing:'unsupported'}},
         {settings:{pt_trainerPianoVolume:101}},{settings:{pt_trainerPianoVolume:2.5}},
         {settings:{pt_savedMidiOutChannel:0}},{settings:{pt_savedMidiInChannel:17}},
         {settings:{pt_savedMidiIn:{id:'bad'}}},{settings:{pt_ledCount:[]}},

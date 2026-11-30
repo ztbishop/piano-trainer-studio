@@ -1280,6 +1280,12 @@ body.app-fullscreen-active .score-overlay-controls {
     box-shadow: 0 6px 14px rgba(0,0,0,0.10);
 }
 
+#music-area.single-line #osmdCanvasPage1 {
+    width: max-content;
+    min-width: 100%;
+    background: var(--score-paper);
+}
+
 #cursor-layer,
 #looper-layer,
 #feedback-layer {

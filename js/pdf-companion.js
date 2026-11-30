@@ -30,7 +30,7 @@ function initPdfCompanion() {
     sync();
   }, () => {
     if (scoreRenderWidthChanged()) resizePracticeNotation(displayTime);
-    scrollNotationToCursor();
+    scrollNotationToCursor(undefined, true);
   });
   let labels = [];
   const printedMeasure = position => labels[position - 1] ?? String(position);
@@ -793,7 +793,6 @@ function initPdfCompanion() {
   mark.onclick = finishMarking;
   autoScroll.addEventListener('change', () => {
     if (autoScroll.checked && !view.hidden && !editing) reader.revealMeasure(current, scrollSpace.value);
-    if (autoScroll.checked && mode !== 'pdf') scrollNotationToCursor();
   });
   scrollSpace.onchange = () => {
     appLocalStorage.setItem('pt_pdfScrollSpace_' + attachedHash, scrollSpace.value);

@@ -690,17 +690,46 @@ function enforceLooperBounds(followStart = false) {
 // ==========================================
 // VISUAL FEEDBACK & AUTO-SCROLL
 // ==========================================
-function handleAutoScroll(revealPdf = false) {
-    if (window.CompanionPDF?.position(osmd.cursor?.Iterator, revealPdf)) return;
-    scrollNotationToCursor();
+function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf) {
+    const iterator = osmd.cursor?.Iterator;
+    if (window.CompanionPDF?.position(iterator, revealPdf)) return;
+    scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred);
 }
 
-function scrollNotationToCursor() {
+// The cached box changes on a barline or re-engraving. Once positioned, even
+// an oversized measure stays put so the player can pan it manually.
+let lastSingleLineBox;
+function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex, force = false) {
     const autoScrollCheckbox = document.getElementById('check-autoscroll');
     if (autoScrollCheckbox && !autoScrollCheckbox.checked) return;
     if (!osmd.cursor || !osmd.cursor.cursorElement) return;
 
     const musicArea = document.getElementById('music-area');
+    if (osmd.EngravingRules.RenderSingleHorizontalStaffline) {
+        const box = GeometryEngine.getMeasureBox(measureIndex);
+        if (!box || (!force && box === lastSingleLineBox)) return;
+        const frame = GeometryEngine.getSvg()?.getScreenCTM();
+        if (!frame || !musicArea.clientWidth || musicArea.inert) return;
+        lastSingleLineBox = box;
+        const pane = musicArea.getBoundingClientRect();
+        const left = frame.e + box.x * frame.a - pane.left - musicArea.clientLeft;
+        const width = box.width * frame.a;
+        if (left < -1 || left + width > musicArea.clientWidth + 1) {
+            // Give the new barline breathing room without clipping a bar that fits.
+            const margin = width > musicArea.clientWidth ? 16 : Math.min(16, musicArea.clientWidth - width);
+            musicArea.scrollLeft += left - margin;
+        }
+        // Score credits can put the whole staff below a short landscape pane.
+        // Leave a manually chosen staff visible when the system is taller than the pane.
+        const top = frame.f + box.y * frame.d - pane.top - musicArea.clientTop;
+        const height = box.height * frame.d;
+        const bottom = top + height;
+        if ((top > 1 && bottom > musicArea.clientHeight + 1) || bottom <= 0 ||
+            (height <= musicArea.clientHeight && top < -1)) {
+            musicArea.scrollTop += top;
+        }
+        return;
+    }
     const cursorEl = osmd.cursor.cursorElement;
 
     const musicAreaRect = musicArea.getBoundingClientRect();

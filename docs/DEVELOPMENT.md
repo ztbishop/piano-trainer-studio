@@ -203,6 +203,10 @@ Run `node tests/gpx-pickup-browser.cjs` against the local server for generated G
 
 Run `node tests/notation-layout-browser.cjs` with the app served locally, Chrome installed and Playwright available to Node. The test uses a disposable browser profile and accepts `PT_TEST_ORIGIN` for a different loopback origin. At 1440 × 900 the three-measure piano fixture fit on one line in Auto-fit and on three lines with the authored page and system breaks. The test checks both switch directions, reopening with the saved setting, and a score without break markings at desktop and 390 × 844 phone widths. In Wait for Me it switches layouts after the first pitch of a two-note chord, checks the held note's refreshed feedback anchor, completes the chord and checks progression and grading.
 
+The same test measures the gap between rendered eighth notes for all three spacing presets at a fixed zoom and checks that the layout and spacing survive a reload. In Single line, eight events of an oversized bar keep the same horizontal position in Realtime, Wait for Me and Follow Me. The next clipped bar scrolls into view, the following visible bar holds still and a backward repeat returns to the opening bar. It also checks manual panning with Auto Scroll off, turning it back on and a one-bar transport loop after a manual pan.
+
+At 125% zoom, separate Chrome checks opened the bundled Prelude I MXL as a single system and displayed the last bar of a generated 96-measure, 41,725-pixel-wide score. The default-layout engraving diagnostic passed 173 checks. Physical MIDI input and iPad touch scrolling remain untested for these controls.
+
 ## Manual regression checklist
 
 Run checks relevant to the changed area. Timing/input/rendering changes need the corresponding protected-system checks, not just syntax validation. Record score, measure, browser, input device, mode, tempo, expected result, and actual result. Separate passed checks from those awaiting hardware or sample scores. Use backups before tests that intentionally change library/settings; never clear storage as a shortcut.
