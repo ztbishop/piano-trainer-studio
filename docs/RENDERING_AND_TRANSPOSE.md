@@ -12,7 +12,7 @@ OSMD owns MusicXML interpretation and engraving through its bundled VexFlow rend
 
 ### Notation layout
 
-In **More → Display → Notation layout**, **Auto-fit** wraps the music to the available width. **Use score line breaks** also starts a new line at each system or page break marked in the MusicXML. Narrow panes can require additional lines. With no marked breaks, both choices use the same automatic layout.
+In **More → Display → Notation layout**, **Auto-fit** wraps the music to the available width. **Use score line breaks** keeps each group between MusicXML system or page breaks together at the selected note spacing. Rows that fit are centered. Wider rows extend sideways, and Auto Scroll reveals the current measure at a barline and returns to the beginning of the next row. With no marked breaks after the first measure, the score uses Auto-fit.
 
 **Single line** keeps both piano staves together in one horizontal strip. With **Auto Scroll** on, the view stays still through the measure. On entering a measure, it brings the opening barline towards the left edge only if the whole measure is outside or partly outside the viewport. A repeat or loop follows the same rule. For a measure wider than the pane, you can pan manually during the measure, reduce zoom, or choose tighter spacing. With Auto Scroll off, you control the viewport.
 
@@ -21,6 +21,8 @@ In **More → Display → Notation layout**, **Auto-fit** wraps the music to the
 The app remembers both selections across scores and includes them in settings backups. New users and older backups start with Auto-fit and Standard. Changing either selection re-engraves the loaded notation through the same geometry refresh used for a pane reflow, preserving the current practice position and grading.
 
 ## Coordinate and identity conventions
+
+For authored rows, `renderAuthoredSystems()` configures the bundled OSMD system builder during a single synchronous render. Each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
 
 - Geometry uses OSMD units converted at `unitsToPx: 10` and SVG coordinates, not raw screen pixels.
 - `clientPointToSvg()` converts through the SVG's viewBox and client rectangle. Click-to-measure and cursor comparisons must use that conversion.

@@ -3489,11 +3489,62 @@ osmd.EngravingRules.SheetMaximumWidth = 1_000_000;
 function setNotationLayout(value) {
     const useScoreBreaks = value === 'score-breaks';
     const singleLine = value === 'single-line';
+    AppState.authoredSystemsActive = false;
     notationLayout.value = singleLine || useScoreBreaks ? value : 'auto-fit';
     osmd.EngravingRules.RenderSingleHorizontalStaffline = singleLine;
     osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute = useScoreBreaks;
     osmd.EngravingRules.NewSystemAtXMLNewPageAttribute = useScoreBreaks;
-    document.getElementById('music-area').classList.toggle('single-line', singleLine);
+    document.getElementById('music-area').classList.toggle('measure-scroll', singleLine);
+}
+
+function renderAuthoredSystems(width) {
+    const rules = osmd.EngravingRules;
+    AppState.authoredSystemsActive = osmd.Sheet.SourceMeasures.some((bar, i) =>
+        i > 0 && (bar.printNewSystemXml || bar.printNewPageXml));
+    document.getElementById('music-area').classList.toggle('measure-scroll', AppState.authoredSystemsActive);
+    if (!AppState.authoredSystemsActive) return osmd.render();
+
+    // OSMD creates a new builder inside each synchronous render. Configure only
+    // this sheet's builder, before it formats notes and computes absolute positions.
+    const prototype = opensheetmusicdisplay.MusicSystemBuilder.prototype;
+    const initialize = prototype.initialize;
+    const container = document.getElementById('osmd-container');
+    const originalWidth = container.style.width;
+    prototype.initialize = function (...args) {
+        initialize.apply(this, args);
+        if (this.rules !== rules) return;
+        this.getFullPageSystemWidth = () => rules.SheetMaximumWidth / (osmd.zoom * GeometryEngine.unitsToPx);
+        const stretch = this.stretchMusicSystem;
+        this.stretchMusicSystem = function () {
+            // Use OSMD's natural last-line spacing and trim the staff to the last bar.
+            stretch.call(this, true);
+        };
+        const position = this.calculateMusicSystemsRelativePositions;
+        this.calculateMusicSystemsRelativePositions = function () {
+            const unit = osmd.zoom * GeometryEngine.unitsToPx;
+            const paneWidth = width / unit;
+            let pageWidth = paneWidth;
+            for (const system of this.musicSystems) {
+                pageWidth = Math.max(pageWidth, system.PositionAndShape.Size.width +
+                    rules.PageLeftMargin + rules.SystemLeftMargin + rules.PageRightMargin + rules.SystemRightMargin);
+            }
+            // OSMD sizes the SVG from the container and places credits from pageWidth.
+            container.style.width = Math.ceil(pageWidth * unit) + 'px';
+            osmd.Sheet.pageWidth = pageWidth;
+            position.call(this);
+            for (const system of this.musicSystems) {
+                const shape = system.PositionAndShape;
+                shape.RelativePosition.x = Math.max(shape.RelativePosition.x,
+                    (paneWidth - shape.Size.width) / 2 - shape.BorderLeft);
+            }
+        };
+    };
+    try {
+        osmd.render();
+    } finally {
+        container.style.width = originalWidth;
+        prototype.initialize = initialize;
+    }
 }
 function setNoteSpacing(value) {
     noteSpacing.value = value === 'compact' || value === 'spacious' ? value : 'standard';
@@ -3526,7 +3577,7 @@ window.addEventListener('resize', () => {
             clearFeedbackVisualStatePreserveScoring();
             // Height-only/duplicate resize events must not re-engrave an unchanged score.
             if (scoreRenderWidthChanged()) {
-                if (osmd.EngravingRules.RenderSingleHorizontalStaffline) reflowNotation();
+                if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) reflowNotation();
                 else renderScoreAndRefreshGeometry();
             }
         }
@@ -3563,7 +3614,7 @@ function applyZoom(val, { save = true } = {}) {
     if (osmd.IsReadyToRender()) {
         osmd.zoom = AppState.zoom;
         clearFeedbackVisualStatePreserveScoring();
-        if (osmd.EngravingRules.RenderSingleHorizontalStaffline) reflowNotation();
+        if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) reflowNotation();
         else renderScoreAndRefreshGeometry();
     }
 }

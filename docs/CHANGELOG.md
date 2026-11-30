@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-30 — Preserve authored notation rows
+
+Use score line breaks keeps each authored group together, centers shorter lines and scrolls wider lines at barlines. [Notation layout](RENDERING_AND_TRANSPOSE.md#notation-layout)
+
 ## 2026-11-29 — Single-line notation and note spacing
 
 Display offers a single grand staff that scrolls at barlines when the next measure needs room. Compact, Standard and Spacious spacing are available in every notation layout. Auto-fit and Standard are the defaults. [Display controls](RENDERING_AND_TRANSPOSE.md#notation-layout) · [Browser checks](DEVELOPMENT.md#notation-layout-checks)

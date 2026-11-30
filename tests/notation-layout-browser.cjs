@@ -55,6 +55,39 @@ async function main() {
         await openScore(withBreaks, 'reopened.musicxml');
         assert.deepEqual(await staffRows(), marked);
 
+        // Keep the dense opening bar and bar two together; only bar three starts a line.
+        await openScore(withBreaks.replace('<print new-page="yes"/>', ''), 'two-lines.musicxml');
+        const boxes = () => page.evaluate(() => [0,1,2].map(i => GeometryEngine.getMeasureBox(i)));
+        const wide = await boxes();
+        const svgWidth = await page.evaluate(() => GeometryEngine.getSvgViewBox().width);
+        assert(wide.every(bar => bar.x + bar.width <= svgWidth), 'Centered rows fit inside the rendered SVG');
+        assert.equal(wide[0].y, wide[1].y);
+        assert(wide[2].y > wide[1].y && wide[2].x > wide[0].x);
+        await page.setViewportSize({width:390,height:844});
+        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        const phone = await boxes();
+        assert.equal(phone[0].y, phone[1].y);
+        assert(phone[2].y > phone[1].y);
+        assert.deepEqual(phone.map(box => box.width), wide.map(box => box.width));
+        assert(phone[0].x < wide[0].x);
+        if (!await layout.isVisible()) await openDisplay();
+        await spacing.selectOption('spacious');
+        const spacious = await boxes();
+        assert(spacious[0].width > phone[0].width && spacious[0].y === spacious[1].y);
+        await spacing.selectOption('standard');
+        await page.evaluate(() => {
+            for (const index of [1,2]) {
+                while (osmd.cursor.Iterator.CurrentMeasureIndex < index) osmd.cursor.Iterator.moveToNext();
+                osmd.cursor.update();
+                handleAutoScroll();
+                const left = document.querySelector('#music-area').scrollLeft;
+                if (index === 1 ? left <= 0 : left !== 0) throw Error('Incorrect authored line turn: ' + left);
+            }
+        });
+        await page.setViewportSize({width:1440,height:900});
+        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        await openScore(withBreaks, 'held-chord.musicxml');
+
         await page.locator('#mode-wait').evaluate(input => input.click());
         await page.locator('#btn-play').click();
         await page.waitForFunction(() => AppState.expectedNotes.length === 2);
@@ -127,7 +160,7 @@ async function main() {
             window.notationSamples = samples;
         });
         await trace();
-        for (const mode of ['wait', 'follow', 'realtime']) {
+        async function practiceThroughRepeat(mode) {
             await page.locator('#mode-' + mode).evaluate(input => input.click());
             await page.locator('#btn-reset').click();
             await page.evaluate(() => { notationSamples.length = 0; });
@@ -148,10 +181,14 @@ async function main() {
             await page.locator('#btn-play').click();
             assert.deepEqual(samples.map(s => s.bar), [0,0,0,0,0,0,0,0,1,2,0], mode);
             assert.equal(new Set(samples.slice(0,8).map(s => s.left)).size, 1, mode + ' holds the wide bar still');
+            assert.equal(samples[10].left, samples[0].left, mode + ' follows the repeat back');
+            return samples;
+        }
+        for (const mode of ['wait', 'follow', 'realtime']) {
+            const samples = await practiceThroughRepeat(mode);
             assert.equal(new Set(samples.map(s => s.top)).size, 1, mode + ' holds the staff at the same height');
             assert(samples[8].left > samples[7].left, mode + ' reveals the next bar');
             assert.equal(samples[9].left, samples[8].left, mode + ' keeps the next visible bar still');
-            assert.equal(samples[10].left, samples[0].left, mode + ' follows the repeat back');
         }
         await page.locator('#mode-wait').evaluate(input => input.click());
         await page.locator('#btn-reset').click();
@@ -190,6 +227,16 @@ async function main() {
             const pane = area.getBoundingClientRect();
             return cursor.top < pane.top + area.clientHeight && cursor.bottom > pane.top;
         }), 'The staff is visible in a short landscape viewport');
+        await page.setViewportSize({width:390,height:844});
+        await openScore(repeated.replace('<print new-page="yes"/>', ''), 'authored-repeat.musicxml');
+        await page.locator('#check-looper').evaluate(input => { if (input.checked) input.click(); });
+        if (!await layout.isVisible()) await openDisplay();
+        await layout.selectOption('score-breaks');
+        for (const mode of ['wait', 'follow', 'realtime']) {
+            const samples = await practiceThroughRepeat(mode);
+            assert(samples[8].left > samples[7].left, mode + ' reveals the clipped second measure');
+            assert.equal(samples[9].left, 0, mode + ' returns to the start of the next authored row');
+        }
         assert.deepEqual(errors, []);
         console.log('Notation layout and spacing passed at desktop and phone widths, including barline scrolls in all three practice modes, repeats, loops and manual panning.');
     } finally {

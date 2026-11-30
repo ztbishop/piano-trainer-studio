@@ -36,7 +36,8 @@ function refreshExpectedNoteAnchors() {
 function renderScoreAndRefreshGeometry(afterLayout) {
     if (!osmd || !osmd.IsReadyToRender || !osmd.IsReadyToRender()) return;
     const width = document.getElementById('osmd-container')?.offsetWidth;
-    osmd.render();
+    if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
+    else osmd.render();
     lastRenderedScoreWidth = width;
     GeometryEngine.invalidate();
     // Refresh geometry only: rebuilding targets would reset hits and consume reservations.
@@ -705,9 +706,12 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
     if (!osmd.cursor || !osmd.cursor.cursorElement) return;
 
     const musicArea = document.getElementById('music-area');
-    if (osmd.EngravingRules.RenderSingleHorizontalStaffline) {
+    if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) {
         const box = GeometryEngine.getMeasureBox(measureIndex);
         if (!box || (!force && box === lastSingleLineBox)) return;
+        if (AppState.authoredSystemsActive && lastSingleLineBox && box.y !== lastSingleLineBox.y && !musicArea.inert) {
+            musicArea.scrollLeft = 0;
+        }
         const frame = GeometryEngine.getSvg()?.getScreenCTM();
         if (!frame || !musicArea.clientWidth || musicArea.inert) return;
         lastSingleLineBox = box;
