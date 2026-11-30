@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-30 — Restore notation zoom on load
+
+Scores now open at the saved Display zoom. The authored-line option is labeled **Book mode (use score line breaks)**. [Display controls](RENDERING_AND_TRANSPOSE.md#notation-layout)
+
 ## 2026-11-30 — Preserve authored notation rows
 
 Use score line breaks keeps each authored group together, centers shorter lines and scrolls wider lines at barlines. [Notation layout](RENDERING_AND_TRANSPOSE.md#notation-layout)

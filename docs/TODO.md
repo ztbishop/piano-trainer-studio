@@ -41,6 +41,8 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 
 ### Score and input investigations
 
+- [x] **Restore saved notation zoom before engraving.** Reproduced the first-load failure with 125% saved. Chrome verified the rendered SVG at 125% after reload and 75% on the next score. [Browser regression](DEVELOPMENT.md#notation-layout-checks)
+
 - [x] **Preserve authored rows at the selected note spacing.** Center short systems and follow overflowing systems by measure. Scores without internal break marks use Auto-fit. [Browser checks](DEVELOPMENT.md#notation-layout-checks)
 - [x] **Single-line notation and note spacing.** Chrome checked barline turns in all three practice modes, manual panning, repeats, a one-bar loop and spacing at the same zoom. [Notation layout checks](DEVELOPMENT.md#notation-layout-checks)
 

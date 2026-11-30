@@ -201,6 +201,8 @@ Run `node tests/gpx-pickup-browser.cjs` against the local server for generated G
 
 ### Notation layout checks
 
+The notation layout regression saves 125% before opening any score, reloads the app and measures the rendered SVG scale. It then selects 75% and verifies the next score opens at that scale.
+
 The authored-row test keeps a dense opening measure and its neighbor together at 1440 and 390 pixels. It compares all three engraved measure widths, checks that centered rows fit inside the SVG, and follows the overflow measure and the return to the next line.
 
 At 125% zoom in a 900-pixel-wide Chrome window, all line starts matched the bundled scores: 11 systems in Prelude I, 28 in Moonlight Sonata and 22 in The Entertainer. Every final barline fit inside the SVG. The repeat fixture also checked barline turns during Realtime, Wait for Me and Follow Me.

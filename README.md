@@ -287,7 +287,7 @@ A successful import replaces global preferences; omitted globals return to defau
 - **Practice Menu** — core training modes and feedback
 - **Tempo** — speed + metronome
 - **Loop** — repeat a measure range. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
-- **Display** — Choose Auto-fit, Use score line breaks, or Single line for notation. Adjust note spacing, appearance and zoom, or show the virtual keyboard. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
+- **Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom, or show the virtual keyboard. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
 - **Transpose** — key or semitone changes
 
 ---

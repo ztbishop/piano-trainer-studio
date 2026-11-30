@@ -5237,6 +5237,13 @@ input[type="range"] {
 
 /* Paint-only appearance and library search. No filters or layout transforms on notation. */
 .appearance-control { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+@media (max-width: 480px) {
+    .notation-layout-control { flex-direction: column; align-items: stretch; gap: 4px; }
+    #notation-layout { width: 100%; min-width: 0; box-sizing: border-box; padding-inline: 6px; }
+}
+@media (max-width: 360px) {
+    #notation-layout { font-size: 12px; }
+}
 .scores-search { min-width:120px; width:220px; max-width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid #a6b3bf; border-radius:8px; font:inherit; }
 .scores-split-scores .scores-library-toolbar-actions { flex-wrap:wrap !important; }
 :root[data-appearance='soft-light'] :is(.toolbar-popup,.scores-drawer,.scores-action-menu-panel,.scores-folder-picker-panel,#options-overlay fieldset) { background:#e7ebee !important; }

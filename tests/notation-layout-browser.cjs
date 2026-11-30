@@ -36,6 +36,22 @@ async function main() {
 
         await page.goto(origin);
         await openDisplay();
+        const zoom = page.locator('#val-zoom');
+        const setZoom = async value => {
+            await zoom.fill(String(value));
+            await zoom.press('Tab');
+        };
+        const renderedScale = () => page.evaluate(() => GeometryEngine.getSvg().getScreenCTM().a);
+        await setZoom(125);
+        await page.reload();
+        await openScore(fixture, 'saved-zoom.musicxml');
+        assert(Math.abs(await renderedScale() - 1.25) < 0.005, 'First score uses saved 125% zoom');
+        await openDisplay();
+        await setZoom(75);
+        await openScore(fixture, 'next-score.musicxml');
+        assert(Math.abs(await renderedScale() - 0.75) < 0.005, 'Next score keeps 75% zoom');
+        if (!await layout.isVisible()) await openDisplay();
+        await setZoom(100);
         assert.equal(await layout.inputValue(), 'auto-fit');
         assert.equal(await spacing.inputValue(), 'standard');
         const withBreaks = fixture.replace('<measure number="3">', '<measure number="3"><print new-system="yes"/>');

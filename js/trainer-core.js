@@ -1265,6 +1265,8 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         }
         const osmdLoadPayload = getOsmdLoadPayload(osmdSourceRawData, fileType, fileName);
         await osmd.load(osmdLoadPayload);
+        // OSMD resets zoom on load. Restore the display scale before the first engraving.
+        osmd.zoom = AppState.zoom;
         window.ScoreExpression?.bindSource?.(osmd.Sheet, expressionMusicXml);
         renderScoreAndRefreshGeometry();
         HandAssignment.deactivate();
