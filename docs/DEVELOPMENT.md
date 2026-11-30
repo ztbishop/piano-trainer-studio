@@ -138,11 +138,31 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ## Companion PDF checks
 
+### Split-view practice checks
+
+Run `node tests/split-practice-browser.cjs` against the local server with Playwright and Chrome. The [wide-measure piano study](../tests/fixtures/wide-measure.musicxml) and its [printed edition](../tests/fixtures/wide-measure.pdf) span two pages. The first bar has eight eighth notes and occupies 81% of the printed width. At 200% PDF zoom the test checks sideways following in Realtime and Wait, single credit per attack, the turn to page two and the loop back. It checks released slider values, reopening at 100% notation and 200% PDF zoom, divider keys, guide-only dragging, one notation redraw on release, and manual scrolling with Auto Scroll off.
+
+For another edition, pass the score and PDF paths. An optional third path supplies a JSON array of printed boxes with one-based `number` and `page` and page-relative `x, y, w, h`. The test draws those boxes in the marking editor and reopens the saved map. This lets a small, verified passage serve as a test even when a whole-score scan needs correction.
+
+On November 29, isolated Chrome opened the original 72-measure *Clair de Lune* MXL and its matching eight-page MuseScore Studio PDF. Measures 14 and 15 were marked using MuseScore’s printed measure positions. At 3440 × 1440 and 100% notation / 200% PDF zoom, all three views played through the page turn and looped back. Measures that fit stayed steady through their beats. At 390 px the test manually scrolled the split notation and PDF on both axes and checked their offsets through playback and Reset.
+
+| View | Playback frame interval, 95th percentile | Longest playback frame interval |
+| --- | ---: | ---: |
+| Notation | 8.5 ms | 33.5 ms |
+| PDF | 8.5 ms | 25.2 ms |
+| Side by side | 8.5 ms | 33.5 ms |
+
+These are browser animation-frame intervals for the same loop. Piano Trainer has no synced video player to supply decoded or dropped video-frame counts. A separate divider drag during playback triggered zero engravings while moving and one on release. On this machine OSMD took 695 ms to engrave the 72-measure score, with a noticeable 775 ms frame gap around release. Timing varies with the score and device. The shorter wide-measure study produced a 42 ms release gap in the initial run.
+
+The companion, library PDF, Speed Trainer and split-practice Chrome regressions passed. The real-score resize, clef and notehead diagnostics completed 173, 716 and 175 checks respectively. The notehead comparison recorded two differences above one SVG unit between its diagnostic positions and production anchors. The split-view tests used injected key events. Physical piano, LED and iPad acceptance remain open.
+
+### Reader and library checks
+
 The library PDF regression opens the compressed pickup-label study, scans both pages and checks labels **0**, **1**, **7a**, **7a** in the editor, numbered preview and repeat selector. It maps a visit to the second **7a**, reopens the library entry, compares the saved numeric boxes and visits, and seeks to the second pass of the pickup. It also checks the repeat selector at phone width.
 
 The library PDF regression also runs `tests/pdf-excerpts.cjs` using the annotated, two-page [excerpt study](../tests/fixtures/grand-staff-excerpts.pdf). It draws a single-staff crop and then a complete grand staff, selects page two first, and draws the lower passage before the upper passage on page one. It checks undo, overlap, starting numbers, correction, overflow, collisions, cancellation and the saved boxes and repeat assignments after reopening. In Realtime it measures the three spacing choices, checks that Extra reveals the printed annotation, and verifies the short-viewport limit and the reader position during playback and Reset with Auto Scroll off.
 
-`node tests/companion-pdf-browser.cjs` switches both ways beside Scores at widths from 320 to 1280 CSS pixels. It checks the button label, tab order, placement above the music and reachability of the other toolbar controls. The phone layouts use Chrome touch emulation. During Wait practice at 110% zoom, the test completes a chord in notation and checks the current PDF visit, grades, beat marks, measure boxes and repeat mapping on return. It also switches away from an unsaved scan and back before accepting the boxes.
+`node tests/companion-pdf-browser.cjs` operates View beside Scores at widths from 320 to 1280 CSS pixels. It checks tab order, toolbar reachability, single-view layouts and the PDF zoom bar. The phone layouts use Chrome touch emulation. During Wait practice at 110% zoom, it switches to split view with a correct and a wrong key held, checks the rendered notation, keyboard and PDF feedback, then completes the chord. It checks the visit, accumulated grades, beat marks and repeat mapping across all three views and also switches away from an unsaved scan and back before accepting the boxes.
 
 After the scan, the browser regression checks the numbered draft on both pages, scrolls to the second page before saving, and verifies the numbering on both pages after a first-page correction. One acceptance returns to the full-height reader. A separate Chrome check with the Arirang Fantasy MIDI and eight-page TAB PDF started the scan from page eight, previewed 145 boxes and accepted them in one action in an isolated profile.
 

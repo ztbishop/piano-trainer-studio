@@ -11,7 +11,7 @@ function runSettingsBackupValidationChecks(api) {
         pt_ledOutputMode:'midi',pt_wledTransport:'http-json',pt_trainerMode:'follow',pt_wledTransportWarningAccepted:'1',
         pt_ledCount:100,pt_ledMasterBrightness:25,pt_ledFuture1Pct:0,pt_ledFuture2Pct:100,
         pt_trainerPianoVolume:80,pt_trainerMidiOutVolume:65,pt_metronomeVolume:25,pt_trainerMidiInBoost:100,pt_trainerZoom:105,
-        pt_savedMidiInChannel:0,pt_savedMidiOutChannel:1,pt_savedMidiLightsChannel:16,pt_futurePreviewDepth:2,
+        pt_pdfZoom:185,pt_savedMidiInChannel:0,pt_savedMidiOutChannel:1,pt_savedMidiLightsChannel:16,pt_futurePreviewDepth:2,
         pt_ledCalibration:JSON.stringify({21:-40,108:40}),[assignmentKey]:JSON.stringify(assignment)
     };
     for (const key of api.keys) if (!(key in values)) values[key] = false;
@@ -37,6 +37,7 @@ function runSettingsBackupValidationChecks(api) {
         {settings:{pt_appearance:'night'}},{settings:{pt_trainerMode:'fast'}},
         {settings:{pt_feedbackEnabled:'yes'}},{settings:{pt_feedbackEnabled:1}},
         {settings:{pt_trainerZoom:''}},{settings:{pt_trainerZoom:Infinity}},{settings:{pt_trainerZoom:49}},
+        {settings:{pt_pdfZoom:205}},
         {settings:{pt_trainerPianoVolume:101}},{settings:{pt_trainerPianoVolume:2.5}},
         {settings:{pt_savedMidiOutChannel:0}},{settings:{pt_savedMidiInChannel:17}},
         {settings:{pt_savedMidiIn:{id:'bad'}}},{settings:{pt_ledCount:[]}},

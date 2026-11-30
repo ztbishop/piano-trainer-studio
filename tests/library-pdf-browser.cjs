@@ -274,7 +274,8 @@ async function main() {
         const pairA = Object.keys(originalCache)[0];
         const beforeForget = await cachedPairs();
         assert.equal(Object.keys(beforeForget).length,2);
-        await page.getByRole('button', {name:'Show notation', exact:true}).click();
+        await page.locator('#pdf-toggle').click();
+        await page.getByRole('button', {name:'Notation', exact:true}).click();
         await forget(true); await expectFreshMap();
         assert.deepEqual(await cachedPairs(),{[pairA]:beforeForget[pairA]});
         await page.reload(); await openScore('Piano B', true); await expectFreshMap();

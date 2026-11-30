@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-29 — Side-by-side piano practice
+
+The View dropdown opens notation, the companion PDF, or both together during practice. The panes share grading, follow the score independently, and resize on divider release. PDF zoom now has its own saved setting. [Practice guide](COMPANION_PDF.md) · [Browser measurements](DEVELOPMENT.md#split-view-practice-checks)
+
 ## 2026-11-29 — Preserve pickup timing after count-in
 
 Realtime gives the opening note its full interval when showing the cursor or preparing the first score event takes extra time. [Browser timing check](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)

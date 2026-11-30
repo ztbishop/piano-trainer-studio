@@ -33,7 +33,7 @@ function refreshExpectedNoteAnchors() {
     }
 }
 
-function renderScoreAndRefreshGeometry() {
+function renderScoreAndRefreshGeometry(afterLayout) {
     if (!osmd || !osmd.IsReadyToRender || !osmd.IsReadyToRender()) return;
     const width = document.getElementById('osmd-container')?.offsetWidth;
     osmd.render();
@@ -41,6 +41,7 @@ function renderScoreAndRefreshGeometry() {
     GeometryEngine.invalidate();
     // Refresh geometry only: rebuilding targets would reset hits and consume reservations.
     refreshExpectedNoteAnchors();
+    afterLayout?.();
     renderFeedbackOverlay();
     GeometryEngine.renderLooper();
     if (window.FeedbackDebug?.renderStickyDebug) {
@@ -48,9 +49,50 @@ function renderScoreAndRefreshGeometry() {
     }
 }
 
+// OSMD's live iterator already points to the next event while a chord is held.
+// Use a separate iterator for drawing historical fallback pitches and the sounding
+// cursor after a pane reflow. The trainer retains its live iterator and targets.
+function resizePracticeNotation(displayTime) {
+    const markers = [...AppState.correctFeedbackHistory, ...AppState.releasedIncorrectFeedback,
+        ...AppState.activeHeldIncorrectFeedback.values()];
+    const staffY = marker => osmd.GraphicSheet.MeasureList[marker.measureIndex]?.[marker.staffIndex]
+        ?.PositionAndShape.AbsolutePosition.y * GeometryEngine.unitsToPx;
+    const fallbacks = markers.filter(marker => !marker.sourceNote && marker.anchor).map(marker => ({
+        marker, time: marker.enrolledTime, offsetY: marker.anchor.y - staffY(marker)
+    })).sort((a,b) => a.time - b.time);
+
+    renderScoreAndRefreshGeometry(() => {
+        for (const marker of markers) {
+            if (marker.sourceNote) marker.anchor = GeometryEngine.getNoteAnchor(marker.sourceNote, marker.measureIndex, marker.staffIndex);
+        }
+        if (!Number.isFinite(displayTime)) return;
+        const cursor = osmd.cursor, live = cursor.Iterator;
+        if (!fallbacks.length && live.CurrentEnrolledTimestamp.RealValue === displayTime) return;
+        let visual = osmd.Sheet.MusicPartManager.getIterator();
+        function drawAt(time) {
+            if (visual.CurrentEnrolledTimestamp.RealValue > time) visual = osmd.Sheet.MusicPartManager.getIterator();
+            visual.SkipInvisibleNotes = live.SkipInvisibleNotes;
+            while (!visual.EndReached && visual.CurrentEnrolledTimestamp.RealValue < time) visual.moveToNext();
+            cursor.iterator = visual;
+            cursor.update();
+        }
+        try {
+            for (const {marker, time, offsetY} of fallbacks) {
+                drawAt(time);
+                const x = getCursorSvgX(), y = staffY(marker) + offsetY;
+                marker.anchor = x != null && Number.isFinite(y) ? {x, y} : null;
+            }
+            drawAt(displayTime);
+        } finally {
+            cursor.iterator = live;
+        }
+    });
+}
+
 const GeometryEngine = {
     unitsToPx: 10,
     noteAnchorCache: new WeakMap(),
+    anchorSources: new WeakMap(),
     measureBoxCache: new Map(),
 
     invalidate() {
@@ -523,7 +565,10 @@ const GeometryEngine = {
             finalAnchor: anchor
         });
 
-        if (anchor) this.noteAnchorCache.set(sourceNote, anchor);
+        if (anchor) {
+            this.noteAnchorCache.set(sourceNote, anchor);
+            this.anchorSources.set(anchor, sourceNote);
+        }
         try {
             if (window.FeedbackDebug?.isDebugEnabled?.()) {
                 window.FeedbackDebug.compareNotehead(sourceNote, graphicalNote, measureIndex, staffIndex, anchor);
@@ -637,7 +682,7 @@ function enforceLooperBounds(followStart = false) {
             osmd.cursor.Iterator.moveToNext();
         }
         osmd.cursor.update();
-        handleAutoScroll();
+        handleAutoScroll(true);
     }
 }
 
@@ -662,6 +707,10 @@ function scrollNotationToCursor() {
     const cursorRect = cursorEl.getBoundingClientRect();
 
     const cursorScreenY = cursorRect.top - musicAreaRect.top;
+    const left = cursorRect.left - musicAreaRect.left;
+    if (left < 0 || left + cursorRect.width > musicArea.clientWidth) {
+        musicArea.scrollLeft += left - Math.min(20, musicArea.clientWidth / 10);
+    }
 
     if (cursorScreenY > (musicAreaRect.height * 0.6) || cursorScreenY < 0) {
         const targetScrollTop = musicArea.scrollTop + cursorScreenY - (musicAreaRect.height * 0.1);
@@ -773,6 +822,12 @@ function getFeedbackClefTopStep(clef) {
     return reference + (5 - clef.Line) * 2 + (clef.OctaveOffset || 0) * 7;
 }
 
+function feedbackStaffIndex(midi, targetStaffId, measureIndex) {
+    const hand = midi >= 60 ? AppState.hands.right : AppState.hands.left;
+    const index = Math.max(0, (Number(targetStaffId ?? hand ?? AppState.hands.right) || 1) - 1);
+    return osmd?.GraphicSheet?.MeasureList?.[measureIndex]?.[index] ? index : 0;
+}
+
 function resolveFeedbackAnchor(midi, targetStaffId, forceMIdx = null, anchorOrExactY = null) {
     if (anchorOrExactY && typeof anchorOrExactY === 'object' && anchorOrExactY.x != null && anchorOrExactY.y != null) {
         return { x: anchorOrExactY.x, y: anchorOrExactY.y };
@@ -794,13 +849,8 @@ function resolveFeedbackAnchor(midi, targetStaffId, forceMIdx = null, anchorOrEx
                 yPos = anchorOrExactY;
             } else {
                 const mIdx = forceMIdx !== null ? forceMIdx : osmd.cursor.Iterator.CurrentMeasureIndex;
-                if (!targetStaffId) {
-                    const fallbackStaffId = (midi >= 60) ? AppState.hands.right : AppState.hands.left;
-                    targetStaffId = fallbackStaffId ?? AppState.hands.right ?? 1;
-                }
-                let staffIdx = Math.max(0, (Number(targetStaffId) || 1) - 1);
+                const staffIdx = feedbackStaffIndex(midi, targetStaffId, mIdx);
                 const staffMeasures = osmd?.GraphicSheet?.MeasureList?.[mIdx];
-                if (!staffMeasures?.[staffIdx]) staffIdx = 0;
                 const staffMeasure = staffMeasures?.[staffIdx];
                 if (!staffMeasure?.PositionAndShape?.AbsolutePosition) return null;
                 const staffTopY = staffMeasure.PositionAndShape.AbsolutePosition.y * 10;
@@ -845,16 +895,18 @@ function renderFeedbackOverlay() {
 function registerHeldIncorrectFeedback(midi, targetStaffId, forceMIdx = null, anchorOrExactY = null) {
     if (!AppState.feedbackEnabled) return;
 
-    const anchor = resolveFeedbackAnchor(midi, targetStaffId, forceMIdx, anchorOrExactY);
+    const context = getCurrentFeedbackContext();
+    const anchor = resolveFeedbackAnchor(midi, targetStaffId, forceMIdx ?? context.measureIndex, anchorOrExactY);
     if (!anchor) return;
 
-    const context = getCurrentFeedbackContext();
     AppState.activeHeldIncorrectFeedback.set(midi, {
         midi,
         staffId: targetStaffId,
         anchor,
         isCorrect: false,
         measureIndex: context.measureIndex,
+        staffIndex: feedbackStaffIndex(midi, targetStaffId, context.measureIndex),
+        enrolledTime: AppState.currentExpectedContext?.enrolledTime ?? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue,
         timestamp: context.timestamp,
         contextKey: context.key
     });
@@ -895,6 +947,9 @@ function drawFeedbackNote(midi, isCorrect, targetStaffId, forceMIdx = null, anch
         anchor,
         isCorrect: !!isCorrect,
         measureIndex: forceMIdx,
+        staffIndex: feedbackStaffIndex(midi, targetStaffId, forceMIdx),
+        sourceNote: GeometryEngine.anchorSources.get(anchorOrExactY),
+        enrolledTime: AppState.currentExpectedContext?.enrolledTime ?? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue,
         timestamp: context.timestamp,
         contextKey: getFeedbackContextKey(forceMIdx, context.timestamp)
     };

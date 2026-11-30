@@ -12,7 +12,13 @@ For a Guitar Pro 6 (`.gpx`) score with a marked pickup, Piano Trainer reads its 
 
 The browser remembers boxes and repeat assignments even for files opened directly from disk. To start over, choose **Scores → PDF → Forget markings…** and confirm the score and PDF names. The attached PDF opens in **Mark measures** on page one with empty boxes and the default written-measure numbering. If you opened a library entry with its saved PDF, the reset also saves to that entry. Other arrangements using the same PDF keep their markings.
 
-With a companion PDF attached, use **Show notation** or **Show PDF** beside **Scores** to switch views at your current practice position. You can also Tab from **Scores** and press Enter or Space. Switching keeps your grades, zoom and PDF markings.
+With a companion PDF attached, open **View** beside **Scores** and choose **Notation**, **PDF**, or **Side by side**. In the split view, notation starts on the left and the PDF on the right with equal space. Both use the same play position, loop and grades. The piano keyboard stays below the music. You can switch views in the middle of a chord.
+
+Drag the divider and release it where you want the panes to resize. With the divider focused, Left and Right adjust the notation share by five percentage points. Home and End select 20% and 80%.
+
+**Display → Zoom** sets notation size. The **PDF zoom** slider below the printed page runs from 50% to 200% in five-point steps. Its percentage previews as you drag. Release to redraw the pages. PDF-only and split views use the same setting. On the first run after updating, PDF zoom starts at the nearest step to your saved score zoom. The browser then remembers the two settings independently.
+
+With **Auto Scroll** on, notation follows the piano cursor and the PDF follows its mapped measure. A printed measure that fits stays steady across its beats. For a wider measure, the PDF pans when the next beat would leave the pane. Turn **Auto Scroll** off to scroll each pane yourself in either direction.
 
 Click a box in reading view to pause and seek. Open **Scores → PDF** to change **Page** or **Mark measures** on the page in view. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass.
 
@@ -63,7 +69,7 @@ Two arrangements can share the same PDF file while keeping different boxes and r
 
 The reading menu and the separate marking toolbar follow Guitar Trainer Studio’s companion PDF update. [Guitar Trainer commit b18beaf](https://github.com/ztbishop/guitar-trainer-studio/commit/b18beaf)
 
-The single view switch beside Scores follows [Guitar Trainer commit c6345f4](https://github.com/ztbishop/guitar-trainer-studio/commit/c6345f4).
+The view menu, split divider and independent PDF zoom follow Guitar Trainer Studio. Piano Trainer uses OSMD’s rendered note positions and its existing piano input and grading path. [Guitar Trainer commit d4de906](https://github.com/ztbishop/guitar-trainer-studio/commit/d4de906)
 
 PDF follow spacing and cropped excerpt scans were adapted under the same project license. [Spacing](https://github.com/ztbishop/guitar-trainer-studio/commit/c00db95) · [Single area](https://github.com/ztbishop/guitar-trainer-studio/commit/74b7121) · [Multiple areas](https://github.com/ztbishop/guitar-trainer-studio/commit/fde5af7)
 

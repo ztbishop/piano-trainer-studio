@@ -15,6 +15,8 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 ### Companion scores and practice workflows
 
+- [x] **Practice with notation and a companion PDF side by side.** Verified shared grading, independent zoom, horizontal beat following and a loop across the printed page turn in *Clair de Lune*. [Browser checks and timings](DEVELOPMENT.md#split-view-practice-checks)
+- [ ] **Reduce the divider-release pause on long piano scores.** At 3440 × 1440 the single re-engraving of the 72-measure *Clair de Lune* took 695 ms, with a 775 ms frame gap. The guide moved without re-engraving during the drag. [Measured comparison](DEVELOPMENT.md#split-view-practice-checks)
 - [x] **Preserve marked GPX pickups on import.** Verified Brouwer’s opening sixteenth, the 0.25-second Realtime downbeat target at 60 BPM, PDF labels **0**, **1** and both saved box positions after reopening. [File and browser evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
 
 - [x] **Preserve the first Realtime interval after count-in.** A 225 ms cursor-display delay reproduced a compressed pickup in regular Chrome. The corrected handoff preserved its duration under the same delay. Physical speaker and MIDI timing remain unmeasured. [Timing evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)

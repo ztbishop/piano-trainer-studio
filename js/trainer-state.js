@@ -189,6 +189,7 @@ const TRAINER_PIANO_VOL_STORAGE_KEY = 'pt_trainerPianoVolume';
 const TRAINER_MIDIOUT_VOL_STORAGE_KEY = 'pt_trainerMidiOutVolume';
 const TRAINER_MIDIIN_BOOST_STORAGE_KEY = 'pt_trainerMidiInBoost';
 const TRAINER_ZOOM_STORAGE_KEY = 'pt_trainerZoom';
+const PDF_ZOOM_STORAGE_KEY = 'pt_pdfZoom';
 const TRAINER_AUTOSCROLL_STORAGE_KEY = 'pt_autoScroll';
 const TRAINER_KEYBOARD_STORAGE_KEY = 'pt_virtualKeyboardVisible';
 const TRAINER_FULLSCREEN_ON_PLAY_STORAGE_KEY = 'pt_fullscreenOnPlay';
@@ -304,6 +305,7 @@ const RESETTABLE_PREFERENCE_KEYS = [
     TRAINER_MIDIOUT_VOL_STORAGE_KEY,
     TRAINER_MIDIIN_BOOST_STORAGE_KEY,
     TRAINER_ZOOM_STORAGE_KEY,
+    PDF_ZOOM_STORAGE_KEY,
     TRAINER_AUTOSCROLL_STORAGE_KEY,
     TRAINER_KEYBOARD_STORAGE_KEY,
     TRAINER_FULLSCREEN_ON_PLAY_STORAGE_KEY,
@@ -425,7 +427,7 @@ function validateSettingsBackupPayload(payload) {
     const ranges = {
         pt_ledCount: [1, 500], pt_ledMasterBrightness: [1, 100], pt_ledFuture1Pct: [0, 100], pt_ledFuture2Pct: [0, 100],
         pt_trainerPianoVolume: [0, 100], pt_trainerMidiOutVolume: [0, 100], pt_metronomeVolume: [0, 100],
-        pt_trainerMidiInBoost: [50, 200], pt_trainerZoom: [50, 150],
+        pt_trainerMidiInBoost: [50, 200], pt_trainerZoom: [50, 150], pt_pdfZoom: [50, 200],
         pt_savedMidiInChannel: [0, 16], pt_savedMidiOutChannel: [1, 16], pt_savedMidiLightsChannel: [1, 16],
         // Retained for older backups; the current preview depth is fixed at one.
         pt_futurePreviewDepth: [0, Number.MAX_SAFE_INTEGER]

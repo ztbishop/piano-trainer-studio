@@ -1136,22 +1136,31 @@ fieldset {
 }
 
 /* Music Area */
+#score-stage {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
 #music-area {
     position: relative;
     flex-grow: 1;
-    overflow-y: auto;
+    overflow: auto;
+    min-width: 0;
+    scrollbar-gutter: stable;
     padding: 10px 12px 8px;
     background: #dfe5ec;
 }
 
 .score-overlay-controls {
-    position: sticky;
+    position: absolute;
     top: 10px;
+    right: 12px;
     z-index: 40;
     display: flex;
     justify-content: flex-end;
     pointer-events: none;
-    margin: 0 0 -42px;
 }
 
 .score-fullscreen-toggle {
@@ -5297,14 +5306,28 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 .scores-merge-footer { margin-top: 16px; }
 
 /* Companion page and normalized box overlays, adapted from Guitar Trainer Studio. */
-#music-area.reading-pdf { overflow: clip; min-height: 0; flex: 1 1 0; }
-.reading-pdf #canvas-wrapper { visibility: hidden; }
+#score-stage.pdf-split {
+    grid-template-columns: minmax(0, var(--notation-share, 1fr)) 12px minmax(0, var(--pdf-share, 1fr));
+}
+#music-area[inert] { visibility: hidden; }
+#score-stage.pdf-split #pdf-view { position: relative; min-width: 0; min-height: 0; }
+.pdf-split #canvas-wrapper { min-width: 300px; }
+#pdf-divider { position: relative; z-index: 3; cursor: col-resize; touch-action: none; user-select: none; background: var(--bg-color); }
+#pdf-divider::after { content: ""; position: absolute; inset: 35% 4px; border-radius: 5px; background: #748698; }
+#pdf-divider.dragging { background: transparent; }
+#pdf-divider.dragging::after { inset-block: 0; background: #2678c2; }
+#pdf-divider:focus-visible { outline: 2px solid #2678c2; outline-offset: -2px; }
 #pdf-view:not([hidden]) {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     background: var(--score-paper, white); color: inherit;
 }
 #pdf-view [hidden], #pdf-toggle[hidden], #pdf-forget[hidden] { display: none !important; }
-#pdf-toggle { min-width: 9.5em; }
+#pdf-view-menu { position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid #8695a3; border-radius: 8px; background: var(--bg-color); }
+#pdf-view-menu:popover-open { display: grid; gap: 2px; }
+#pdf-view-menu button[aria-pressed="true"] { background: #c5dff3; color: #173a55; }
+.pdf-zoom-control { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .25rem; font-size: .85rem; }
+.pdf-zoom-control input { width: 9rem; max-width: 45%; min-width: 0; }
+.pdf-zoom-control output { min-width: 4ch; font-variant-numeric: tabular-nums; }
 @media (min-width: 621px) {
     #static-menu:has(#pdf-toggle:not([hidden])) {
         display: grid;
@@ -5321,7 +5344,6 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 }
 @media (max-width: 360px) {
     #static-menu:has(#pdf-toggle:not([hidden])) :is(.menu-left, .menu-right) button { padding-inline: 6px; }
-    #pdf-toggle { min-width: 8.4em; }
 }
 #pdf-reading-controls { display: grid; gap: 4px; max-width: min(19rem, 84vw); }
 #pdf-reading-controls[hidden], #pdf-reading-controls [hidden] { display: none !important; }
@@ -5330,7 +5352,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-target { font-size: .85rem; padding: .25rem; }
 #pdf-view:not(.editing) #pdf-order:not([open]) { display: none; }
 #pdf-view:not(.editing) #pdf-order:not([open]) ~ #pdf-status:not([hidden]) {
-    position: absolute; z-index: 1; bottom: .5rem; left: .5rem; right: .5rem; width: fit-content;
+    position: absolute; z-index: 1; bottom: 2.5rem; left: .5rem; right: .5rem; width: fit-content;
     background: var(--score-paper); border-radius: .4rem; padding: .4rem .65rem; pointer-events: none;
 }
 .pdf-tools, .pdf-range { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .4rem .7rem; }

@@ -199,6 +199,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     }
     syncZoomControls(zoomPercent);
     applyZoom(zoomPercent, { save: false });
+    globalThis.CompanionPDF?.loadZoom();
 
     const autoScrollCheckbox = document.getElementById('check-autoscroll');
     if (autoScrollCheckbox) autoScrollCheckbox.checked = getStoredBool(TRAINER_AUTOSCROLL_STORAGE_KEY, true);
@@ -304,6 +305,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 
     updatePianoVolume(80);
     applyZoom(100);
+    globalThis.CompanionPDF?.loadZoom();
 
     const autoScrollCheckbox = document.getElementById('check-autoscroll');
     if (autoScrollCheckbox) autoScrollCheckbox.checked = true;
@@ -3035,7 +3037,7 @@ function seekCompanionVisit(step) {
     globalThis.SpeedTrainer?.seek();
     osmd.cursor.update();
     clearVisuals();
-    handleAutoScroll();
+    handleAutoScroll(true);
 }
 
 
@@ -3170,7 +3172,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
         }
         window.SpeedTrainer.seek();
         osmd.cursor.update();
-        handleAutoScroll();
+        handleAutoScroll(true);
         clearVisuals();
     }
 });
@@ -3509,7 +3511,6 @@ function applyZoom(val, { save = true } = {}) {
     zoomSlider.value = normalized;
     zoomInput.value = normalized;
     AppState.zoom = normalized / 100;
-    globalThis.CompanionPDF?.resize();
     if (save) {
         appLocalStorage.setItem(TRAINER_ZOOM_STORAGE_KEY, String(normalized));
     }
@@ -4090,6 +4091,7 @@ function playbackLoop(startRealtimeClock = false) {
     AppState.currentExpectedContext = {
         measureIndex: currentMeasureIdx,
         timestamp: currentTimestamp,
+        enrolledTime: osmd.cursor.Iterator.CurrentEnrolledTimestamp?.RealValue,
         signature: makeLedPreviewEntrySignature(entries)
     };
 

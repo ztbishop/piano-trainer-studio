@@ -26,7 +26,13 @@ async function main() {
         await page.goto(origin);
         const el = id => page.locator('#' + id);
         const toggle = el('pdf-toggle');
-        async function checkSwitch(label) {
+        async function chooseView(view, key) {
+            if (key) await toggle.press(key);
+            else await toggle.click();
+            await page.locator('[data-view="' + view + '"]').press('Enter');
+        }
+        async function checkSwitch() {
+            const label = 'View';
             const button = page.getByRole('button', {name:label, exact:true});
             assert.equal(await button.count(), 1);
             assert(await button.evaluate(b => {
@@ -119,9 +125,9 @@ async function main() {
         const previewNumbers = () => page.locator('.pdf-reading-page').evaluateAll(pages =>
             pages.map(p => [...p.querySelectorAll('.pdf-boxes .pdf-box')].map(b => Number(b.textContent))));
         assert.deepEqual(await previewNumbers(), [[1,2],[3,4]]);
-        await toggle.press('Enter');
+        await chooseView('notation', 'Enter');
         assert(await el('pdf-view').isHidden());
-        await toggle.press('Space');
+        await chooseView('pdf', 'Space');
         assert(await el('pdf-use-score').isVisible());
         assert.deepEqual(await previewNumbers(), [[1,2],[3,4]]);
         assert.equal(await el('pdf-sheet').isVisible(), false);
@@ -150,25 +156,27 @@ async function main() {
             await el('btn-scores').focus();
             await page.keyboard.press('Tab');
             assert(await toggle.evaluate(b => b === document.activeElement));
-            const before = await checkSwitch('Show notation');
+            const before = await checkSwitch();
             if (width <= 390) await toggle.tap();
             else await toggle.click();
+            await page.locator('[data-view=notation]').click();
             assert(await el('pdf-view').isHidden() && await el('canvas-wrapper').isVisible());
-            const after = await checkSwitch('Show PDF');
+            const after = await checkSwitch();
             assert.equal(after.x, before.x);
             assert.equal(after.width, before.width);
             assert(Math.abs(after.y - before.y) <= 1);
             if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'notation-'+width+'.png')});
-            await toggle.press('Enter');
+            await chooseView('pdf', 'Enter');
             assert(await el('pdf-view').isVisible() && await el('canvas-wrapper').isHidden());
-            await checkSwitch('Show notation');
+            await checkSwitch();
             if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'pdf-'+width+'.png')});
         }
         for (const width of [1160,390]) {
             await page.setViewportSize({width,height:800});
             const pane = await el('pdf-view').boundingBox();
             const paper = await el('pdf-scroll').boundingBox();
-            assert(Math.abs(pane.height-paper.height)<1 && Math.abs(pane.y-paper.y)<1);
+            const zoomBar = await page.locator('.pdf-zoom-control').boundingBox();
+            assert(Math.abs(pane.height-paper.height-zoomBar.height)<1 && Math.abs(pane.y-paper.y)<1);
             assert(!await el('pdf-target').isVisible());
             await openPdfMenu(page);
             const button = await el('pdf-start-marking').boundingBox();
@@ -337,16 +345,26 @@ async function main() {
         assert.equal(await stripColor(), 'rgba(16, 131, 63, 0.23)');
         await page.evaluate(() => triggerVirtualKey(71,true,'ui'));
         assert.equal(await stripColor(), 'rgba(193, 35, 44, 0.23)');
+        await chooseView('split', 'Space');
+        assert.equal(await stripColor(), 'rgba(193, 35, 44, 0.23)');
+        assert(await page.locator('.key[data-midi="71"].wrong').isVisible());
+        assert(await page.locator('.key[data-midi="60"].pressed-r').isVisible());
+        assert(await page.evaluate(() => {
+            const hit = AppState.expectedNotes.find(n => n.midi === 60);
+            const wrong = AppState.activeHeldIncorrectFeedback.get(71);
+            const painted = a => [...document.querySelectorAll('#pt-feedback-group circle')].some(c =>
+                Math.abs(c.cx.baseVal.value-a.x)<.01 && Math.abs(c.cy.baseVal.value-a.y)<.01);
+            return hit.hit && painted(hit.anchor) && wrong?.anchor && painted(wrong.anchor);
+        }), 'the held chord and wrong note stay on the rendered staff after reflow');
         await page.evaluate(() => {
             triggerVirtualKey(71,false,'ui');
             triggerVirtualKey(60,false,'ui');
         });
         await expectVisit(3,1);
         assert.deepEqual(await page.evaluate(() => AppState.score), {correct:1,wrong:2});
-        await toggle.press('Space');
         await press(48);
         await page.waitForFunction(() => document.querySelector('#pdf-target').textContent.startsWith('Visit 4 ·'));
-        await toggle.press('Enter');
+        await chooseView('pdf', 'Enter');
         await expectVisit(4,2);
         assert.equal(await box(2).locator('.active-event').count(), 1);
         assert.equal(await box(1).locator('.missed-event').count(), 1);
@@ -360,9 +378,9 @@ async function main() {
         const beforeSwitch = await practiceState();
         assert.equal(beforeSwitch.zoom, 1.1);
         const beforeMap = await savedMap();
-        for (const key of ['Space','Enter']) {
-            await toggle.press(key);
-            assert.equal(await el('pdf-view').isVisible(), key === 'Enter');
+        for (const view of ['notation','split','pdf']) {
+            await chooseView(view, 'Space');
+            assert.equal(await el('pdf-view').isVisible(), view !== 'notation');
             assert.deepEqual(await practiceState(), beforeSwitch);
         }
         assert.deepEqual(await savedMap(), beforeMap);
@@ -396,9 +414,9 @@ async function main() {
         assert.deepEqual(await pitches(), [64]); await press(64);
         await expectVisit(6,4);
         await el('btn-play').click();
-        await toggle.click();
+        await chooseView('notation');
         assert.equal(await el('canvas-wrapper').isVisible(), true);
-        await toggle.click();
+        await chooseView('pdf');
         await el('scores-panel').waitFor({state:'hidden'});
         await box(1).click();
         await expectVisit(3,1);

@@ -63,7 +63,12 @@
     <nav id="static-menu">
         <div class="menu-left">
             <button id="btn-scores">🎼 Scores</button>
-            <button type="button" id="pdf-toggle" aria-controls="pdf-view canvas-wrapper" hidden>Show PDF</button>
+            <button type="button" id="pdf-toggle" popovertarget="pdf-view-menu" hidden>View <span aria-hidden="true">▾</span></button>
+            <div id="pdf-view-menu" popover role="group" aria-label="Score view">
+                <button type="button" data-view="notation">Notation</button>
+                <button type="button" data-view="pdf">PDF</button>
+                <button type="button" data-view="split">Side by side</button>
+            </div>
             <input type="file" id="score-import-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" multiple style="display:none;">
             <input type="file" id="library-backup-input" accept=".json,application/json" style="display:none;">
             <input type="file" id="file-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" style="display:none;">
@@ -772,16 +777,20 @@
         </fieldset>
     </div>
 
-    <div id="music-area">
+    <div id="score-stage">
         <div class="score-overlay-controls" aria-label="Score view controls">
             <button type="button" id="btn-score-fullscreen" class="score-fullscreen-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full screen" data-tooltip="Enter full screen">⛶</button>
         </div>
-        <div id="canvas-wrapper">
+        <div id="music-area" role="region" aria-label="Digital notation" tabindex="0">
+          <div id="canvas-wrapper">
             <div id="cursor-layer"></div>
             <div id="looper-layer"></div>
             <div id="feedback-layer"></div>
             <div id="osmd-container"></div>
+          </div>
         </div>
+        <div id="pdf-divider" role="separator" aria-orientation="vertical" aria-label="Notation pane width"
+             aria-controls="music-area pdf-view" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-valuetext="50% notation" tabindex="0" hidden></div>
         <section id="pdf-view" aria-label="Companion PDF" hidden></section>
     </div>
 

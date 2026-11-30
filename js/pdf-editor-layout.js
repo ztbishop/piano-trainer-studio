@@ -35,5 +35,9 @@ export function mountPdfEditor(view) {
           <div id="pdf-scroll" tabindex="0" aria-label="PDF page">
             <div id="pdf-pages"></div>
             <div id="pdf-sheet"><div id="pdf-boxes"></div></div>
+          </div>
+          <div class="pdf-zoom-control"><label for="pdf-zoom">PDF zoom</label>
+            <input type="range" id="pdf-zoom" min="50" max="200" step="5" value="100">
+            <output for="pdf-zoom" id="pdf-zoom-percent">100%</output>
           </div>`;
 }

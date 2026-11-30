@@ -2,7 +2,7 @@
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
 import {beatInset, readBeatGlyphs} from './pdf-beat-anchors.js';
 
-export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure) {
+export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady) {
   let pages = [], width = 0, observer, active, range, scrollFrame = 0;
   const targets = new Map();
   function setBeatInset(el, box, glyphs) {
@@ -14,6 +14,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     p.beatScan = readBeatGlyphs(p.pdf, p.base).then(glyphs => {
       p.beatGlyphs = glyphs;
       for (const [el, box] of p.beatBoxes) setBeatInset(el, box, glyphs);
+      if (p.node.isConnected) anchorsReady();
     }).catch(() => { p.beatGlyphs = []; });
   }
   function release(p) {
@@ -74,10 +75,11 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     pages.forEach(p => observer.observe(p.node));
   }
   function resize(w) {
-    if (width === w) return;
+    if (width === w) return false;
     width = w;
     root.style.width = w+'px';
     pages.filter(p => p.near).forEach(draw);
+    return true;
   }
   function populate(boxes, makeBox) {
     pages.forEach(p => {
@@ -100,6 +102,18 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       targets.set(number, el);
     }
   }
+  function revealHorizontal(rect, frame) {
+    const visible = scroll.clientWidth;
+    // A target wider than the pane aligns at its start (including paused seeks).
+    if (rect.left < frame.left || rect.right > frame.left + visible) {
+      scroll.scrollLeft += rect.left - frame.left - Math.min(8, Math.max(0, visible - rect.width));
+    }
+  }
+  function followBeat(mark) {
+    if (width > scroll.clientWidth && mark.parentElement.offsetWidth > scroll.clientWidth) {
+      revealHorizontal(mark.getBoundingClientRect(), scroll.getBoundingClientRect());
+    }
+  }
   function revealMeasure(number, space, align = false) {
     const el = targets.get(number);
     if (!el) return;
@@ -111,7 +125,8 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     if (align || rect.top < frame.top + headroom || rect.bottom > frame.top + scroll.clientHeight) {
       scroll.scrollTop += rect.top - frame.top - headroom;
     }
-    if (rect.left < frame.left || rect.right > frame.right) scroll.scrollLeft += rect.left-frame.left-8;
+    const beat = rect.width > scroll.clientWidth && el.querySelector('.active-event');
+    revealHorizontal(beat ? beat.getBoundingClientRect() : rect, frame);
     onPage(Number(page.dataset.page));
   }
   function preview(entries, makeBox) {
@@ -166,5 +181,5 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     target.append(mark);
     return mark;
   }
-  return {clear, load, resize, populate, preview, update, revealMeasure, jump, placeEditor, addBeatMark, clearBeatMarks};
+  return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, clearBeatMarks};
 }

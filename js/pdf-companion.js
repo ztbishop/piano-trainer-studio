@@ -5,6 +5,7 @@ import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
+import {initPdfViewLayout} from './pdf-view-layout.js';
 
 export function measureBox(page, a, b) {
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -20,11 +21,17 @@ function initPdfCompanion() {
   const view = byId('view'), sheet = byId('sheet'), scroll = byId('scroll'), overlay = byId('boxes');
   const file = byId('file'), attach = byId('attach'), attachStatus = byId('attach-status');
   const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), target = byId('target');
-  const native = document.getElementById('canvas-wrapper');
-  const toggle = byId('toggle');
   const scrollSpace = byId('scroll-space'), autoScroll = document.getElementById('check-autoscroll');
-  let pdf, documentTask, key, boxes = {}, page = 1, editing = false, visible = false, generation = 0;
-  let drag, current, visits = [], mapping = [], currentVisit = 0, savedScroll = 0;
+  let pdf, documentTask, key, boxes = {}, page = 1, editing = false, mode = 'pdf', generation = 0;
+  let drag, current, visits = [], mapping = [], currentVisit = 0, displayTime;
+  const display = initPdfViewLayout(value => {
+    mode = value;
+    current = undefined;
+    sync();
+  }, () => {
+    if (scoreRenderWidthChanged()) resizePracticeNotation(displayTime);
+    scrollNotationToCursor();
+  });
   let labels = [];
   const printedMeasure = position => labels[position - 1] ?? String(position);
   let proposals=null, scanVersion=0, loopMeasures=null, loopKey;
@@ -73,6 +80,7 @@ function initPdfCompanion() {
     beatMistake = false;
     beatMark = reader.addBeatMark(number, start, end);
     updateBeatColor();
+    if (beatMark && !view.hidden && autoScroll.checked) reader.followBeat(beatMark);
   }
   function finishBeat(notes) {
     if (!beatMark) return;
@@ -83,12 +91,14 @@ function initPdfCompanion() {
     } else cancelBeat();
   }
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{
-    if(number===page || !visible || view.hidden)return;
+    if(number===page || view.hidden)return;
     if (scoreReview && !proposals) { goPage(number,false); return; }
     if(editing){
       if(!proposals && !drag && !find.disabled && !sheet.querySelector(':active'))goPage(number,false);
     } else {page=number;pageSelect.value=String(number);}
-  },message,printedMeasure);
+  },message,printedMeasure,() => {
+    if (beatMark && !view.hidden && !editing && autoScroll.checked) reader.followBeat(beatMark);
+  });
   function message(text) {
     const status = byId('status');
     status.textContent = text;
@@ -135,7 +145,7 @@ function initPdfCompanion() {
   }
   function paintBoxes(reveal = false) {
     if (!editing) {
-      if (visible && !view.hidden) {
+      if (!view.hidden) {
         renderPage();
         reader.update(current, loopMeasures, reveal && autoScroll.checked, scrollSpace.value);
       }
@@ -458,8 +468,10 @@ function initPdfCompanion() {
     overlay.querySelector('.drawing')?.remove();
   }
   function renderPage() {
-    if (pdf && !view.hidden && scroll.clientWidth)
-      reader.resize(Math.max(1, Math.round(scroll.clientWidth * AppState.zoom)));
+    if (!pdf || view.hidden || !scroll.clientWidth) return;
+    if (reader.resize(Math.max(1, Math.round(scroll.clientWidth * pdfZoom / 100))) && !editing && autoScroll.checked) {
+      reader.revealMeasure(current, scrollSpace.value);
+    }
   }
   function selectPageMeasure(number) {
     const mapped = Object.entries(boxes);
@@ -517,21 +529,15 @@ function initPdfCompanion() {
     message(editing ? 'Drag a box around both staves for the selected measure, or choose Find boxes in score.' : '');
     paintBoxes();
   }
-  const musicArea = document.getElementById('music-area');
   function finishMarking() {
     setEditing(false);
     sync();
     scroll.focus({preventScroll:true});
   }
   function sync() {
-    view.hidden = !visible;
-    native.inert = visible;
-    musicArea.classList.toggle('reading-pdf', visible);
-    toggle.hidden = !pdf;
-    const label = visible ? 'Show notation' : 'Show PDF';
-    if (toggle.textContent !== label) toggle.textContent = label;
+    display(pdf ? mode : null);
     byId('forget').hidden = !pdf;
-    byId('reading-controls').hidden = !visible || editing;
+    byId('reading-controls').hidden = view.hidden || editing;
     if (!pdf || !visits.length) return;
     const number = mapping[currentVisit];
     const rangeKey = document.getElementById('check-looper').checked ?
@@ -543,7 +549,7 @@ function initPdfCompanion() {
     }
     target.textContent = 'Visit ' + visitLabel(currentVisit) +
       (number == null ? ' · Unmapped' : ' · Printed ' + printedMeasure(number) + (boxes[number] ? '' : ' (no box)'));
-    if (visible && (current !== number || changed)) {
+    if (!view.hidden && (current !== number || changed)) {
       current = number;
       byId('position').hidden = true;
       paintBoxes(!editing);
@@ -552,9 +558,15 @@ function initPdfCompanion() {
   }
   function position(iterator, reveal = false) {
     if (!pdf || !iterator || !visits.length) return false;
-    const next = iterator.EndReached ? visits.length - 1 : visitIndex(visits, iterator.CurrentEnrolledTimestamp.RealValue);
-    if (next !== currentVisit) { currentVisit = next; sync(); }
-    if (reveal && visible && !editing) {
+    displayTime = iterator.CurrentEnrolledTimestamp.RealValue;
+    const next = iterator.EndReached ? visits.length - 1 : visitIndex(visits, displayTime);
+    if (next !== currentVisit) {
+      currentVisit = next;
+      // A single printed bar can also be the first bar of the next repeat.
+      current = undefined;
+      sync();
+    }
+    if (reveal && !view.hidden && !editing) {
       const number = mapping[next];
       if (boxes[number]) {
         message('');
@@ -564,14 +576,14 @@ function initPdfCompanion() {
           : 'Printed measure ' + printedMeasure(number) + ' has no box. Choose Mark measures to draw it.');
       }
     }
-    return visible;
+    return mode === 'pdf';
   }
   function reset() {
     generation++;
     attachedFile = attachedHash = boundScoreId = null; needsRetry = false;
     reader.clear();
     documentTask?.destroy(); documentTask = null;
-    pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; visible = false;
+    pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; mode = 'pdf'; displayTime = undefined;
     current = undefined; loopKey = undefined; currentVisit = 0;
     file.value = ''; attach.disabled = true;
     setEditing(false); updateAttachStatus(''); sync();
@@ -643,9 +655,8 @@ function initPdfCompanion() {
       }
       describeRangeChoices(0, visits.length - 1);
       byId('first').value = String(mapping[0] ?? 1);
-      if (!visible) savedScroll = musicArea.scrollTop;
-      musicArea.scrollTop = 0;
-      visible = true; updateAttachStatus(''); hideToolbarPanels();
+      displayTime = osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue;
+      mode = 'pdf'; updateAttachStatus(''); hideToolbarPanels();
       setEditing(!Object.keys(boxes).length);
       currentVisit = visitIndex(visits, osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
       sync();
@@ -763,9 +774,7 @@ function initPdfCompanion() {
     measure.value = '1';
     reader.populate(boxes, boxElement);
     loopKey = undefined;
-    if (!visible) savedScroll = musicArea.scrollTop;
-    visible = true;
-    musicArea.scrollTop = 0;
+    if (mode === 'notation') mode = 'pdf';
     goPage(1, false);
     setEditing(true);
     sync();
@@ -782,30 +791,40 @@ function initPdfCompanion() {
     mark.focus({preventScroll:true});
   };
   mark.onclick = finishMarking;
+  autoScroll.addEventListener('change', () => {
+    if (autoScroll.checked && !view.hidden && !editing) reader.revealMeasure(current, scrollSpace.value);
+    if (autoScroll.checked && mode !== 'pdf') scrollNotationToCursor();
+  });
   scrollSpace.onchange = () => {
     appLocalStorage.setItem('pt_pdfScrollSpace_' + attachedHash, scrollSpace.value);
-    if (visible && !editing && autoScroll.checked) reader.revealMeasure(current, scrollSpace.value, true);
+    if (!view.hidden && !editing && autoScroll.checked) reader.revealMeasure(current, scrollSpace.value, true);
   };
   byId('start-order').onclick = () => {
     hideToolbarPanels(true);
     byId('order').open = true;
     byId('from').focus({preventScroll:true});
   };
-  toggle.onclick = () => {
-    hideToolbarPanels(true);
-    if (visible) {
-      visible = false;
-      sync();
-      musicArea.scrollTop = savedScroll;
-      // The iterator can already point to the next event while this beat is being graded.
-      scrollNotationToCursor();
-    } else {
-      savedScroll = musicArea.scrollTop;
-      musicArea.scrollTop = 0;
-      current = undefined;
-      visible = true;
-      sync();
-    }
+  const zoom = byId('zoom'), percent = byId('zoom-percent');
+  let pdfZoom;
+  function showZoom() {
+    percent.value = zoom.value + '%';
+    zoom.setAttribute('aria-valuetext', percent.value);
+  }
+  function loadZoom() {
+    const legacy = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 50, 150, 100);
+    pdfZoom = Math.round(getClampedNumber(PDF_ZOOM_STORAGE_KEY, 50, 200, legacy) / 5) * 5;
+    zoom.value = pdfZoom;
+    showZoom();
+    appLocalStorage.setItem(PDF_ZOOM_STORAGE_KEY, String(pdfZoom));
+    renderPage();
+  }
+  loadZoom();
+  zoom.oninput = showZoom;
+  zoom.onchange = () => {
+    pdfZoom = Number(zoom.value);
+    showZoom();
+    appLocalStorage.setItem(PDF_ZOOM_STORAGE_KEY, zoom.value);
+    renderPage();
   };
   attach.onclick = () => file.click();
   file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
@@ -827,7 +846,7 @@ function initPdfCompanion() {
     },
     resetBeats: (loopOnly = false) => clearBeats(loopOnly ? loopMeasures : undefined),
     needsLibrarySave: id => !!attachedFile && (id !== boundScoreId || needsRetry),
-    loopChanged: sync, resize: renderPage, scoreReady: () => { attach.disabled = false; }};
+    loopChanged: sync, loadZoom, scoreReady: () => { attach.disabled = false; }};
 }
 
 

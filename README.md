@@ -259,7 +259,7 @@ If browser storage is unavailable, the app warns you and keeps preference change
 ## 📂 Library & Scores
 
 - **Current score** identifies the loaded song and whether it is saved, a demo, or temporary.
-- With a companion PDF attached, use **Show notation** or **Show PDF** beside **Scores** to switch at the current practice position. Use **Scores → PDF** to change page, choose a repeat pass, or mark the page in view.
+- With a companion PDF attached, choose **View → Notation**, **PDF**, or **Side by side** beside **Scores**. Both panes follow the same practice session. Adjust notation zoom in **Display** and PDF zoom below the printed page. [Companion PDF guide](docs/COMPANION_PDF.md)
 - The browser remembers measure markings even for files opened directly from disk. **Scores → PDF → Forget markings…** clears the boxes and custom repeat assignments for the open pair so you can draw or scan them again.
 - To **add or replace a PDF**, open the saved score from your library, choose **Scores → PDF → Attach PDF**, then reopen **Scores** and click **Save to Library**. This updates the existing entry. For a new score, the same save stores the score and PDF together. **Save a copy** creates a separate entry.
 - **Measure alignment edits save automatically** once the PDF is saved with the library score. You can draw or remove a box, move a barline, or change a repeat assignment and return to practice. **Find boxes in score** previews numbered boxes on every page. Scroll through the PDF, optionally choose **Correct this page**, then save the entire scan with **Use score boxes**.

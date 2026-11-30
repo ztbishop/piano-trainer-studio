@@ -19,6 +19,8 @@ This fixture deliberately omits explicit accidental elements. Microtones, timewi
 
 ## Companion PDF excerpts
 
+`wide-measure.musicxml` is an original CC0 piano study. Its MuseScore Studio 4.7.6 PDF export prints eight eighth notes across the first page, then two compact measures on page two. At 200% PDF zoom the opening measure needs horizontal beat following. The browser regression joins the two opening proposals if the time signature creates an extra boundary.
+
 `pickup-labels.mxl` is a compressed variant of the CC0 repeat study with a one-beat pickup numbered 0. The last two measures share the printed label `7a`. One uses the MusicXML `number` attribute and the other uses `text` to override `number="8"`. The library PDF regression pairs it with the original study PDF.
 
 `grand-staff-excerpts.pdf` rearranges the original CC0 MuseScore passages from `grand-staff-repeat.pdf`. Page one repeats the opening system below a line of instructions, with an annotation above the lower passage. Page two contains the closing system. The library PDF browser regression pairs it with `grand-staff-repeat.mid` to exercise cropped detection, numbering and reader spacing.
