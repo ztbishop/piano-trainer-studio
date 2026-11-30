@@ -3579,7 +3579,10 @@ window.addEventListener('resize', () => {
             clearFeedbackVisualStatePreserveScoring();
             // Height-only/duplicate resize events must not re-engrave an unchanged score.
             if (scoreRenderWidthChanged()) {
-                if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) reflowNotation();
+                if (osmd.EngravingRules.RenderSingleHorizontalStaffline) {
+                    resizePracticeNotation(undefined, {widthOnly:true});
+                    scrollNotationToCursor(undefined, true);
+                } else if (AppState.authoredSystemsActive) reflowNotation();
                 else renderScoreAndRefreshGeometry();
             }
         }

@@ -140,6 +140,8 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ### Split-view practice checks
 
+Run `node tests/divider-reflow-browser.cjs` for the long-score divider comparison. On November 30, isolated Chrome at 3440 × 1440 loaded bundled Moonlight Sonata (69 measures). A full Single line reflow took 306 ms. Its width-only divider release reached the next frame in 23 ms with zero renderer calls and the same SVG, target, anchor, iterator and grades. Auto-fit still required one re-engraving and reached the next frame in 370 ms. Profiling attributed most calculation time to OSMD's hidden-canvas skyline checks. Changing the supported collision backend and canvas read settings gave no consistent speedup.
+
 Run `node tests/split-practice-browser.cjs` against the local server with Playwright and Chrome. The [wide-measure piano study](../tests/fixtures/wide-measure.musicxml) and its [printed edition](../tests/fixtures/wide-measure.pdf) span two pages. The first bar has eight eighth notes and occupies 81% of the printed width. At 200% PDF zoom the test checks sideways following in Realtime and Wait, single credit per attack, the turn to page two and the loop back. It checks released slider values, reopening at 100% notation and 200% PDF zoom, divider keys, guide-only dragging, one notation redraw on release, and manual scrolling with Auto Scroll off.
 
 For another edition, pass the score and PDF paths. An optional third path supplies a JSON array of printed boxes with one-based `number` and `page` and page-relative `x, y, w, h`. The test draws those boxes in the marking editor and reopens the saved map. This lets a small, verified passage serve as a test even when a whole-score scan needs correction.

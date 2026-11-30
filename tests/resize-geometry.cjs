@@ -14,4 +14,12 @@ assert.equal(target.hit,true);assert.equal(state.expectedNotes,expected);assert.
 anchors=new Map([[b,{x:40,y:60}]]);context.renderScoreAndRefreshGeometry();assert.equal(renders,3);assert.equal(target.anchor,anchors.get(b));assert.equal(target.anchors.length,1);
 anchors.clear();context.renderScoreAndRefreshGeometry();assert.equal(target.anchor,null);assert.equal(target.anchors.length,0);
 handlers.resize();handlers.resize();callback();assert.equal(renders,4);
+context.osmd.EngravingRules.RenderSingleHorizontalStaffline=true;
+width=500;
+context.resizePracticeNotation(undefined,{widthOnly:true});
+assert.equal(renders,4);
+assert.equal(context.scoreRenderWidthChanged(),false);
+assert.equal(state.expectedNotes,expected);
+context.renderScoreAndRefreshGeometry();
+assert.equal(renders,5);
 console.log('Resize geometry passed: unchanged width skips engraving, width changes refresh source anchors, explicit renders remain enabled, missing anchors discard stale positions, and practice state remains intact.');

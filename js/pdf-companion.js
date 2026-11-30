@@ -29,7 +29,7 @@ function initPdfCompanion() {
     current = undefined;
     sync();
   }, () => {
-    if (scoreRenderWidthChanged()) resizePracticeNotation(displayTime);
+    if (scoreRenderWidthChanged()) resizePracticeNotation(displayTime, {widthOnly:true});
     scrollNotationToCursor(undefined, true);
   });
   let labels = [];

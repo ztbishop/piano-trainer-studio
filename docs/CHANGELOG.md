@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-30 — Reuse single-line engraving when resizing panes
+
+Changing the split divider or window width keeps the existing Single line notation and feedback anchors. Explicit zoom and spacing changes still render normally. The long-score Auto-fit pause remains under investigation. [Measured results](DEVELOPMENT.md#split-view-practice-checks)
+
 ## 2026-11-30 — Restore notation zoom on load
 
 Scores now open at the saved Display zoom. The authored-line option is labeled **Book mode (use score line breaks)**. [Display controls](RENDERING_AND_TRANSPOSE.md#notation-layout)

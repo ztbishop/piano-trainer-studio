@@ -53,7 +53,13 @@ function renderScoreAndRefreshGeometry(afterLayout) {
 // OSMD's live iterator already points to the next event while a chord is held.
 // Use a separate iterator for drawing historical fallback pitches and the sounding
 // cursor after a pane reflow. The trainer retains its live iterator and targets.
-function resizePracticeNotation(displayTime) {
+function resizePracticeNotation(displayTime, { widthOnly = false } = {}) {
+    // A horizontal strip's engraving depends on zoom and spacing, not pane width.
+    // Keep its SVG and source-note anchors intact when only the viewport changes.
+    if (widthOnly && osmd.EngravingRules.RenderSingleHorizontalStaffline) {
+        lastRenderedScoreWidth = document.getElementById('osmd-container')?.offsetWidth;
+        return;
+    }
     const markers = [...AppState.correctFeedbackHistory, ...AppState.releasedIncorrectFeedback,
         ...AppState.activeHeldIncorrectFeedback.values()];
     const staffY = marker => osmd.GraphicSheet.MeasureList[marker.measureIndex]?.[marker.staffIndex]

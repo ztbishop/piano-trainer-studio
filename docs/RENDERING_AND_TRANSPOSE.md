@@ -22,6 +22,8 @@ The app remembers both selections across scores and includes them in settings ba
 
 ## Coordinate and identity conventions
 
+Width-only pane changes reuse the current Single line SVG and anchors. The strip's engraving is independent of viewport width. The divider and window-resize paths record the new pane width and reveal the current measure through existing scrolling. Explicit zoom, spacing and score changes still re-engrave.
+
 For authored rows, `renderAuthoredSystems()` configures the bundled OSMD system builder during a single synchronous render. Each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
 
 - Geometry uses OSMD units converted at `unitsToPx: 10` and SVG coordinates, not raw screen pixels.
