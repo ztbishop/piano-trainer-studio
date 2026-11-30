@@ -10,6 +10,12 @@ OSMD owns MusicXML interpretation and engraving through its bundled VexFlow rend
 
 `clearFeedbackVisualStatePreserveScoring()` clears transient overlays before layout changes without resetting accuracy. This transient-feedback clearing still runs on resize even when engraving is skipped. Anchor refresh changes only `anchor`/`anchors` on existing targets, using their `sourceNotes`; it must not rebuild targets, reset hits/accuracy, consume reservations, or schedule playback. Do not confuse that with `clearVisuals()`, which also cancels tracked visual timers, clears holds/reservations, and updates hardware state.
 
+### Notation layout
+
+In **More → Display → Notation layout**, **Auto-fit** wraps the music to the available width. **Use score line breaks** also starts a new line at each system or page break marked in the MusicXML. Narrow panes can require additional lines. With no marked breaks, both choices use the same automatic layout.
+
+The app remembers the selection across scores and includes it in settings backups. New users and older backups start with Auto-fit. Changing the selection re-engraves the loaded notation through the same geometry refresh used for a pane reflow, preserving the current practice position and grading.
+
 ## Coordinate and identity conventions
 
 - Geometry uses OSMD units converted at `unitsToPx: 10` and SVG coordinates, not raw screen pixels.

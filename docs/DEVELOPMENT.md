@@ -199,6 +199,10 @@ Six regular Chrome runs with audio enabled measured 248–261 ms before the hand
 
 Run `node tests/gpx-pickup-browser.cjs` against the local server for generated GP6 cases covering an ordinary first bar, rests, chords, grace notes, tuplets, independent voices, a resting part, preserved repeats and unrecognized data. To repeat the full real-file check, append the paths to the pinned GPX above and its MuseScore 4.7.6 PDF export. The script verifies the GPX hash and uses a disposable Chrome profile.
 
+### Notation layout checks
+
+Run `node tests/notation-layout-browser.cjs` with the app served locally, Chrome installed and Playwright available to Node. The test uses a disposable browser profile and accepts `PT_TEST_ORIGIN` for a different loopback origin. At 1440 × 900 the three-measure piano fixture fit on one line in Auto-fit and on three lines with the authored page and system breaks. The test checks both switch directions, reopening with the saved setting, and a score without break markings at desktop and 390 × 844 phone widths. In Wait for Me it switches layouts after the first pitch of a two-note chord, checks the held note's refreshed feedback anchor, completes the chord and checks progression and grading.
+
 ## Manual regression checklist
 
 Run checks relevant to the changed area. Timing/input/rendering changes need the corresponding protected-system checks, not just syntax validation. Record score, measure, browser, input device, mode, tempo, expected result, and actual result. Separate passed checks from those awaiting hardware or sample scores. Use backups before tests that intentionally change library/settings; never clear storage as a shortcut.

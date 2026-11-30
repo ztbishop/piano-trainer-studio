@@ -198,6 +198,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
         appLocalStorage.setItem(TRAINER_ZOOM_STORAGE_KEY, String(zoomPercent));
     }
     syncZoomControls(zoomPercent);
+    setNotationLayout(appLocalStorage.getItem(NOTATION_LAYOUT_STORAGE_KEY));
     applyZoom(zoomPercent, { save: false });
     globalThis.CompanionPDF?.loadZoom();
 
@@ -304,6 +305,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     if (midiOutVirtualCheckbox) midiOutVirtualCheckbox.checked = false;
 
     updatePianoVolume(80);
+    setNotationLayout('auto-fit');
     applyZoom(100);
     globalThis.CompanionPDF?.loadZoom();
 
@@ -3474,6 +3476,22 @@ function resetPlaybackToLoopStart(fromToolbar) {
     if (fromToolbar) hideToolbarPanels();
     updatePlayPauseButton();
 }
+
+const notationLayout = document.getElementById('notation-layout');
+function setNotationLayout(value) {
+    const useScoreBreaks = value === 'score-breaks';
+    notationLayout.value = useScoreBreaks ? 'score-breaks' : 'auto-fit';
+    osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute = useScoreBreaks;
+    osmd.EngravingRules.NewSystemAtXMLNewPageAttribute = useScoreBreaks;
+}
+notationLayout.addEventListener('change', () => {
+    setNotationLayout(notationLayout.value);
+    appLocalStorage.setItem(NOTATION_LAYOUT_STORAGE_KEY, notationLayout.value);
+    if (osmd.IsReadyToRender()) {
+        resizePracticeNotation(AppState.currentExpectedContext?.enrolledTime ?? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
+        scrollNotationToCursor();
+    }
+});
 
 let resizeTimer;
 window.addEventListener('resize', () => {

@@ -189,6 +189,7 @@ const TRAINER_PIANO_VOL_STORAGE_KEY = 'pt_trainerPianoVolume';
 const TRAINER_MIDIOUT_VOL_STORAGE_KEY = 'pt_trainerMidiOutVolume';
 const TRAINER_MIDIIN_BOOST_STORAGE_KEY = 'pt_trainerMidiInBoost';
 const TRAINER_ZOOM_STORAGE_KEY = 'pt_trainerZoom';
+const NOTATION_LAYOUT_STORAGE_KEY = 'pt_notationLayout';
 const PDF_ZOOM_STORAGE_KEY = 'pt_pdfZoom';
 const TRAINER_AUTOSCROLL_STORAGE_KEY = 'pt_autoScroll';
 const TRAINER_KEYBOARD_STORAGE_KEY = 'pt_virtualKeyboardVisible';
@@ -305,6 +306,7 @@ const RESETTABLE_PREFERENCE_KEYS = [
     TRAINER_MIDIOUT_VOL_STORAGE_KEY,
     TRAINER_MIDIIN_BOOST_STORAGE_KEY,
     TRAINER_ZOOM_STORAGE_KEY,
+    NOTATION_LAYOUT_STORAGE_KEY,
     PDF_ZOOM_STORAGE_KEY,
     TRAINER_AUTOSCROLL_STORAGE_KEY,
     TRAINER_KEYBOARD_STORAGE_KEY,
@@ -420,6 +422,7 @@ function validateSettingsBackupPayload(payload) {
         return n;
     };
     const enums = {
+        pt_notationLayout: ['auto-fit', 'score-breaks'],
         pt_appearance: ['light', 'soft-light', 'dark'], pt_playerPianoType: PLAYER_PIANO_SIZES.map(String),
         pt_ledOutputMode: ['none', 'midi', 'wled'], pt_wledTransport: ['http-json', 'ddp'],
         pt_trainerMode: ['realtime', 'wait', 'follow'], pt_wledTransportWarningAccepted: ['0', '1']

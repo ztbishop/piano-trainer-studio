@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-11-29 — Notation line breaks
+
+Display can now honor the line breaks stored in a MusicXML score. Auto-fit remains the default. [Notation layout](RENDERING_AND_TRANSPOSE.md#notation-layout) · [Browser checks](DEVELOPMENT.md#notation-layout-checks)
+
 ## 2026-11-29 — Side-by-side piano practice
 
 The View dropdown opens notation, the companion PDF, or both together during practice. The panes share grading, follow the score independently, and resize on divider release. PDF zoom now has its own saved setting. [Practice guide](COMPANION_PDF.md) · [Browser measurements](DEVELOPMENT.md#split-view-practice-checks)
