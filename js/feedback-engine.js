@@ -731,6 +731,18 @@ function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf) {
     scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred);
 }
 
+// OSMD's displayed cursor spans the staves of the row waiting for input.
+function revealWaitRow(area, paneRect, cursorRect) {
+    const height = area.clientHeight;
+    const top = cursorRect.top - paneRect.top - area.clientTop;
+    const bottom = top + cursorRect.height;
+    if (top >= 0 && bottom <= height) return;
+    // Keep the player's chosen staff in view when the whole row cannot fit.
+    if (cursorRect.height > height && top < height && bottom > 0) return;
+    const headroom = Math.min(height * 0.1, Math.max(0, height - cursorRect.height));
+    area.scrollTop += top - headroom;
+}
+
 // The cached box changes on a barline or re-engraving. Once positioned, even
 // an oversized measure stays put so the player can pan it manually.
 let lastSingleLineBox;
@@ -757,6 +769,10 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
             const margin = width > musicArea.clientWidth ? 16 : Math.min(16, musicArea.clientWidth - width);
             musicArea.scrollLeft += left - margin;
         }
+        if (AppState.mode === 'wait' && AppState.authoredSystemsActive) {
+            revealWaitRow(musicArea, pane, osmd.cursor.cursorElement.getBoundingClientRect());
+            return;
+        }
         // Score credits can put the whole staff below a short landscape pane.
         // Leave a manually chosen staff visible when the system is taller than the pane.
         const top = frame.f + box.y * frame.d - pane.top - musicArea.clientTop;
@@ -779,7 +795,9 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
         musicArea.scrollLeft += left - Math.min(20, musicArea.clientWidth / 10);
     }
 
-    if (cursorScreenY > (musicAreaRect.height * 0.6) || cursorScreenY < 0) {
+    if (AppState.mode === 'wait') {
+        revealWaitRow(musicArea, musicAreaRect, cursorRect);
+    } else if (cursorScreenY > (musicAreaRect.height * 0.6) || cursorScreenY < 0) {
         const targetScrollTop = musicArea.scrollTop + cursorScreenY - (musicAreaRect.height * 0.1);
         musicArea.scrollTo({
             top: Math.max(0, targetScrollTop),

@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 1, 2026 — Wait for Me notation scrolling
+
+Auto Scroll in multi-row notation brings a clipped grand staff into view and holds a fully visible row steady, including during side-by-side PDF practice.
+
 ## v1.61 — Two-measure feedback and mistake review
 
 In all three modes, red staff marks stay visible through the current and previous measure in playback order. Green marks clear on the next chord. Pause or finish to review every recorded wrong or missed note from the run.

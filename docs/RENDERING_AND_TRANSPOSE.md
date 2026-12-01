@@ -12,6 +12,8 @@ OSMD owns MusicXML interpretation and engraving through its bundled VexFlow rend
 
 ### Notation layout
 
+In **Wait for Me**, Auto Scroll keeps the current treble and bass staves in view in multi-row notation. A visible row stays in place. When either staff is clipped, the notation pane reveals both if they fit. This also applies beside a companion PDF, which follows its own printed measures.
+
 In **More → Display → Notation layout**, **Auto-fit** wraps the music to the available width. **Book mode (use score line breaks)** keeps each group between MusicXML system or page breaks together at the selected note spacing. Rows that fit are centered. Wider rows extend sideways, and Auto Scroll reveals the current measure at a barline and returns to the beginning of the next row. With no marked breaks after the first measure, the score uses Auto-fit.
 
 **Single line** keeps both piano staves together in one horizontal strip. With **Auto Scroll** on, the view stays still through the measure. On entering a measure, it brings the opening barline towards the left edge only if the whole measure is outside or partly outside the viewport. A repeat or loop follows the same rule. For a measure wider than the pane, you can pan manually during the measure, reduce zoom, or choose tighter spacing. With Auto Scroll off, you control the viewport.
