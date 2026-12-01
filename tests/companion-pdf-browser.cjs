@@ -422,7 +422,8 @@ async function main() {
         await page.waitForFunction(() => document.querySelector('#pdf-page').value === '2' &&
             document.querySelector('#pdf-scroll').scrollTop > document.querySelector('#pdf-scroll').clientHeight);
         await el('btn-play').click();
-        assert.equal(await box(2).locator('.correct-event').count(), 1);
+        assert.equal(await page.locator('.pdf-beat-mark').count(), 0,
+            'Pausing hides clean beats, including corrected MIDI misses, and leaves unplayed notes ungraded');
         await mode('follow');
         await box(3).click();
         await el('btn-play').click();
@@ -511,6 +512,36 @@ async function main() {
         await expectVisit(3,1);
         await press(60); await press(48); await expectVisit(4,2);
         await el('btn-play').click();
+        await el('btn-reset').click();
+        await el('btn-play').click(); await expectVisit(1,1);
+        await page.waitForFunction(() => AppState.isAudioBusy && AppState.expectedNotes.length === 2);
+        await press(71); await press(60); await press(48); await expectVisit(2,2);
+        assert.equal(await box(1).locator('.missed-event').count(), 1);
+        await press(62); await expectVisit(3,1);
+        assert.equal(await box(2).locator('.correct-event').count(), 1);
+        await press(60); await press(48); await expectVisit(4,2);
+        assert.equal(await box(1).locator('.correct-event').count(), 1, 'the repeat pass was clean');
+        await press(62); await expectVisit(5,3);
+        assert.equal(await box(1).locator('.pdf-beat-mark').count(), 0, 'the older visit expired');
+        await chooseView('split');
+        await press(71); // Already graded, even though this chord is unfinished at pause.
+        await el('btn-play').click();
+        const reviewMeasures = () => page.locator('.pdf-beat-mark').evaluateAll(marks => marks.map(mark => {
+            if (!mark.classList.contains('missed-event')) throw Error('Unexpected clean or active strip in review');
+            return Number(mark.parentElement.dataset.measure);
+        }).sort());
+        assert.deepEqual(await reviewMeasures(), [1,3]);
+        await chooseView('pdf');
+        assert.deepEqual(await reviewMeasures(), [1,3]);
+        await el('btn-play').click();
+        await expectVisit(6,4);
+        assert.equal(await box(1).locator('.pdf-beat-mark').count(), 0);
+        assert.equal(await box(3).locator('.missed-event').count(), 1);
+        for (const midi of await pitches()) await press(midi);
+        await page.waitForFunction(() => !AppState.isPlaying);
+        assert.deepEqual(await reviewMeasures(), [1,3]);
+        await el('btn-reset').click();
+        assert.deepEqual(await reviewMeasures(), []);
         if (process.env.PT_BEAT_SCORE && process.env.PT_BEAT_PDF) {
             await el('file-input').setInputFiles(process.env.PT_BEAT_SCORE);
             await page.waitForFunction(() => osmd.Sheet?.SourceMeasures.length > 6 && !document.querySelector('#pdf-attach').disabled);

@@ -3287,6 +3287,7 @@ async function startPlaybackFromToolbar() {
         if (runId !== playbackRunId) return;
 
         AppState.isPlaying = true;
+        globalThis.CompanionPDF?.setBeatReview(false);
         renderFeedbackOverlay();
         updatePlayPauseButton();
 
@@ -3393,7 +3394,10 @@ function stopPlaybackState({ pauseTransport = true } = {}) {
 
 function pausePlaybackFromToolbar() {
     const finalTime = globalThis.SpeedTrainer?.takePausedBoundary();
+    // Preserve a wrong key already graded on this beat without grading its unplayed notes.
+    if (AppState.isPlaying) globalThis.CompanionPDF?.finishBeat([]);
     stopPlaybackState({ pauseTransport: true });
+    globalThis.CompanionPDF?.setBeatReview(true);
     renderFeedbackOverlay({ newBeat: true });
     // The iterator is already beyond the final sounding group. Resume on that
     // group so the canceled wrap can finish once, even at the end of the score.

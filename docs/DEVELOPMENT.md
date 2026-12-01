@@ -239,6 +239,29 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ## Companion PDF checks
 
+### PDF and Split grading latency
+
+With the local server running, use `node tests/practice-latency-browser.cjs realtime 64 180 on fixed each pdf`. Repeat with `wait`, then use `follow 12 120 on fixed each pdf`. Change the final argument to `split` to test both panes together. Run one browser at a time. The independent MIDI player adds an intentional wrong pitch to every sixteenth-note chord. The reader opens the two-page PDF fixture with a synthetic grid of measure boxes. The benchmark samples the live strip count after input handling and counts red and green strips again after the song.
+
+Before the two-measure PDF change (`fbd7722`), all six runs graded as intended, with 1,024 strips at the end of each long run and 192 in Follow Me. The shorter split-practice test below uses actual printed measure positions for visual and page-turn checks.
+
+| View and mode | Correct / wrong notes | Peak sampled live strips | Red strips in review | Chord handling p95, first → last quarter |
+| --- | ---: | ---: | ---: | ---: |
+| PDF Realtime | 3,069 / 1,027 | 32 | 1,024 | 0.9 → 1.0 ms |
+| PDF Wait | 3,072 / 1,024 | 32 | 1,024 | 0.8 → 0.7 ms |
+| PDF Follow | 384 / 192 | 31 | 190 | 1.6 → 0.7 ms |
+| Split Realtime | 3,063 / 1,033 | 32 | 1,024 | 1.3 → 1.2 ms |
+| Split Wait | 3,072 / 1,024 | 32 | 1,024 | 1.5 → 0.8 ms |
+| Split Follow | 384 / 192 | 32 | 183 | 1.8 → 1.2 ms |
+
+In PDF Realtime the independent player generated one three-note chord 21.2 ms after its target window closed. In Split Realtime it generated three late chords, respectively 49.1, 35.1 and 22.8 ms past their deadlines. These account for every uncredited pitch in both runs. The score counts individual notes. The PDF marks a printed beat once even if it contains multiple errors.
+
+The companion reader regression also plays the same printed beat wrong on the first pass and clean on the second. It pauses mid-chord after a wrong key, switches views, resumes and finishes. Only the two printed beats with mistakes appear in the paused and completed reviews. The delayed-MIDI check verifies that recovering both pitches removes a false red from review.
+
+In an additional fixed-tempo PDF Follow run, the worker was up to 125 ms late and Follow Me shifted its clock four times by 533 ms in total. The player stopped with 189 of 192 groups opened and 376 correct notes. The benchmark reports this as unfinished and can use Pause to inspect the review when a gated mode is still waiting. Use `cued` in place of `fixed` to have the player respond to each opened group. These browser measurements do not cover a physical piano or tablet.
+
+Four further Follow tests counted distinct beats directly when the grader reported a wrong key. Both fixed-tempo tests graded 384 correct notes and 192 wrong keys across 191 distinct wrong beats. Both cued tests graded the same notes across 192 distinct wrong beats. The PDF and Split reviews matched those counts exactly, with no green strips.
+
 ### Split-view practice checks
 
 Run `node tests/divider-reflow-browser.cjs` for the long-score divider comparison. On November 30, isolated Chrome at 3440 × 1440 loaded bundled Moonlight Sonata (69 measures). A full Single line reflow took 306 ms. Its width-only divider release reached the next frame in 23 ms with zero renderer calls and the same SVG, target, anchor, iterator and grades. Auto-fit still required one re-engraving and reached the next frame in 370 ms. Profiling attributed most calculation time to OSMD's hidden-canvas skyline checks. Changing the supported collision backend and canvas read settings gave no consistent speedup.

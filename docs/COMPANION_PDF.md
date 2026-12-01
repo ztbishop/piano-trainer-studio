@@ -83,7 +83,9 @@ Library attachment storage, reference cleanup and portable backups were adapted 
 
 The PDF shows a 14-pixel translucent blue guide above the current event during playback. **Practice → Visual Feedback → Highlight correct / incorrect notes (on staff)** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
 
-Completed marks remain after pausing or finishing. A loop restart clears marks in the loop range, and a repeated visit refreshes its printed measure. Reset or turning staff feedback off clears the completed marks.
+In PDF and Side by side, completed strips stay above the current and previous measure in playback order. Pause or finish to see only the red strips from the attempt. A mistake on an earlier repeat pass still appears if you later play the same beat cleanly. Multiple mistakes at the same printed interval share one strip. A wrong key you already played appears if you pause mid-chord. Pausing does not grade the notes you still had to play.
+
+Resume to return to the two-measure window. A loop restart clears the loop range for the next attempt. Reset or turning staff feedback off clears the feedback history.
 
 ### Beat guide trial and Guitar Trainer handoff
 

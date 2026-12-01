@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Limit PDF and Split feedback to two live measures.** Desktop Chrome verified wrong-only review on pause and completion, written repeats, mid-chord pause, resume and delayed MIDI credit. The main six-run matrix completed. In an additional fixed-tempo Follow run, the player stopped while the app was waiting after several timing adjustments. Physical Follow Me acceptance remains open. [PDF grading measurements](DEVELOPMENT.md#pdf-and-split-grading-latency)
 - [x] **Keep recent wrong notes visible.** Realtime, Wait for Me and Follow Me show red staff marks for the current and previous measure visits. Pause and completion restore the full review. [Browser checks and stress measurements](DEVELOPMENT.md#two-measure-staff-feedback)
 - [x] **Follow Me steady-tempo grading.** The independent 120 BPM player finished the passage with all 384 intended notes credited, including a completely clean run. Check the playing feel and accompaniment on a physical piano. [Retest](DEVELOPMENT.md#feedback-on-retest)
 - [x] **Wait grading during extended dense practice.** All 3,072 intended notes and the deliberate error were graded correctly with feedback on. [Retest](DEVELOPMENT.md#feedback-on-retest)

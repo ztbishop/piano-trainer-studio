@@ -1,12 +1,13 @@
 // Run against the local server with Playwright and Chrome, in a disposable profile.
-// Arguments: mode, measures, BPM, feedback (on/off), pacing (fixed/cued), mistakes (one/none/each).
+// Arguments: mode, measures, BPM, feedback (on/off), pacing (fixed/cued), mistakes (one/none/each), view.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [mode = 'realtime', bars = '12', speed = '120', feedback = 'on',
-    pacing = mode === 'follow' ? 'cued' : 'fixed', mistakes = 'one'] = process.argv.slice(2);
+    pacing = mode === 'follow' ? 'cued' : 'fixed', mistakes = 'one', view = 'notation'] = process.argv.slice(2);
 const measures = Number(bars), bpm = Number(speed), interval = 15000 / bpm;
 assert(['realtime','wait','follow'].includes(mode) && ['fixed','cued'].includes(pacing));
 assert(['on','off'].includes(feedback) && ['one','none','each'].includes(mistakes));
+assert(['notation','pdf','split'].includes(view));
 assert(Number.isInteger(measures) && measures > 0 && Number.isFinite(bpm) && bpm > 0);
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 const chords = [[60,64,48],[62,65,50],[64,67,52],[65,69,53]];
@@ -45,7 +46,38 @@ function playerClock() {
     postMessage('ready');
 }
 
-async function instrument({count, interval, chords, mode, pacing, mistakes, workerCode}) {
+// Use the real two-page reader and a synthetic grid of printed boxes for the generated chords.
+async function attachBenchmarkPdf(page) {
+    const path = require('node:path').join(__dirname, 'fixtures', 'grand-staff-repeat.pdf');
+    const bytes = require('node:fs').readFileSync(path).toString('base64');
+    await page.evaluate(async ({bytes, measures}) => {
+        const lib = await import('/assets/vendor/pdfjs/build/pdf.min.mjs');
+        lib.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/build/pdf.worker.min.mjs';
+        const task = lib.getDocument({data:Uint8Array.from(atob(bytes), ch => ch.charCodeAt(0))});
+        const doc = await task.promise;
+        const perPage = Math.ceil(measures / doc.numPages), rows = Math.ceil(perPage / 4);
+        const boxes = {};
+        for (let i = 0; i < measures; i++) {
+            const cell = i % perPage;
+            boxes[i+1] = {page:1 + Math.floor(i/perPage), x:.06 + .22*(cell%4),
+                y:.10 + .80*Math.floor(cell/4)/rows, w:.22, h:.65/rows};
+        }
+        const key = 'pt_companionPDF_v1_' + HandAssignment.scoreIdentity() + '_' + doc.fingerprints[0];
+        localStorage.setItem(key, JSON.stringify({boxes}));
+        await task.destroy();
+    }, {bytes, measures});
+    await page.locator('#pdf-file').setInputFiles(path);
+    await page.waitForFunction(n => document.querySelectorAll('#pdf-pages [data-measure]').length === n, measures);
+    if (view === 'split') {
+        await page.locator('#pdf-toggle').click();
+        await page.locator('[data-view="split"]').click();
+    }
+    assert(await page.locator('#pdf-view').isVisible());
+    assert.equal(await page.locator('#pdf-divider').isVisible(), view === 'split');
+    await page.waitForFunction(() => !!document.querySelector('#pdf-pages canvas'));
+}
+
+async function instrument({count, interval, chords, mode, pacing, mistakes, view, workerCode}) {
     const now = () => performance.timeOrigin + performance.now();
     const url = URL.createObjectURL(new Blob([workerCode], {type:'text/javascript'}));
     const worker = new Worker(url);
@@ -53,6 +85,15 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
     URL.revokeObjectURL(url);
     const stats = window.measurement = { events:[], ready:[], frames:[], completedInput:false,
         followRebases:0, followRebaseMs:0 };
+    if (view !== 'notation') {
+        const wrongGroups = new Set();
+        const wrongBeat = CompanionPDF.wrongBeat;
+        CompanionPDF.wrongBeat = function(midi) {
+            wrongGroups.add(AppState.currentExpectedContext?.enrolledTime);
+            stats.distinctGroupsWithWrongInput = wrongGroups.size;
+            return wrongBeat(midi);
+        };
+    }
     if (mode === 'realtime') {
         const misses = [];
         const close = processMissedNotes;
@@ -156,6 +197,10 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
                 data:Uint8Array.of(144,midi,90), timeStamp:sent - performance.timeOrigin
             });
             const done = now();
+            if (view !== 'notation' && (i % 16 === 15 || i === 0) && AppState.isPlaying) {
+                const strips = document.querySelectorAll('#pdf-pages .pdf-beat-mark').length;
+                stats.peakPdfStrips = Math.max(stats.peakPdfStrips || 0, strips);
+            }
             if (mistakes === 'each' && AppState.isPlaying) {
                 const redCount = GeometryEngine.getFeedbackGroup().querySelectorAll('circle[fill^="rgba(231,"]').length;
                 stats.maxLiveReds = Math.max(stats.maxLiveReds || 0, redCount);
@@ -204,11 +249,12 @@ async function main() {
         await page.locator('#file-input').setInputFiles({name:'chords.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)});
         await page.waitForFunction(xml => AppState.currentScoreData === xml && osmd.cursor
             && !document.querySelector('#pdf-attach').disabled && typeof window.testInput.onmidimessage === 'function', xml);
+        if (view !== 'notation') await attachBenchmarkPdf(page);
         await page.locator('#btn-practice').click();
         await page.locator('#mode-' + mode).check();
         await page.locator('#check-feedback').setChecked(feedback === 'on');
         const count = measures * 16, perChord = mode === 'follow' ? 2 : 3;
-        await page.evaluate(instrument, {count,interval,chords,mode,pacing,mistakes,workerCode:'(' + playerClock.toString() + ')()'});
+        await page.evaluate(instrument, {count,interval,chords,mode,pacing,mistakes,view,workerCode:'(' + playerClock.toString() + ')()'});
         await page.locator('#btn-play').click();
         await page.waitForFunction(() => measurement.ready.length > 0);
         // A gated mode may hold a partially graded chord after the fixed player finishes.
@@ -220,6 +266,8 @@ async function main() {
             finished:!AppState.isPlaying, loop:document.querySelector('#check-looper').checked,
             finalTarget:AppState.currentExpectedContext?.enrolledTime, endReached:osmd.cursor.Iterator.EndReached,
             markers:document.querySelector('#pt-feedback-group')?.childElementCount || 0,
+            pdfRed:document.querySelectorAll('#pdf-pages .missed-event').length,
+            pdfGreen:document.querySelectorAll('#pdf-pages .correct-event').length,
             uncredited:window.finalRealtimeMisses?.()}));
         const {events,ready,frames,score,finished,markers} = capture;
         assert.equal(capture.bpm, bpm);
@@ -232,7 +280,23 @@ async function main() {
         if (mode === 'realtime' && finished && ready.length === count) {
             assert.equal(capture.uncredited.reduce((n,group) => n + group.pitches.length,0), intended.correct - score.correct);
         }
-        console.log(JSON.stringify({chrome:browser.version(), mode, pacing, bpm, measures, feedback, count,
+        if (view !== 'notation') {
+            assert(capture.peakPdfStrips > 0 && capture.peakPdfStrips <= 32);
+            if (!finished) {
+                // A gated mode can still be waiting when the independent player stops.
+                // Keep its actual finish status and inspect the review via the normal Pause control.
+                await page.locator('#btn-play').click();
+                capture.pdfGreen = await page.locator('#pdf-pages .correct-event').count();
+                capture.pdfRed = await page.locator('#pdf-pages .missed-event').count();
+            }
+            assert.equal(capture.pdfGreen, 0);
+            if (feedback === 'on' && mode !== 'realtime') {
+                assert.equal(capture.pdfRed, capture.distinctGroupsWithWrongInput || 0, 'Each beat with a graded mistake appears in review');
+            }
+        }
+        console.log(JSON.stringify({chrome:browser.version(), view, mode, pacing, bpm, measures, feedback, count,
+            peakPdfStrips:capture.peakPdfStrips, pdfRed:capture.pdfRed, pdfGreen:capture.pdfGreen,
+            distinctGroupsWithWrongInput:capture.distinctGroupsWithWrongInput,
             intended, actual:score, gradingMatched:score.correct === intended.correct && score.wrong === intended.wrong,
             finished, groupsOpened:ready.length, markers, maxLiveReds:capture.maxLiveReds,
             loop:capture.loop, finalTarget:capture.finalTarget, endReached:capture.endReached,

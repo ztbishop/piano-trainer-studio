@@ -43,10 +43,12 @@ function initPdfCompanion() {
   const scanAreas = byId('scan-areas'), undoArea = byId('undo-area');
   let selection = null;
   const pagesRoot=byId('pages');
-  let beatMark, beatMistake = false;
-  const markedVisits = new Map();
+  let beat, reviewingBeats = false;
+  const recentVisits = [];
+  const mistakes = new Set();
   const wrongKeys = new Set();
   function updateBeatColor() {
+    const beatMark = beat?.node;
     if (!beatMark) return;
     for (const midi of wrongKeys) {
       if (!AppState.pressedKeys.has(midi)) wrongKeys.delete(midi);
@@ -55,43 +57,87 @@ function initPdfCompanion() {
     beatMark.classList.toggle('live-correct', AppState.feedbackEnabled && AppState.heldCorrectNotes.size > 0);
   }
   function cancelBeat() {
-    beatMark?.remove();
-    beatMark = undefined;
+    beat?.node.remove();
+    beat = undefined;
+  }
+  function removeStrip(event) {
+    event.node?.remove();
+    event.node = null;
+  }
+  function drawResult(event) {
+    event.node ??= reader.addBeatMark(event.number, event.start, event.end);
+    if (event.node) event.node.className = 'pdf-beat-mark ' + (event.wrong ? 'missed-event' : 'correct-event');
+  }
+  function setBeatReview(review) {
+    if (!pdf || reviewingBeats === review) return;
+    reviewingBeats = review;
+    if (review) {
+      for (const visit of recentVisits) visit.events.forEach(removeStrip);
+      const painted = new Set();
+      for (const event of mistakes) {
+        // Repeated visits can grade the same printed interval more than once.
+        const key = event.number + '/' + event.start + '/' + event.end;
+        if (painted.has(key)) continue;
+        painted.add(key);
+        const mark = reader.addBeatMark(event.number, event.start, event.end);
+        if (mark) mark.className = 'pdf-beat-mark missed-event';
+      }
+    } else {
+      reader.clearBeatMarks();
+      for (const visit of recentVisits) visit.events.forEach(drawResult);
+    }
   }
   function clearBeats(numbers) {
     cancelBeat();
     wrongKeys.clear();
-    reader.clearBeatMarks(numbers);
-    if (numbers) for (const number of numbers) markedVisits.delete(number);
-    else markedVisits.clear();
+    for (const visit of recentVisits) visit.events.forEach(removeStrip);
+    reader.clearBeatMarks();
+    recentVisits.length = 0;
+    reviewingBeats = false;
+    if (numbers) {
+      for (const event of mistakes) if (numbers.has(event.number)) mistakes.delete(event);
+    } else mistakes.clear();
   }
   function beginBeat(measure, timestamp, beats) {
     if (!pdf || editing) return;
     cancelBeat();
     const number = mapping[currentVisit];
+    if (recentVisits.at(-1)?.index !== currentVisit) {
+      if (recentVisits.length === 2) recentVisits.shift().events.forEach(removeStrip);
+      recentVisits.push({index:currentVisit, number, events:new Map()});
+    }
     if (!boxes[number] || !measure) return;
     const start = (timestamp - measure.AbsoluteTimestamp.RealValue) / measure.Duration.RealValue;
     const end = Math.min(1, start + beats / 4 / measure.Duration.RealValue);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) return;
-    if (markedVisits.get(number) !== currentVisit) {
-      reader.clearBeatMarks([number]);
-      markedVisits.set(number, currentVisit);
+    const node = reader.addBeatMark(number, start, end);
+    if (!node) return;
+    // A repeated printed beat has room for one strip. Its earlier mistake stays in review.
+    for (const visit of recentVisits) {
+      const prior = visit.number === number && visit.events.get(start);
+      if (prior) {
+        removeStrip(prior);
+        visit.events.delete(start);
+      }
     }
-    beatMistake = false;
-    beatMark = reader.addBeatMark(number, start, end);
+    beat = {number, start, end, node, wrong:false};
     updateBeatColor();
-    if (beatMark && !view.hidden && autoScroll.checked) reader.followBeat(beatMark);
+    if (!view.hidden && autoScroll.checked) reader.followBeat(node);
   }
   function finishBeat(notes) {
-    if (!beatMark) return;
-    if (AppState.feedbackEnabled && notes.length) {
-      const mark = beatMark, mistake = beatMistake;
+    if (!beat) return;
+    if (AppState.feedbackEnabled && (notes.length || beat.wrong)) {
+      const event = beat, wrongKey = beat.wrong;
+      beat = undefined;
+      recentVisits.at(-1).events.set(event.start, event);
+      event.wrong = wrongKey || notes.some(note => !note.hit);
+      if (event.wrong) mistakes.add(event);
+      drawResult(event);
       const refresh = () => {
-        const incorrect = mistake || notes.some(note => !note.hit);
-        mark.className = 'pdf-beat-mark ' + (incorrect ? 'missed-event' : 'correct-event');
+        if (wrongKey || notes.some(note => !note.hit) || !mistakes.delete(event)) return;
+        event.wrong = false;
+        if (event.node) drawResult(event);
       };
-      refresh();
-      beatMark = undefined;
       return refresh;
     } else cancelBeat();
   }
@@ -102,7 +148,7 @@ function initPdfCompanion() {
       if(!proposals && !drag && !find.disabled && !sheet.querySelector(':active'))goPage(number,false);
     } else {page=number;pageSelect.value=String(number);}
   },message,printedMeasure,() => {
-    if (beatMark && !view.hidden && !editing && autoScroll.checked) reader.followBeat(beatMark);
+    if (beat && !view.hidden && !editing && autoScroll.checked) reader.followBeat(beat.node);
   });
   function message(text) {
     const status = byId('status');
@@ -833,10 +879,10 @@ function initPdfCompanion() {
   attach.onclick = () => file.click();
   file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
   new ResizeObserver(renderPage).observe(scroll);
-  return {position, reset, attachment, bindSaved, restoreLibrary, beginBeat, finishBeat, cancelBeat,
+  return {position, reset, attachment, bindSaved, restoreLibrary, beginBeat, finishBeat, cancelBeat, setBeatReview,
     wrongBeat: midi => {
-      if (!beatMark || !AppState.feedbackEnabled) return;
-      beatMistake = true;
+      if (!beat || !AppState.feedbackEnabled) return;
+      beat.wrong = true;
       wrongKeys.add(midi);
     },
     updateBeatColor,
@@ -844,7 +890,9 @@ function initPdfCompanion() {
       if (!AppState.feedbackEnabled) {
         reader.clearBeatMarks();
         wrongKeys.clear();
-        beatMistake = false;
+        mistakes.clear();
+        for (const visit of recentVisits) visit.events.clear();
+        if (beat) beat.wrong = false;
       }
       updateBeatColor();
     },

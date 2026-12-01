@@ -4,6 +4,8 @@
 
 In all three modes, red staff marks stay visible through the current and previous measure in playback order. Green marks clear on the next chord. Pause or finish to review every recorded wrong or missed note from the run.
 
+PDF and Side by side now show green and red beat strips above those two measures. Pausing or finishing shows only mistakes, including ones from an earlier repeat pass.
+
 ## v1.6.0 — Steadier practice timing and faster staff feedback
 
 - Follow Me keeps tempo during steady playing and gives you a full interval after a late chord.
