@@ -34,7 +34,7 @@ function playerClock() {
         function send(i) {
             const due = start + (i - index) * interval;
             setTimeout(() => {
-                postMessage({i, due, on:true});
+                postMessage({i, due, sent:now(), on:true});
                 setTimeout(() => postMessage({i, due:due + interval * .35, on:false}),
                     Math.max(0, due + interval * .35 - now()));
                 if (fixed && i + 1 < count) send(i + 1);
@@ -51,7 +51,31 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
     const worker = new Worker(url);
     await new Promise(resolve => { worker.onmessage = resolve; });
     URL.revokeObjectURL(url);
-    const stats = window.measurement = { events:[], ready:[], frames:[], completedInput:false };
+    const stats = window.measurement = { events:[], ready:[], frames:[], completedInput:false,
+        followRebases:0, followRebaseMs:0 };
+    const style = osmd.cursor.updateStyle;
+    let slowestCursorStyleMs = 0;
+    osmd.cursor.updateStyle = function(...args) {
+        const start = performance.now();
+        const result = style.apply(this, args);
+        if (stats.ready.length && !stats.completedInput) {
+            slowestCursorStyleMs = Math.max(slowestCursorStyleMs, performance.now() - start);
+            stats.maxCursorStyleMs = slowestCursorStyleMs;
+        }
+        return result;
+    };
+    if (mode === 'follow') {
+        const advance = checkWaitModeAdvance;
+        checkWaitModeAdvance = function(...args) {
+            const previousDeadline = AppState.anchorTime;
+            const result = advance(...args);
+            if (AppState.anchorTime > previousDeadline) {
+                stats.followRebases++;
+                stats.followRebaseMs += (AppState.anchorTime - previousDeadline) * 1000;
+            }
+            return result;
+        };
+    }
     let drawing = 0, lastFrame = null;
     const draw = renderFeedbackOverlay;
     renderFeedbackOverlay = function(...args) {
@@ -68,6 +92,20 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
         requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+    if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
+        new PerformanceObserver(list => {
+            for (const entry of list.getEntries()) {
+                if (!stats.ready.length || stats.completedInput ||
+                    entry.startTime + performance.timeOrigin < stats.ready[0].t ||
+                    entry.duration <= (stats.longestAnimationFrame?.duration ?? 0)) continue;
+                const scripts = entry.scripts.slice().sort((a,b) => b.duration - a.duration);
+                stats.longestAnimationFrame = { duration:entry.duration,
+                    scripts:scripts.slice(0,3).map(s => ({fn:s.sourceFunctionName,invoker:s.invoker,duration:s.duration,
+                        source:s.sourceURL.split('?')[0].split('/').at(-1),offset:s.sourceCharPosition,
+                        layoutMs:s.forcedStyleAndLayoutDuration})) };
+            }
+        }).observe({type:'long-animation-frame'});
+    }
     const loop = playbackLoop;
     playbackLoop = function(...args) {
         const it = osmd.cursor.Iterator;
@@ -81,7 +119,7 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
         }
         return value;
     };
-    worker.onmessage = ({data:{i, due, on}}) => {
+    worker.onmessage = ({data:{i, due, sent, on}}) => {
         const notes = chords[i % chords.length].slice(0, mode === 'follow' ? 2 : 3);
         if (i === 5 && mistakes === 'one') notes.unshift(83);
         if (on) {
@@ -92,7 +130,8 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
             for (const midi of notes) window.testInput.onmidimessage({data:Uint8Array.of(144,midi,90)});
             const done = now();
             const row = {i, target:target == null ? null : Math.round(target * 16),
-                queue:arrival - due, chord:done - arrival, overlay:drawing - overlay,
+                queue:arrival - due, playerLate:sent - due, delivery:arrival - sent,
+                chord:done - arrival, overlay:drawing - overlay,
                 correct:AppState.score.correct - initialCorrect, wrong:AppState.score.wrong - initialWrong};
             stats.events.push(row);
             requestAnimationFrame(() => { row.frame = now() - due; });
@@ -165,8 +204,12 @@ async function main() {
             firstQuarterP95ms:metrics(events.slice(0,quarter)), lastQuarterP95ms:metrics(events.slice(-quarter)),
             maxHandlerMs:quantile(events.map(e=>e.chord),1), frameGapP95ms:quantile(frames,.95),
             maxFrameGapMs:quantile(frames,1), firstGroupWithoutImmediateCredit:events.find(e=>e.correct !== perChord)?.i ?? null,
+            maxPlayerLateMs:quantile(events.map(e=>e.playerLate),1), maxDeliveryMs:quantile(events.map(e=>e.delivery),1),
             groupsSentOutsideTarget:wrongTarget.length, firstOutsideTarget:wrongTarget[0] ?? null,
             readyPhaseAtGroup16ms:phase[16] == null ? null : +phase[16].toFixed(1),
+            followLateHitRebases:capture.followRebases, followLateHitShiftMs:+capture.followRebaseMs.toFixed(1),
+            longestAnimationFrame:capture.longestAnimationFrame,
+            maxCursorStyleMs:capture.maxCursorStyleMs ?? 0,
             lastReadyVsFixedGridMs:+(ready.at(-1).t-ready[0].t-ready.at(-1).i*interval).toFixed(1),
             firstUnexpectedWrong:events.find(e => e.wrong > Number(e.i === 5 && mistakes === 'one')) ?? null},null,2));
     } finally { await browser.close(); }

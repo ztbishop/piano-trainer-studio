@@ -2038,7 +2038,7 @@ const LED_PROTOCOL = {
     'active': 5      // Channel 6 (Gold/Yellow)
 };
 
-const KEY_STATE_CLASSES = ['expected-l', 'expected-r', 'pressed-l', 'pressed-r', 'wrong', 'active', 'future1-l', 'future1-r'];
+const virtualKeys = new Map();
 
 function updateLEDHardware(midi, newClass, oldClass) {
     if (AppState.ledOutputMode !== 'midi') return;
@@ -2085,19 +2085,18 @@ function wipeHardwareLEDs() {
 }
 
 
-function getKeyInlineVisual(state) {
-    return {
-        filter: '',
-        boxShadow: '',
-        transform: ''
-    };
-}
-
-function applyInlineKeyVisual(el, state) {
-    if (!el) return;
-    el.style.filter = '';
-    el.style.boxShadow = '';
-    el.style.transform = '';
+function updateVirtualKeyVisual(midi, state) {
+    const key = virtualKeys.get(midi);
+    if (!key) return;
+    const inRange = isMidiInPlayerRange(midi);
+    if (key.inRange !== inRange) {
+        key.element.classList.toggle('out-of-range', !inRange);
+        key.inRange = inRange;
+    }
+    if (key.state === state) return;
+    if (key.state) key.element.classList.remove(key.state);
+    if (state) key.element.classList.add(state);
+    key.state = state;
 }
 
 function findSatisfiedOrSustainedMatchForMidi(midi) {
@@ -2130,13 +2129,7 @@ function renderVirtualKeyboard(currentEntries = null, currentMeasureIdx = null, 
 
         for (let i = 21; i <= 108; i++) {
             const desiredClass = AppState.ledCalibrationSelectedMidi === i ? 'active' : null;
-            const el = document.querySelector(`.key[data-midi="${i}"]`);
-            if (el) {
-                el.classList.toggle('out-of-range', !isMidiInPlayerRange(i));
-                KEY_STATE_CLASSES.forEach(cls => el.classList.remove(cls));
-            if (desiredClass) el.classList.add(desiredClass);
-                applyInlineKeyVisual(el, desiredClass);
-            }
+            updateVirtualKeyVisual(i, desiredClass);
         }
 
         return;
@@ -2241,16 +2234,7 @@ function renderVirtualKeyboard(currentEntries = null, currentMeasureIdx = null, 
     for (let i = 21; i <= 108; i++) {
         const desiredClass = displayStates.get(i) || null;
         
-        const el = document.querySelector(`.key[data-midi="${i}"]`);
-        if (el) {
-            el.classList.toggle('out-of-range', !isMidiInPlayerRange(i));
-            const currentUIClass = [...el.classList].find(c => ['expected-l', 'expected-r', 'pressed-l', 'pressed-r', 'wrong', 'active', 'future1-l', 'future1-r'].includes(c));
-            if (currentUIClass !== desiredClass) {
-                if (currentUIClass) el.classList.remove(currentUIClass);
-                if (desiredClass) el.classList.add(desiredClass);
-            }
-            applyInlineKeyVisual(el, desiredClass);
-        }
+        updateVirtualKeyVisual(i, desiredClass);
 
         const hardwareDesiredClass = desiredStates.get(i) || null;
         const currentHardwareClass = AppState.hardwareLEDState.get(i) || null;
@@ -2325,17 +2309,15 @@ function startVisualSustains() {
 }
 
 function clearFeedbackVisualStatePreserveScoring() {
-    GeometryEngine.clearSvgFeedback();
-    AppState.activeHeldIncorrectFeedback.clear();
-    AppState.releasedIncorrectFeedback = [];
-    AppState.correctFeedbackHistory = [];
-    AppState.realtimeWrongPressInCurrentContext = false;
+    renderFeedbackOverlay({ newBeat: true });
     if (typeof window.clearStickyDebug === 'function') {
         window.clearStickyDebug();
     }
 }
 
 function clearVisuals() {
+    AppState.activeHeldIncorrectFeedback.clear();
+    AppState.releasedIncorrectFeedback.length = 0;
     clearFeedbackVisualStatePreserveScoring();
     AppState.activeTimeouts.forEach(id => clearTimeout(id));
     AppState.activeTimeouts = [];
@@ -2343,9 +2325,6 @@ function clearVisuals() {
     AppState.visualNotesToStart = [];
     AppState.expectedNotes = [];
     AppState.outOfRangeCurrentNotes = [];
-    AppState.activeHeldIncorrectFeedback.clear();
-    AppState.releasedIncorrectFeedback = [];
-    AppState.correctFeedbackHistory = [];
     AppState.realtimeWrongPressInCurrentContext = false;
     AppState.heldCorrectNotes.clear(); 
     AppState.preExpectedHeldNotes.clear();
@@ -2391,6 +2370,7 @@ function createKeyboard() {
 
     if (!kb) return;
     kb.innerHTML = '';
+    virtualKeys.clear();
 
     const bindStart = async (key, midi, token = null) => {
         if (key.dataset.virtualDown === '1') return;
@@ -2420,7 +2400,9 @@ function createKeyboard() {
         const isBlack = blackIndices.includes((i + 9) % 12);
 
         key.className = `key ${isBlack ? 'black' : 'white'}`;
-        key.classList.toggle('out-of-range', !isMidiInPlayerRange(midi));
+        const inRange = isMidiInPlayerRange(midi);
+        key.classList.toggle('out-of-range', !inRange);
+        virtualKeys.set(midi, {element:key, state:null, inRange});
         key.dataset.midi = midi;
         key.dataset.virtualDown = '0';
 
@@ -2657,6 +2639,7 @@ function schedulePlaybackForDestinations(midi, durationMs, velocity = 100, optio
 
 function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100) {
     if (isPressed) {
+        const followAttackTime = AppState.isPlaying && AppState.mode === 'follow' ? Tone.now() : null;
         AppState.pressedKeys.add(midi);
         
         const liveVelocity = (source === 'midi' && AppState.inputVelocityEnabled) ? velocity : 100;
@@ -2743,7 +2726,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100) {
             if (isCorrect) {
                 expectedMatch.hit = true;
                 if (AppState.mode === 'wait' || AppState.mode === 'follow') {
-                    checkWaitModeAdvance();
+                    checkWaitModeAdvance(followAttackTime);
                 }
             }
         }
@@ -2777,7 +2760,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100) {
 
 // ===== Trainer mode flow =====
 
-function checkWaitModeAdvance() {
+function checkWaitModeAdvance(attackTime = null) {
     if (!AppState.isPlaying || (AppState.mode !== 'wait' && AppState.mode !== 'follow') || !AppState.isAudioBusy) return;
 
     if (AppState.expectedNotes.length === 0) return; 
@@ -2786,6 +2769,7 @@ function checkWaitModeAdvance() {
     
     if (allHit) {
         AppState.isAudioBusy = false;
+        const satisfiedAt = AppState.mode === 'follow' ? (attackTime ?? Tone.now()) : null;
         
         AppState.pendingAudio.forEach(audio => {
             schedulePlaybackForDestinations(audio.midi, audio.durationMs, audio.velocity ?? 100, { toLocalAudio: !!audio.toLocalAudio, toMidiOut: !!audio.toMidiOut, staccato: !!audio.staccato });
@@ -2814,30 +2798,21 @@ function checkWaitModeAdvance() {
         const shouldFollow = AppState.mode === 'follow' && followInfo && Number.isFinite(followInfo.waitSeconds);
         if (shouldFollow) {
             const fullWaitSeconds = Math.max(0, followInfo.waitSeconds);
-            const rawRemainingSeconds = Number.isFinite(AppState.anchorTime)
-                ? (AppState.anchorTime - Tone.now())
-                : fullWaitSeconds;
-
-            // Keep the original beat grid when the player is on time or early.
-            // If the player arrives late, do not collapse the next delay into a tiny
-            // catch-up burst. Let Follow Me breathe from the player's actual hit time.
-            let effectiveWaitSeconds = rawRemainingSeconds > 0
-                ? rawRemainingSeconds
-                : fullWaitSeconds;
-            const minimumComfortWaitSeconds = fullWaitSeconds * FOLLOW_ME_MIN_WAIT_RATIO;
-            if (effectiveWaitSeconds < minimumComfortWaitSeconds) {
-                effectiveWaitSeconds = fullWaitSeconds;
+            // On-time groups share a score clock. Only a late player starts a new grid.
+            // Judge lateness from when the target actually opened, before grading work.
+            const playerRemaining = followInfo.openedAt + fullWaitSeconds - satisfiedAt;
+            if (playerRemaining < fullWaitSeconds * FOLLOW_ME_MIN_WAIT_RATIO) {
+                AppState.anchorTime = satisfiedAt + fullWaitSeconds;
             }
-            effectiveWaitSeconds = Math.max(0, effectiveWaitSeconds);
 
             scheduleMetronomeForPlaybackWindow(
-                Tone.now(),
+                satisfiedAt,
                 followInfo.currentMeasureIdx,
                 followInfo.currentTimestamp,
-                effectiveWaitSeconds,
+                Math.max(0, AppState.anchorTime - satisfiedAt),
                 followInfo.beatsToWait
             );
-            const delayMs = Math.max(0, Math.round(effectiveWaitSeconds * 1000));
+            const delayMs = Math.max(0, Math.round((AppState.anchorTime - Tone.now()) * 1000));
             schedulePlaybackTimeout(() => {
                 if (AppState.isPlaying && AppState.mode === 'follow') {
                     advance();
@@ -3305,6 +3280,7 @@ async function startPlaybackFromToolbar() {
         if (runId !== playbackRunId) return;
 
         AppState.isPlaying = true;
+        GeometryEngine.clearSvgFeedback();
         updatePlayPauseButton();
 
         hideToolbarPanels();
@@ -3325,7 +3301,6 @@ async function startPlaybackFromToolbar() {
         applyToneLatencyProfileForMode();
 
         doCountInAndStart(() => {
-            if (AppState.mode !== 'realtime') AppState.anchorTime = Tone.now();
             osmd.cursor.show();
             handleAutoScroll();
             Tone.Transport.bpm.value = AppState.baseBpm * AppState.speedPercent;
@@ -3333,7 +3308,7 @@ async function startPlaybackFromToolbar() {
             if (AppState.mode === 'wait' && document.getElementById('check-metronome')?.checked) {
                 startWaitModeMetronome(osmd?.cursor?.Iterator?.CurrentMeasureIndex ?? 0);
             }
-            playbackLoop(AppState.mode === 'realtime');
+            playbackLoop(AppState.mode !== 'wait');
         });
     } finally {
         if (runId === playbackRunId) playbackStartPending = false;
@@ -3411,6 +3386,7 @@ function stopPlaybackState({ pauseTransport = true } = {}) {
 function pausePlaybackFromToolbar() {
     const finalTime = globalThis.SpeedTrainer?.takePausedBoundary();
     stopPlaybackState({ pauseTransport: true });
+    renderFeedbackOverlay({ newBeat: true });
     // The iterator is already beyond the final sounding group. Resume on that
     // group so the canceled wrap can finish once, even at the end of the score.
     if (finalTime != null) {
@@ -3582,7 +3558,7 @@ window.addEventListener('resize', () => {
                 if (osmd.EngravingRules.RenderSingleHorizontalStaffline) {
                     resizePracticeNotation(undefined, {widthOnly:true});
                     scrollNotationToCursor(undefined, true);
-                } else if (AppState.authoredSystemsActive) reflowNotation();
+                } else if (AppState.authoredSystemsActive || AppState.releasedIncorrectFeedback.length) reflowNotation();
                 else renderScoreAndRefreshGeometry();
             }
         }
@@ -3619,7 +3595,7 @@ function applyZoom(val, { save = true } = {}) {
     if (osmd.IsReadyToRender()) {
         osmd.zoom = AppState.zoom;
         clearFeedbackVisualStatePreserveScoring();
-        if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) reflowNotation();
+        if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive || AppState.releasedIncorrectFeedback.length) reflowNotation();
         else renderScoreAndRefreshGeometry();
     }
 }
@@ -4162,7 +4138,7 @@ window.addEventListener('blur', clearLooperHold);
 // WARNING:
 // This loop coordinates cursor movement, repeat/jump behavior, trainer expectations, and timer-based playback.
 // Change with regression testing for repeats, metronome drift, and complex score navigation.
-function playbackLoop(startRealtimeClock = false) {
+function playbackLoop(startScoreClock = false) {
     if (!AppState.isPlaying) return;
     
     if (osmd.cursor.Iterator.EndReached) {
@@ -4175,11 +4151,12 @@ function playbackLoop(startRealtimeClock = false) {
         return;
     }
     
+    renderFeedbackOverlay({ newBeat: true });
     const entries = osmd.cursor.Iterator.CurrentVoiceEntries;
     if (!entries || entries.length === 0) {
         osmd.cursor.Iterator.moveToNext();
         osmd.cursor.update();
-        schedulePlaybackFrame(() => playbackLoop(startRealtimeClock));
+        schedulePlaybackFrame(() => playbackLoop(startScoreClock));
         return;
     }
 
@@ -4193,7 +4170,6 @@ function playbackLoop(startRealtimeClock = false) {
         updateTempo('percent', Math.round(AppState.speedPercent * 100));
     }
 
-    buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimestamp);
     AppState.currentExpectedContext = {
         measureIndex: currentMeasureIdx,
         timestamp: currentTimestamp,
@@ -4201,12 +4177,12 @@ function playbackLoop(startRealtimeClock = false) {
         signature: makeLedPreviewEntrySignature(entries)
     };
 
-    renderFeedbackOverlay();
+    buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimestamp);
     renderVirtualKeyboard(entries, currentMeasureIdx, currentTimestamp);
 
     // Startup display work can take longer than a short pickup. Start its
     // interval at dispatch, then keep accumulating the normal score clock.
-    if (startRealtimeClock) AppState.anchorTime = Tone.now();
+    if (startScoreClock) AppState.anchorTime = Tone.now();
     const expressionOutputs = [];
     entries.forEach(e => e.Notes.forEach(n => {
         const handRole = HandAssignment.roleForNote(n);
@@ -4289,7 +4265,7 @@ function playbackLoop(startRealtimeClock = false) {
 
     const currentRunningBpm = AppState.baseBpm * AppState.speedPercent;
     const waitSeconds = beatsToWait * (60 / currentRunningBpm);
-    const playbackWindowStartSec = (AppState.mode === 'wait' || AppState.mode === 'follow') ? Tone.now() : AppState.anchorTime;
+    const playbackWindowStartSec = AppState.mode === 'wait' ? Tone.now() : AppState.anchorTime;
 
     const shouldDeferFollowScheduling = AppState.mode === 'follow' && AppState.expectedNotes.length > 0;
     if (!shouldDeferFollowScheduling) {
@@ -4346,7 +4322,7 @@ function playbackLoop(startRealtimeClock = false) {
                 
                 AppState.anchorTime = Tone.now(); 
                 Tone.Transport.start(); 
-                playbackLoop(AppState.loopCountInEnabled && AppState.mode === 'realtime');
+                playbackLoop(AppState.loopCountInEnabled && AppState.mode !== 'wait');
             };
 
             if (AppState.loopCountInEnabled) {
@@ -4360,27 +4336,25 @@ function playbackLoop(startRealtimeClock = false) {
         // Final practiced groups use the same input gate as interior groups.
         // Keep the final duration before restarting, including optional count-in.
         if ((AppState.mode === 'wait' || AppState.mode === 'follow') && AppState.expectedNotes.length > 0) {
-            AppState.anchorTime = Tone.now() + waitSeconds;
+            AppState.anchorTime = (AppState.mode === 'wait' ? Tone.now() : playbackWindowStartSec) + waitSeconds;
             AppState.isAudioBusy = true;
             AppState.pendingLoopRestart = { callback: finishLoop, waitSeconds };
             AppState.followAdvanceInfo = AppState.mode === 'follow' ? {
-                currentMeasureIdx, currentTimestamp, waitSeconds, beatsToWait
+                currentMeasureIdx, currentTimestamp, waitSeconds, beatsToWait, openedAt: Tone.now()
             } : null;
             if (AppState.expectedNotes.every(note => note.hit)) {
                 schedulePlaybackTimeout(checkWaitModeAdvance, 0);
             }
         } else {
-            schedulePlaybackTimeout(finishLoop, timeToWaitMs);
+            const delayMs = AppState.mode === 'follow'
+                ? Math.max(0, (playbackWindowStartSec + waitSeconds - Tone.now()) * 1000) : timeToWaitMs;
+            schedulePlaybackTimeout(finishLoop, delayMs);
         }
         
         return; 
     }
 
-    if (AppState.mode === 'wait' || AppState.mode === 'follow') {
-        AppState.anchorTime = Tone.now() + waitSeconds;
-    } else {
-        AppState.anchorTime += waitSeconds;
-    }
+    AppState.anchorTime = (AppState.mode === 'wait' ? Tone.now() : playbackWindowStartSec) + waitSeconds;
     
     timeToWaitMs = (AppState.anchorTime - Tone.now()) * 1000;
     
@@ -4397,7 +4371,8 @@ function playbackLoop(startRealtimeClock = false) {
             currentMeasureIdx,
             currentTimestamp,
             waitSeconds,
-            beatsToWait
+            beatsToWait,
+            openedAt: Tone.now()
         } : null;
         
         if (AppState.expectedNotes.length > 0) {

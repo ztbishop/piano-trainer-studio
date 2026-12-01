@@ -39,10 +39,10 @@ Object.assign(context, {
  playbackLoop() { advances++; }
 });
 context.osmd.cursor.update = () => {};
-vm.runInContext(section('function checkWaitModeAdvance()', '// UI LISTENERS & SYNC LOGIC'), context);
+vm.runInContext(section('function checkWaitModeAdvance(', '// UI LISTENERS & SYNC LOGIC'), context);
 for (const mode of ['wait', 'follow']) {
  Object.assign(AppState, { mode, isAudioBusy: true, expectedNotes: [{hit:true}], pendingAudio: [], anchorTime: 0.5,
-  followAdvanceInfo: {waitSeconds: 0.5, currentMeasureIdx: 0, currentTimestamp: 0, beatsToWait: 1} });
+  followAdvanceInfo: {waitSeconds: 0.5, openedAt:0, currentMeasureIdx: 0, currentTimestamp: 0, beatsToWait: 1} });
  context.checkWaitModeAdvance();
  const stale = [...timers.values()];
  context.cancelPlaybackRun();

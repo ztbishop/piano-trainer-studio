@@ -87,7 +87,7 @@ function outputFixture() {
         ['function normalizeLiveVelocity(', 'function getRoutingEnabledForRole('],
         ['function playLowLatencyPlaybackNote(', 'const metronomeSynth'],
         ['function sendMidiOutNoteOn(', '// MIDI access,'],
-        ['function checkWaitModeAdvance()', '// UI LISTENERS & SYNC LOGIC']
+        ['function checkWaitModeAdvance(', '// UI LISTENERS & SYNC LOGIC']
     ]) vm.runInContext(section(start, end), context);
     return { state, context, sampler, checkbox, timers, attacks, releases, synth, midi, writes,
         setThrow(value) { throwAttack = value; }, setSimple(value) { simple = value; }, setOutput(value) { outputEnabled = value; } };
@@ -130,7 +130,7 @@ check(output.midi.length === midiCount, 'Absent MIDI output remains harmless');
 for (const mode of ['wait', 'follow']) {
     const deferred = outputFixture();
     Object.assign(deferred.state, { mode, isAudioBusy: true, expectedNotes: [{ hit: false }], anchorTime: 0.5,
-        followAdvanceInfo: { waitSeconds: 0.5, currentMeasureIdx: 0, currentTimestamp: 0, beatsToWait: 1 },
+        followAdvanceInfo: { waitSeconds: 0.5, openedAt:0, currentMeasureIdx: 0, currentTimestamp: 0, beatsToWait: 1 },
         pendingAudio: [{ midi: 60, durationMs: 250, velocity: 71, staccato: true, toLocalAudio: true, toMidiOut: true }] });
     deferred.context.checkWaitModeAdvance();
     check(deferred.attacks.length === 0 && deferred.state.pendingAudio.length === 1, mode + ': unsatisfied group keeps expression deferred');

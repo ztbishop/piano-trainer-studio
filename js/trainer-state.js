@@ -39,6 +39,8 @@ const AppState = {
     preExpectedHeldNotes: new Set(), 
     activeHeldIncorrectFeedback: new Map(),
     releasedIncorrectFeedback: [],
+    beatIncorrectStart: 0,
+    // Only the current cursor group retains correct-note markers.
     correctFeedbackHistory: [],
     realtimeWrongPressInCurrentContext: false,
     pendingAudio: [], 

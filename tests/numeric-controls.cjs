@@ -97,7 +97,7 @@ let renderCount = 0;
 const saved = [];
 vm.runInNewContext(zoomSource, {
     document: { getElementById: id => id === 'slider-zoom' ? zoomRange : zoomNumber },
-    osmd: { IsReadyToRender: () => true, EngravingRules: {}, zoom: 1 }, AppState: {},
+    osmd: { IsReadyToRender: () => true, EngravingRules: {}, zoom: 1 }, AppState: {releasedIncorrectFeedback:[]},
     appLocalStorage: { setItem: (...args) => saved.push(args) }, TRAINER_ZOOM_STORAGE_KEY: 'test-zoom',
     clearFeedbackVisualStatePreserveScoring() {}, renderScoreAndRefreshGeometry() { renderCount++; }
 });

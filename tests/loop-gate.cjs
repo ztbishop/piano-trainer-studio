@@ -64,7 +64,7 @@ function fixture(mode, { hits = [false, false], endReached = false, countIn = fa
         playMetronomeClick() { clicks.push(now); }
     });
     vm.runInContext(section('// Stop invalidates callbacks', "document.getElementById('canvas-wrapper')"), context);
-    vm.runInContext(section('function checkWaitModeAdvance()', '// UI LISTENERS & SYNC LOGIC'), context);
+    vm.runInContext(section('function checkWaitModeAdvance(', '// UI LISTENERS & SYNC LOGIC'), context);
     vm.runInContext(section('function playbackLoop(', 'const backupSettingsButton'), context);
     function next() {
         assert(timers.size > 0, 'Expected a pending callback');
@@ -139,6 +139,22 @@ if (baseline) {
         follow.expected.forEach(n => n.hit = true); follow.context.checkWaitModeAdvance();
         assert.equal(follow.delays.at(-1), expectedDelay, 'Follow adaptive delay remains unchanged');
     }
+    // The second target opens late because its cursor/overlay work costs 150 ms.
+    // Keep the 1000 ms deadline even if painting the on-time attack also costs time.
+    const steady = fixture('follow', {loop:false});
+    steady.context.playbackLoop(true);
+    steady.expected.forEach(n => n.hit = true);
+    steady.context.checkWaitModeAdvance();
+    steady.context.renderFeedbackOverlay = () => {
+        steady.setNow(650);
+        steady.expected.forEach(n => n.hit = false);
+    };
+    steady.next();
+    steady.expected.forEach(n => n.hit = true);
+    steady.setNow(790);
+    steady.context.checkWaitModeAdvance(0.700);
+    assert.equal(steady.state.anchorTime, 1);
+    assert.equal(steady.delays.at(-1), 210);
     // Interior Wait events retain the short delay instead of the final-loop duration.
     const interior = fixture('wait', { loop: false }); interior.context.playbackLoop();
     interior.expected.forEach(n => n.hit = true); interior.context.checkWaitModeAdvance();

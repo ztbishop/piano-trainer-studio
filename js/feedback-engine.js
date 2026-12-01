@@ -19,6 +19,25 @@
 // VISUAL LOOPER ENGINE
 // ==========================================
 let lastRenderedScoreWidth = null;
+let cachedImageCursor = null;
+
+// The bundled OSMD cursor re-encodes a one-pixel-high PNG on every update.
+// Keep its original bitmap while its paint inputs match. OSMD still positions
+// and sizes the live cursor element on every step, including layout changes.
+function reuseCursorImage(cursor) {
+    if (!cursor?.updateStyle || cursor === cachedImageCursor) return;
+    cachedImageCursor = cursor;
+    const updateStyle = cursor.updateStyle;
+    let previous;
+    cursor.updateStyle = function(width, options = this.CursorOptions) {
+        const image = this.cursorElement;
+        if (previous && options === this.CursorOptions && previous.image === image &&
+            previous.width === width && previous.pixels === image.width && previous.src === image.src &&
+            previous.type === options.type && previous.color === options.color && previous.alpha === options.alpha) return;
+        updateStyle.call(this, width, options);
+        previous = { image, width, pixels:image.width, src:image.src, type:options.type, color:options.color, alpha:options.alpha };
+    };
+}
 
 function scoreRenderWidthChanged() {
     return document.getElementById('osmd-container')?.offsetWidth !== lastRenderedScoreWidth;
@@ -38,6 +57,7 @@ function renderScoreAndRefreshGeometry(afterLayout) {
     const width = document.getElementById('osmd-container')?.offsetWidth;
     if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
     else osmd.render();
+    reuseCursorImage(osmd.cursor);
     lastRenderedScoreWidth = width;
     GeometryEngine.invalidate();
     // Refresh geometry only: rebuilding targets would reset hits and consume reservations.
@@ -613,9 +633,8 @@ const GeometryEngine = {
         return box;
     },
 
-    drawFeedbackMarker(anchor, isCorrect) {
+    drawFeedbackMarker(anchor, isCorrect, group = this.getFeedbackGroup()) {
         if (!AppState.feedbackEnabled || !anchor) return;
-        const group = this.getFeedbackGroup();
         if (!group) return;
 
         const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -629,9 +648,9 @@ const GeometryEngine = {
     },
 
 
-    drawStoredFeedbackMarker(marker) {
+    drawStoredFeedbackMarker(marker, group) {
         if (!marker?.anchor) return;
-        this.drawFeedbackMarker(marker.anchor, !!marker.isCorrect);
+        this.drawFeedbackMarker(marker.anchor, !!marker.isCorrect, group);
     },
 
     renderLooper() {
@@ -912,23 +931,30 @@ function resolveFeedbackAnchor(midi, targetStaffId, forceMIdx = null, anchorOrEx
     return anchor;
 }
 
-function renderFeedbackOverlay() {
+function finishFeedbackBeat() {
+    for (const marker of AppState.activeHeldIncorrectFeedback.values()) {
+        AppState.releasedIncorrectFeedback.push(marker);
+    }
+    AppState.activeHeldIncorrectFeedback.clear();
+    AppState.beatIncorrectStart = AppState.releasedIncorrectFeedback.length;
+    AppState.correctFeedbackHistory.length = 0;
+}
+
+function renderFeedbackOverlay({ newBeat = false } = {}) {
+    if (newBeat) finishFeedbackBeat();
     GeometryEngine.clearSvgFeedback();
     if (!AppState.feedbackEnabled) return;
 
-    const currentContextKey = getCurrentFeedbackContext().key;
-
-    AppState.correctFeedbackHistory.forEach(marker => GeometryEngine.drawStoredFeedbackMarker(marker));
-
-    AppState.releasedIncorrectFeedback.forEach(marker => {
-        if (marker?.contextKey === currentContextKey) return;
-        GeometryEngine.drawStoredFeedbackMarker(marker);
-    });
-
-    AppState.activeHeldIncorrectFeedback.forEach(marker => {
-        if (marker?.contextKey !== currentContextKey) return;
-        GeometryEngine.drawStoredFeedbackMarker(marker);
-    });
+    if (AppState.isPlaying) {
+        AppState.correctFeedbackHistory.forEach(marker => GeometryEngine.drawStoredFeedbackMarker(marker));
+    }
+    const wrong = AppState.releasedIncorrectFeedback;
+    const review = !AppState.isPlaying && wrong.length ? document.createDocumentFragment() : undefined;
+    for (let i = AppState.isPlaying ? AppState.beatIncorrectStart : 0; i < wrong.length; i++) {
+        GeometryEngine.drawStoredFeedbackMarker(wrong[i], review);
+    }
+    if (review) GeometryEngine.getFeedbackGroup()?.appendChild(review);
+    AppState.activeHeldIncorrectFeedback.forEach(marker => GeometryEngine.drawStoredFeedbackMarker(marker));
 }
 
 function registerHeldIncorrectFeedback(midi, targetStaffId, forceMIdx = null, anchorOrExactY = null) {
@@ -938,7 +964,8 @@ function registerHeldIncorrectFeedback(midi, targetStaffId, forceMIdx = null, an
     const anchor = resolveFeedbackAnchor(midi, targetStaffId, forceMIdx ?? context.measureIndex, anchorOrExactY);
     if (!anchor) return;
 
-    AppState.activeHeldIncorrectFeedback.set(midi, {
+    releaseHeldIncorrectFeedback(midi);
+    const marker = {
         midi,
         staffId: targetStaffId,
         anchor,
@@ -948,9 +975,9 @@ function registerHeldIncorrectFeedback(midi, targetStaffId, forceMIdx = null, an
         enrolledTime: AppState.currentExpectedContext?.enrolledTime ?? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue,
         timestamp: context.timestamp,
         contextKey: context.key
-    });
-
-    renderFeedbackOverlay();
+    };
+    AppState.activeHeldIncorrectFeedback.set(midi, marker);
+    GeometryEngine.drawStoredFeedbackMarker(marker);
     window.FeedbackDebug?.pushStickyDebugFrame?.({
         kind: 'feedback',
         measureIndex: forceMIdx,
@@ -970,7 +997,6 @@ function releaseHeldIncorrectFeedback(midi) {
 
     AppState.activeHeldIncorrectFeedback.delete(midi);
     AppState.releasedIncorrectFeedback.push(marker);
-    renderFeedbackOverlay();
 }
 
 function drawFeedbackNote(midi, isCorrect, targetStaffId, forceMIdx = null, anchorOrExactY = null) {
@@ -999,7 +1025,7 @@ function drawFeedbackNote(midi, isCorrect, targetStaffId, forceMIdx = null, anch
         AppState.releasedIncorrectFeedback.push(marker);
     }
 
-    renderFeedbackOverlay();
+    GeometryEngine.drawStoredFeedbackMarker(marker);
     window.FeedbackDebug?.pushStickyDebugFrame?.({
         kind: 'feedback',
         measureIndex: forceMIdx,

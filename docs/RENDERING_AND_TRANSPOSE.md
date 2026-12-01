@@ -8,7 +8,7 @@ OSMD owns MusicXML interpretation and engraving through its bundled VexFlow rend
 
 `renderScoreAndRefreshGeometry()` calls OSMD render, records the score container width used, invalidates geometry caches, refreshes active expected-note anchors from their original logical notes, and redraws feedback, loop shading, and optional sticky diagnostics. Resize is debounced by 300 ms in the core and only re-engraves when the score container width changed; duplicate/height-only events retain the existing SVG. Explicit load/zoom renders still run normally; zoom is constrained to 50–150%. No custom beam recalculation or second layout pass is introduced.
 
-`clearFeedbackVisualStatePreserveScoring()` clears transient overlays before layout changes without resetting accuracy. This transient-feedback clearing still runs on resize even when engraving is skipped. Anchor refresh changes only `anchor`/`anchors` on existing targets, using their `sourceNotes`; it must not rebuild targets, reset hits/accuracy, consume reservations, or schedule playback. Do not confuse that with `clearVisuals()`, which also cancels tracked visual timers, clears holds/reservations, and updates hardware state.
+`clearFeedbackVisualStatePreserveScoring()` clears live beat marks on window resize and zoom, retaining the wrong-note review and accuracy. When the score reflows, source-backed review marks follow their original notes. Fallback marks use their recorded visit time and staff offset through the existing reflow path. Anchor refresh changes only `anchor`/`anchors` on existing targets, using their `sourceNotes`. `clearVisuals()` additionally discards the review, cancels tracked visual timers, clears holds/reservations, and updates hardware state.
 
 ### Notation layout
 
@@ -44,13 +44,15 @@ Expected correct feedback receives the note's cached rendered anchor. A playable
 | `pt-looper-group` | Measure loop highlighting |
 | `pt-debug-group` | Observational sticky debug markers |
 
-Overlay groups disable pointer events. OSMD's score/cursor remain distinct. `renderFeedbackOverlay()` rebuilds from correct history plus released/held incorrect feedback, scoped by the expected-event context. A held wrong marker and a released wrong marker have different lifetimes; changing one must not unexpectedly change grading.
+Overlay groups disable pointer events. During play, correct and incorrect marks appear immediately at the current cursor group. A red mark stays visible when the key is released. Moving to the next group clears both colors, including on a written repeat. Only wrong and missed markers are kept for review. Pause or score completion shows those red marks, and resuming hides them until the next review. Reset, seeking, opening another score and restarting a loop clear the previous review. The staff feedback checkbox controls recording and display. Existing scoring and redundant missed-marker suppression still apply.
 
 The matching engine retains one playable target per staff/role/pitch while keeping every eligible source-note identity for feedback. See [Practice engine](PRACTICE_ENGINE.md) for scoring and unison semantics.
 
 ### Score cursor appearance
 
 The OSMD constructor in `trainer-core.js` retains the standard cursor type and follow behavior, with blue `#4DAEEA` at 0.4 alpha. The visual reference is Guitar Trainer Studio's soft blue cursor. A scoped CSS mask on OSMD cursor images narrows the painted band to approximately 16px at 100% score zoom (8px at 50%, 24px at 150%).
+
+After engraving, `reuseCursorImage()` keeps the bitmap that OSMD painted for that cursor element. OSMD moves and sizes the image on every step. Changes to its width, type, color or alpha, a replacement image, or a new cursor after reflow go through OSMD's painter again. This avoids synchronous canvas PNG conversion on ordinary beat changes. [Timing evidence](DEVELOPMENT.md#feedback-on-retest)
 
 Keep the native cursor image dimensions, position, and center intact: feedback fallbacks and auto-scroll read its bounding rectangle. The mask affects paint only; do not narrow the actual element or shift it to achieve this appearance. OSMD continues to own cursor height, movement, rendering, and zoom. Hand/note/LED colors are independent of this styling. Browser evidence and pending acceptance are recorded in the [change history](CHANGELOG.md#2026-10-20-thinner-blue-score-cursor-no-application-release).
 
