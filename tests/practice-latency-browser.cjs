@@ -53,6 +53,31 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
     URL.revokeObjectURL(url);
     const stats = window.measurement = { events:[], ready:[], frames:[], completedInput:false,
         followRebases:0, followRebaseMs:0 };
+    if (mode === 'realtime') {
+        const misses = [];
+        const close = processMissedNotes;
+        processMissedNotes = function(...args) {
+            const result = close(...args);
+            const group = AppState.previousRealtimeGroup;
+            if (group) {
+                const context = AppState.currentExpectedContext;
+                misses.push({i:Math.round(context.enrolledTime * 16), start:group.start,
+                    end:context.inputEnd, closed:group.end, notes:group.notes});
+            }
+            return result;
+        };
+        // A queued attack can remove a miss later. Read the final hit flags.
+        window.finalRealtimeMisses = () => misses.flatMap(({i,start,end,closed,notes}) => {
+            const pitches = notes.filter(n => !n.hit).map(n => n.midi);
+            if (!pitches.length) return [];
+            const event = stats.events[i];
+            const sent = event.sentMs;
+            return [{group:i, measure:1 + Math.floor(i / 16), sixteenth:1 + i % 16, pitches,
+                attack:sent < start ? 'early' : sent >= end ? 'late' : 'in window',
+                sentFromStartMs:sent-start, sentFromDeadlineMs:sent-end, sentFromCloseMs:sent-closed,
+                playerLateMs:event.playerLate, deliveryMs:event.delivery, targetAtDelivery:event.target}];
+        });
+    }
     const style = osmd.cursor.updateStyle;
     let slowestCursorStyleMs = 0;
     osmd.cursor.updateStyle = function(...args) {
@@ -132,7 +157,7 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
             });
             const done = now();
             const row = {i, target:target == null ? null : Math.round(target * 16),
-                queue:arrival - due, playerLate:sent - due, delivery:arrival - sent,
+                sentMs:sent - performance.timeOrigin, queue:arrival - due, playerLate:sent - due, delivery:arrival - sent,
                 chord:done - arrival, overlay:drawing - overlay,
                 correct:AppState.score.correct - initialCorrect, wrong:AppState.score.wrong - initialWrong};
             stats.events.push(row);
@@ -190,7 +215,8 @@ async function main() {
         const capture = await page.evaluate(() => ({...measurement, score:{...AppState.score}, bpm:AppState.baseBpm,
             finished:!AppState.isPlaying, loop:document.querySelector('#check-looper').checked,
             finalTarget:AppState.currentExpectedContext?.enrolledTime, endReached:osmd.cursor.Iterator.EndReached,
-            markers:document.querySelector('#pt-feedback-group')?.childElementCount || 0}));
+            markers:document.querySelector('#pt-feedback-group')?.childElementCount || 0,
+            uncredited:window.finalRealtimeMisses?.()}));
         const {events,ready,frames,score,finished,markers} = capture;
         assert.equal(capture.bpm, bpm);
         assert.deepEqual(events.map(event => event.i), Array.from({length:count}, (_, i) => i));
@@ -199,6 +225,9 @@ async function main() {
         const phase = ready.map(group => group.t - ready[0].t - group.i * interval);
         const wrongTarget = events.filter(e => e.target !== e.i);
         const intended = {correct:count * perChord, wrong:Number(mistakes === 'one')};
+        if (mode === 'realtime' && finished && ready.length === count) {
+            assert.equal(capture.uncredited.reduce((n,group) => n + group.pitches.length,0), intended.correct - score.correct);
+        }
         console.log(JSON.stringify({chrome:browser.version(), mode, pacing, bpm, measures, feedback, count,
             intended, actual:score, gradingMatched:score.correct === intended.correct && score.wrong === intended.wrong,
             finished, groupsOpened:ready.length, markers,
@@ -213,7 +242,8 @@ async function main() {
             longestAnimationFrame:capture.longestAnimationFrame,
             maxCursorStyleMs:capture.maxCursorStyleMs ?? 0,
             lastReadyVsFixedGridMs:+(ready.at(-1).t-ready[0].t-ready.at(-1).i*interval).toFixed(1),
-            firstUnexpectedWrong:events.find(e => e.wrong > Number(e.i === 5 && mistakes === 'one')) ?? null},null,2));
+            firstUnexpectedWrong:events.find(e => e.wrong > Number(e.i === 5 && mistakes === 'one')) ?? null,
+            uncredited:capture.uncredited},null,2));
     } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });

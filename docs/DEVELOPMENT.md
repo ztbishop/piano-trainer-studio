@@ -167,6 +167,12 @@ In the final controlled run the worker generated the on-time chord 51.5 ms befor
 
 Two serial 64-measure Realtime benchmarks at 180 BPM with feedback on graded 3,069 / 4 and 3,066 / 7 against a nominal 3,072 / 1. In the first run the first affected chord was generated 73.6 ms late and reached the handler 2.4 ms later. On the final build the first affected chord was generated 106.6 ms late and reached the handler 0.2 ms later. Each sixteenth lasts 83.3 ms, with the simulated player aiming 22.5 ms into each group. Neither first discrepancy was an on-time attack delayed in the main-thread queue. Late-run whole-chord processing p95 was 0.7 and 1.0 ms respectively.
 
+In the 3,066 / 7 run, the saved detail identifies group 851 (measure 54, sixteenth 4). Its F3, F4 and A4 all used the same late worker timestamp. The report counted two chords delivered outside their target but printed timing detail only for the first. The other three uncredited notes cannot be classified from that run.
+
+The Realtime benchmark now prints every finally uncredited pitch in `uncredited`, grouped by chord. It compares the worker's actual note-on timestamp to the intended group's opening and scheduled deadline, and reports the offset from the actual close and the delay until the MIDI handler ran. Negative deadline offsets mean the player sent before the deadline. A note can also arrive before the window opens. Recovered misses are excluded. For a completed full pass, the listed pitches must account for the entire shortfall in correct grades.
+
+Three serial reruns at the same 64 measures, 180 BPM and feedback-on settings each scored 3,072 / 1. Every uncredited list was empty. A separate four-measure control deliberately delayed worker attacks for groups 10 and 26. The report identified all six uncredited pitches and placed the two chords 34.1 and 30.5 ms past their respective deadlines. This control validates the report. It cannot recover the missing historical timestamps.
+
 Run `node tests/score-navigation-browser.cjs` for standalone OSMD versus Realtime traversal of the same four written jump patterns.
 
 ## Library workflow checks

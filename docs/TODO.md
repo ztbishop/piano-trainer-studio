@@ -6,7 +6,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 - [x] **Follow Me steady-tempo grading.** The independent 120 BPM player finished the passage with all 384 intended notes credited, including a completely clean run. Check the playing feel and accompaniment on a physical piano. [Retest](DEVELOPMENT.md#feedback-on-retest)
 - [x] **Wait grading during extended dense practice.** All 3,072 intended notes and the deliberate error were graded correctly with feedback on. [Retest](DEVELOPMENT.md#feedback-on-retest)
-- [x] **Short Realtime MIDI delivery stalls.** A 150 ms simulated CPU stall reproduced a prior-group miss. Timestamped input now recovers the original chord and clears false red marks. Physical MIDI timestamp quality and stalls spanning multiple groups remain open. [Regression and limits](DEVELOPMENT.md#timestamped-midi-during-a-cpu-stall)
+- [x] **Short Realtime MIDI delivery stalls.** A 150 ms simulated CPU stall reproduced a prior-group miss. Timestamped input now recovers the original chord and clears false red marks. Three subsequent 3,072-note runs graded exactly. The benchmark now reports every missed pitch against its grading window. Physical MIDI timestamp quality and stalls spanning multiple groups remain open. [Regression and limits](DEVELOPMENT.md#timestamped-midi-during-a-cpu-stall)
 
 The short-hairpin boundary defect is now fixed for valid source XML, with the four reported Chopin spans verified in captured playback. Malformed or ambiguous source parts retain the documented OSMD fallback. See [source recovery evidence](DEVELOPMENT.md#source-hairpin-boundary-checks).
 
