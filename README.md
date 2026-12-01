@@ -20,9 +20,9 @@ Practice piano with real-time MIDI feedback, scoring, and optional LED guidance.
 
 ---
 
-## What's new in v1.6.0
+## What's new in v1.61
 
-Follow Me holds a steadier tempo, and staff feedback stays responsive during long, dense passages. Pause or finish to review wrong and missed notes in red. Realtime can also credit an on-time MIDI note if a brief browser stall delays its delivery. [Full release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.6.0)
+Wrong notes stay visible on the staff through the current and previous measure. In PDF and Split, a strip above each beat shows how you played those two measures. Pause or finish to see just the mistakes from your attempt, including earlier repeat passes. [Full release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.61)
 
 ## 📦 Download (No Git Required)
 

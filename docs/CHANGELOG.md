@@ -1,6 +1,6 @@
 # Change history and future update records
 
-## 2026-12-01 — Keep recent wrong notes visible during practice
+## v1.61 — Two-measure feedback and mistake review
 
 In all three modes, red staff marks stay visible through the current and previous measure in playback order. Green marks clear on the next chord. Pause or finish to review every recorded wrong or missed note from the run.
 
