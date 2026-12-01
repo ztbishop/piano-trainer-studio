@@ -20,13 +20,17 @@ Practice piano with real-time MIDI feedback, scoring, and optional LED guidance.
 
 ---
 
+## What's new in v1.5.0
+
+Open **View** to practice with notation and a companion PDF side by side. Each pane remembers its zoom. In **Display**, keep **Auto-fit** for responsive notation, choose **Book mode** to follow the score’s line breaks, or choose **Single line** to keep the music still until the next measure needs room. Note spacing works in all three layouts. [Full release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.5.0)
+
 ## 📦 Download (No Git Required)
 
 You can download and run Piano Trainer Studio locally without cloning the repository:
 
-👉 https://github.com/ztbishop/piano-trainer-studio/releases
+👉 [Download the latest release](https://github.com/ztbishop/piano-trainer-studio/releases/latest)
 
-- Download the latest `.zip` file under **Assets**
+- Select **Source code (zip)** under **Assets**
 - Extract it to a folder on your computer
 
 ---

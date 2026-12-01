@@ -1,5 +1,13 @@
 # Change history and future update records
 
+## v1.5.0 — Side-by-side practice and notation layouts
+
+- Open notation and its companion PDF side by side. Resize the panes with the divider and set their zoom levels independently.
+- Keep **Auto-fit** for responsive lines, use **Book mode** to keep authored measures together, or choose **Single line** to scroll at barlines when the next measure needs room. All three support Compact, Standard and Spacious note spacing.
+- Notation opens at your saved zoom. In Single line, resizing the pane reuses the existing engraving and feedback anchors. On long scores, Auto-fit can still pause while it lays out new lines after divider release.
+- Scan selected piano PDF excerpts, adjust how much space appears above the active measure, and use the score’s printed measure labels when mapping a PDF.
+- Guitar Pro 6 pickup measures preserve their duration and numbering. Realtime playback gives the opening note its full interval after count-in.
+
 ## 2026-11-30 — Reuse single-line engraving when resizing panes
 
 Changing the split divider or window width keeps the existing Single line notation and feedback anchors. Explicit zoom and spacing changes still render normally. The long-score Auto-fit pause remains under investigation. [Measured results](DEVELOPMENT.md#split-view-practice-checks)
