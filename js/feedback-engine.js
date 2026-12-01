@@ -1353,21 +1353,63 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
     });
 }
 
+const MAX_QUEUED_MIDI_AGE_MS = 200;
+function creditQueuedRealtimeAttack(midi, eventTime) {
+    const group = AppState.previousRealtimeGroup;
+    if (!group || eventTime <= 0 || eventTime < group.start || eventTime >= group.end) return false;
+    const age = performance.now() - eventTime;
+    if (age < 0 || age > MAX_QUEUED_MIDI_AGE_MS) return false;
+    const matches = group.notes.filter(n => n.midi === midi);
+    // Keep normal matching when separate staff/hand targets share a pitch.
+    if (matches.length !== 1) return false;
+    const target = matches[0];
+    if (target.hit && target.recoveredAt !== eventTime) return false;
+    AppState.heldCorrectNotes.set(midi, target.staffId);
+    if (target.hit) return true;
+
+    target.hit = true;
+    target.recoveredAt = eventTime;
+    AppState.score.wrong--;
+    AppState.score.correct++;
+    for (const marker of target.missedMarkers || []) {
+        const index = AppState.releasedIncorrectFeedback.lastIndexOf(marker);
+        if (index >= 0) {
+            AppState.releasedIncorrectFeedback.splice(index, 1);
+            if (index < AppState.beatIncorrectStart) AppState.beatIncorrectStart--;
+        }
+    }
+    group.refreshPdf?.();
+    updateScoreDisplay();
+    return true;
+}
+
 function processMissedNotes() {
-    globalThis.CompanionPDF?.finishBeat(AppState.expectedNotes);
+    const refreshPdf = globalThis.CompanionPDF?.finishBeat(AppState.expectedNotes);
+    const context = AppState.currentExpectedContext;
+    const realtime = AppState.mode === 'realtime' && Number.isFinite(context?.inputEnd);
+    const closedAt = realtime ? Math.min(context.inputEnd, performance.now()) : null;
     let missedCount = 0;
     const suppressMissedVisuals = AppState.mode === 'realtime' && AppState.realtimeWrongPressInCurrentContext;
 
     AppState.expectedNotes.forEach(n => {
         if (!n.hit) {
             if (!suppressMissedVisuals) {
+                const first = realtime ? AppState.releasedIncorrectFeedback.length : 0;
                 drawExpectedNoteFeedback(n, false);
+                if (realtime && AppState.releasedIncorrectFeedback.length > first) {
+                    n.missedMarkers = AppState.releasedIncorrectFeedback.slice(first);
+                }
             }
             AppState.score.wrong++;
             missedCount++;
         }
     });
 
+    if (realtime) {
+        AppState.previousRealtimeGroup = missedCount ? {
+            start: context.inputStart, end: closedAt, notes: AppState.expectedNotes, refreshPdf
+        } : null;
+    }
     if (missedCount > 0) {
         updateScoreDisplay();
     }

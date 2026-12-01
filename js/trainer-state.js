@@ -43,6 +43,7 @@ const AppState = {
     // Only the current cursor group retains correct-note markers.
     correctFeedbackHistory: [],
     realtimeWrongPressInCurrentContext: false,
+    previousRealtimeGroup: null,
     pendingAudio: [], 
     feedbackEnabled: true,
     anchorTime: 0,

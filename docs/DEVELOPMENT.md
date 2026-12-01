@@ -159,6 +159,16 @@ For protected note placement, run `node tests/staff-geometry-comparison-browser.
 
 The isolated Chrome diagnostics passed 175 notehead comparison, 716 clef, 853 unison, 157 keyboard-range and 173 resize checks. The comparison still reported two differences between the production anchor and the diagnostic's direct notehead center. The normal notation layout, speed trainer/count-in and companion PDF browser suites also passed.
 
+### Timestamped MIDI during a CPU stall
+
+Run `node tests/realtime-midi-stall-browser.cjs` against the local server. An independent worker timestamps and posts the chord while a 150 ms busy loop spans the first Realtime deadline. The playback callback advances before Chrome dispatches the queued input. At revision `adb0c69` both first-bar misses remained and the repeated pitch earned credit in bar two. With the fix, both first-bar notes earned credit, the false red marks disappeared and the repeated pitch in bar two remained available. An attack timestamped after the boundary, missing timestamps and a delay exceeding 200 ms retained ordinary grading. The simulation uses the registered input callback. Confirm the timestamp and delay on the owner’s hardware separately. [Web MIDI receipt-time semantics](https://www.w3.org/TR/webmidi/#midiinput-interface)
+
+In the final controlled run the worker generated the on-time chord 51.5 ms before the boundary. The handler received it 125.8 ms later. Both notes recovered. The late control arrived at the worker 16.8 ms after the boundary and retained both original misses. A separate 300 ms stall delivered the on-time event after 274.1 ms, outside the recovery limit. The companion PDF regression verified that a recovered two-note chord changes its strip to correct only after both pitches are credited.
+
+Two serial 64-measure Realtime benchmarks at 180 BPM with feedback on graded 3,069 / 4 and 3,066 / 7 against a nominal 3,072 / 1. In the first run the first affected chord was generated 73.6 ms late and reached the handler 2.4 ms later. On the final build the first affected chord was generated 106.6 ms late and reached the handler 0.2 ms later. Each sixteenth lasts 83.3 ms, with the simulated player aiming 22.5 ms into each group. Neither first discrepancy was an on-time attack delayed in the main-thread queue. Late-run whole-chord processing p95 was 0.7 and 1.0 ms respectively.
+
+Run `node tests/score-navigation-browser.cjs` for standalone OSMD versus Realtime traversal of the same four written jump patterns.
+
 ## Library workflow checks
 
 `node tests/library-workflow.cjs` runs actual UI/library functions with isolated stores and controls: text/binary matching, partial import failures, busy/reentry recovery, deliberate copies, transformed saves and status, and backup preview/apply/cancellation.

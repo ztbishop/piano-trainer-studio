@@ -8,6 +8,10 @@
 - Scan selected piano PDF excerpts, adjust how much space appears above the active measure, and use the score’s printed measure labels when mapping a PDF.
 - Guitar Pro 6 pickup measures preserve their duration and numbering. Realtime playback gives the opening note its full interval after count-in.
 
+## 2026-11-30 — Grade briefly delayed Realtime MIDI input by its receipt time
+
+Realtime can recover an on-time note from the immediately preceding group when the browser delivers its MIDI event late. The score, staff review and companion PDF reflect the recovered grade. [CPU-stall regression](DEVELOPMENT.md#timestamped-midi-during-a-cpu-stall)
+
 ## 2026-11-30 — Keep Follow Me on tempo and review staff errors on pause
 
 Follow Me carries the beat deadline forward during steady playing and allows a full interval after a late chord. In all practice modes, staff marks last for the current chord. Pause or finish to see the red marks from the run. [Grading benchmark](DEVELOPMENT.md#feedback-on-retest) · [Staff feedback behavior](RENDERING_AND_TRANSPOSE.md#layers-and-feedback-lifetime)

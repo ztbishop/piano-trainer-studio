@@ -35,7 +35,7 @@ function fixture(mode, { hits = [false, false], endReached = false, countIn = fa
         pendingAudio: [], score: { correct: 7, wrong: 2 }, loopCountInEnabled: countIn
     };
     const context = vm.createContext({
-        AppState: state, FOLLOW_ME_MIN_WAIT_RATIO: 0.6,
+        AppState: state, FOLLOW_ME_MIN_WAIT_RATIO: 0.6, performance: {now: () => now},
         setTimeout(callback, delay) {
             delays.push(delay);
             timers.set(++timerId, { callback, at: now + delay });

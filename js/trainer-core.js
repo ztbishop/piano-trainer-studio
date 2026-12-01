@@ -2316,6 +2316,7 @@ function clearFeedbackVisualStatePreserveScoring() {
 }
 
 function clearVisuals() {
+    AppState.previousRealtimeGroup = null;
     AppState.activeHeldIncorrectFeedback.clear();
     AppState.releasedIncorrectFeedback.length = 0;
     clearFeedbackVisualStatePreserveScoring();
@@ -2637,7 +2638,7 @@ function schedulePlaybackForDestinations(midi, durationMs, velocity = 100, optio
 
 // MIDI access, device population, and connection listeners now live in js/midi.js.
 
-function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100) {
+function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eventTime = null) {
     if (isPressed) {
         const followAttackTime = AppState.isPlaying && AppState.mode === 'follow' ? Tone.now() : null;
         AppState.pressedKeys.add(midi);
@@ -2663,6 +2664,11 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100) {
         }
         
         if (AppState.isPlaying) {
+            if (source === 'midi' && AppState.mode === 'realtime' && Number.isFinite(eventTime) &&
+                creditQueuedRealtimeAttack(midi, eventTime)) {
+                renderVirtualKeyboard();
+                return;
+            }
             const expectedMatch = findExpectedMatchForMidi(midi);
             const sustainMatch = !expectedMatch ? findSatisfiedOrSustainedMatchForMidi(midi) : null;
             const repeatCarryReservation = (!expectedMatch && sustainMatch?.source === 'already-hit')
@@ -3338,6 +3344,7 @@ function silencePlaybackOutputsImmediately() {
 }
 
 function clearTransientPlaybackState({ clearVisualState = false } = {}) {
+    AppState.previousRealtimeGroup = null;
     AppState.pendingAudio = [];
     AppState.pendingLoopRestart = null;
     AppState.followAdvanceInfo = null;
@@ -4266,6 +4273,12 @@ function playbackLoop(startScoreClock = false) {
     const currentRunningBpm = AppState.baseBpm * AppState.speedPercent;
     const waitSeconds = beatsToWait * (60 / currentRunningBpm);
     const playbackWindowStartSec = AppState.mode === 'wait' ? Tone.now() : AppState.anchorTime;
+    if (AppState.mode === 'realtime') {
+        // MIDIMessageEvent.timeStamp and performance.now() share a time origin.
+        const start = performance.now() + (playbackWindowStartSec - Tone.now()) * 1000;
+        AppState.currentExpectedContext.inputStart = start;
+        AppState.currentExpectedContext.inputEnd = start + waitSeconds * 1000;
+    }
 
     const shouldDeferFollowScheduling = AppState.mode === 'follow' && AppState.expectedNotes.length > 0;
     if (!shouldDeferFollowScheduling) {

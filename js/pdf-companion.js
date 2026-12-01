@@ -85,9 +85,14 @@ function initPdfCompanion() {
   function finishBeat(notes) {
     if (!beatMark) return;
     if (AppState.feedbackEnabled && notes.length) {
-      const incorrect = beatMistake || notes.some(note => !note.hit);
-      beatMark.className = 'pdf-beat-mark ' + (incorrect ? 'missed-event' : 'correct-event');
+      const mark = beatMark, mistake = beatMistake;
+      const refresh = () => {
+        const incorrect = mistake || notes.some(note => !note.hit);
+        mark.className = 'pdf-beat-mark ' + (incorrect ? 'missed-event' : 'correct-event');
+      };
+      refresh();
       beatMark = undefined;
+      return refresh;
     } else cancelBeat();
   }
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{

@@ -71,6 +71,8 @@ Playable groups retain the existing `staffId|handRole|midi` identity: one attack
 
 Unhit required notes add wrong counts during `processMissedNotes()`. In Realtime, a wrong attack in the current context suppresses redundant red missed-target visuals, but it does not suppress missed-note penalties. Accuracy is `correct / (correct + wrong)`, not a duration-weighted score or a timing-error statistic.
 
+Realtime keeps the most recently closed group during continuous play. A MIDI note-on delivered within 200 ms of its system receipt can replace a miss when its timestamp falls inside that group’s scheduled interval and its pitch identifies one target. This removes the false red markers, updates the score and refreshes that beat in an attached PDF. A genuine wrong attack still marks the PDF beat as incorrect. The cutoff bounds delivery delay. It does not extend the musical interval. Pause, reset, seeks and practice-loop restarts clear the saved group. [Stall test](DEVELOPMENT.md#timestamped-midi-during-a-cpu-stall)
+
 `pressedKeys` and early reservations are keyed by MIDI pitch, not physical hand, source, or channel. Simultaneous identical pitches across channels/devices are therefore not independent attacks/holds.
 
 ## Early input and Follow Me waits
@@ -85,6 +87,8 @@ Follow Me carries an audio-clock deadline from group to group. Preparing the nex
 ## Repeats, meter, ties, and metronome
 
 OSMD's iterator selects the next written measure and tracks repeat passes. The trainer decides when to expose that destination, using the current tempo, mode, played keys and practice-loop boundaries. Staff feedback consumes the already-selected note group. For example, on a second pass OSMD can correctly skip a first ending, but subtracting the two written timestamps would make the player wait through the skipped music. A six-measure MusicXML probe with a segno at 2, To Coda at 3, D.S. al Coda at 5 and coda at 6 produced visits 1, 2, 3, 4, 5, 2, 3, 6 in the bundled OSMD iterator. Wait for Me graded all eight visits in that order through its normal input path. The [staff feedback browser test](../tests/staff-feedback-review-browser.cjs) includes the fixture. The original bug and examples are recorded in the [repeat timing notes](Repeat%20marker%20delays%20-%20fixes.txt).
+
+The [navigation comparison](../tests/score-navigation-browser.cjs) loads identical MusicXML into a page containing only OSMD and into the trainer in Realtime. Both produced the written order for a backward repeat, alternate endings, D.S. al Coda and D.C. al Fine. The bundled 1.9.7 JavaScript matches the official npm build apart from a source-map comment and line endings. The [first Git release](https://github.com/ztbishop/piano-trainer-studio/blob/6012ec5/js/trainer-core.js#L2602-L2623) already called OSMD for the destination and supplied a custom wait on backward jumps. [Commit 5a0fc26](https://github.com/ztbishop/piano-trainer-studio/commit/5a0fc26) added the current-measure remainder rule for both backward jumps and forward ending skips.
 
 `PTTiming.getTraversalBeatsToWait()` uses playable current-measure remainder for backward timestamp movement and jumps over more than one measure. Ordinary progression uses the timestamp difference. `getRemainingMeasureWaitWhole()` prefers actual cached measure length, then nominal meter, then a fallback if data is unavailable. Keep those units distinct.
 

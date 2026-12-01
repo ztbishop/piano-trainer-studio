@@ -398,6 +398,22 @@ async function main() {
         await el('btn-tempo').click(); await el('val-speed').fill('150'); await el('val-speed').press('Tab');
         await el('btn-tempo').click();
         await el('btn-play').click();
+        // Deliver the previous chord just after its window closes. Its PDF
+        // strip should become correct only after both missed pitches recover.
+        const recovered = await page.waitForFunction(() => {
+            const group = AppState.previousRealtimeGroup;
+            if (!group || !group.notes.some(n => !n.hit && n.midi === 48)) return false;
+            const previous = document.querySelector('.pdf-boxes [data-measure="1"] .missed-event');
+            if (!previous) return false;
+            const colors = [];
+            for (const midi of [48,60]) {
+                triggerVirtualKey(midi,true,'midi',90,group.end-10);
+                triggerVirtualKey(midi,false,'midi');
+                colors.push(previous.className);
+            }
+            return colors;
+        });
+        assert.deepEqual(await recovered.jsonValue(),['pdf-beat-mark missed-event','pdf-beat-mark correct-event']);
         await expectVisit(4,2);
         await press(62);
         assert(await page.evaluate(() => AppState.score.correct > 0));

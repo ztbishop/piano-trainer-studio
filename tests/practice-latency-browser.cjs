@@ -127,7 +127,9 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
             const overlay = drawing;
             const target = AppState.currentExpectedContext?.enrolledTime;
             const initialCorrect = AppState.score.correct, initialWrong = AppState.score.wrong;
-            for (const midi of notes) window.testInput.onmidimessage({data:Uint8Array.of(144,midi,90)});
+            for (const midi of notes) window.testInput.onmidimessage({
+                data:Uint8Array.of(144,midi,90), timeStamp:sent - performance.timeOrigin
+            });
             const done = now();
             const row = {i, target:target == null ? null : Math.round(target * 16),
                 queue:arrival - due, playerLate:sent - due, delivery:arrival - sent,

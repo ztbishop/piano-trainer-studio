@@ -28,12 +28,12 @@ function fixture(mode, enabled, staccato = true) {
         baseBpm: 120, speedPercent: 1, anchorTime: 0,
         practice: { right: true, left: false }, playback: { right: true, left: false },
         audioEnabled: { hands: true }, midiOutEnabled: { hands: true }, inputVelocityEnabled: true,
-        expectedNotes: [], pendingAudio: [], visualNotesToStart: [], sustainedVisuals: [],
+        expectedNotes: [], releasedIncorrectFeedback: [], pendingAudio: [], visualNotesToStart: [], sustainedVisuals: [],
         earlyGraceReservations: new Map(), pressedKeys: new Set(), heldCorrectNotes: new Map(),
         preExpectedHeldNotes: new Set(), score: { correct: 0, wrong: 0 }
     };
     const context = vm.createContext({
-        AppState: state, FOLLOW_ME_MIN_WAIT_RATIO: 0.6,
+        AppState: state, FOLLOW_ME_MIN_WAIT_RATIO: 0.6, performance: {now: () => now},
         window: { opensheetmusicdisplay: { ArticulationEnum: { staccato: 1, accent: 2 } } },
         Tone: { now: () => now / 1000 },
         osmd: { Sheet: { SourceMeasures: [{ TempoInBPM: 120 }] }, cursor: {
