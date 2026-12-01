@@ -4,6 +4,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [ ] **Follow Me falls behind steady sixteenths.** In a simulated right-hand performance at 120 BPM, the cursor accepted input for earlier chords as the independent player continued. Extra wrong grades and an unfinished score reproduced with staff feedback both enabled and disabled. Cued playing earned full credit. Investigate how target preparation and adaptive waits accumulate across events, preserving intentional late-player pacing and early-note carry. [Reproduction and timings](DEVELOPMENT.md#midi-grading-latency-benchmark)
+- [ ] **Realtime and Wait lose grading accuracy during extended dense practice with staff feedback.** Both 32-measure runs graded correctly. At 64 measures and 180 BPM the same three-note sixteenths produced 188 fewer credits in Realtime. The last-quarter p95 delay to a frame opportunity rose to 151.1 ms. Wait misgraded the final two chords and remained waiting. Investigate accumulated overlay redraw work and validate any change against original note anchors, wrong-note release behavior and device response. [Browser measurements](DEVELOPMENT.md#midi-grading-latency-benchmark)
+
 The short-hairpin boundary defect is now fixed for valid source XML, with the four reported Chopin spans verified in captured playback. Malformed or ambiguous source parts retain the documented OSMD fallback. See [source recovery evidence](DEVELOPMENT.md#source-hairpin-boundary-checks).
 
 The previously reproduced runtime defects FIX-001–FIX-007 have implementations and recorded regression results. Their remaining device/score acceptance is consolidated below; they are not outstanding unfixed bugs. This does not establish that the app has no other defects.

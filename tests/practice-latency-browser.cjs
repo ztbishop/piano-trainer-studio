@@ -1,0 +1,174 @@
+// Run against the local server with Playwright and Chrome, in a disposable profile.
+// Arguments: mode, measures, BPM, feedback (on/off), pacing (fixed/cued), mistakes (one/none).
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const [mode = 'realtime', bars = '12', speed = '120', feedback = 'on',
+    pacing = mode === 'follow' ? 'cued' : 'fixed', mistakes = 'one'] = process.argv.slice(2);
+const measures = Number(bars), bpm = Number(speed), interval = 15000 / bpm;
+assert(['realtime','wait','follow'].includes(mode) && ['fixed','cued'].includes(pacing));
+assert(['on','off'].includes(feedback) && ['one','none'].includes(mistakes));
+assert(Number.isInteger(measures) && measures > 0 && Number.isFinite(bpm) && bpm > 0);
+const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
+const chords = [[60,64,48],[62,65,50],[64,67,52],[65,69,53]];
+const pitches = ['C','','D','','E','F','','G','','A'];
+function note(midi, staff, chord = false) {
+    return '<note>' + (chord ? '<chord/>' : '') + '<pitch><step>' + pitches[midi % 12]
+        + '</step><octave>' + (Math.floor(midi / 12) - 1) + '</octave></pitch><duration>1</duration><voice>'
+        + staff + '</voice><type>16th</type><staff>' + staff + '</staff></note>';
+}
+function makeScore() {
+    const attributes = '<attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
+    const bar = Array.from({length:16}, (_, i) => chords[i % chords.length]);
+    return '<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">'
+        + Array.from({length:measures}, (_, i) => '<measure number="' + (i + 1) + '">'
+            + (i ? '' : attributes + '<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + bpm
+                + '</per-minute></metronome></direction-type><sound tempo="' + bpm + '"/></direction>')
+            + bar.map(([a,b]) => note(a,1) + note(b,1,true)).join('') + '<backup><duration>16</duration></backup>'
+            + bar.map(([, ,c]) => note(c,2)).join('') + '</measure>').join('') + '</part></score-partwise>';
+}
+
+// The worker keeps its own clock even if grading or painting blocks the page.
+function playerClock() {
+    const now = () => performance.timeOrigin + performance.now();
+    self.onmessage = ({data:{start, index, count, interval, fixed}}) => {
+        function send(i) {
+            const due = start + (i - index) * interval;
+            setTimeout(() => {
+                postMessage({i, due, on:true});
+                setTimeout(() => postMessage({i, due:due + interval * .35, on:false}),
+                    Math.max(0, due + interval * .35 - now()));
+                if (fixed && i + 1 < count) send(i + 1);
+            }, Math.max(0, due - now()));
+        }
+        send(index);
+    };
+    postMessage('ready');
+}
+
+async function instrument({count, interval, chords, mode, pacing, mistakes, workerCode}) {
+    const now = () => performance.timeOrigin + performance.now();
+    const url = URL.createObjectURL(new Blob([workerCode], {type:'text/javascript'}));
+    const worker = new Worker(url);
+    await new Promise(resolve => { worker.onmessage = resolve; });
+    URL.revokeObjectURL(url);
+    const stats = window.measurement = { events:[], ready:[], frames:[], completedInput:false };
+    let drawing = 0, lastFrame = null;
+    const draw = renderFeedbackOverlay;
+    renderFeedbackOverlay = function(...args) {
+        const t = performance.now();
+        const result = draw(...args);
+        drawing += performance.now() - t;
+        return result;
+    };
+    function frame(t) {
+        if (stats.ready.length && !stats.completedInput && lastFrame !== null && AppState.isPlaying) {
+            stats.frames.push(t - lastFrame);
+        }
+        lastFrame = t;
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    const loop = playbackLoop;
+    playbackLoop = function(...args) {
+        const it = osmd.cursor.Iterator;
+        const i = it.EndReached ? -1 : Math.round(it.CurrentEnrolledTimestamp.RealValue * 16);
+        const value = loop(...args);
+        if (i < 0 || !AppState.isPlaying) return value;
+        const ready = now();
+        stats.ready.push({i, t:ready});
+        if (i === 0 || pacing === 'cued') {
+            worker.postMessage({start:ready + interval * .27, index:i, count, interval, fixed:pacing === 'fixed'});
+        }
+        return value;
+    };
+    worker.onmessage = ({data:{i, due, on}}) => {
+        const notes = chords[i % chords.length].slice(0, mode === 'follow' ? 2 : 3);
+        if (i === 5 && mistakes === 'one') notes.unshift(83);
+        if (on) {
+            const arrival = now();
+            const overlay = drawing;
+            const target = AppState.currentExpectedContext?.enrolledTime;
+            const initialCorrect = AppState.score.correct, initialWrong = AppState.score.wrong;
+            for (const midi of notes) window.testInput.onmidimessage({data:Uint8Array.of(144,midi,90)});
+            const done = now();
+            const row = {i, target:target == null ? null : Math.round(target * 16),
+                queue:arrival - due, chord:done - arrival, overlay:drawing - overlay,
+                correct:AppState.score.correct - initialCorrect, wrong:AppState.score.wrong - initialWrong};
+            stats.events.push(row);
+            requestAnimationFrame(() => { row.frame = now() - due; });
+        } else {
+            for (const midi of notes) window.testInput.onmidimessage({data:Uint8Array.of(128,midi,0)});
+            if (i === count - 1) stats.completedInput = true;
+        }
+    };
+}
+
+function quantile(values, p) {
+    if (!values.length) return null;
+    const sorted = values.slice().sort((a,b) => a-b);
+    return +sorted[Math.ceil(sorted.length * p) - 1].toFixed(1);
+}
+function metrics(rows) {
+    return Object.fromEntries(['queue','chord','overlay','frame'].map(k =>
+        [k, quantile(rows.map(row => row[k]).filter(Number.isFinite), .95)]));
+}
+async function main() {
+    const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
+    try {
+        const page = await browser.newPage({viewport:{width:1280,height:820}});
+        const errors = [];
+        page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
+        page.on('dialog', async dialog => { console.error(dialog.message()); await dialog.dismiss(); });
+        await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+        await page.addInitScript(() => {
+            localStorage.setItem('pt_firstRunIntroSeen','true');
+            localStorage.setItem('pt_savedMidiIn','bench');
+            window.testInput = {id:'bench', name:'Simulated piano', state:'connected', type:'input'};
+            Object.defineProperty(navigator,'requestMIDIAccess',{value:async () => ({
+                inputs:new Map([['bench',window.testInput]]), outputs:new Map()
+            })});
+        });
+        await page.goto(origin);
+        await page.waitForFunction(() => typeof window.testInput?.onmidimessage === 'function');
+        const xml = makeScore();
+        await page.locator('#file-input').setInputFiles({name:'chords.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)});
+        await page.waitForFunction(xml => AppState.currentScoreData === xml && osmd.cursor
+            && !document.querySelector('#pdf-attach').disabled && typeof window.testInput.onmidimessage === 'function', xml);
+        await page.locator('#btn-practice').click();
+        await page.locator('#mode-' + mode).check();
+        await page.locator('#check-feedback').setChecked(feedback === 'on');
+        const count = measures * 16, perChord = mode === 'follow' ? 2 : 3;
+        await page.evaluate(instrument, {count,interval,chords,mode,pacing,mistakes,workerCode:'(' + playerClock.toString() + ')()'});
+        await page.locator('#btn-play').click();
+        await page.waitForFunction(() => measurement.ready.length > 0);
+        // A gated mode may hold a partially graded chord after the fixed player finishes.
+        await page.waitForFunction(() => measurement.completedInput, null, {timeout:count * interval * 3 + 30000});
+        await page.waitForFunction(() => !AppState.isPlaying, null, {timeout:3000}).catch(error => {
+            if (error.name !== 'TimeoutError') throw error;
+        });
+        const capture = await page.evaluate(() => ({...measurement, score:{...AppState.score}, bpm:AppState.baseBpm,
+            finished:!AppState.isPlaying, loop:document.querySelector('#check-looper').checked,
+            finalTarget:AppState.currentExpectedContext?.enrolledTime, endReached:osmd.cursor.Iterator.EndReached,
+            markers:document.querySelector('#pt-feedback-group')?.childElementCount || 0}));
+        const {events,ready,frames,score,finished,markers} = capture;
+        assert.equal(capture.bpm, bpm);
+        assert.deepEqual(events.map(event => event.i), Array.from({length:count}, (_, i) => i));
+        assert.deepEqual(errors, []);
+        const quarter = Math.floor(count / 4);
+        const phase = ready.map(group => group.t - ready[0].t - group.i * interval);
+        const wrongTarget = events.filter(e => e.target !== e.i);
+        const intended = {correct:count * perChord, wrong:Number(mistakes === 'one')};
+        console.log(JSON.stringify({chrome:browser.version(), mode, pacing, bpm, measures, feedback, count,
+            intended, actual:score, gradingMatched:score.correct === intended.correct && score.wrong === intended.wrong,
+            finished, groupsOpened:ready.length, markers,
+            loop:capture.loop, finalTarget:capture.finalTarget, endReached:capture.endReached,
+            firstQuarterP95ms:metrics(events.slice(0,quarter)), lastQuarterP95ms:metrics(events.slice(-quarter)),
+            maxHandlerMs:quantile(events.map(e=>e.chord),1), frameGapP95ms:quantile(frames,.95),
+            maxFrameGapMs:quantile(frames,1), firstGroupWithoutImmediateCredit:events.find(e=>e.correct !== perChord)?.i ?? null,
+            groupsSentOutsideTarget:wrongTarget.length, firstOutsideTarget:wrongTarget[0] ?? null,
+            readyPhaseAtGroup16ms:phase[16] == null ? null : +phase[16].toFixed(1),
+            lastReadyVsFixedGridMs:+(ready.at(-1).t-ready[0].t-ready.at(-1).i*interval).toFixed(1),
+            firstUnexpectedWrong:events.find(e => e.wrong > Number(e.i === 5 && mistakes === 'one')) ?? null},null,2));
+    } finally { await browser.close(); }
+}
+main().catch(e => { console.error(e); process.exitCode = 1; });

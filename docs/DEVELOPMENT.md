@@ -93,6 +93,52 @@ For documentation-only changes, review links, commands, and consistency and run 
 
 Do not launch, close, restart, or replace the user's Live Server or browser session unnecessarily. Prefer a separate test browser/tab on the supplied origin. Its MIDI permissions, browser storage, and devices can differ from the user's usual browser; describe that limitation. Opening the app can seed first-run preference defaults in the test profile, and opening a library song updates its recent-open timestamp.
 
+## MIDI grading latency benchmark
+
+Run [the browser benchmark](../tests/practice-latency-browser.cjs) with Playwright, installed Chrome and the local app server. Set `PT_TEST_ORIGIN` if the server uses a different loopback port. Run one case at a time. Each starts a fresh headless browser at 1280 × 820 with local score audio routed as usual and the speaker muted. No MIDI hardware or saved library is required.
+
+```powershell
+node tests/practice-latency-browser.cjs realtime 64 180 on fixed
+node tests/practice-latency-browser.cjs realtime 64 180 off fixed
+node tests/practice-latency-browser.cjs wait 64 180 on fixed
+node tests/practice-latency-browser.cjs wait 64 180 off fixed
+node tests/practice-latency-browser.cjs follow 12 120 on fixed
+node tests/practice-latency-browser.cjs follow 12 120 on fixed none
+node tests/practice-latency-browser.cjs follow 12 120 on cued
+```
+
+The generated grand staff has a two-note right-hand chord and one bass note on each sixteenth. Realtime and Wait practice both hands. Follow practices the right hand with the bass played by the app. A Web Worker sends note-on/off groups to the registered Web MIDI callback. Its first attack is 27% of a sixteenth after the first group opens. **Fixed** keeps the original tempo thereafter. **Cued** waits for each new target before scheduling that same offset. The player adds one out-of-score pitch in the sixth group. Append `none` to omit it.
+
+The JSON compares expected and actual grading and reports first- and last-quarter 95th percentiles in milliseconds. `queue` measures scheduled attack to handler entry, including worker timer jitter. `chord` measures synchronous handling of every note-on in the chord, including score and SVG updates. `overlay` measures the portion spent in staff feedback redraws. `frame` measures scheduled attack to the next animation-frame callback, an opportunity to paint. Physical key travel, USB/Bluetooth MIDI, audio output, display scanout and LED transport require separate measurement. A reserved early note can earn credit on the next group, so use the final score when evaluating grading. A completed benchmark can report a grading mismatch.
+
+### November 30, 2026 measurements
+
+The following cases ran serially in Chrome 158.0.8127.38 on Windows against application commit `59d25c3`, after the concurrent Guitar Trainer test was paused. Times are for a whole chord. At 120 BPM, sixteenths arrive every 125 ms. At 180 BPM they arrive every 83.3 ms.
+
+| Mode and pacing | Measures / BPM | Staff feedback | Intended correct / wrong | Actual correct / wrong | Chord handling p95, first → last quarter |
+| --- | --- | --- | --- | --- | --- |
+| Realtime, fixed (two runs) | 12 / 120 | On | 576 / 1 | 576 / 1 both times | 3.2 → 5.4 ms and 2.6 → 6.3 ms |
+| Wait for Me, fixed | 12 / 120 | On | 576 / 1 | 576 / 1 | 4.2 → 5.8 ms |
+| Follow Me, cued | 12 / 120 | On | 384 / 1 | 384 / 1 | 3.6 → 4.4 ms |
+| Follow Me, fixed (two runs) | 12 / 120 | On | 384 / 1 | 328 / 36 and 336 / 31 | 3.8 → 3.1 ms and 3.0 → 3.1 ms |
+| Follow Me, fixed | 12 / 120 | Off | 384 / 1 | 344 / 26 | 2.9 → 1.7 ms |
+| Follow Me, fixed, perfect input | 12 / 120 | On | 384 / 0 | 336 / 30 | 3.1 → 3.2 ms |
+| Realtime, fixed | 32 / 180 | On | 1,536 / 1 | 1,536 / 1 | 7.9 → 14.3 ms |
+| Realtime, fixed | 32 / 180 | Off | 1,536 / 1 | 1,536 / 1 | 4.6 → 4.1 ms |
+| Wait for Me, fixed | 32 / 180 | On | 1,536 / 1 | 1,536 / 1 | 9.0 → 16.5 ms |
+| Realtime, fixed | 64 / 180 | On | 3,072 / 1 | 2,884 / 189 | 12.6 → 29.7 ms |
+| Realtime, fixed | 64 / 180 | Off | 3,072 / 1 | 3,072 / 1 | 7.4 → 7.0 ms |
+| Wait for Me, fixed | 64 / 180 | On | 3,072 / 1 | 3,066 / 7 | 16.6 → 31.3 ms |
+| Wait for Me, fixed | 64 / 180 | Off | 3,072 / 1 | 3,072 / 1 | 15.7 → 12.8 ms |
+
+In the 32-measure Realtime run, last-quarter p95 was 9.8 ms inside staff overlay redraw and 25.4 ms from scheduled attack to the next frame callback. With staff feedback disabled those measurements were 0 and 9.9 ms. The enabled overlay ended with 1,537 SVG markers. The renderer clears the group and redraws the accumulated feedback on each hit and each new group. [Overlay implementation](../js/feedback-engine.js)
+
+At 64 measures, Realtime completed the score but 100 of 1,024 chords arrived outside their own target. The first was chord 692 in measure 44. Last-quarter p95 reached 81.5 ms from scheduled attack to handler entry and 151.1 ms to the next frame opportunity. The latter spans almost two sixteenths at this tempo. No unexpected wrong-key increments occurred inside the note-on handlers. The extra penalties were consistent with uncredited targets being marked missed at advancement. With staff feedback disabled, every chord arrived in its own target, grading matched exactly and last-quarter p95 to the next frame opportunity was 17.0 ms.
+
+With fixed-tempo Follow Me and staff feedback enabled, the 12th chord arrived while the 11th was still current. Only 165 of 192 groups opened in that run. In the repeat run, the first unexpected wrong grade occurred on chord 40 while the active target was chord 38. That input reached the handler within 0.7 ms of its scheduled time. With feedback disabled, 173 groups opened. In the cued control, every group opened and earned credit, and the final target opened 1.21 seconds behind a fixed grid over a nominal 24-second passage. This identifies a pacing mismatch under steady input. The individual contributions of target preparation, adaptive waits and timer scheduling still need isolation. [Follow timing and early reservations](PRACTICE_ENGINE.md#early-input-and-follow-me-waits)
+
+Wait for Me accepted the first 1,022 chords of the 64-measure run with staff feedback enabled. The final two arrived before their targets opened. Six intended notes were counted wrong and the score remained waiting. The elapsed time to the next frame opportunity for the first affected chord was 84.6 ms. Both the 32-measure run with staff feedback and the 64-measure run with it disabled finished with exact grading.
+
 ## Library workflow checks
 
 `node tests/library-workflow.cjs` runs actual UI/library functions with isolated stores and controls: text/binary matching, partial import failures, busy/reentry recovery, deliberate copies, transformed saves and status, and backup preview/apply/cancellation.
