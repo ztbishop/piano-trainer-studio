@@ -23,8 +23,8 @@ The timing cache and LED preview timeline both temporarily reset and traverse th
 
 For a nonempty event, `playbackLoop()`:
 
-1. Reads current measure/timestamp, applies a score tempo change, and builds expected notes/visuals.
-2. Saves the matching context and renders feedback/keyboard states.
+1. Clears the previous group's live staff marks, reads the current measure and timestamp, and applies any score tempo change.
+2. Saves the matching context before building expected notes and rendering the keyboard. This gives an early note carried into the group the correct score position for feedback.
 3. Resolves hand roles and routes selected score notes to audio/MIDI. Non-practiced-hand output can be deferred until the practiced notes are satisfied.
 4. Moves the iterator forward and asks `PTTiming` for the interval to wait.
 5. Handles loop boundaries, metronome scheduling, and mode-specific waiting.
