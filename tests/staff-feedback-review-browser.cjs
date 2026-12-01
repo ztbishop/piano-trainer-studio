@@ -59,6 +59,7 @@ async function main() {
         await key(60,true); await key(60,false);
         await key(71,true); await key(71,false);
         assert.deepEqual(await colors(), ['green','red']);
+        await page.evaluate(() => { window.firstWrongCircle = document.querySelector('#pt-feedback-group circle:last-child'); });
         assert(await page.evaluate(() => {
             const anchor = AppState.expectedNotes.find(n => n.midi === 60).anchor;
             const circle = document.querySelector('#pt-feedback-group circle');
@@ -68,9 +69,10 @@ async function main() {
         await ready(62);
         assert(await page.evaluate(first => cursorPaints === first.paints && getCursorSvgX() !== first.x &&
             osmd.cursor.cursorElement.src === first.image, firstCursor), 'The native cursor moves with the same bitmap');
-        assert.deepEqual(await colors(), []);
-        await key(73,true);
         assert.deepEqual(await colors(), ['red']);
+        assert(await page.evaluate(() => firstWrongCircle.isConnected), 'Keep the existing red SVG node across the barline');
+        await key(73,true);
+        assert.deepEqual(await colors(), ['red','red']);
         await play();
         await key(73,false);
         assert.deepEqual(await colors(), ['red','red']);
@@ -98,11 +100,11 @@ async function main() {
         assert.deepEqual(await colors(), ['red','red']);
 
         await play();
-        assert.deepEqual(await colors(), []);
-        // The remaining visits include the backward repeat. Prior marks must stay hidden.
-        for (const chord of [[60,48],[62],[64,52],[65,53]]) {
+        // On the backward repeat, the just-played bar 2 remains visible during
+        // the return to bar 1. Bar 1's error from the first pass has expired.
+        for (const [chord,reds] of [[[60,48],1],[[62],0],[[64,52],0],[[65,53],0]]) {
             await ready(chord[0]);
-            assert.deepEqual(await colors(), []);
+            assert.deepEqual(await colors(), Array(reds).fill('red'));
             for (const midi of chord) { await key(midi,true); await key(midi,false); }
         }
         await page.waitForFunction(() => !AppState.isPlaying);
@@ -117,7 +119,7 @@ async function main() {
         await button('mode-realtime').check();
         await play();
         await page.waitForFunction(() => AppState.isPlaying && AppState.score.wrong > 0);
-        assert.deepEqual(await colors(), []);
+        assert.deepEqual(await colors(), ['red','red']);
         await page.waitForFunction(() => !AppState.isPlaying);
         assert.deepEqual(await score(), {correct:0, wrong:10});
         assert.deepEqual(await colors(), Array(10).fill('red'));
@@ -142,16 +144,45 @@ async function main() {
             return order;
         });
         assert.deepEqual(nativeVisits, visits);
+        for (const mode of ['wait','follow']) {
+            await button('btn-reset').click();
+            await button('btn-practice').click();
+            await button('mode-' + mode).check();
+            await play();
+            for (const [index,bar] of visits.entries()) {
+                await page.waitForFunction(n => AppState.isAudioBusy && AppState.currentExpectedContext?.measureIndex === n-1, bar);
+                assert.deepEqual(await colors(), index ? ['red'] : []);
+                await key(83,true); await key(83,false);
+                assert.deepEqual(await colors(), index ? ['red','red'] : ['red']);
+                await key(60,true); await key(60,false);
+            }
+            await page.waitForFunction(() => !AppState.isPlaying);
+            assert.deepEqual(await score(), {correct:8, wrong:8});
+            assert.deepEqual(await colors(), Array(8).fill('red'));
+        }
+        // A written one-bar repeat revisits the same printed measure. When
+        // bar 2 opens, the error from the first visit must have expired.
+        const backward = '<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
+        assert(fixture.includes(backward));
+        const repeatOne = fixture.replace(backward,'').replace('</measure>',backward + '</measure>');
+        await button('file-input').setInputFiles({name:'repeat-one.musicxml',mimeType:'application/xml',buffer:Buffer.from(repeatOne)});
+        await page.waitForFunction(() => AppState.currentScoreFileName === 'repeat-one.musicxml');
         await button('btn-practice').click();
         await button('mode-wait').check();
         await play();
-        for (const bar of visits) {
-            await page.waitForFunction(n => AppState.isAudioBusy && AppState.currentExpectedContext?.measureIndex === n-1, bar);
-            assert.deepEqual(await colors(), []);
-            await key(60,true); await key(60,false);
+        await ready(60);
+        await key(83,true); await key(83,false);
+        for (let pass = 0; pass < 2; pass++) {
+            await ready(60);
+            assert.deepEqual(await colors(), ['red']);
+            for (const midi of [60,48]) {await key(midi,true); await key(midi,false);}
         }
-        await page.waitForFunction(() => !AppState.isPlaying);
-        assert.deepEqual(await score(), {correct:8, wrong:0});
+        await ready(62);
+        assert.deepEqual(await colors(), []);
+        await play();
+        assert.deepEqual(await colors(), ['red']);
+        await play();
+        await ready(64);
         assert.deepEqual(await colors(), []);
         assert.deepEqual(errors, []);
         console.log('Staff feedback passed for partial chords, released/held errors, repeats, D.S. al Coda, pause, resize, zoom, resume, reset and end-of-score misses.');

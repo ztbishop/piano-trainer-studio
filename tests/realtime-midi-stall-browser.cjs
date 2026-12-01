@@ -71,6 +71,8 @@ async function trial(browser, originals, scenario) {
                 const handled = performance.now();
                 const bar = AppState.currentExpectedContext.measureIndex + 1;
                 const before = {...AppState.score};
+                const visibleReds = () => document.querySelectorAll('#pt-feedback-group circle[fill^="rgba(231,"]').length;
+                const redsBefore = visibleReds();
                 const notes = scenario === 'late' ? [64] : [60,64,60];
                 for (const midi of notes) {
                     const stamp = scenario === 'unstamped' ? undefined : attack;
@@ -78,8 +80,9 @@ async function trial(browser, originals, scenario) {
                     input.onmidimessage({data:[128,midi,0], timeStamp:stamp});
                 }
                 const hit = AppState.expectedNotes.filter(n => n.hit).map(n => n.midi);
+                const redsAfter = visibleReds();
                 pausePlaybackFromToolbar();
-                window.stallResult = {bar,before,after:{...AppState.score},hit,delay:handled-attack,
+                window.stallResult = {bar,before,after:{...AppState.score},hit,redsBefore,redsAfter,delay:handled-attack,
                     attackOffset:attack-boundary,stall:stallEnd-stallStart,during:attack>=stallStart && attack<=stallEnd,
                     firstBarReds:AppState.releasedIncorrectFeedback.filter(m=>m.measureIndex===0).length};
                 worker.terminate();
@@ -95,6 +98,8 @@ async function trial(browser, originals, scenario) {
         assert.equal(r.attackOffset < 0, scenario !== 'late');
         assert.deepEqual(r.before,{correct:0,wrong:2});
         if (!originals && scenario === 'on-time') {
+            assert.equal(r.redsBefore,2);
+            assert.equal(r.redsAfter,0);
             assert.deepEqual(r.after,{correct:2,wrong:0});
             assert.deepEqual(r.hit,[]);
             assert.equal(r.firstBarReds,0);

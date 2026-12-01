@@ -23,7 +23,7 @@ The timing cache and LED preview timeline both temporarily reset and traverse th
 
 For a nonempty event, `playbackLoop()`:
 
-1. Clears the previous group's live staff marks, reads the current measure and timestamp, and applies any score tempo change.
+1. Clears the previous group’s green marks and expires red marks older than the preceding measure visit. Reads the current measure and timestamp and applies any score tempo change.
 2. Saves the matching context before building expected notes and rendering the keyboard. This gives an early note carried into the group the correct score position for feedback.
 3. Resolves hand roles and routes selected score notes to audio/MIDI. Non-practiced-hand output can be deferred until the practiced notes are satisfied.
 4. Moves the iterator forward and asks `PTTiming` for the interval to wait.

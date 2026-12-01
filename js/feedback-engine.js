@@ -121,6 +121,7 @@ const GeometryEngine = {
     noteAnchorCache: new WeakMap(),
     anchorSources: new WeakMap(),
     measureBoxCache: new Map(),
+    liveFeedbackNodes: new Map(),
 
     invalidate() {
         this.noteAnchorCache = new WeakMap();
@@ -181,6 +182,7 @@ const GeometryEngine = {
     },
 
     clearSvgFeedback() {
+        this.liveFeedbackNodes.clear();
         const group = this.getSvg()?.querySelector('#pt-feedback-group');
         if (group) group.replaceChildren();
     },
@@ -645,12 +647,19 @@ const GeometryEngine = {
         circle.setAttribute('stroke', isCorrect ? 'rgba(39, 174, 96, 0.9)' : 'rgba(192, 57, 43, 0.9)');
         circle.setAttribute('stroke-width', '1.5');
         group.appendChild(circle);
+        return circle;
     },
 
 
     drawStoredFeedbackMarker(marker, group) {
         if (!marker?.anchor) return;
-        this.drawFeedbackMarker(marker.anchor, !!marker.isCorrect, group);
+        const node = this.drawFeedbackMarker(marker.anchor, !!marker.isCorrect, group);
+        if (AppState.isPlaying && node) this.liveFeedbackNodes.set(marker, node);
+    },
+
+    removeLiveFeedbackMarker(marker) {
+        this.liveFeedbackNodes.get(marker)?.remove();
+        this.liveFeedbackNodes.delete(marker);
     },
 
     renderLooper() {
@@ -936,24 +945,44 @@ function finishFeedbackBeat() {
         AppState.releasedIncorrectFeedback.push(marker);
     }
     AppState.activeHeldIncorrectFeedback.clear();
-    AppState.beatIncorrectStart = AppState.releasedIncorrectFeedback.length;
+    AppState.correctFeedbackHistory.forEach(marker => GeometryEngine.removeLiveFeedbackMarker(marker));
     AppState.correctFeedbackHistory.length = 0;
 }
 
-function renderFeedbackOverlay({ newBeat = false } = {}) {
+function renderFeedbackOverlay({ newBeat = false, iterator } = {}) {
     if (newBeat) finishFeedbackBeat();
+    const wrong = AppState.releasedIncorrectFeedback;
+    const measureWindow = AppState.feedbackMeasureWindow;
+    if (iterator) {
+        const measure = iterator.CurrentMeasureIndex;
+        const time = iterator.CurrentEnrolledTimestamp?.RealValue;
+        // A one-bar repeat starts another visit at the same printed measure.
+        if (!measureWindow || measureWindow.measure !== measure || (iterator.JumpOccurred && measureWindow.visitStart !== time)) {
+            if (measureWindow) {
+                for (let i = measureWindow.previousStart; i < measureWindow.currentStart; i++) {
+                    GeometryEngine.removeLiveFeedbackMarker(wrong[i]);
+                }
+            }
+            AppState.feedbackMeasureWindow = {
+                measure, visitStart:time,
+                previousStart:measureWindow?.currentStart ?? 0, currentStart:wrong.length
+            };
+        }
+        return;
+    }
+
     GeometryEngine.clearSvgFeedback();
     if (!AppState.feedbackEnabled) return;
 
     if (AppState.isPlaying) {
         AppState.correctFeedbackHistory.forEach(marker => GeometryEngine.drawStoredFeedbackMarker(marker));
     }
-    const wrong = AppState.releasedIncorrectFeedback;
-    const review = !AppState.isPlaying && wrong.length ? document.createDocumentFragment() : undefined;
-    for (let i = AppState.isPlaying ? AppState.beatIncorrectStart : 0; i < wrong.length; i++) {
-        GeometryEngine.drawStoredFeedbackMarker(wrong[i], review);
+    const start = AppState.isPlaying ? measureWindow?.previousStart ?? 0 : 0;
+    const batch = start < wrong.length ? document.createDocumentFragment() : undefined;
+    for (let i = start; i < wrong.length; i++) {
+        GeometryEngine.drawStoredFeedbackMarker(wrong[i], batch);
     }
-    if (review) GeometryEngine.getFeedbackGroup()?.appendChild(review);
+    if (batch) GeometryEngine.getFeedbackGroup()?.appendChild(batch);
     AppState.activeHeldIncorrectFeedback.forEach(marker => GeometryEngine.drawStoredFeedbackMarker(marker));
 }
 
@@ -1375,7 +1404,10 @@ function creditQueuedRealtimeAttack(midi, eventTime) {
         const index = AppState.releasedIncorrectFeedback.lastIndexOf(marker);
         if (index >= 0) {
             AppState.releasedIncorrectFeedback.splice(index, 1);
-            if (index < AppState.beatIncorrectStart) AppState.beatIncorrectStart--;
+            GeometryEngine.removeLiveFeedbackMarker(marker);
+            const measureWindow = AppState.feedbackMeasureWindow;
+            if (measureWindow && index < measureWindow.currentStart) measureWindow.currentStart--;
+            if (measureWindow && index < measureWindow.previousStart) measureWindow.previousStart--;
         }
     }
     group.refreshPdf?.();

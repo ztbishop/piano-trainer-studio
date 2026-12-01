@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## 2026-12-01 — Keep recent wrong notes visible during practice
+
+In all three modes, red staff marks stay visible through the current and previous measure in playback order. Green marks clear on the next chord. Pause or finish to review every recorded wrong or missed note from the run.
+
 ## v1.6.0 — Steadier practice timing and faster staff feedback
 
 - Follow Me keeps tempo during steady playing and gives you a full interval after a late chord.

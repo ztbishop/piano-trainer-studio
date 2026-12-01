@@ -22,7 +22,7 @@ Practice piano with real-time MIDI feedback, scoring, and optional LED guidance.
 
 ## What's new in v1.6.0
 
-Follow Me holds a steadier tempo, and staff feedback stays responsive during long, dense passages. Green and red marks clear as the cursor advances. Pause or finish to review wrong and missed notes in red. Realtime can also credit an on-time MIDI note if a brief browser stall delays its delivery. [Full release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.6.0)
+Follow Me holds a steadier tempo, and staff feedback stays responsive during long, dense passages. Pause or finish to review wrong and missed notes in red. Realtime can also credit an on-time MIDI note if a brief browser stall delays its delivery. [Full release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.6.0)
 
 ## 📦 Download (No Git Required)
 
@@ -288,7 +288,7 @@ A successful import replaces global preferences; omitted globals return to defau
 
 ## ⚙️ Key Controls
 
-- **Practice Menu** — choose a training mode and enable staff feedback. Green and red marks follow the current chord. Pause or finish the song to review the red marks from that run.
+- **Practice Menu** — choose a training mode and enable staff feedback. Green marks follow the current chord. Red marks stay through the current and previous measure in playback order. Pause or finish the song to review all red marks from that run.
 - **Tempo** — speed + metronome
 - **Loop** — repeat a measure range. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
 - **Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom, or show the virtual keyboard. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)

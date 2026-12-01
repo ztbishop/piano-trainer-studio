@@ -2316,6 +2316,7 @@ function clearFeedbackVisualStatePreserveScoring() {
 }
 
 function clearVisuals() {
+    AppState.feedbackMeasureWindow = null;
     AppState.previousRealtimeGroup = null;
     AppState.activeHeldIncorrectFeedback.clear();
     AppState.releasedIncorrectFeedback.length = 0;
@@ -3286,7 +3287,7 @@ async function startPlaybackFromToolbar() {
         if (runId !== playbackRunId) return;
 
         AppState.isPlaying = true;
-        GeometryEngine.clearSvgFeedback();
+        renderFeedbackOverlay();
         updatePlayPauseButton();
 
         hideToolbarPanels();
@@ -4158,7 +4159,7 @@ function playbackLoop(startScoreClock = false) {
         return;
     }
     
-    renderFeedbackOverlay({ newBeat: true });
+    renderFeedbackOverlay({ newBeat: true, iterator: osmd.cursor.Iterator });
     const entries = osmd.cursor.Iterator.CurrentVoiceEntries;
     if (!entries || entries.length === 0) {
         osmd.cursor.Iterator.moveToNext();

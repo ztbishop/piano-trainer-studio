@@ -159,6 +159,25 @@ For protected note placement, run `node tests/staff-geometry-comparison-browser.
 
 The isolated Chrome diagnostics passed 175 notehead comparison, 716 clef, 853 unison, 157 keyboard-range and 173 resize checks. The comparison still reported two differences between the production anchor and the diagnostic's direct notehead center. The normal notation layout, speed trainer/count-in and companion PDF browser suites also passed.
 
+### Two-measure staff feedback
+
+Run `node tests/staff-feedback-review-browser.cjs` for the live measure window, pause/resume, written repeats, coda jumps, phone and desktop reflow, and end-of-song review. The timestamped MIDI stall test below checks that correcting a miss also removes its live red marker.
+
+The two-measure change also passed the Mozart and Chopin geometry comparisons above. Across the three layouts, all 185 tested marker positions and 738 beam paths matched their respective baseline layouts.
+
+For sustained error traffic, run `node tests/practice-latency-browser.cjs realtime 64 180 on fixed each`, repeat with `wait`, and use `follow 12 120 on fixed each`. The independent player adds one wrong pitch to every sixteenth-note chord. The report samples red SVG circles during play and counts review markers at completion.
+
+| Mode | Correct / wrong, intended → graded | Peak live red marks | Red marks in final review | Whole-chord handling p95, first → last quarter |
+| --- | --- | ---: | ---: | ---: |
+| Realtime | 3,072 / 1,024 → 3,066 / 1,030 | 35 | 1,030 | 1.0 → 1.0 ms |
+| Realtime, second run | 3,072 / 1,024 → 3,062 / 1,034 | 38 | 1,030 | 0.8 → 0.8 ms |
+| Wait for Me | 3,072 / 1,024 → 3,072 / 1,024 | 32 | 1,024 | 1.2 → 1.1 ms |
+| Follow Me | 384 / 192 → 384 / 192 | 32 | 192 | 1.5 → 1.5 ms |
+
+These Chrome runs used simulated MIDI. In the first Realtime run the first affected chord was generated 68.7 ms after the intended attack and reached the handler another 20.4 ms later. The nominal interval was 83.3 ms, with the attack scheduled 22.5 ms into the interval. These timings do not identify the cause of every miss in that run.
+
+In the second Realtime run all ten uncredited pitches came from four chords generated after their target windows closed. The source timestamps were late by 141.9, 144.0, 100.0 and 39.5 ms respectively. Review restores every recorded red mark. Realtime already suppresses extra missed-note marks when a wrong key has been marked in the same group, so the number of red marks can be lower than the wrong-note score.
+
 ### Timestamped MIDI during a CPU stall
 
 Run `node tests/realtime-midi-stall-browser.cjs` against the local server. An independent worker timestamps and posts the chord while a 150 ms busy loop spans the first Realtime deadline. The playback callback advances before Chrome dispatches the queued input. At revision `adb0c69` both first-bar misses remained and the repeated pitch earned credit in bar two. With the fix, both first-bar notes earned credit, the false red marks disappeared and the repeated pitch in bar two remained available. An attack timestamped after the boundary, missing timestamps and a delay exceeding 200 ms retained ordinary grading. The simulation uses the registered input callback. Confirm the timestamp and delay on the owner’s hardware separately. [Web MIDI receipt-time semantics](https://www.w3.org/TR/webmidi/#midiinput-interface)

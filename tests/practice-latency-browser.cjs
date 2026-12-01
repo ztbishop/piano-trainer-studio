@@ -1,12 +1,12 @@
 // Run against the local server with Playwright and Chrome, in a disposable profile.
-// Arguments: mode, measures, BPM, feedback (on/off), pacing (fixed/cued), mistakes (one/none).
+// Arguments: mode, measures, BPM, feedback (on/off), pacing (fixed/cued), mistakes (one/none/each).
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [mode = 'realtime', bars = '12', speed = '120', feedback = 'on',
     pacing = mode === 'follow' ? 'cued' : 'fixed', mistakes = 'one'] = process.argv.slice(2);
 const measures = Number(bars), bpm = Number(speed), interval = 15000 / bpm;
 assert(['realtime','wait','follow'].includes(mode) && ['fixed','cued'].includes(pacing));
-assert(['on','off'].includes(feedback) && ['one','none'].includes(mistakes));
+assert(['on','off'].includes(feedback) && ['one','none','each'].includes(mistakes));
 assert(Number.isInteger(measures) && measures > 0 && Number.isFinite(bpm) && bpm > 0);
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 const chords = [[60,64,48],[62,65,50],[64,67,52],[65,69,53]];
@@ -146,7 +146,7 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
     };
     worker.onmessage = ({data:{i, due, sent, on}}) => {
         const notes = chords[i % chords.length].slice(0, mode === 'follow' ? 2 : 3);
-        if (i === 5 && mistakes === 'one') notes.unshift(83);
+        if (mistakes === 'each' || (i === 5 && mistakes === 'one')) notes.unshift(83);
         if (on) {
             const arrival = now();
             const overlay = drawing;
@@ -156,6 +156,10 @@ async function instrument({count, interval, chords, mode, pacing, mistakes, work
                 data:Uint8Array.of(144,midi,90), timeStamp:sent - performance.timeOrigin
             });
             const done = now();
+            if (mistakes === 'each' && AppState.isPlaying) {
+                const redCount = GeometryEngine.getFeedbackGroup().querySelectorAll('circle[fill^="rgba(231,"]').length;
+                stats.maxLiveReds = Math.max(stats.maxLiveReds || 0, redCount);
+            }
             const row = {i, target:target == null ? null : Math.round(target * 16),
                 sentMs:sent - performance.timeOrigin, queue:arrival - due, playerLate:sent - due, delivery:arrival - sent,
                 chord:done - arrival, overlay:drawing - overlay,
@@ -224,13 +228,13 @@ async function main() {
         const quarter = Math.floor(count / 4);
         const phase = ready.map(group => group.t - ready[0].t - group.i * interval);
         const wrongTarget = events.filter(e => e.target !== e.i);
-        const intended = {correct:count * perChord, wrong:Number(mistakes === 'one')};
+        const intended = {correct:count * perChord, wrong:mistakes === 'each' ? count : Number(mistakes === 'one')};
         if (mode === 'realtime' && finished && ready.length === count) {
             assert.equal(capture.uncredited.reduce((n,group) => n + group.pitches.length,0), intended.correct - score.correct);
         }
         console.log(JSON.stringify({chrome:browser.version(), mode, pacing, bpm, measures, feedback, count,
             intended, actual:score, gradingMatched:score.correct === intended.correct && score.wrong === intended.wrong,
-            finished, groupsOpened:ready.length, markers,
+            finished, groupsOpened:ready.length, markers, maxLiveReds:capture.maxLiveReds,
             loop:capture.loop, finalTarget:capture.finalTarget, endReached:capture.endReached,
             firstQuarterP95ms:metrics(events.slice(0,quarter)), lastQuarterP95ms:metrics(events.slice(-quarter)),
             maxHandlerMs:quantile(events.map(e=>e.chord),1), frameGapP95ms:quantile(frames,.95),
@@ -242,7 +246,7 @@ async function main() {
             longestAnimationFrame:capture.longestAnimationFrame,
             maxCursorStyleMs:capture.maxCursorStyleMs ?? 0,
             lastReadyVsFixedGridMs:+(ready.at(-1).t-ready[0].t-ready.at(-1).i*interval).toFixed(1),
-            firstUnexpectedWrong:events.find(e => e.wrong > Number(e.i === 5 && mistakes === 'one')) ?? null,
+            firstUnexpectedWrong:events.find(e => e.wrong > Number(mistakes === 'each' || (e.i === 5 && mistakes === 'one'))) ?? null,
             uncredited:capture.uncredited},null,2));
     } finally { await browser.close(); }
 }
