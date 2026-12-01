@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## v1.6.0 — Steadier practice timing and faster staff feedback
+
+- Follow Me keeps tempo during steady playing and gives you a full interval after a late chord.
+- Realtime and Wait for Me stay more responsive in long, dense passages. Green and red staff marks clear as the cursor advances. Pause or finish the song to review wrong and missed notes in red.
+- Realtime uses MIDI timestamps to credit an on-time note from the previous chord when a brief browser stall delays its delivery.
+
 ## v1.5.0 — Side-by-side practice and notation layouts
 
 - Open notation and its companion PDF side by side. Resize the panes with the divider and set their zoom levels independently.

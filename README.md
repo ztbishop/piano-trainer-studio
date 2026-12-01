@@ -20,9 +20,9 @@ Practice piano with real-time MIDI feedback, scoring, and optional LED guidance.
 
 ---
 
-## What's new in v1.5.0
+## What's new in v1.6.0
 
-Open **View** to practice with notation and a companion PDF side by side. Each pane remembers its zoom. In **Display**, keep **Auto-fit** for responsive notation, choose **Book mode** to follow the score’s line breaks, or choose **Single line** to keep the music still until the next measure needs room. Note spacing works in all three layouts. [Full release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.5.0)
+Follow Me holds a steadier tempo, and staff feedback stays responsive during long, dense passages. Green and red marks clear as the cursor advances. Pause or finish to review wrong and missed notes in red. Realtime can also credit an on-time MIDI note if a brief browser stall delays its delivery. [Full release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.6.0)
 
 ## 📦 Download (No Git Required)
 
