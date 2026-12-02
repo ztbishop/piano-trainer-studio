@@ -48,7 +48,7 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 
 ### Score and input investigations
 
-- [x] **Keep both staves in view in Wait for Me.** Reproduced a clipped bass staff and unnecessary scrolling of a fully visible row. [Before-and-after browser checks](DEVELOPMENT.md#notation-layout-checks) cover Auto-fit, Book mode, side-by-side PDF and manual positioning.
+- [x] **Keep both staves in view in all three practice modes.** Reproduced a clipped bass staff and unnecessary scrolling of a fully visible row in Wait for Me, Follow Me and Realtime. [Before-and-after browser checks](DEVELOPMENT.md#notation-layout-checks) cover Auto-fit, Book mode, side-by-side PDF and manual positioning.
 
 - [x] **Restore saved notation zoom before engraving.** Reproduced the first-load failure with 125% saved. Chrome verified the rendered SVG at 125% after reload and 75% on the next score. [Browser regression](DEVELOPMENT.md#notation-layout-checks)
 

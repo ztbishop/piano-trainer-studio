@@ -731,8 +731,8 @@ function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf) {
     scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred);
 }
 
-// OSMD's displayed cursor spans the staves of the row waiting for input.
-function revealWaitRow(area, paneRect, cursorRect) {
+// OSMD's displayed cursor spans the staves of the current row.
+function revealNotationRow(area, paneRect, cursorRect) {
     const height = area.clientHeight;
     const top = cursorRect.top - paneRect.top - area.clientTop;
     const bottom = top + cursorRect.height;
@@ -769,8 +769,8 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
             const margin = width > musicArea.clientWidth ? 16 : Math.min(16, musicArea.clientWidth - width);
             musicArea.scrollLeft += left - margin;
         }
-        if (AppState.mode === 'wait' && AppState.authoredSystemsActive) {
-            revealWaitRow(musicArea, pane, osmd.cursor.cursorElement.getBoundingClientRect());
+        if (AppState.authoredSystemsActive) {
+            revealNotationRow(musicArea, pane, osmd.cursor.cursorElement.getBoundingClientRect());
             return;
         }
         // Score credits can put the whole staff below a short landscape pane.
@@ -789,21 +789,12 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
     const musicAreaRect = musicArea.getBoundingClientRect();
     const cursorRect = cursorEl.getBoundingClientRect();
 
-    const cursorScreenY = cursorRect.top - musicAreaRect.top;
     const left = cursorRect.left - musicAreaRect.left;
     if (left < 0 || left + cursorRect.width > musicArea.clientWidth) {
         musicArea.scrollLeft += left - Math.min(20, musicArea.clientWidth / 10);
     }
 
-    if (AppState.mode === 'wait') {
-        revealWaitRow(musicArea, musicAreaRect, cursorRect);
-    } else if (cursorScreenY > (musicAreaRect.height * 0.6) || cursorScreenY < 0) {
-        const targetScrollTop = musicArea.scrollTop + cursorScreenY - (musicAreaRect.height * 0.1);
-        musicArea.scrollTo({
-            top: Math.max(0, targetScrollTop),
-            behavior: 'smooth' 
-        });
-    }
+    revealNotationRow(musicArea, musicAreaRect, cursorRect);
 }
 
 function getGraphicalNote(logicalNote, mIdx, staffIdx) {

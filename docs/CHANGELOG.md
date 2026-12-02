@@ -1,8 +1,8 @@
 # Change history and future update records
 
-## December 1, 2026 — Wait for Me notation scrolling
+## December 1, 2026 — Notation scrolling in all three practice modes
 
-Auto Scroll in multi-row notation brings a clipped grand staff into view and holds a fully visible row steady, including during side-by-side PDF practice.
+Auto Scroll in Realtime, Wait for Me and Follow Me brings a clipped grand staff into view and holds a fully visible row steady, including during side-by-side PDF practice.
 
 ## v1.61 — Two-measure feedback and mistake review
 
