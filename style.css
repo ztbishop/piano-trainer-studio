@@ -1168,30 +1168,46 @@ fieldset {
 }
 .score-empty-content {
     width: 100%;
-    max-width: 440px;
+    max-width: 520px;
     margin: auto;
 }
 .score-empty-icon {
     display: grid;
     place-items: center;
-    width: 60px;
-    height: 60px;
-    margin: 0 auto 12px;
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 10px;
     border-radius: 50%;
     background: var(--score-paper);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.09);
-    font-size: 1.7rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    font-size: 1.35rem;
     line-height: 1;
 }
 .score-empty-content h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+    line-height: 1.2;
 }
 .score-empty-content p {
-    margin: 8px 0 0;
+    margin: 0;
     line-height: 1.45;
+    text-wrap: balance;
 }
-.score-empty-content a {
+.score-empty-content .score-empty-lead {
+    margin-top: 8px;
+}
+.score-empty-details {
+    display: grid;
+    gap: 4px;
+    margin-top: 14px;
+    font-size: 0.9rem;
+}
+.score-empty-content .score-empty-related {
+    margin-top: 16px;
+    font-size: 0.85rem;
+}
+.score-empty-related a {
+    display: inline-block;
     color: #164c86;
 }
 
