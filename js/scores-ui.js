@@ -866,7 +866,7 @@ function createScoreRow(score, { compact = false, manageMode = false } = {}) {
     }
     button.appendChild(buildRowContent({ includeLoadedBadge: isLoaded }));
 
-    button.addEventListener('click', async () => {
+    button.addEventListener('click', () => runScoreOpen(async () => {
         try {
             const fullScore = score.isDemo ? score : await ScoreLibrary.getScoreById(score.id);
             if (!fullScore) return;
@@ -882,7 +882,7 @@ function createScoreRow(score, { compact = false, manageMode = false } = {}) {
             console.error('Could not open library score', err);
             setLibraryStatus('Could not open this saved score. Restore browser storage access and retry; do not clear site data.', 'error');
         }
-    });
+    }));
 
     row.appendChild(button);
     if (score.isDemo) return row;

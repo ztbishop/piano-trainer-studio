@@ -1,0 +1,192 @@
+// Send OS file paths through Chrome's drag protocol, using a disposable browser profile.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { openPdfMenu } = require('./pdf-menu.cjs');
+const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
+const fixtures = path.join(__dirname, 'fixtures');
+const study = ext => path.join(fixtures, 'grand-staff-repeat.' + ext);
+
+async function main() {
+    const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
+    const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'pt-score-drop-'));
+    const broken = path.join(temp, 'broken.musicxml');
+    const xml = path.join(temp, 'study.XML');
+    const museFiles = ['mscx', 'mscz'].map(ext => path.join(temp, 'repeat.' + ext));
+    try {
+        await fs.writeFile(broken, '<invalid-score/>');
+        await fs.copyFile(study('musicxml'), xml);
+        const page = await browser.newPage({ viewport: { width: 1280, height: 820 }, hasTouch: true });
+        const cdp = await page.context().newCDPSession(page);
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.route(/^https?:/, route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        await page.addInitScript(() => {
+            localStorage.setItem('pt_firstRunIntroSeen', 'true');
+            Object.defineProperty(navigator, 'requestMIDIAccess', { value: undefined });
+        });
+        const el = id => page.locator('#' + id);
+        async function drop(files, target = 'music-area', expectCue = false) {
+            const box = await el(target).boundingBox();
+            const drag = { x: box.x + box.width / 2, y: box.y + box.height / 2,
+                data: { items: [], files, dragOperationsMask: 1 } };
+            for (const type of ['dragEnter', 'dragOver']) await cdp.send('Input.dispatchDragEvent', { type, ...drag });
+            assert.equal(await el('music-area').evaluate(n => n.classList.contains('score-drag-over')), expectCue);
+            if (expectCue) assert.equal(await el('score-empty-state').evaluate(n => getComputedStyle(n).outlineStyle), 'dashed');
+            await cdp.send('Input.dispatchDragEvent', { type: 'drop', ...drag });
+            assert.equal(await el('music-area').evaluate(n => n.classList.contains('score-drag-over')), false);
+        }
+        const hint = async pattern => assert.match(await el('score-file-hint').innerText(), pattern);
+        async function loaded(name) {
+            await page.waitForFunction(name => (AppState.currentScoreFileName === name && !activeScoreLoads) ||
+                document.querySelector('#score-file-hint').textContent.startsWith('Could not open'), name);
+            assert.equal(await page.evaluate(() => AppState.currentScoreFileName), name, await el('score-file-hint').innerText());
+            assert(await el('score-empty-state').isHidden());
+            assert(await page.locator('#osmd-container svg').count() > 0);
+            assert.deepEqual(await page.evaluate(async () => [AppState.isPlaying, AppState.countInActive,
+                AppState.currentScoreLibraryId, (await ScoreLibrary.getAllScores()).length]), [false, false, null, 0]);
+        }
+        await page.goto(origin);
+        const native = ['.musicxml', '.xml', '.mxl'];
+        const converted = ['.mid', '.midi', '.mscz', '.mscx', '.gp', '.gp3', '.gp4', '.gp5', '.gpx', '.gtp', '.ptb'];
+        assert.deepEqual((await el('file-input').getAttribute('accept')).split(','), [...native, ...converted]);
+        assert(await page.evaluate(extensions => extensions.every(ext => {
+            const file = new File([], 'study' + ext.toUpperCase());
+            return !scoreFileTypeWarning(file) && MidiImport.isConverterImportFileName(file.name);
+        }), converted));
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 820 });
+            const lead = page.locator('.score-empty-lead');
+            assert.equal(await lead.innerText(), 'Drop a score here, or choose a file or demo from Scores.');
+            assert(await el('score-empty-state').evaluate(pane => {
+                const bounds = pane.getBoundingClientRect();
+                return [...pane.querySelectorAll('h2, p, a')].every(node => {
+                    const r = node.getBoundingClientRect();
+                    return r.width && r.left >= bounds.left && r.right <= bounds.right &&
+                        r.top >= bounds.top && r.bottom <= bounds.bottom;
+                });
+            }));
+        }
+        await el('btn-scores').tap();
+        const touchPicker = page.waitForEvent('filechooser');
+        await el('btn-scores-open-file').tap();
+        await (await touchPicker).setFiles([]);
+        await el('btn-scores').tap();
+        await el('scores-panel').waitFor({ state: 'hidden' });
+        await page.setViewportSize({ width: 1280, height: 820 });
+        assert(await page.evaluate(() => {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.setData('text/plain', 'piano');
+            return ['dragenter','dragover','drop'].every(type => document.querySelector('#music-area')
+                .dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true })));
+        }));
+        await drop([study('musicxml')], 'btn-scores');
+        await hint(/empty notation pane/);
+        await drop([study('pdf')], 'music-area', true);
+        await hint(/Open the digital score first.*Attach PDF/);
+        await drop([broken], 'music-area', true);
+        await page.waitForFunction(() => document.querySelector('#score-file-hint').textContent.includes('Could not open broken'));
+        assert(await el('score-empty-state').isVisible());
+        await drop([xml], 'music-area', true);
+        await loaded('study.XML');
+
+        await page.reload();
+        const mxl = path.join(fixtures, 'pickup-labels.mxl');
+        await page.evaluate(() => {
+            const load = osmd.load.bind(osmd);
+            osmd.load = async (payload, ...args) => {
+                if (payload instanceof File) window.renderBytes = Array.from(new Uint8Array(await payload.arrayBuffer()));
+                return load(payload, ...args);
+            };
+        });
+        await drop([mxl], 'music-area', true);
+        await loaded('pickup-labels.mxl');
+        assert.deepEqual(Buffer.from(await page.evaluate(() => window.renderBytes)), await fs.readFile(mxl));
+
+        await page.reload();
+        await page.route('**/webmscore.js', route => route.abort(), { times: 1 });
+        await drop([study('mid')], 'music-area', true);
+        await page.waitForFunction(() => document.querySelector('#score-file-hint').textContent.includes('Could not open grand-staff-repeat.mid'));
+        // Hold the actual converter download so the competing drop lands during preparation.
+        let release;
+        const gate = new Promise(resolve => { release = resolve; });
+        await page.route('**/webmscore.js', async route => { await gate; await route.continue(); });
+        const converterRequested = page.waitForRequest('**/webmscore.js');
+        await drop([study('mid')], 'music-area', true);
+        await converterRequested;
+        await drop([mxl]);
+        await hint(/score is opening/);
+        release();
+        await loaded('grand-staff-repeat.musicxml');
+
+        // Export the small repeat study as real MuseScore files for the drop protocol.
+        const museBytes = await page.evaluate(async midi => {
+            const score = await WebMscore.load('midi', Uint8Array.from(midi));
+            try {
+                return [Array.from(await score.saveMsc('mscx')), Array.from(await score.saveMsc('mscz'))];
+            } finally { score.destroy(); }
+        }, Array.from(await fs.readFile(study('mid'))));
+        for (const [index, file] of museFiles.entries()) await fs.writeFile(file, Buffer.from(museBytes[index]));
+        for (const input of [...museFiles, ...process.argv.slice(2)]) {
+            await page.reload();
+            await drop([path.resolve(input)], 'music-area', true);
+            await loaded(path.parse(input).name + '.musicxml');
+            console.log('Opened converted fixture:', path.basename(input));
+        }
+        await page.reload();
+        await drop([study('musicxml')], 'music-area', true);
+        await loaded('grand-staff-repeat.musicxml');
+        await openPdfMenu(page);
+        const pdfChooser = page.waitForEvent('filechooser');
+        await el('pdf-attach').click();
+        await (await pdfChooser).setFiles(study('pdf'));
+        await el('pdf-sheet').waitFor({ state: 'visible' });
+        await el('pdf-toggle').click();
+        await page.locator('[data-view="notation"]').click();
+        await el('btn-practice').click();
+        await el('mode-wait').check();
+        await el('btn-practice').click();
+        await el('btn-play').click();
+        await page.waitForFunction(() => AppState.isAudioBusy && AppState.expectedNotes.length);
+        await page.evaluate(() => {
+            for (const { midi } of [...AppState.expectedNotes]) {
+                triggerVirtualKey(midi, true, 'ui');
+                triggerVirtualKey(midi, false, 'ui');
+            }
+        });
+        await page.waitForFunction(() => AppState.score.correct > 0 && AppState.isAudioBusy && AppState.expectedNotes.some(n => !n.hit));
+        const session = () => page.evaluate(() => ({
+            data: AppState.currentScoreData, playing: AppState.isPlaying, score: AppState.score,
+            position: osmd.cursor.Iterator.CurrentSourceTimestamp.RealValue, pdf: CompanionPDF.attachment().pdf
+        }));
+        const before = await session();
+        assert(before.playing && before.pdf.hash);
+        for (const [files, warning] of [
+            [[mxl], /Open File/], [[study('pdf')], /Attach PDF/],
+            [[path.join(__dirname, '../assets/audio/salamander/C4.mp3')], /Audio and video/],
+            [[path.join(fixtures, 'README.md')], /Unsupported file type/],
+            [[fixtures], /folder/], [[xml, mxl], /one digital score file at a time/]
+        ]) {
+            await drop(files);
+            await hint(warning);
+            assert.deepEqual(await session(), before);
+        }
+        await el('btn-play').click();
+        await el('btn-scores').press('Enter');
+        await page.locator('#scores-panel.is-open').waitFor({ state: 'visible' });
+        const picker = page.waitForEvent('filechooser');
+        await el('btn-scores-open-file').press('Enter');
+        await (await picker).setFiles(mxl);
+        await loaded('pickup-labels.mxl');
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment()), null);
+        assert.deepEqual(errors, []);
+        console.log('File drops passed for MusicXML, XML, original MXL and converted MIDI. Retry, competing drops, practice/PDF protection, keyboard replacement and both layouts passed.');
+    } finally {
+        await browser.close();
+        for (const file of [xml, broken, ...museFiles]) await fs.rm(file, { force: true });
+        await fs.rmdir(temp);
+    }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

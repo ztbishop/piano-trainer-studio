@@ -4,6 +4,8 @@ Sources: [score-library.js](../js/score-library.js), [scores-ui.js](../js/scores
 
 ## Import paths and source identity
 
+Desktop file drops into the empty notation pane use the same single-file path as **Scores → Open File**. Both validate the filename against the picker's extensions before reading it. A drop opens a temporary score with playback stopped. Only an explicit open can replace the current score. The open guard covers file reads, conversion, saved-score lookup and rendering. A rejected drop shows a brief hint and leaves practice and any companion PDF in place. Attach a PDF through **Scores → PDF → Attach PDF** after opening its digital score.
+
 | Input | Path and stored data |
 | --- | --- |
 | `.xml`, `.musicxml` | Text MusicXML; normal OSMD load |

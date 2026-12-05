@@ -1166,6 +1166,31 @@ fieldset {
 .score-empty-state[hidden] {
     display: none;
 }
+#music-area.score-drag-over .score-empty-state {
+    outline: 3px dashed currentColor;
+    outline-offset: -6px;
+    background: rgba(70, 151, 226, 0.14);
+}
+#score-file-hint {
+    position: absolute;
+    z-index: 350;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    width: max-content;
+    box-sizing: border-box;
+    max-width: calc(100% - 32px);
+    padding: 8px 14px;
+    border-radius: 6px;
+    background: #203349;
+    color: white;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+#score-file-hint:empty {
+    padding: 0;
+}
 .score-empty-content {
     width: 100%;
     max-width: 520px;

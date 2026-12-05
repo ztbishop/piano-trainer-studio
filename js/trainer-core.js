@@ -1235,7 +1235,12 @@ function getOsmdLoadPayload(rawData, fileType = 'xml', fileName = 'Untitled Scor
 
 
 
-async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false } = {}) {
+// Count preparation as well as rendering. Reads, conversion and library lookup can
+// all yield while the notation pane still looks empty.
+let activeScoreLoads = 0;
+
+async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
+    activeScoreLoads++;
     try {
         window.SpeedTrainer?.setReady(false);
         resetPlaybackForLoadedScore();
@@ -1328,28 +1333,58 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         }
     } catch (err) {
         console.error('OSMD Load Error:', err);
-        alert(err?.message || 'Error loading score file.');
+        if (notifyOnError) alert(err?.message || 'Error loading score file.');
         throw err;
+    } finally {
+        activeScoreLoads--;
     }
 }
 
-async function handleDirectScoreFileSelection(file) {
+async function handleDirectScoreFileSelection(file, dropTarget = null) {
     if (!file) return;
-
-    if (window.MidiImport && typeof window.MidiImport.isConverterImportFileName === 'function' && window.MidiImport.isConverterImportFileName(file.name || '')) {
-        const convertedScore = await window.MidiImport.convertFileToScore(file);
-        await loadScoreIntoApp(convertedScore.rawData, convertedScore);
-        if (window.ScoresUI && typeof window.ScoresUI.closeScoresDrawer === 'function') {
-            window.ScoresUI.closeScoresDrawer();
+    const warning = scoreFileTypeWarning(file);
+    if (warning) return showScoreFileHint(warning);
+    await runScoreOpen(async () => {
+        if (dropTarget) {
+            if (AppState.currentScoreData != null) return showScoreFileHint('Use Scores → Open File to replace the current score.');
+            if (!document.getElementById('music-area').contains(dropTarget)) return showScoreFileHint('Drop the score in the empty notation pane.');
         }
-        return;
-    }
+        try {
+            const score = window.MidiImport?.isConverterImportFileName(file.name)
+                ? await MidiImport.convertFileToScore(file) : await readScoreFile(file);
+            await loadScoreIntoApp(score.rawData, { ...score, notifyOnError: false });
+            window.ScoresUI?.closeScoresDrawer();
+        } catch (error) {
+            showScoreFileHint(`Could not open ${file.name}. ${error?.message || 'Check the file and try again.'}`);
+        }
+    });
+}
 
-    const scoreFile = await readScoreFile(file);
-    await loadScoreIntoApp(scoreFile.rawData, scoreFile);
-    if (window.ScoresUI && typeof window.ScoresUI.closeScoresDrawer === 'function') {
-        window.ScoresUI.closeScoresDrawer();
+let scoreFileHintTimer;
+function showScoreFileHint(message) {
+    const hint = document.getElementById('score-file-hint');
+    clearTimeout(scoreFileHintTimer);
+    hint.textContent = message;
+    if (message) scoreFileHintTimer = setTimeout(() => { hint.textContent = ''; }, 6500);
+}
+
+async function runScoreOpen(open) {
+    if (activeScoreLoads) return showScoreFileHint('A score is opening. Please wait.');
+    activeScoreLoads++;
+    showScoreFileHint('');
+    try { await open(); }
+    finally { activeScoreLoads--; }
+}
+
+function scoreFileTypeWarning(file) {
+    const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+    if (document.getElementById('file-input').accept.split(',').includes(extension)) return '';
+    if (extension === '.pdf' || file.type === 'application/pdf') {
+        return (AppState.currentScoreData == null ? 'Open the digital score first. ' : '') +
+            'Attach the matching PDF from Scores → PDF → Attach PDF.';
     }
+    if (/^(audio|video)\//.test(file.type)) return 'Audio and video cannot be opened as scores. Choose a digital score file.';
+    return 'Unsupported file type. Choose a digital score such as MusicXML or MXL.';
 }
 
 document.getElementById('file-input').addEventListener('change', async (e) => {
@@ -1361,6 +1396,39 @@ document.getElementById('file-input').addEventListener('change', async (e) => {
     }
 });
 
+function bindScoreFileDrops() {
+    const pane = document.getElementById('music-area');
+    const hasFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files');
+    const canDrop = () => !activeScoreLoads && AppState.currentScoreData == null;
+    const clearCue = () => pane.classList.remove('score-drag-over');
+    function dragOver(event) {
+        if (!hasFiles(event)) return;
+        // Allow the drop event even outside the pane so we can explain rejections.
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+        pane.classList.toggle('score-drag-over', pane.contains(event.target) && canDrop());
+    }
+    document.addEventListener('dragenter', dragOver);
+    document.addEventListener('dragover', dragOver);
+    pane.addEventListener('dragleave', event => {
+        if (!pane.contains(event.relatedTarget)) clearCue();
+    });
+    window.addEventListener('dragend', clearCue);
+    window.addEventListener('blur', clearCue);
+    document.addEventListener('drop', event => {
+        if (!hasFiles(event)) return;
+        event.preventDefault();
+        clearCue();
+        const { items, files } = event.dataTransfer;
+        const entries = Array.from(items || []).filter(item => item.kind === 'file');
+        if (entries.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
+            return showScoreFileHint('Choose one digital score file from the folder.');
+        }
+        if (files.length !== 1 || entries.length > 1) return showScoreFileHint('Drop one digital score file at a time.');
+        void handleDirectScoreFileSelection(files[0], event.target);
+    });
+}
+bindScoreFileDrops();
 
 let globalStaffIdentityMap = new Map();
 

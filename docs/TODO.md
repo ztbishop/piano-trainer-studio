@@ -21,6 +21,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 ### Companion scores and practice workflows
 
+- [x] **Open a single desktop score in empty notation.** Chrome fixture drops covered native and converted formats, retry, picker replacement and preservation of active practice and its PDF. [Coverage and platform limits](DEVELOPMENT.md#desktop-score-drops)
 - [x] **Practice with notation and a companion PDF side by side.** Verified shared grading, independent zoom, horizontal beat following and a loop across the printed page turn in *Clair de Lune*. [Browser checks and timings](DEVELOPMENT.md#split-view-practice-checks)
 - [ ] **Reduce the divider-release pause on long piano scores.** At 3440 × 1440 the single re-engraving of the 72-measure *Clair de Lune* took 695 ms, with a 775 ms frame gap. The guide moved without re-engraving during the drag. [Measured comparison](DEVELOPMENT.md#split-view-practice-checks)
   - Single line now reuses its SVG on width-only changes. Moonlight's full strip reflow took 306 ms, while the optimized divider reached the next frame in 23 ms. Auto-fit still took 370 ms and remains open. The original Clair de Lune source was unavailable for this follow-up.

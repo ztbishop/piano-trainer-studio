@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 5, 2026 — Open a score by dropping it onto empty notation
+
+Drop one digital score from the desktop to open it for practice. Use **Scores → Open File** to replace an open score, or **Scores → PDF → Attach PDF** to add its printed companion.
+
 ## December 1, 2026 — Notation scrolling in all three practice modes
 
 Auto Scroll in Realtime, Wait for Me and Follow Me brings a clipped grand staff into view and holds a fully visible row steady, including during side-by-side PDF practice.

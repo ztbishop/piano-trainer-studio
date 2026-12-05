@@ -262,6 +262,7 @@ If browser storage is unavailable, the app warns you and keeps preference change
 
 ## 📂 Library & Scores
 
+- On desktop, drop one digital score from File Explorer or Finder into the empty notation pane. It opens ready to play. Choose **Save to Library** to keep it. **Scores → Open File** also works with a keyboard or touch and lets you replace an open score.
 - **Current score** identifies the loaded song and whether it is saved, a demo, or temporary.
 - With a companion PDF attached, choose **View → Notation**, **PDF**, or **Side by side** beside **Scores**. Both panes follow the same practice session. Adjust notation zoom in **Display** and PDF zoom below the printed page. [Companion PDF guide](docs/COMPANION_PDF.md)
 - PDF feedback strips show clean and missed beats above the current and previous measure. Pause or finish to see only the beats where you played a wrong note or missed one.

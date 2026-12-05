@@ -102,10 +102,11 @@
                 script.async = true;
                 script.dataset.webmscoreLoader = 'true';
                 script.onload = () => resolve();
-                script.onerror = () => reject(new Error(
-                    'Could not load the local webmscore converter files. ' +
-                    'Download them into assets/vendor/webmscore first.'
-                ));
+                script.onerror = () => {
+                    script.remove();
+                    webMscoreScriptPromise = null;
+                    reject(new Error('Could not load the score converter. Try opening the file again.'));
+                };
                 document.head.appendChild(script);
             });
         }
