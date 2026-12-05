@@ -16,6 +16,8 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Implemented capabilities
 
+- When no score is loaded, the main notation area shows how to open a score or demo, recommends MusicXML, and explains companion PDFs. The message gives way to notation when a score opens. It is separate from Welcome / Quick Start.
+
 - Practice with notation, a mapped companion PDF, or both side by side. The panes have independent zoom and scroll positions and share the piano grading session. Library entries can retain the PDF and markings across reopening and backup restore. [Practice with a companion PDF](COMPANION_PDF.md)
 
 - MusicXML/XML/MXL loading through OSMD; local browser conversion of MIDI, MuseScore, and Guitar Pro formats using bundled webmscore/WASM. Converted files vary in compatibility; MusicXML is preferred.

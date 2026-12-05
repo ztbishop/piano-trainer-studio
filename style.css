@@ -1153,6 +1153,48 @@ fieldset {
     background: #dfe5ec;
 }
 
+.score-empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    padding: 24px 18px;
+    color: var(--text-dark);
+    text-align: center;
+}
+.score-empty-state[hidden] {
+    display: none;
+}
+.score-empty-content {
+    width: 100%;
+    max-width: 440px;
+    margin: auto;
+}
+.score-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: var(--score-paper);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.09);
+    font-size: 1.7rem;
+    line-height: 1;
+}
+.score-empty-content h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+.score-empty-content p {
+    margin: 8px 0 0;
+    line-height: 1.45;
+}
+.score-empty-content a {
+    color: #164c86;
+}
+
 .score-overlay-controls {
     position: absolute;
     top: 10px;

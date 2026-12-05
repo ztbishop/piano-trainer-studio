@@ -797,6 +797,15 @@
             <button type="button" id="btn-score-fullscreen" class="score-fullscreen-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full screen" data-tooltip="Enter full screen">⛶</button>
         </div>
         <div id="music-area" role="region" aria-label="Digital notation" tabindex="0">
+          <section id="score-empty-state" class="score-empty-state" aria-labelledby="score-empty-title">
+            <div class="score-empty-content">
+              <span class="score-empty-icon" aria-hidden="true">🎹</span>
+              <h2 id="score-empty-title">Load a score to begin</h2>
+              <p>Open a file or try a demo from <strong>Scores</strong>. MusicXML (including MXL) is recommended. MIDI files also work.</p>
+              <p>Attach a matching PDF to read it on its own or beside the notation.</p>
+              <p>Playing guitar or another fretted instrument? Try <a href="https://ztbishop.github.io/guitar-trainer-studio/" target="_blank" rel="noopener noreferrer">Guitar Trainer Studio</a>.</p>
+            </div>
+          </section>
           <div id="canvas-wrapper">
             <div id="cursor-layer"></div>
             <div id="looper-layer"></div>

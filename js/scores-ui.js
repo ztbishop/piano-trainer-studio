@@ -226,6 +226,9 @@ function ensureScoresDrawerOpen() {
 async function updateScoresActionButtonsState(scores = null) {
     const generation = ++currentScoreStatusGeneration;
     const rawData = AppState.currentScoreData;
+    const emptyState = document.getElementById('score-empty-state');
+    if (emptyState) emptyState.hidden = rawData != null;
+
     const save = document.getElementById('btn-scores-save-current');
     const copy = document.getElementById('btn-scores-save-copy');
     const title = document.getElementById('scores-current-title');
