@@ -2,10 +2,6 @@
 
 Practice piano with real-time MIDI feedback, scoring, and optional LED guidance.
 
-Choose **MusicXML** (`.musicxml`, `.xml`, or `.mxl`) for the best notation results. You can also import **MIDI** files. Attach a **PDF** of the same piece to read on its own or alongside the notation. The imported score provides the notes and timing for feedback. [Companion PDF guide](docs/COMPANION_PDF.md)
-
-Playing guitar or another fretted instrument? Practice with notation and tablature in [Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/).
-
 ---
 
 ## 🌐 Try It
