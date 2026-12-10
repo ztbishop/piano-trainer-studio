@@ -108,6 +108,14 @@ Open:
 - Best: **MusicXML / MXL**
 - Also supported: MIDI, MuseScore 3, Guitar Pro 5
 
+#### If you only have a piano PDF
+
+Graded practice needs a digital score that tells Piano Trainer which keys to expect and when. If you can get a matching MusicXML or MXL from the publisher, open that. If the printed PDF is all you have, you can make a practice score locally with Audiveris.
+
+1. Open the PDF in the **Audiveris desktop app**. Choose **Book → Transcribe book**, then **Book → Export book** to create a compressed MusicXML file (`.mxl`). [Audiveris transcription](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) · [Export guide](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/)
+2. In Piano Trainer, choose **Scores → Open File** and select the exported **MXL**. Play it slowly against the print. Check the pickup, both hands’ note starts and lengths, tied notes, and where repeats and endings take you. Piano Trainer grades the notes in this file. If you find a musical error, correct the transcription in Audiveris, export again, and reopen the corrected MXL.
+3. To read from the original page while you practice, choose **Scores → PDF → Attach PDF**. For note-by-note highlights, choose **Mark measures → Import Audiveris highlights…** and select the same Audiveris MXL. Review the positions, then **Save highlights** and **Save to Library** to keep the pair. The desktop **Analyze this PDF with Audiveris** button also helps place highlights once a digital score is open. [Companion PDF guide](docs/COMPANION_PDF.md)
+
 ### 5. Start practicing
 - Press **Play** or open **Practice**
 - Before pressing play, you can click any measure in the song to start playback there
