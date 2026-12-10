@@ -6,7 +6,41 @@ const os = require('node:os');
 const {execFile} = require('node:child_process');
 const {promisify} = require('node:util');
 const execute = promisify(execFile);
-let busy = false;
+let activeJob;
+
+// Read only complete new log lines. Some Windows installers keep the EXE's console silent.
+async function updateProgress(job) {
+  if (!job.directory) return;
+  if (!job.log) {
+    const name = (await fs.readdir(job.directory)).find(n => /^score-.*\.log$/i.test(n));
+    if (!name) return;
+    job.log = path.join(job.directory,name);
+  }
+  const log = await fs.open(job.log,'r');
+  try {
+    const buffer = Buffer.alloc(64*1024);
+    let partial = '';
+    for (;;) {
+      const {bytesRead} = await log.read(buffer,0,buffer.length,job.offset);
+      if (!bytesRead) break;
+      job.offset += bytesRead;
+      const lines = (partial + buffer.toString('latin1',0,bytesRead)).split('\n');
+      partial = lines.pop();
+      for (const line of lines) {
+        const count = line.match(/\b(\d+) sheets? in /);
+        if (count) job.total = Number(count[1]);
+        const step = line.match(/\[score(?:#(\d+))?\].*StepMonitoring\.java:\d+\s*\|\s*([A-Z_]+)/);
+        if (step) {
+          job.page = Number(step[1] || 1);
+          job.step = step[2];
+        }
+        const done = line.match(/\bSheet#(\d+) disposed/);
+        if (done) job.finished.add(Number(done[1]));
+      }
+    }
+    job.offset -= partial.length;
+  } finally { await log.close(); }
+}
 
 async function findAudiveris() {
   const name = process.platform === 'win32' ? 'Audiveris.exe' : 'audiveris';
@@ -47,14 +81,23 @@ async function handleAudiveris(req, res, host, port) {
   if (host !== '127.0.0.1' || !local || req.headers['x-piano-trainer'] !== 'audiveris' ||
       (req.method === 'POST' && req.headers.origin !== 'http://'+authority)) return reply(403, {error:'Desktop access only.'});
   if (!['GET','POST'].includes(req.method)) return reply(405, {error:'Unsupported method.'});
+  const id = req.headers['x-piano-trainer-job'];
+  if (req.method === 'GET' && id) {
+    const job = activeJob;
+    if (!job || id !== job.id) return reply(200, {progress:null});
+    job.reading ??= updateProgress(job).catch(() => {}).finally(() => { job.reading = null; });
+    await job.reading;
+    return reply(200, {progress:{page:job.page,total:job.total,step:job.step,finished:job.finished.size}});
+  }
   const binary = await findAudiveris();
-  if (req.method === 'GET') return reply(200, {desktop:true, installed:!!binary});
+  if (req.method === 'GET') return reply(200, {desktop:true, installed:!!binary, liveProgress:true});
   if (!binary) return reply(503, {error:'Install Audiveris on this computer and try again. See the desktop setup in the README.'});
-  if (busy) return reply(409, {error:'Another PDF is being analyzed. Try again when it finishes.'});
+  if (activeJob) return reply(409, {error:'Another PDF is being analyzed. Try again when it finishes.'});
   const length = Number(req.headers['content-length']);
   if (req.headers['content-type'] !== 'application/pdf' || !(length > 0 && length <= 100*1024*1024))
     return reply(400, {error:'Choose a PDF up to 100 MB, or import an MXL exported in Audiveris.'});
-  busy = true;
+  const job = {id,offset:0,finished:new Set(),page:0,total:0,step:''};
+  activeJob = job;
   const controller = new AbortController();
   res.once('close', () => controller.abort());
   let directory;
@@ -64,6 +107,7 @@ async function handleAudiveris(req, res, host, port) {
     const bytes = Buffer.concat(chunks);
     if (!bytes.subarray(0,1024).includes('%PDF-')) return reply(400, {error:'The attachment is not a PDF.'});
     directory = await fs.mkdtemp(path.join(os.tmpdir(), 'piano-audiveris-'));
+    job.directory = directory;
     const input = path.join(directory, 'score.pdf');
     await fs.writeFile(input, bytes);
     await execute(binary, ['-batch','-transcribe','-export','-output',directory,'--',input], {
@@ -87,7 +131,7 @@ async function handleAudiveris(req, res, host, port) {
   } finally {
     try { if (directory) await fs.rm(directory, {recursive:true, force:true, maxRetries:3}); }
     catch (error) { console.error('Could not clean the temporary Audiveris folder:', error.message); }
-    busy = false;
+    activeJob = null;
   }
 }
 

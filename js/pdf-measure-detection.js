@@ -186,6 +186,20 @@ export function rasterStaves(pixels,width,height) {
   return findStaves(horizontalLines(pixels,width,height),width);
 }
 
+// Use the actual notation staff height. Small notation above full-size TAB can
+// otherwise accumulate a vertical error on every subsequent system of the page.
+export function notationAboveTab(pixels,width,height) {
+  const staves=rasterStaves(pixels,width,height), systems=[];
+  for (let i=0;i<staves.length;i+=2) {
+    const upper=staves[i], lower=staves[i+1];
+    if (upper.lines!==5 || lower?.lines!==6 ||
+        Math.abs(upper.left-lower.left)>width*.05 || Math.abs(upper.right-lower.right)>width*.05) return [];
+    systems.push({y:Math.max(0,(upper.top-2*upper.gap)/height),
+      end:Math.min(1,(upper.bottom+2*upper.gap)/height,(upper.bottom+lower.top)/2/height)});
+  }
+  return systems;
+}
+
 export function detectPdfPage(pdfPage,page,area = null) {
   return readPdfRaster(pdfPage,(gray,width,height,{left,top,pageWidth,pageHeight}) => {
     const found = detectMeasureBoxes(gray,width,height,page,pageWidth,!!area);

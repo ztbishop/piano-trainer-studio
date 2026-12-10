@@ -257,6 +257,10 @@ The same test previews candidate positions against the independent CSV. Using th
 
 Run `node tests/desktop-audiveris.cjs` for desktop availability, missing-installation guidance, local access restrictions and input checks without a converter. The browser test also exercises a missing-installation response in the editor.
 
+Run `node tests/audiveris-result-browser.cjs` to replay live page progress and unsuccessful highlight imports on desktop and phone viewports, including byte-identical MXL recovery. Run `node tests/arirang-audiveris-browser.cjs <original.xml> <original.pdf> <audiveris.mxl>` with Yenne Lee’s eight-page *Arirang Fantasy* edition. It exercises the normal review and save flow, an explicitly labeled TAB staff in one or two parts, and rejection of a second unidentified sounding part. Set `PT_TEST_STATIC=1` to exercise manual MXL import on a simulated public hostname with no desktop service. Both tests use Chrome and accept `PT_TEST_ORIGIN`.
+
+On Windows with Audiveris 5.11, a live two-page Arirang conversion reported the current page, recognition stage and completed-page percentage. The full export produced 145 reviewable boxes on eight pages. Against the corresponding OMR staff lines, every new box covered the upper notation and excluded the lower TAB. The largest horizontal boundary difference was 1.47 pixels at a page width of 820 pixels. The importer placed 1,038 of 1,316 attack positions. Individual note alignments were not independently proofread.
+
 Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking and ambiguous staff evidence. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
 
 ### PDF and Split grading latency

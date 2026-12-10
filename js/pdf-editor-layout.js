@@ -28,9 +28,12 @@ export function mountPdfEditor(view) {
           <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">
             <h2 id="pdf-analysis-heading">Analyze this PDF with Audiveris</h2>
             <p data-field="progress" role="status"></p>
+            <progress data-field="pages" aria-label="Pages processed by Audiveris" hidden></progress>
+            <span data-field="elapsed" hidden></span>
             <label hidden>Movement <select data-field="movements"></select></label>
             <button type="button" data-field="use" hidden>Review movement</button>
-            <a href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
+            <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
+            <a data-field="download" hidden>Save Audiveris MXL</a>
             <button type="button" data-field="cancel">Cancel</button>
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">

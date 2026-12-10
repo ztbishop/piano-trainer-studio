@@ -138,6 +138,10 @@ For a custom installation, set the environment variable `PIANO_TRAINER_AUDIVERIS
 
 **If you see only “Import Audiveris highlights…” in Mark measures**, save your work, close the running launcher, start **Piano Trainer - Desktop** again from the updated project, and refresh the trainer tab. Older running servers need a restart to pick up the conversion command. **Forget markings** clears your saved boxes and repeat mappings. You can run analysis with your existing markings in place.
 
+**While Audiveris runs**, the desktop dialog shows elapsed time. As the converter reports progress, it adds the current page, the recognition step and the percentage of pages finished. A long page can stay at the same percentage while the step changes. If the export cannot be matched to your score, the dialog explains why. **Save Audiveris MXL** keeps the export so you can retry after adjusting your markings.
+
+**Notation with guitar TAB underneath:** For PDF highlights, Piano Trainer can follow the upper notation and ignore the lower six-line TAB when the two can be identified. This worked on the eight-page *Arirang Fantasy* PDF. Review the proposed boxes and note positions before saving. For TAB alone or an export with competing parts, use a matching digital score and **Find boxes**, or choose a standard-notation edition. If the PDF is your only source for a playable score, prefer a notation edition and check Audiveris’s transcription before practicing.
+
 ### ℹ️ Notes
 - The standard practice features include their browser dependencies, including Tone.js.
 - If nothing opens, check the terminal/command window for errors

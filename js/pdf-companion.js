@@ -93,25 +93,38 @@ function initPdfCompanion() {
   function importForCurrentMeasure() {
     const version = generation, revision = editRevision, scan = scanVersion;
     const first = Number(measure.value), firstPage = page;
-    return async selected => {
-      try {
-        const xml = await extractMusicXmlFromMxl(await selected.arrayBuffer());
-        if (version!==generation || revision!==editRevision || scan!==scanVersion || !editing) return;
-        const sources = new Map();
-        mapping.forEach((printed,i) => {
-          const source = visits[i].measure;
-          sources.set(printed,!sources.has(printed) || sources.get(printed)===source ? source : null);
-        });
-        const rows = importPositions(xml,{boxes,score:osmd.Sheet.SourceMeasures,first,firstPage,
-          pages:pageAspects,sourceFor:number=>sources.get(number)});
-        reviewHighlights(rows);
-      } catch(error) { if (version===generation) message('Could not import PDF highlights. '+error.message); }
+    return async (selected,signal) => {
+      const xml = await extractMusicXmlFromMxl(await selected.arrayBuffer());
+      function checkSelection() {
+        signal?.throwIfAborted();
+        if (version!==generation || revision!==editRevision || scan!==scanVersion || !editing) {
+          throw Error('The score or markings changed. Choose the starting measure and import the MXL again.');
+        }
+      }
+      checkSelection();
+      const sources = new Map();
+      mapping.forEach((printed,i) => {
+        const source = visits[i].measure;
+        sources.set(printed,!sources.has(printed) || sources.get(printed)===source ? source : null);
+      });
+      const rows = await importPositions(xml,{boxes,score:osmd.Sheet.SourceMeasures,first,firstPage,
+        pages:pageAspects,sourceFor:number=>sources.get(number),readTabSystems:async number => {
+          checkSelection();
+          if (!pageAspects[number-1]) return [];
+          const {readPdfRaster,notationAboveTab} = await import('./pdf-measure-detection.js');
+          return readPdfRaster(await pdf.getPage(number),notationAboveTab);
+        }});
+      checkSelection();
+      reviewHighlights(rows);
     };
   }
   picker.onchange = () => {
     const selected = picker.files[0];
     picker.value = '';
-    if (selected) importForCurrentMeasure()(selected);
+    const version = generation;
+    if (selected) importForCurrentMeasure()(selected).catch(error => {
+      if (version === generation && editing) message('Could not import PDF highlights. '+error.message);
+    });
   };
   byId('analyze').onclick = () => analysis.start(attachedFile,importForCurrentMeasure());
   const pagesRoot=byId('pages');
@@ -227,6 +240,7 @@ function initPdfCompanion() {
     } else cancelBeat();
   }
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{
+    if (analysisDialog.open || dialog.open) return;
     if(number===page || view.hidden)return;
     if (scoreReview && !proposals) { goPage(number,false); return; }
     if(editing){

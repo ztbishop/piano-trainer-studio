@@ -43,6 +43,10 @@ Repeat visits reuse the same positions. Save the score and PDF to the library to
 
 Suggestions are saved with their measure for later review. For highlights saved before suggestions were introduced, import the matching MXL again to add candidates. Your previously placed spots take priority.
 
+On a notation-plus-TAB page, the highlight importer can read the upper notation when Audiveris identifies the lower staff as TAB or exports it separately with only rests. For new boxes, the reader checks for a five-line staff above a six-line staff on the attached PDF. It proposes a box around the upper notation. If the rows cannot be aligned, use **Find boxes** or draw your boxes, then import the MXL again. Existing boxes keep the bounds you chose. Exports with two separately sounding parts and no clear TAB designation need a notation-only export or ordinary measure marking.
+
+The two marking tools can work in sequence. Use **Find boxes** when you want whole-measure highlights, when you want to mark just an excerpt, or when the imported boxes need help. Add Audiveris highlights when you want more precise positions inside those measures. If you like the boxes Audiveris proposes, you can save them in the review and skip **Find boxes**.
+
 ## Repeats and endings
 
 While paused at the beginning of a loop, moving **Beginning Measure** earlier also moves the cursor and PDF highlight to the new start. With **Auto Scroll** on, **Reset** brings the mapped start back into view, even after browsing to another page. If you click a box with no assigned visit, the reader opens **Map repeats and endings**. Check the proposed visit and choose **Map range** to save the link. If a loop excludes an already mapped box, the message shows the active range.

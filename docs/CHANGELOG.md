@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 10, 2026 — Show Audiveris progress and follow notation above TAB
+
+Desktop analysis shows elapsed time, page and recognition step. If a highlight import fails, the player can read the reason and keep the MXL. The highlight editor can use the upper notation on supported notation-plus-TAB pages. [Setup and limitations](../README.md#optional-desktop-pdf-analysis) · [Arirang check](DEVELOPMENT.md#audiveris-pdf-highlight-import)
+
 ## December 9, 2026 — Create a practice score directly from a PDF
 
 The desktop launcher can recognize a PDF, open the selected movement as a digital score and attach the original page. The marker shows the Audiveris analysis action even when the launcher needs setup or a restart. [PDF-first walkthrough](../README.md#if-you-only-have-a-piano-pdf)

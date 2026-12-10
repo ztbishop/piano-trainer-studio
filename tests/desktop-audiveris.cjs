@@ -13,7 +13,9 @@ async function main() {
   try {
     process.env.PIANO_TRAINER_AUDIVERIS = path.join(__dirname,'absent-audiveris');
     const probe = await fetch(origin,{headers});
-    assert.deepEqual(await probe.json(),{desktop:true,installed:false});
+    assert.deepEqual(await probe.json(),{desktop:true,installed:false,liveProgress:true});
+    const idle = await fetch(origin,{headers:{...headers,'X-Piano-Trainer-Job':'unused'}});
+    assert.deepEqual(await idle.json(),{progress:null});
     const unavailable = await fetch(origin,{method:'POST',headers,body:'%PDF-'});
     assert.equal(unavailable.status,503);
     assert.match((await unavailable.json()).error,/Install Audiveris/);
