@@ -1,9 +1,11 @@
+import {suggestedPositions} from './pdf-audiveris.js';
 // Review is a private draft until Save. The crop comes from the attached PDF itself.
 export function highlightReview(dialog) {
   const get = name => dialog.querySelector('[data-field="'+name+'"]');
   const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
   const status = get('status'), next = get('missing');
   let draft, renderId = 0, task;
+  let preview = null;
   function stopRender() { renderId++; task?.cancel(); task = null; }
   function update() {
     const row = draft.rows[bar.selectedIndex];
@@ -23,7 +25,21 @@ export function highlightReview(dialog) {
     const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
     status.textContent = notice + (missing ? missing+' missing. Unplaced notes use the usual guide.' : 'Every attack has a position. Check the marks before saving.');
     next.disabled = !missing;
-    get('slider').value = points[attack.selectedIndex]?.x ?? 0.5;
+    const options = suggestedPositions(points, attack.selectedIndex);
+    const suggest = get('suggest'), accept = get('accept');
+    suggest.hidden = !options.length || (preview !== null && options.length === 1);
+    suggest.textContent = preview === null ? 'Suggest a position' : 'Next suggestion';
+    accept.hidden = preview === null;
+    if (preview !== null) {
+      const tick = document.createElement('i');
+      tick.style.left = 100*options[preview]+'%';
+      tick.className = 'suggestion';
+      markers.append(tick);
+      status.textContent = 'Suggestion '+(preview+1)+' of '+options.length+'. Check the dashed line against the printed note.';
+    } else if (points[attack.selectedIndex]?.x === null && !options.length) {
+      status.textContent += ' No matching printed position is available here. Click the note or leave it open.';
+    }
+    get('slider').value = preview === null ? (points[attack.selectedIndex]?.x ?? 0.5) : options[preview];
   }
   async function showBar() {
     stopRender();
@@ -45,6 +61,7 @@ export function highlightReview(dialog) {
     } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
   }
   function place(x) {
+    preview = null;
     draft.rows[bar.selectedIndex].points[attack.selectedIndex].x=x;
     update();
   }
@@ -55,9 +72,16 @@ export function highlightReview(dialog) {
   };
   get('slider').oninput = e => place(Number(e.target.value));
   get('clear').onclick = () => place(null);
-  attack.onchange = update;
-  bar.onchange = () => { attack.selectedIndex=0; update(); showBar(); };
+  get('suggest').onclick = () => {
+    const options = suggestedPositions(draft.rows[bar.selectedIndex].points, attack.selectedIndex);
+    preview = preview === null ? 0 : (preview+1)%options.length;
+    update();
+  };
+  get('accept').onclick = () => place(suggestedPositions(draft.rows[bar.selectedIndex].points, attack.selectedIndex)[preview]);
+  attack.onchange = () => { preview=null; update(); };
+  bar.onchange = () => { preview=null; attack.selectedIndex=0; update(); showBar(); };
   next.onclick = () => {
+    preview = null;
     const pending = draft.rows.flatMap((r,b)=>r.points.map((p,i)=>({b,i,x:p.x}))).filter(p=>p.x===null);
     const p = pending.find(p=>p.b>bar.selectedIndex || (p.b===bar.selectedIndex && p.i>attack.selectedIndex)) || pending[0];
     bar.selectedIndex=p.b; update(); attack.selectedIndex=p.i; update(); showBar();
@@ -75,7 +99,7 @@ export function highlightReview(dialog) {
   };
   dialog.onclose = () => { stopRender(); draft=null; };
   return (rows,pdf,label,save) => {
-    draft={rows,pdf,save}; bar.replaceChildren(...rows.map(r=>new Option(label(r.number)+(r.needsReview?' · check':''),r.number)));
+    preview=null; draft={rows,pdf,save}; bar.replaceChildren(...rows.map(r=>new Option(label(r.number)+(r.needsReview?' · check':''),r.number)));
     const enabled = get('enabled');
     enabled.checked = rows.some(row => row.enabled!==false);
     enabled.indeterminate = enabled.checked && rows.some(row=>row.enabled===false);

@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 9, 2026 — Suggest missing highlight positions and analyze PDFs on desktop
+
+The PDF editor can preview a candidate on the printed note before the player accepts it. The desktop launcher can pass an attached PDF to a locally installed Audiveris and open the chosen movement in the same editor. [Desktop setup](../README.md#optional-desktop-pdf-analysis) · [Träumerei results](DEVELOPMENT.md#audiveris-pdf-highlight-import)
+
 ## December 9, 2026 — Import optional Audiveris positions for PDF highlights
 
 Mark measures can read a separate Audiveris piano MXL, preview the spots on the attached PDF and save corrections for future visits. The original score supplies playback and grading. Chrome verified all 215 sounding visits in the photographed Träumerei after library reopen. [Practice guide](COMPANION_PDF.md#optional-audiveris-highlights) · [Acceptance check](DEVELOPMENT.md#audiveris-pdf-highlight-import)

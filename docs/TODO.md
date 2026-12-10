@@ -19,6 +19,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 - Check the [PDF beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
   - Four scanned grand-staff openings now pass in Chrome, including bass first and a repeated leading rest. Check additional editions and physical playing feel. [Study and regression](diagnostics/PDF_BEAT_POSITION_STUDY.md)
   - [x] Import optional Audiveris MXL positions and save reviewed corrections with the PDF. Chrome verified the photographed Träumerei after library reopen, including repeats and original-score grading. Cropped phone photos and human review time remain open. [Acceptance check](DEVELOPMENT.md#audiveris-pdf-highlight-import)
+  - [x] Offer reviewable suggestions and run installed Audiveris from the desktop launcher. Verified both Träumerei workflows on Windows. The Mac installer and launcher combination still needs a device check. [Setup](../README.md#optional-desktop-pdf-analysis) · [Results](DEVELOPMENT.md#audiveris-pdf-highlight-import)
 
 ### Companion scores and practice workflows
 

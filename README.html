@@ -49,6 +49,8 @@
       .then(md => {
         const content = document.getElementById('content');
         content.innerHTML = marked.parse(md);
+        if (location.hash === '#optional-desktop-pdf-analysis')
+          document.getElementById('optional-desktop-pdf-analysis')?.scrollIntoView();
 
         // GitHub follows the Markdown link. The website opens its HTML viewer.
         const ledGuide = content.querySelector('a[href="docs/LED-Setup.md"]');

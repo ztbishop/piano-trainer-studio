@@ -9,7 +9,7 @@ const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 const truth = fs.readFileSync(path.join(__dirname,'../docs/diagnostics/fixtures/traumerei-position-study.csv'),'utf8')
   .trim().split(/\r?\n/).slice(1).map(line=>{
     const [bar,attack,,left,right,x,,,,,,,visits]=line.split(',');
-    return {bar:+bar,attack:+attack,x:+x,u:(x-left)/(right-left),visits:+visits};
+    return {bar:+bar,attack:+attack,x:+x,width:right-left,u:(x-left)/(right-left),visits:+visits};
   });
 
 async function main() {
@@ -28,6 +28,25 @@ async function main() {
     await el('pdf-file').setInputFiles(pdf);
     await el('pdf-map').waitFor();
     const unedited=await snapshot();
+    async function analyze() {
+      const endpoint = new URL('/desktop/audiveris',origin).href;
+      await p.route(endpoint,route => route.fulfill({status:503,json:{error:'Install Audiveris on this computer and try again.'}}));
+      await el('pdf-analyze').click();
+      await el('pdf-analysis').getByText('Desktop setup instructions').waitFor();
+      await el('pdf-analysis').getByRole('button',{name:'Cancel'}).click();
+      assert.deepEqual(await snapshot(),unedited);
+      await p.unroute(endpoint);
+      await el('pdf-analyze').click();
+      const analysis = el('pdf-analysis');
+      const movement = analysis.locator('[data-field="movements"]');
+      await movement.waitFor({timeout:300000});
+      assert.equal(await movement.locator('option').count(),2);
+      if (process.env.PT_TEST_SCREENSHOTS) await analysis.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'analysis-movements.png')});
+      await analysis.getByRole('button',{name:'Review movement'}).click();
+      await field('save').waitFor();
+      assert.equal(await field('bar').locator('option').count(),25);
+      console.log('Desktop PDF conversion:',await field('status').textContent());
+    }
     await el('pdf-position-file').setInputFiles({name:'invalid.mxl',mimeType:'application/octet-stream',buffer:Buffer.from('invalid')});
     await p.waitForFunction(()=>document.querySelector('#pdf-status').textContent.includes('Could not import'));
     assert.deepEqual(await snapshot(),unedited);
@@ -40,16 +59,42 @@ async function main() {
     assert.match(await field('status').textContent(),/11 missing/);
     await p.waitForFunction(()=>!document.querySelector('[data-field="picture"]').disabled);
     if (process.env.PT_TEST_SCREENSHOTS) await el('pdf-highlight-review').screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'highlight-desktop.png')});
+    await field('missing').click();
+    await field('suggest').click();
+    assert.match(await field('attack').locator('option:checked').textContent(),/missing/);
+    const dashed = await field('markers').locator('.suggestion').evaluate(tick=>parseFloat(tick.style.left)/100);
+    assert(Math.abs(Number(await field('slider').inputValue())-dashed)<=0.001);
+    if (process.env.PT_TEST_SCREENSHOTS) await el('pdf-highlight-review').screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'suggestion.png')});
     await field('cancel').click();assert.deepEqual(await snapshot(),unedited);
-    await pick();
+    if (process.env.PT_TEST_DESKTOP_AUDIVERIS) await analyze();
+    else await pick();
+    let offered=0, firstCorrect=0, accepted=0;
     for(let i=0;i<11;i++){
       await field('missing').click();
       const bar=Number(await field('bar').inputValue())-1, attack=Number(await field('attack').inputValue())+1;
-      const {u}=truth.find(e=>e.bar===bar && e.attack===attack);
+      const {u,width}=truth.find(e=>e.bar===bar && e.attack===attack);
       await p.waitForFunction(()=>!document.querySelector('[data-field="picture"]').disabled);
       const bounds=await field('picture').boundingBox();
-      await field('picture').click({position:{x:u*bounds.width,y:bounds.height/2}});
+      let used=false;
+      if (await field('suggest').isVisible()) {
+        offered++;
+        await field('suggest').click();
+        const count=Number((await field('status').textContent()).match(/of (\d+)/)[1]);
+        for (let n=0;n<count;n++) {
+          const x=await field('markers').locator('.suggestion').evaluate(tick=>parseFloat(tick.style.left)/100);
+          if (Math.abs(x-u)*width*820/1024<=4) {
+            await field('accept').click();
+            if (!n) firstCorrect++;
+            used=true;accepted++;break;
+          }
+          if (n+1<count) await field('suggest').click();
+        }
+      }
+      if (!used) await field('picture').click({position:{x:u*bounds.width,y:bounds.height/2}});
     }
+    console.log('Position suggestions:',{offered,firstCorrect,accepted,manual:11-accepted});
+    assert(accepted>=9);
+    if (!process.env.PT_TEST_DESKTOP_AUDIVERIS) assert.equal(accepted,9);
     assert.match(await field('status').textContent(),/Every attack/);
     await p.setViewportSize({width:390,height:844});
     const rect=await el('pdf-highlight-review').boundingBox();assert(rect.x>=0 && rect.x+rect.width<=391);
@@ -76,7 +121,13 @@ async function main() {
     assert.equal((await p.evaluate(()=>AppState.currentScoreData)).trim(),fs.readFileSync(score,'utf8').trim());
     await openPdfMenu(p);await el('pdf-start-marking').click();
     await el('pdf-edit-positions').click();
-    await field('clear').click();await field('cancel').click();
+    const [written,box]=Object.entries(saved.boxes).find(([,b])=>b.highlights.points.some(p=>p.candidates?.includes(p.x)));
+    const index=box.highlights.points.findIndex(p=>p.candidates?.includes(p.x));
+    await field('bar').selectOption(written);
+    await field('attack').selectOption(String(index));
+    await field('clear').click();await field('suggest').click();
+    assert.match(await field('status').textContent(),/Suggestion/);
+    await field('cancel').click();
     assert.deepEqual(await snapshot(),saved);
     await el('pdf-edit-positions').click();
     await field('enabled').uncheck();await field('save').click();

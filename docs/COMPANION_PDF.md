@@ -30,14 +30,16 @@ Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn
 
 ### Optional Audiveris highlights
 
-Use this when the PDF strip falls between the printed notes. Open your usual digital score in Piano Trainer and attach its PDF. In the separate Audiveris desktop app, recognize the same printed edition and export the piano part as compressed MusicXML (`.mxl`). If Audiveris exports several movements, select the one you are practicing.
+Use this when the PDF strip falls between the printed notes. Open your usual digital score in Piano Trainer and attach its PDF. The desktop launcher can run Audiveris for you. For manual import, recognize the same printed edition in Audiveris and export the piano part as compressed MusicXML (`.mxl`). If Audiveris exports several movements, select the one you are practicing.
 
-1. Open **Scores → PDF → Mark measures → Import Audiveris highlights…** and choose the export. A full-score export starts at the first written measure. For a shorter passage, select its starting page and printed measure before importing.
+1. Open **Scores → PDF → Mark measures**. Choose **Import Audiveris highlights…** for an existing export, or use **Analyze this PDF with Audiveris** in the desktop launcher to create the export locally. Select a movement if prompted. A full-score export starts at the first written measure. For a shorter passage, select its starting page and printed measure before importing. [Desktop setup](../README.md#optional-desktop-pdf-analysis)
 2. Check the measure shown in the preview. Existing boxes take priority. For an uncropped matching page, the import can also propose boxes from the export. If the preview shows the wrong part of the page, cancel and mark the boxes first.
-3. Choose **Next missing** to visit an unplaced note or chord. Click its printed notehead or use the position slider. To move an existing spot, select its attack first. The selected line is orange. Measures marked **check** have a pitch, rhythm or column-count disagreement worth inspecting.
+3. Choose **Next missing** to visit an unplaced note or chord. **Suggest a position** previews a dashed line at a printed note that matches an expected pitch or falls near the expected position between neighboring marks. If several qualify, **Next suggestion** cycles through them. **Use suggestion** accepts the displayed line into your draft. You can also click a printed notehead, use the slider, or leave the spot open. To move an existing spot, select its attack first. The selected line is orange. Measures marked **check** have a pitch, rhythm or column-count disagreement worth inspecting.
 4. Choose **Save highlights**. A blank spot uses the usual guide. **Cancel** discards the draft. The original digital score supplies the notes, timing, repeats and grading.
 
 Repeat visits reuse the same positions. Save the score and PDF to the library to reopen them together. Later, choose **Mark measures → Review saved highlights** to adjust a spot. To switch back to the usual guide while keeping your corrections, uncheck **Use these highlights during practice** and save.
+
+Suggestions are saved with their measure for later review. For highlights saved before suggestions were introduced, import the matching MXL again to add candidates. Your previously placed spots take priority.
 
 ## Repeats and endings
 

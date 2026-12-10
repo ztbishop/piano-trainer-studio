@@ -6,8 +6,12 @@ export function resizeHighlightBox(previous, box) {
   if (!previous?.highlights || previous.page !== box.page ||
       previous.y >= box.y+box.h || box.y >= previous.y+previous.h) return box;
   const points = previous.highlights.points.map(p => {
-    const x = (previous.x + previous.w*p.x - box.x) / box.w;
-    return {t:p.t, x:p.x!==null && x>=0 && x<=1 ? x : null};
+    const move = x => (previous.x + previous.w*x - box.x) / box.w;
+    const inside = x => x>=0 && x<=1;
+    const x = move(p.x);
+    const point = {t:p.t, x:p.x!==null && inside(x) ? x : null};
+    if (p.candidates) point.candidates = p.candidates.map(move).filter(inside);
+    return point;
   });
   return {...box, highlights:{...previous.highlights, points}};
 }
@@ -60,11 +64,43 @@ function match(notes, groups) {
     const best = Math.max(0,...scores), k = scores.indexOf(best);
     return best && scores.lastIndexOf(best) === k ? k : -1;
   });
-  return notes.map((n,i) => {
+  const points = notes.map((n,i) => {
     const k = indices[i];
     const ordered = k >= 0 && indices.every((v,j) => v < 0 || j === i || (j < i ? v < k : v > k));
-    return {t:n.key, x:ordered ? xs[k] : null};
+    const point = {t:n.key, x:ordered ? xs[k] : null};
+    if (!ordered) {
+      // Keep printed columns sharing a pitch, even when OCR misread their rhythm.
+      point.candidates = groups.map((group,j) => ({
+        x:xs[j], overlap:new Set(group.filter(p => n.pitches.has(p.midi)).map(p => p.midi)).size
+      })).filter(c => c.overlap).sort((a,b) => b.overlap-a.overlap ||
+        Math.abs(a.x-n.key/1e8)-Math.abs(b.x-n.key/1e8)).map(c => c.x);
+    }
+    return point;
   });
+  // OCR can place a column correctly while misreading every pitch. Offer nearby
+  // printed columns for visual review, within half the local note spacing.
+  for (const [i,p] of points.entries()) {
+    if (p.x !== null) continue;
+    const before = points.slice(0,i).findLast(n => n.x !== null) || {t:0,x:0};
+    const after = points.slice(i+1).find(n => n.x !== null) || {t:1e8,x:1};
+    const scale = (after.x-before.x)/(after.t-before.t);
+    const estimate = before.x+(p.t-before.t)*scale;
+    const leftStep = p.t-(points[i-1]?.t ?? 0);
+    const rightStep = (points[i+1]?.t ?? 1e8)-p.t;
+    const nearby = xs.filter(x => x > before.x && x < after.x &&
+      x >= estimate-leftStep*scale/2 && x <= estimate+rightStep*scale/2);
+    nearby.sort((a,b) => Math.abs(a-estimate)-Math.abs(b-estimate));
+    p.candidates = [...new Set([...p.candidates,...nearby])];
+  }
+  return points;
+}
+
+export function suggestedPositions(points, index) {
+  const point = points[index];
+  if (point?.x !== null) return [];
+  const left = points.slice(0,index).findLast(p => p.x !== null)?.x ?? -1;
+  const right = points.slice(index+1).find(p => p.x !== null)?.x ?? 2;
+  return (point.candidates || []).filter(x => x > left && x < right);
 }
 
 export function importPositions(xml, {boxes, score, first, firstPage, pages, sourceFor}) {

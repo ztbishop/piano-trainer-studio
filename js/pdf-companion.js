@@ -7,6 +7,7 @@ import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {attackLabels, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
+import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 
@@ -47,6 +48,8 @@ function initPdfCompanion() {
   let selection = null;
   const dialog = byId('highlight-review'), picker = byId('position-file');
   const reviewPositions = highlightReview(dialog);
+  const analysis = desktopAnalysis(byId('analysis'));
+  let desktopAvailable = false, desktopChecked = false;
   let pageAspects = [];
   function reviewHighlights(rows) {
     const version = generation;
@@ -65,24 +68,30 @@ function initPdfCompanion() {
     if (rows.length) reviewHighlights(rows);
   };
   byId('import-positions').onclick = () => picker.click();
-  picker.onchange = async () => {
-    const selected = picker.files[0], version = generation, revision = editRevision, scan = scanVersion;
-    picker.value = '';
-    if (!selected) return;
+  function importForCurrentMeasure() {
+    const version = generation, revision = editRevision, scan = scanVersion;
     const first = Number(measure.value), firstPage = page;
-    try {
-      const xml = await extractMusicXmlFromMxl(await selected.arrayBuffer());
-      if (version!==generation || revision!==editRevision || scan!==scanVersion || !editing) return;
-      const sources = new Map();
-      mapping.forEach((printed,i) => {
-        const source = visits[i].measure;
-        sources.set(printed,!sources.has(printed) || sources.get(printed)===source ? source : null);
-      });
-      const rows = importPositions(xml,{boxes,score:osmd.Sheet.SourceMeasures,first,firstPage,
-        pages:pageAspects,sourceFor:number=>sources.get(number)});
-      reviewHighlights(rows);
-    } catch(error) { if (version===generation) message('Could not import PDF highlights. '+error.message); }
+    return async selected => {
+      try {
+        const xml = await extractMusicXmlFromMxl(await selected.arrayBuffer());
+        if (version!==generation || revision!==editRevision || scan!==scanVersion || !editing) return;
+        const sources = new Map();
+        mapping.forEach((printed,i) => {
+          const source = visits[i].measure;
+          sources.set(printed,!sources.has(printed) || sources.get(printed)===source ? source : null);
+        });
+        const rows = importPositions(xml,{boxes,score:osmd.Sheet.SourceMeasures,first,firstPage,
+          pages:pageAspects,sourceFor:number=>sources.get(number)});
+        reviewHighlights(rows);
+      } catch(error) { if (version===generation) message('Could not import PDF highlights. '+error.message); }
+    };
+  }
+  picker.onchange = () => {
+    const selected = picker.files[0];
+    picker.value = '';
+    if (selected) importForCurrentMeasure()(selected);
   };
+  byId('analyze').onclick = () => analysis.start(attachedFile,importForCurrentMeasure());
   const pagesRoot=byId('pages');
   let beat, reviewingBeats = false;
   const recentVisits = [];
@@ -366,6 +375,7 @@ function initPdfCompanion() {
     const reviewing = !!(scoreReview || proposals);
     const overview = !!scoreReview && !proposals;
     byId('import-positions').hidden = reviewing || !!selection || find.disabled;
+    byId('analyze').hidden = !desktopAvailable || byId('import-positions').hidden;
     byId('edit-positions').hidden = byId('import-positions').hidden || !Object.values(boxes).some(b=>b.highlights);
     byId('review').hidden=!reviewing;
     find.hidden=findPage.hidden=byId('remove').hidden=reviewing || !!selection;
@@ -392,6 +402,7 @@ function initPdfCompanion() {
     byId('number-label').textContent=selection || scoreReview?.groups ? 'Selection starts at' : proposals?'First measure':'Measure';
   }
   function endReview() {
+    analysis.cancel();
     if (scoreReview) {
       reader.preview([],boxElement);
       if (editing) {
@@ -618,6 +629,10 @@ function initPdfCompanion() {
     clearBeats();
     if (dialog.open) dialog.close();
     editing = value;
+    if (editing && !desktopChecked) {
+      desktopChecked = true;
+      hasDesktopAnalysis().then(available => { desktopAvailable=available; reviewControls(); });
+    }
     endReview();byId('position').hidden=true;
     cancelDrag();
     byId('tools').hidden = !editing;

@@ -46,6 +46,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `quick-start.html` and `js/quick-start-content.js` = supplementary help content; neither is referenced by the current index script chain. Current in-app help markup is in `index.html`.
 - `local-web-server.js` = optional Node static server and LAN connection-info page
 - `helper/server.js` = optional transport-only localhost WLED HTTP/DDP bridge
+- `desktop-audiveris.js` runs a separately installed Audiveris for the loopback app server. Each user-requested conversion uses a temporary directory. The editor passes the resulting movement through the same PDF-position importer as a manually selected MXL.
 - `debug-overlay.js` = supplementary root diagnostic file; not loaded by the current app index. Do not assume it owns the production feedback debug layer.
 - `style.css` and `index.html` = actual interface/layout/controls and static welcome content; toolbar code owns panel state rather than the entire markup
 

@@ -251,6 +251,10 @@ Run `node tests/audiveris-photo-browser.cjs <original.musicxml> <photograph.pdf>
 
 Chrome found 151 positions and 11 gaps, saved 25 measure boxes and restored the corrected highlights after a library reload. All 215 Realtime sounding visits, including the repeat, landed within four pixels at an 820-pixel reference width. Wait for Me credited the original score's opening C. The checks also cover cancellation, the practice toggle, malformed imports, desktop and phone review layout, and box resizing. No physical piano or speaker measurements were taken.
 
+The same test previews candidate positions against the independent CSV. Using the archived MXL from the photograph, the first suggestion matched nine of the eleven gaps. The last two in measure 2 required clicks on the page. To exercise the launcher, run the loopback server with Audiveris installed and set `PT_TEST_DESKTOP_AUDIVERIS=1` for the test. On Windows, Audiveris 5.11.0 read the attached PDF and returned two movements. The first movement again had eleven gaps, and all eleven first suggestions matched on that fresh export. Both runs verified all 215 visits after reopening. These counts depend on the recognition output and edition. Mac execution and human review time remain unmeasured.
+
+Run `node tests/desktop-audiveris.cjs` for desktop availability, missing-installation guidance, local access restrictions and input checks without a converter. The browser test also exercises a missing-installation response in the editor.
+
 Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking and ambiguous staff evidence. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
 
 ### PDF and Split grading latency

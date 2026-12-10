@@ -10,6 +10,8 @@ const LibraryPDF = {
         return guide.points.every(p => {
             if (!Number.isInteger(p?.t) || p.t <= lastTime || p.t >= 1e8) return false;
             lastTime = p.t;
+            if (p.candidates !== undefined && (!Array.isArray(p.candidates) ||
+                !p.candidates.every(x => Number.isFinite(x) && x >= 0 && x <= 1))) return false;
             if (p.x === null) return true;
             if (!Number.isFinite(p.x) || p.x <= lastX || p.x > 1 || p.x < 0) return false;
             lastX = p.x;

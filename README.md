@@ -112,8 +112,22 @@ Open:
 - Press **Play** or open **Practice**
 - Before pressing play, you can click any measure in the song to start playback there
 
+<a id="optional-desktop-pdf-analysis"></a>
+
+### Optional desktop PDF analysis
+
+Use this if you practice from a printed PDF and want the moving strip to land on its notes. Piano Trainer can ask Audiveris to read the PDF on your computer. Your open digital score supplies the timing, expected notes and grading.
+
+1. Install Node.js as described above so you can run Piano Trainer’s desktop launcher.
+2. Install the **Audiveris desktop app**. On Windows, run the official Windows installer and keep its default location. On Mac, choose the disk image for Apple silicon or Intel, drag Audiveris to **Applications**, and open it once to complete first-run setup. The desktop package includes the batch command and Java runtime. [Official installers](https://github.com/Audiveris/audiveris/releases) · [Audiveris installation guide](https://audiveris.github.io/audiveris/_pages/tutorials/install/binaries/)
+3. Start **Piano Trainer - Desktop** from the Windows or Mac Launchers folder. Use the local address it opens on that computer. If Live Server already occupies that port, stop Live Server before starting the desktop launcher.
+4. Open your digital score, attach the matching PDF, then choose **Scores → PDF → Mark measures → Analyze this PDF with Audiveris**. For a shorter excerpt, select its starting printed measure and page first. Keep the launcher open during analysis. If Audiveris finds multiple movements, choose the one matching your score.
+5. Choose **Next missing** to review a gap. **Suggest a position** previews a dashed line when the export contains a plausible note. Choose **Use suggestion**, click a better spot, or leave the spot open. **Save highlights** keeps the reviewed positions for repeats and library reopening.
+
+For a custom installation, set the environment variable `PIANO_TRAINER_AUDIVERIS` to the full path of the Audiveris executable, then restart the launcher. The usual Windows path is `C:\Program Files\Audiveris\Audiveris.exe`. The website, Live Server and Wi-Fi launcher support **Import Audiveris highlights…** with an MXL you export separately. [Companion PDF guide](docs/COMPANION_PDF.md)
+
 ### ℹ️ Notes
-- No additional libraries need to be installed — all dependencies (including Tone.js) are already included
+- The standard practice features include their browser dependencies, including Tone.js.
 - If nothing opens, check the terminal/command window for errors
 - On Mac, you may need to allow the `.command` file in System Settings → Security
 

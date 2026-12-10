@@ -208,6 +208,13 @@ function safeResolve(requestPath) {
 }
 
 const server = http.createServer((req, res) => {
+  if (req.url === '/desktop/audiveris') {
+    require('./desktop-audiveris').handleAudiveris(req, res, HOST, req.socket.localPort).catch(() => {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
+    return;
+  }
   const resolved = safeResolve(req.url || "/");
   if (!resolved) return send(res, 404, "Not found");
   if (resolved.type === "bad-request") return send(res, 400, "Bad request");
