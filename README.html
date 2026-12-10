@@ -47,7 +47,12 @@
     fetch('README.md')
       .then(res => res.text())
       .then(md => {
-        document.getElementById('content').innerHTML = marked.parse(md);
+        const content = document.getElementById('content');
+        content.innerHTML = marked.parse(md);
+
+        // GitHub follows the Markdown link. The website opens its HTML viewer.
+        const ledGuide = content.querySelector('a[href="docs/LED-Setup.md"]');
+        if (ledGuide) ledGuide.href = 'docs/LED-Setup.html';
       })
       .catch(err => {
         document.getElementById('content').innerText = 'Failed to load README.md';

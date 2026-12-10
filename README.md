@@ -213,7 +213,7 @@ LEDs are optional but provide powerful real-time visual guidance while practicin
 ---
 
 👉 **Full LED Lights setup guide:**  
-[Open LED Setup Guide](docs/LED-Setup.html)
+[Open LED Setup Guide](docs/LED-Setup.md)
 
 ---
 

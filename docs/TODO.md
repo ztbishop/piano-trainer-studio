@@ -94,6 +94,8 @@ Maintenance evidence: [review recommendations](CODE_REVIEW_2026-10-20.md#mainten
 
 ## Completed or superseded work
 
+- Point the GitHub README to the LED setup guide in Markdown and use the HTML viewer from the website README. [Implementation and validation](CHANGELOG.md#december-9-2026---open-the-led-guide-from-the-readme)
+
 - Library PDF storage and backups now retain score-specific boxes and repeat mappings. The version-1 backup regression checks all bundled entries without assuming a fixed demo count. [Library PDF checks](DEVELOPMENT.md#companion-pdf-checks)
 
 - Matched Guitar Trainer's companion attachment flow. A new pair starts in Mark measures for drawing or optional detection. A pair with saved boxes returns to reading view. [Practice guide](COMPANION_PDF.md)

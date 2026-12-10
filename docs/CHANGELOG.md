@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 9, 2026 - Open the LED guide from the README
+
+GitHub follows the Markdown link to [the LED setup guide](LED-Setup.md). The website README viewer switches that link to the HTML viewer, which renders the same Markdown file.
+
+Validation: checked inline JavaScript syntax and ran the viewer scripts in Node with Marked and a simulated DOM. The link resolved from the site root and a project subpath. Local browser verification was blocked by the execution environment.
+
 ## December 5, 2026 — Open a score by dropping it onto empty notation
 
 Drop one digital score from the desktop to open it for practice. Use **Scores → Open File** to replace an open score, or **Scores → PDF → Attach PDF** to add its printed companion.
