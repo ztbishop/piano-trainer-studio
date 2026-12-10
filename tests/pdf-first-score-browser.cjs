@@ -1,0 +1,107 @@
+// Pass the photographed Träumerei study PDF. Requires the desktop server and installed Audiveris.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {openPdfMenu} = require('./pdf-menu.cjs');
+const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
+
+async function main() {
+  const pdf = process.argv[2];
+  const browser = await chromium.launch({channel:'chrome',args:['--mute-audio']});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    await page.route(/^https?:/,r => new URL(r.request().url()).origin===origin ? r.continue() : r.abort());
+    await page.addInitScript(() => {
+      localStorage.setItem('pt_firstRunIntroSeen','true');
+      localStorage.setItem('pt_fullscreenOnPlay','false');
+    });
+    await page.goto(origin);
+    await openPdfMenu(page);
+    assert(await page.locator('#pdf-attach').isDisabled());
+    const button = page.getByRole('button',{name:'Create practice score from PDF…'});
+    const chooser = page.waitForEvent('filechooser');
+    await button.click();
+    await (await chooser).setFiles(pdf);
+    const dialog = page.locator('#pdf-analysis');
+    await dialog.getByRole('button',{name:'Open movement as score'}).waitFor({timeout:300000});
+    const bounds = await dialog.boundingBox();
+    assert(bounds.x>=0 && bounds.x+bounds.width<=391);
+    if (process.env.PT_TEST_SCREENSHOTS) await dialog.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'create-score-movements.png')});
+    assert.equal(await dialog.locator('select option').count(),2);
+    await dialog.getByRole('button',{name:'Open movement as score'}).click();
+    await page.waitForFunction(() => !!window.CompanionPDF?.attachment());
+    const snapshot = () => page.evaluate(async () => {
+      const {file,pdf} = CompanionPDF.attachment();
+      return {name:AppState.currentScoreFileName, type:AppState.currentScoreFileType,
+        measures:osmd.Sheet.SourceMeasures.length, hash:LibraryPDF.hash(await file.arrayBuffer()),
+        pdfName:pdf.fileName, ref:pdf.hash};
+    });
+    const before = await snapshot();
+    assert.equal(before.name,path.parse(pdf).name+' - Movement 1.mxl');
+    assert.equal(before.type,'mxl');
+    assert.equal(before.measures,25);
+    assert.equal(before.pdfName,path.basename(pdf));
+    assert.equal(before.hash,before.ref);
+    assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.size),fs.statSync(pdf).size);
+    assert(await page.locator('#pdf-view').isHidden());
+    await page.setViewportSize({width:1280,height:820});
+    await page.locator('#mode-wait').evaluate(r => r.click());
+    await page.locator('#btn-play').click();
+    await page.waitForFunction(() => AppState.isAudioBusy && AppState.expectedNotes.some(n => n.midi===60));
+    await page.evaluate(() => {triggerVirtualKey(60,true,'midi');triggerVirtualKey(60,false,'midi');});
+    assert(await page.evaluate(() => AppState.score.correct>0));
+    await page.locator('#btn-reset').click();
+    await page.locator('#scores-panel.is-closing').waitFor({state:'hidden'});
+    if (!await page.locator('#scores-panel').isVisible()) await page.locator('#btn-scores').click();
+    await page.locator('#btn-scores-save-current').click();
+    await page.getByLabel('Score title').fill('Practice from print');
+    await page.getByRole('button',{name:'Save',exact:true}).click();
+    await page.locator('dialog[open]').getByRole('button',{name:'Unfiled',exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('#scores-status').textContent.startsWith('Saved '));
+    await page.reload();
+    await page.locator('#btn-scores').click();
+    await page.locator('.scores-item-button').filter({hasText:'Practice from print'}).click();
+    await page.waitForFunction(() => !!window.CompanionPDF?.attachment());
+    assert.deepEqual(await snapshot(),before);
+    // An older launcher serves the editor but returns 404 for its conversion endpoint.
+    let submissions=0;
+    await page.route('**/desktop/audiveris',r => {
+      if (r.request().method()==='POST') submissions++;
+      return r.fulfill({status:404,body:'Not found'});
+    });
+    await openPdfMenu(page);
+    page.once('dialog',d=>d.accept());
+    await page.locator('#pdf-forget').click();
+    await page.getByRole('button',{name:'Analyze this PDF with Audiveris'}).click();
+    await dialog.getByText(/close and restart the launcher/).waitFor();
+    assert.equal(submissions,0);
+    await dialog.getByRole('button',{name:'Cancel'}).click();
+    await page.unroute('**/desktop/audiveris');
+    await page.getByRole('button',{name:'Analyze this PDF with Audiveris'}).click();
+    const reviewMovement = dialog.getByRole('button',{name:'Review movement'});
+    await reviewMovement.waitFor({timeout:300000});
+    await reviewMovement.click();
+    const highlights = page.locator('#pdf-highlight-review');
+    await highlights.getByRole('button',{name:'Save highlights'}).waitFor();
+    await highlights.getByRole('button',{name:'Cancel'}).click();
+    assert.deepEqual(await snapshot(),before);
+    // Exercise cancel and the single-movement shortcut without a second transcription.
+    const fixture = fs.readFileSync(path.join(__dirname,'fixtures/pickup-labels.mxl')).toString('base64');
+    const movement = {name:'score.mxl',data:fixture};
+    let movements = [movement,movement];
+    await page.route('**/desktop/audiveris',r => r.fulfill({json:r.request().method()==='GET'
+      ? {desktop:true,installed:true} : {movements}}));
+    await openPdfMenu(page);
+    await page.locator('#pdf-score-file').setInputFiles(pdf);
+    await dialog.getByRole('button',{name:'Open movement as score'}).waitFor();
+    await dialog.getByRole('button',{name:'Cancel'}).click();
+    assert.deepEqual(await snapshot(),before);
+    movements = [movement];
+    await page.locator('#pdf-score-file').setInputFiles(pdf);
+    await page.waitForFunction(name => AppState.currentScoreFileName===name && !!CompanionPDF.attachment(),
+      path.parse(pdf).name+'.mxl');
+    console.log('PDF alone produced two movements. Opened the first as a 25-measure MXL, graded middle C, and reopened the score with its source PDF.');
+  } finally { await browser.close(); }
+}
+main().catch(error => {console.error(error);process.exitCode=1;});

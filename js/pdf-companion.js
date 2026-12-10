@@ -48,8 +48,30 @@ function initPdfCompanion() {
   let selection = null;
   const dialog = byId('highlight-review'), picker = byId('position-file');
   const reviewPositions = highlightReview(dialog);
-  const analysis = desktopAnalysis(byId('analysis'));
-  let desktopAvailable = false, desktopChecked = false;
+  const analysisDialog = byId('analysis');
+  document.body.append(analysisDialog);
+  const analysis = desktopAnalysis(analysisDialog);
+  let desktopAvailable = false;
+  hasDesktopAnalysis().then(available => {
+    desktopAvailable = available;
+    byId('create-score').dataset.desktop = String(available);
+    byId('create-score').hidden = false;
+    reviewControls();
+  });
+  const scorePdfPicker = byId('score-file');
+  byId('create-score').onclick = () => {
+    if (desktopAvailable) scorePdfPicker.click();
+    else analysis.start(null, null, {createScore:true});
+  };
+  scorePdfPicker.onchange = () => {
+    const original = scorePdfPicker.files[0];
+    scorePdfPicker.value = '';
+    if (!original) return;
+    analysis.start(original, mxl => {
+      hideToolbarPanels(true);
+      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'notation'));
+    }, {createScore:true});
+  };
   let pageAspects = [];
   function reviewHighlights(rows) {
     const version = generation;
@@ -375,7 +397,7 @@ function initPdfCompanion() {
     const reviewing = !!(scoreReview || proposals);
     const overview = !!scoreReview && !proposals;
     byId('import-positions').hidden = reviewing || !!selection || find.disabled;
-    byId('analyze').hidden = !desktopAvailable || byId('import-positions').hidden;
+    byId('analyze').hidden = byId('import-positions').hidden;
     byId('edit-positions').hidden = byId('import-positions').hidden || !Object.values(boxes).some(b=>b.highlights);
     byId('review').hidden=!reviewing;
     find.hidden=findPage.hidden=byId('remove').hidden=reviewing || !!selection;
@@ -629,10 +651,6 @@ function initPdfCompanion() {
     clearBeats();
     if (dialog.open) dialog.close();
     editing = value;
-    if (editing && !desktopChecked) {
-      desktopChecked = true;
-      hasDesktopAnalysis().then(available => { desktopAvailable=available; reviewControls(); });
-    }
     endReview();byId('position').hidden=true;
     cancelDrag();
     byId('tools').hidden = !editing;
@@ -711,7 +729,7 @@ function initPdfCompanion() {
     file.value = ''; attach.disabled = true;
     setEditing(false); updateAttachStatus(''); sync();
   }
-  async function open(selected, libraryPdf = null, libraryId = null) {
+  async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf') {
     if (!osmd.Sheet || attach.disabled) return;
     const score = osmd.Sheet, version = ++generation;
     if (pdf) { endReview(); paintBoxes(); }
@@ -780,8 +798,8 @@ function initPdfCompanion() {
       describeRangeChoices(0, visits.length - 1);
       byId('first').value = String(mapping[0] ?? 1);
       displayTime = osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue;
-      mode = 'pdf'; updateAttachStatus(''); hideToolbarPanels();
-      setEditing(!Object.keys(boxes).length);
+      mode = initialView; updateAttachStatus(''); hideToolbarPanels();
+      setEditing(mode === 'pdf' && !Object.keys(boxes).length);
       currentVisit = visitIndex(visits, osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
       sync();
       window.ScoresUI?.updateScoresActionButtonsState();

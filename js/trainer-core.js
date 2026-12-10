@@ -1340,7 +1340,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
     }
 }
 
-async function handleDirectScoreFileSelection(file, dropTarget = null) {
+async function handleDirectScoreFileSelection(file, dropTarget = null, onOpened = null) {
     if (!file) return;
     const warning = scoreFileTypeWarning(file);
     if (warning) return showScoreFileHint(warning);
@@ -1354,6 +1354,7 @@ async function handleDirectScoreFileSelection(file, dropTarget = null) {
                 ? await MidiImport.convertFileToScore(file) : await readScoreFile(file);
             await loadScoreIntoApp(score.rawData, { ...score, notifyOnError: false });
             window.ScoresUI?.closeScoresDrawer();
+            if (onOpened) await onOpened();
         } catch (error) {
             showScoreFileHint(`Could not open ${file.name}. ${error?.message || 'Check the file and try again.'}`);
         }
@@ -1380,6 +1381,9 @@ function scoreFileTypeWarning(file) {
     const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
     if (document.getElementById('file-input').accept.split(',').includes(extension)) return '';
     if (extension === '.pdf' || file.type === 'application/pdf') {
+        const create = document.getElementById('pdf-create-score');
+        if (AppState.currentScoreData == null && create?.dataset.desktop === 'true')
+            return 'Choose Scores → PDF → Create practice score from PDF to transcribe this page with Audiveris.';
         return (AppState.currentScoreData == null ? 'Open the digital score first. ' : '') +
             'Attach the matching PDF from Scores → PDF → Attach PDF.';
     }

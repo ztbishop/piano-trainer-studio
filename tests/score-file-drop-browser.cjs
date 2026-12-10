@@ -85,7 +85,8 @@ async function main() {
         await drop([study('musicxml')], 'btn-scores');
         await hint(/empty notation pane/);
         await drop([study('pdf')], 'music-area', true);
-        await hint(/Open the digital score first.*Attach PDF/);
+        await hint(await el('pdf-create-score').getAttribute('data-desktop') === 'true'
+            ? /Create practice score from PDF/ : /Open the digital score first.*Attach PDF/);
         await drop([broken], 'music-area', true);
         await page.waitForFunction(() => document.querySelector('#score-file-hint').textContent.includes('Could not open broken'));
         assert(await el('score-empty-state').isVisible());

@@ -1,13 +1,17 @@
 const endpoint = '/desktop/audiveris';
 const headers = {'X-Piano-Trainer':'audiveris'};
 
-export async function hasDesktopAnalysis() {
-  if (!['127.0.0.1','localhost'].includes(location.hostname)) return false;
+async function desktopSetup(signal) {
+  if (!['127.0.0.1','localhost'].includes(location.hostname)) return null;
   try {
-    const response = await fetch(endpoint, {headers});
-    return response.ok && (await response.json()).desktop === true;
-  } catch { return false; }
+    const response = await fetch(endpoint, {headers,signal});
+    if (!response.ok) return null;
+    const setup = await response.json();
+    return setup.desktop === true ? setup : null;
+  } catch { return null; }
 }
+
+export async function hasDesktopAnalysis() { return !!await desktopSetup(); }
 
 export function desktopAnalysis(dialog) {
   const field = name => dialog.querySelector('[data-field="'+name+'"]');
@@ -22,17 +26,24 @@ export function desktopAnalysis(dialog) {
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
-  async function start(pdf, review) {
+  async function start(pdf, open, {createScore = false} = {}) {
     cancel();
     const request = new AbortController();
     controller = request;
     use.hidden = select.parentElement.hidden = help.hidden = true;
-    progress.textContent = 'Audiveris is reading the attached PDF on this computer. This can take several minutes.';
+    dialog.querySelector('h2').textContent = createScore ? 'Create practice score from PDF' : 'Analyze this PDF with Audiveris';
+    use.textContent = createScore ? 'Open movement as score' : 'Review movement';
+    progress.textContent = 'Checking the desktop launcher…';
     dialog.showModal();
     try {
-      const capability = await fetch(endpoint, {headers,signal:request.signal});
-      const setup = await capability.json();
+      const setup = pdf && await desktopSetup(request.signal);
+      if (request.signal.aborted) return;
+      if (!setup) {
+        const manual = createScore ? 'Scores → Open File' : 'Import Audiveris highlights…';
+        throw Error('Open Piano Trainer with the Desktop launcher on your computer. If it is already running, close and restart the launcher, then refresh this tab. To use a separate Audiveris MXL, choose '+manual+'.');
+      }
       if (!setup.installed) throw Error(setup.error || 'Install the Audiveris desktop app on this computer, then try again.');
+      progress.textContent = 'Audiveris is reading '+pdf.name+' on this computer. This can take several minutes.';
       const response = await fetch(endpoint, {method:'POST', headers:{...headers,'Content-Type':'application/pdf'},
         body:pdf, signal:request.signal});
       const result = await response.json();
@@ -41,11 +52,14 @@ export function desktopAnalysis(dialog) {
       function openMovement(index) {
         const bytes = Uint8Array.from(atob(result.movements[index].data), c => c.charCodeAt(0));
         cancel();
-        review(new Blob([bytes]));
+        const suffix = result.movements.length > 1 ? ' - Movement '+(index+1) : '';
+        const name = pdf.name.replace(/\.pdf$/i,'')+suffix+'.mxl';
+        open(new File([bytes],name,{type:'application/vnd.recordare.musicxml'}));
       }
       if (result.movements.length === 1) return openMovement(0);
       select.replaceChildren(...result.movements.map((m,i) => new Option((i+1)+' · '+m.name,i)));
-      progress.textContent = 'Audiveris found several movements. Choose the one that matches your open score.';
+      progress.textContent = createScore ? 'Choose the movement you want to practice.' :
+        'Audiveris found several movements. Choose the one that matches your open score.';
       use.hidden = select.parentElement.hidden = false;
       use.onclick = () => openMovement(select.selectedIndex);
     } catch (error) {

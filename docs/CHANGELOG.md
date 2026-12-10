@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 9, 2026 — Create a practice score directly from a PDF
+
+The desktop launcher can recognize a PDF, open the selected movement as a digital score and attach the original page. The marker shows the Audiveris analysis action even when the launcher needs setup or a restart. [PDF-first walkthrough](../README.md#if-you-only-have-a-piano-pdf)
+
 ## December 9, 2026 — Suggest missing highlight positions and analyze PDFs on desktop
 
 The PDF editor can preview a candidate on the printed note before the player accepts it. The desktop launcher can pass an attached PDF to a locally installed Audiveris and open the chosen movement in the same editor. [Desktop setup](../README.md#optional-desktop-pdf-analysis) · [Träumerei results](DEVELOPMENT.md#audiveris-pdf-highlight-import)

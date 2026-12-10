@@ -110,11 +110,13 @@ Open:
 
 #### If you only have a piano PDF
 
-Graded practice needs a digital score that tells Piano Trainer which keys to expect and when. If you can get a matching MusicXML or MXL from the publisher, open that. If the printed PDF is all you have, you can make a practice score locally with Audiveris.
+With Audiveris installed, **Piano Trainer - Desktop** can turn a printed PDF into a playable score on your computer. [Desktop setup](#optional-desktop-pdf-analysis)
 
-1. Open the PDF in the **Audiveris desktop app**. Choose **Book → Transcribe book**, then **Book → Export book** to create a compressed MusicXML file (`.mxl`). [Audiveris transcription](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) · [Export guide](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/)
-2. In Piano Trainer, choose **Scores → Open File** and select the exported **MXL**. Play it slowly against the print. Check the pickup, both hands’ note starts and lengths, tied notes, and where repeats and endings take you. Piano Trainer grades the notes in this file. If you find a musical error, correct the transcription in Audiveris, export again, and reopen the corrected MXL.
-3. To read from the original page while you practice, choose **Scores → PDF → Attach PDF**. For note-by-note highlights, choose **Mark measures → Import Audiveris highlights…** and select the same Audiveris MXL. Review the positions, then **Save highlights** and **Save to Library** to keep the pair. The desktop **Analyze this PDF with Audiveris** button also helps place highlights once a digital score is open. [Companion PDF guide](docs/COMPANION_PDF.md)
+1. Start the desktop launcher. Choose **Scores → PDF → Create practice score from PDF…** and pick your PDF. You can start with an empty trainer.
+2. If Audiveris finds several movements, select one and choose **Open movement as score**. A single movement opens automatically. Piano Trainer displays the recognized notation and attaches the original PDF. **View → Side by side** lets you compare the two.
+3. Play the score slowly against the print. Check the pickup, notes and rhythms in both hands, ties, repeats and endings. This transcription supplies the timing and grading. Choose **Scores → Save to Library** to keep the score and PDF together. For moving highlights on the printed page, use **Mark measures**. [Companion PDF guide](docs/COMPANION_PDF.md)
+
+On the public website or with Live Server, open the PDF in standalone Audiveris, choose **Book → Transcribe book**, then **Book → Export book**. Open the resulting MXL through **Scores → Open File** and attach the original through **Scores → PDF → Attach PDF**. Use this route as well if you want to correct recognition errors in Audiveris before exporting. If you already have a trusted matching MusicXML or MXL, open it directly. [Audiveris transcription](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) · [Export guide](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/)
 
 ### 5. Start practicing
 - Press **Play** or open **Practice**
@@ -133,6 +135,8 @@ Use this if you practice from a printed PDF and want the moving strip to land on
 5. Choose **Next missing** to review a gap. **Suggest a position** previews a dashed line when the export contains a plausible note. Choose **Use suggestion**, click a better spot, or leave the spot open. **Save highlights** keeps the reviewed positions for repeats and library reopening.
 
 For a custom installation, set the environment variable `PIANO_TRAINER_AUDIVERIS` to the full path of the Audiveris executable, then restart the launcher. The usual Windows path is `C:\Program Files\Audiveris\Audiveris.exe`. The website, Live Server and Wi-Fi launcher support **Import Audiveris highlights…** with an MXL you export separately. [Companion PDF guide](docs/COMPANION_PDF.md)
+
+**If you see only “Import Audiveris highlights…” in Mark measures**, save your work, close the running launcher, start **Piano Trainer - Desktop** again from the updated project, and refresh the trainer tab. Older running servers need a restart to pick up the conversion command. **Forget markings** clears your saved boxes and repeat mappings. You can run analysis with your existing markings in place.
 
 ### ℹ️ Notes
 - The standard practice features include their browser dependencies, including Tone.js.

@@ -247,6 +247,8 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ### Audiveris PDF highlight import
 
+Run `node tests/pdf-first-score-browser.cjs <photograph.pdf>` with Chrome, the loopback launcher and installed Audiveris. The real Träumerei page opens from an empty trainer. The check selects the first of two movements on a phone-sized viewport, verifies 25 measures, grades the opening C in Wait for Me, and reopens the saved MXL and source PDF. It also exercises **Forget markings** against a simulated older launcher, cancellation and the single-movement shortcut. Windows was checked with Audiveris 5.11.0. Mac execution, physical MIDI and full musical proofreading remain separate checks.
+
 Run `node tests/audiveris-photo-browser.cjs <original.musicxml> <photograph.pdf> <audiveris.mxl>` with Playwright, Chrome and the local server. This acceptance case uses the [Träumerei study inputs](diagnostics/TRAUMEREI_PHOTO_STUDY.md): DCML's n07 exported with MuseScore 4.7.6, archive leaf 14 wrapped uncropped in a one-page PDF, and Audiveris 5.11.0’s first movement export. The CSV in the study supplies independently reviewed notehead centers.
 
 Chrome found 151 positions and 11 gaps, saved 25 measure boxes and restored the corrected highlights after a library reload. All 215 Realtime sounding visits, including the repeat, landed within four pixels at an 820-pixel reference width. Wait for Me credited the original score's opening C. The checks also cover cancellation, the practice toggle, malformed imports, desktop and phone review layout, and box resizing. No physical piano or speaker measurements were taken.
