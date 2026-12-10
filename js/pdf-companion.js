@@ -126,7 +126,7 @@ function initPdfCompanion() {
       if (version === generation && editing) message('Could not import PDF highlights. '+error.message);
     });
   };
-  byId('analyze').onclick = () => analysis.start(attachedFile,importForCurrentMeasure());
+  byId('analyze').onclick = () => analysis.start(attachedFile,importForCurrentMeasure(),{pdfDocument:pdf});
   const pagesRoot=byId('pages');
   let beat, reviewingBeats = false;
   const recentVisits = [];

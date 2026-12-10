@@ -20,6 +20,7 @@ async function main() {
     await p.route('**/desktop/audiveris',async route => {
       const request=route.request(), id=request.headers()['x-piano-trainer-job'];
       if (request.method()==='POST') {
+        assert.equal(request.headers()['x-piano-trainer-pdf-dpi'],undefined);
         job=id;
         await new Promise(resolve=>{finish=resolve;});
         return route.fulfill({json:{movements}});

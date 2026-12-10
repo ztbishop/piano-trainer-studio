@@ -27,6 +27,8 @@ async function updateProgress(job) {
       const lines = (partial + buffer.toString('latin1',0,bytesRead)).split('\n');
       partial = lines.pop();
       for (const line of lines) {
+        const oversized = line.match(/Too large image:\s*([\d,]+) pixels \(vs ([\d,]+) max\)/);
+        if (oversized) job.sizeError = 'Audiveris rejected a page at '+oversized[1]+' pixels. Its limit is '+oversized[2]+'. Refresh the trainer and retry, or import a copy of the PDF printed at a smaller page size.';
         const count = line.match(/\b(\d+) sheets? in /);
         if (count) job.total = Number(count[1]);
         const step = line.match(/\[score(?:#(\d+))?\].*StepMonitoring\.java:\d+\s*\|\s*([A-Z_]+)/);
@@ -40,6 +42,11 @@ async function updateProgress(job) {
     }
     job.offset -= partial.length;
   } finally { await log.close(); }
+}
+
+function refreshProgress(job) {
+  job.reading ??= updateProgress(job).catch(() => {}).finally(() => { job.reading = null; });
+  return job.reading;
 }
 
 async function findAudiveris() {
@@ -85,15 +92,17 @@ async function handleAudiveris(req, res, host, port) {
   if (req.method === 'GET' && id) {
     const job = activeJob;
     if (!job || id !== job.id) return reply(200, {progress:null});
-    job.reading ??= updateProgress(job).catch(() => {}).finally(() => { job.reading = null; });
-    await job.reading;
+    await refreshProgress(job);
     return reply(200, {progress:{page:job.page,total:job.total,step:job.step,finished:job.finished.size}});
   }
   const binary = await findAudiveris();
-  if (req.method === 'GET') return reply(200, {desktop:true, installed:!!binary, liveProgress:true});
+  if (req.method === 'GET') return reply(200, {desktop:true, installed:!!binary, liveProgress:true, pageResolution:true});
   if (!binary) return reply(503, {error:'Install Audiveris on this computer and try again. See the desktop setup in the README.'});
   if (activeJob) return reply(409, {error:'Another PDF is being analyzed. Try again when it finishes.'});
   const length = Number(req.headers['content-length']);
+  const dpi = req.headers['x-piano-trainer-pdf-dpi'];
+  if (dpi !== undefined && (!/^[1-9]\d{0,2}$/.test(dpi) || Number(dpi)>300))
+    return reply(400, {error:'Invalid PDF scan resolution.'});
   if (req.headers['content-type'] !== 'application/pdf' || !(length > 0 && length <= 100*1024*1024))
     return reply(400, {error:'Choose a PDF up to 100 MB, or import an MXL exported in Audiveris.'});
   const job = {id,offset:0,finished:new Set(),page:0,total:0,step:''};
@@ -110,7 +119,8 @@ async function handleAudiveris(req, res, host, port) {
     job.directory = directory;
     const input = path.join(directory, 'score.pdf');
     await fs.writeFile(input, bytes);
-    await execute(binary, ['-batch','-transcribe','-export','-output',directory,'--',input], {
+    const resolution = dpi ? ['-option','org.audiveris.omr.image.ImageLoading.pdfResolution='+dpi] : [];
+    await execute(binary, ['-batch',...resolution,'-transcribe','-export','-output',directory,'--',input], {
       cwd:directory, windowsHide:true, signal:controller.signal, timeout:30*60*1000, maxBuffer:8*1024*1024
     });
     const files = await readExports(directory);
@@ -125,8 +135,10 @@ async function handleAudiveris(req, res, host, port) {
     reply(200, {movements});
   } catch (error) {
     if (!controller.signal.aborted) {
+      await job.reading;
+      await refreshProgress(job);
       console.error('Audiveris conversion:', String(error.stderr || error.message).slice(-1600));
-      reply(422, {error:'Audiveris could not finish this PDF. Check the launcher window or open the PDF in Audiveris.'});
+      reply(422, {error:job.sizeError || 'Audiveris could not finish this PDF. Check the launcher window or open the PDF in Audiveris.'});
     }
   } finally {
     try { if (directory) await fs.rm(directory, {recursive:true, force:true, maxRetries:3}); }

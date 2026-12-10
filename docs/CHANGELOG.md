@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 10, 2026 — Open oversized printed pages with Audiveris
+
+Desktop PDF conversion checks the printed dimensions before scanning. Oversized pages use a lower resolution so Audiveris can read them within its image-size limit. The reader uses the original PDF. [PDF-only workflow](../README.md#if-you-only-have-a-piano-pdf)
+
 ## December 10, 2026 — Show Audiveris progress and follow notation above TAB
 
 Desktop analysis shows elapsed time, page and recognition step. If a highlight import fails, the player can read the reason and keep the MXL. The highlight editor can use the upper notation on supported notation-plus-TAB pages. [Setup and limitations](../README.md#optional-desktop-pdf-analysis) · [Arirang check](DEVELOPMENT.md#audiveris-pdf-highlight-import)

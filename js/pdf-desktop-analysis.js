@@ -1,6 +1,33 @@
 const endpoint = '/desktop/audiveris';
 const headers = {'X-Piano-Trainer':'audiveris'};
 
+// PDF dimensions are in points. Only override Audiveris's usual 300 DPI
+// when a page would exceed its default 20-million-pixel load limit.
+async function oversizedPageDpi(file, pdfDocument, signal) {
+  const defaultDpi = 300;
+  let task;
+  try {
+    if (!pdfDocument) {
+      const lib = await import('../assets/vendor/pdfjs/build/pdf.min.mjs');
+      lib.GlobalWorkerOptions.workerSrc = new URL('../assets/vendor/pdfjs/build/pdf.worker.min.mjs',import.meta.url).href;
+      task = lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
+      pdfDocument = await task.promise;
+    }
+    let dpi = defaultDpi;
+    for (let n=1;n<=pdfDocument.numPages;n++) {
+      signal.throwIfAborted();
+      const page = await pdfDocument.getPage(n);
+      const {width,height} = page.getViewport({scale:defaultDpi/72});
+      const pixels = Math.ceil(width)*Math.ceil(height);
+      if (pixels>20_000_000) dpi=Math.min(dpi,Math.floor(defaultDpi*Math.sqrt(16_000_000/pixels)));
+    }
+    return dpi<defaultDpi ? Math.max(1,dpi) : null;
+  } catch {
+    signal.throwIfAborted();
+    return null; // Let the installed converter try PDFs the browser cannot inspect.
+  } finally { await task?.destroy(); }
+}
+
 async function desktopSetup(signal) {
   if (!['127.0.0.1','localhost'].includes(location.hostname)) return null;
   try {
@@ -77,7 +104,7 @@ export function desktopAnalysis(dialog) {
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
-  async function start(pdf, open, {createScore = false} = {}) {
+  async function start(pdf, open, {createScore = false, pdfDocument} = {}) {
     cancel();
     const request = new AbortController();
     controller = request;
@@ -96,12 +123,19 @@ export function desktopAnalysis(dialog) {
         throw Error('Open Piano Trainer with the Desktop launcher on your computer. If it is already running, close and restart the launcher, then refresh this tab. To use a separate Audiveris MXL, choose '+manual+'.');
       }
       if (!setup.installed) throw Error(setup.error || 'Install the Audiveris desktop app on this computer, then try again.');
-      progress.textContent = 'Audiveris is reading '+pdf.name+' on this computer. This can take several minutes.';
+      if (pdf.size>100*1024*1024) throw Error('Choose a PDF up to 100 MB, or import an MXL exported in Audiveris.');
+      progress.textContent = 'Checking the printed page size…';
+      const dpi = await oversizedPageDpi(pdf,pdfDocument,request.signal);
+      if (request.signal.aborted) return;
+      if (dpi && !setup.pageResolution) throw Error('These oversized pages need the updated desktop launcher. Close and restart Piano Trainer – Desktop, then refresh this tab and try again.');
+      const scanHeaders = dpi ? {'X-Piano-Trainer-PDF-DPI':String(dpi)} : {};
+      progress.textContent = 'Audiveris is reading '+pdf.name+' on this computer.'+
+        (dpi ? ' Using '+dpi+' DPI for the large printed pages.' : ' This can take several minutes.');
       const job = crypto.randomUUID();
       stopMonitoring = monitorConversion(field,job,setup.liveProgress);
       let result;
       try {
-        const response = await fetch(endpoint, {method:'POST', headers:{...headers,'Content-Type':'application/pdf',
+        const response = await fetch(endpoint, {method:'POST', headers:{...headers,...scanHeaders,'Content-Type':'application/pdf',
           'X-Piano-Trainer-Job':job}, body:pdf, signal:request.signal});
         result = await response.json();
         if (!response.ok || !result.movements?.length) throw Error(result.error || 'The desktop launcher returned no movement.');

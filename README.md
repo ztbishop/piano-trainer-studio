@@ -112,6 +112,8 @@ Open:
 
 With Audiveris installed, **Piano Trainer - Desktop** can turn a printed PDF into a playable score on your computer. [Desktop setup](#optional-desktop-pdf-analysis)
 
+The launcher adjusts the scan resolution for unusually large printed pages and attaches the original PDF. If the trainer asks for an updated launcher, close the running **Piano Trainer - Desktop**, start it again from the updated project, and refresh the browser tab.
+
 1. Start the desktop launcher. Choose **Scores → PDF → Create practice score from PDF…** and pick your PDF. You can start with an empty trainer.
 2. If Audiveris finds several movements, select one and choose **Open movement as score**. A single movement opens automatically. Piano Trainer displays the recognized notation and attaches the original PDF. **View → Side by side** lets you compare the two.
 3. Play the score slowly against the print. Check the pickup, notes and rhythms in both hands, ties, repeats and endings. This transcription supplies the timing and grading. Choose **Scores → Save to Library** to keep the score and PDF together. For moving highlights on the printed page, use **Mark measures**. [Companion PDF guide](docs/COMPANION_PDF.md)

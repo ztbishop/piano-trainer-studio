@@ -247,6 +247,10 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ### Audiveris PDF highlight import
 
+Run `node tests/oversized-pdf-browser.cjs <six-page-Arirang.pdf>` with the desktop launcher, Chrome and Audiveris. Use the author's original six-page edition (94,792 bytes). At 300 DPI Audiveris 5.11 rejected the pages at 55,591,028 pixels each. The regression opens the file through **Create practice score from PDF**, checks the 160 DPI request, verifies the original PDF attachment and plays the opening input in Wait for Me. The eight-page Soundslice edition is a different fixture.
+
+Windows Chrome opened one movement spanning all six pages and credited the opening input. This export contained 142 measure elements, compared with 145 in the separate digital score. The converter flagged uncertain rhythms that still need musical review. A mixed-size PDF with a large second page also selected 160 DPI, and an older launcher showed restart guidance before submission.
+
 Run `node tests/pdf-first-score-browser.cjs <photograph.pdf>` with Chrome, the loopback launcher and installed Audiveris. The real Träumerei page opens from an empty trainer. The check selects the first of two movements on a phone-sized viewport, verifies 25 measures, grades the opening C in Wait for Me, and reopens the saved MXL and source PDF. It also exercises **Forget markings** against a simulated older launcher, cancellation and the single-movement shortcut. Windows was checked with Audiveris 5.11.0. Mac execution, physical MIDI and full musical proofreading remain separate checks.
 
 Run `node tests/audiveris-photo-browser.cjs <original.musicxml> <photograph.pdf> <audiveris.mxl>` with Playwright, Chrome and the local server. This acceptance case uses the [Träumerei study inputs](diagnostics/TRAUMEREI_PHOTO_STUDY.md): DCML's n07 exported with MuseScore 4.7.6, archive leaf 14 wrapped uncropped in a one-page PDF, and Audiveris 5.11.0’s first movement export. The CSV in the study supplies independently reviewed notehead centers.
