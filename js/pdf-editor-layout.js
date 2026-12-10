@@ -5,6 +5,9 @@ export function mountPdfEditor(view) {
             <button id="pdf-map" type="button">Done marking</button>
             <span id="pdf-editor-page"></span>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
+              <button id="pdf-import-positions" type="button">Import Audiveris highlights…</button>
+              <input id="pdf-position-file" type="file" accept=".mxl" hidden>
+              <button id="pdf-edit-positions" type="button" hidden>Review saved highlights</button>
               <button id="pdf-remove" type="button">Remove box</button>
               <button id="pdf-find" type="button">Find boxes in score</button>
               <button id="pdf-find-page" type="button">Find on this page</button>
@@ -21,6 +24,20 @@ export function mountPdfEditor(view) {
               <button id="pdf-correct-page" type="button" hidden>Correct this page</button>
               <button id="pdf-use" type="button">Use page boxes</button><button id="pdf-cancel" type="button">Cancel</button></span></span>
           </div>
+          <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
+            <h2 id="pdf-highlight-heading">Review PDF highlights</h2>
+            <p>Choose a note or chord attack, then click its printed position. Blue lines show the other attacks.</p>
+            <label>Measure <select data-field="bar"></select></label>
+            <label>Attack <select data-field="attack"></select></label>
+            <button type="button" data-field="missing">Next missing</button>
+            <button type="button" data-field="picture" aria-label="Place selected attack on this measure"><canvas></canvas><span data-field="markers"></span></button>
+            <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
+            <button type="button" data-field="clear">Clear spot</button>
+            <p data-field="status" role="status"></p>
+            <label><input type="checkbox" data-field="enabled"> Use these highlights during practice</label>
+            <button type="button" data-field="save">Save highlights</button>
+            <button type="button" data-field="cancel">Cancel</button>
+          </dialog>
           <details id="pdf-order"><summary>Map repeats and endings</summary>
             <p>Visits count measures in playback order. Map a range to consecutive printed measures, or choose one visit to correct an ending.</p>
             <div class="pdf-range">

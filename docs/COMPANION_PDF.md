@@ -28,6 +28,17 @@ In **Scores → PDF → Space above staff**, choose **Compact** (6% of the rende
 
 Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn it off to keep reading where you scrolled while the highlight follows the digital score.
 
+### Optional Audiveris highlights
+
+Use this when the PDF strip falls between the printed notes. Open your usual digital score in Piano Trainer and attach its PDF. In the separate Audiveris desktop app, recognize the same printed edition and export the piano part as compressed MusicXML (`.mxl`). If Audiveris exports several movements, select the one you are practicing.
+
+1. Open **Scores → PDF → Mark measures → Import Audiveris highlights…** and choose the export. A full-score export starts at the first written measure. For a shorter passage, select its starting page and printed measure before importing.
+2. Check the measure shown in the preview. Existing boxes take priority. For an uncropped matching page, the import can also propose boxes from the export. If the preview shows the wrong part of the page, cancel and mark the boxes first.
+3. Choose **Next missing** to visit an unplaced note or chord. Click its printed notehead or use the position slider. To move an existing spot, select its attack first. The selected line is orange. Measures marked **check** have a pitch, rhythm or column-count disagreement worth inspecting.
+4. Choose **Save highlights**. A blank spot uses the usual guide. **Cancel** discards the draft. The original digital score supplies the notes, timing, repeats and grading.
+
+Repeat visits reuse the same positions. Save the score and PDF to the library to reopen them together. Later, choose **Mark measures → Review saved highlights** to adjust a spot. To switch back to the usual guide while keeping your corrections, uncheck **Use these highlights during practice** and save.
+
 ## Repeats and endings
 
 While paused at the beginning of a loop, moving **Beginning Measure** earlier also moves the cursor and PDF highlight to the new start. With **Auto Scroll** on, **Reset** brings the mapped start back into view, even after browsing to another page. If you click a box with no assigned visit, the reader opens **Map repeats and endings**. Check the proposed visit and choose **Map range** to save the link. If a loop excludes an already mapped box, the message shows the active range.

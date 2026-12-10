@@ -245,6 +245,12 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ## Companion PDF checks
 
+### Audiveris PDF highlight import
+
+Run `node tests/audiveris-photo-browser.cjs <original.musicxml> <photograph.pdf> <audiveris.mxl>` with Playwright, Chrome and the local server. This acceptance case uses the [Träumerei study inputs](diagnostics/TRAUMEREI_PHOTO_STUDY.md): DCML's n07 exported with MuseScore 4.7.6, archive leaf 14 wrapped uncropped in a one-page PDF, and Audiveris 5.11.0’s first movement export. The CSV in the study supplies independently reviewed notehead centers.
+
+Chrome found 151 positions and 11 gaps, saved 25 measure boxes and restored the corrected highlights after a library reload. All 215 Realtime sounding visits, including the repeat, landed within four pixels at an 820-pixel reference width. Wait for Me credited the original score's opening C. The checks also cover cancellation, the practice toggle, malformed imports, desktop and phone review layout, and box resizing. No physical piano or speaker measurements were taken.
+
 Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking and ambiguous staff evidence. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
 
 ### PDF and Split grading latency

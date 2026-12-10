@@ -1,0 +1,84 @@
+// Review is a private draft until Save. The crop comes from the attached PDF itself.
+export function highlightReview(dialog) {
+  const get = name => dialog.querySelector('[data-field="'+name+'"]');
+  const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
+  const status = get('status'), next = get('missing');
+  let draft, renderId = 0, task;
+  function stopRender() { renderId++; task?.cancel(); task = null; }
+  function update() {
+    const row = draft.rows[bar.selectedIndex];
+    const points = row.points;
+    const selected = Math.max(0,attack.selectedIndex);
+    attack.replaceChildren(...points.map((p,i)=>new Option([i+1,row.labels.get(p.t),p.x===null?'missing':''].filter(Boolean).join(' · '),i)));
+    attack.selectedIndex = Math.min(selected,points.length-1);
+    markers.replaceChildren();
+    for (const [i,p] of points.entries()) {
+      if (p.x===null) continue;
+      const tick = document.createElement('i');
+      tick.style.left = p.x*100+'%';
+      tick.classList.toggle('selected',i===attack.selectedIndex);
+      markers.append(tick);
+    }
+    const missing = draft.rows.reduce((sum,r)=>sum+r.points.filter(p=>p.x===null).length,0);
+    const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
+    status.textContent = notice + (missing ? missing+' missing. Unplaced notes use the usual guide.' : 'Every attack has a position. Check the marks before saving.');
+    next.disabled = !missing;
+    get('slider').value = points[attack.selectedIndex]?.x ?? 0.5;
+  }
+  async function showBar() {
+    stopRender();
+    const id = renderId, {box} = draft.rows[bar.selectedIndex];
+    picture.disabled = true;
+    try {
+      const pg = await draft.pdf.getPage(box.page);
+      if (id!==renderId) return;
+      const base = pg.getViewport({scale:1});
+      const scale = Math.min(1400/(box.w*base.width),700/(box.h*base.height));
+      const vp = pg.getViewport({scale});
+      const canvas = picture.querySelector('canvas');
+      canvas.width = Math.max(1,Math.round(vp.width*box.w));
+      canvas.height = Math.max(1,Math.round(vp.height*box.h));
+      picture.style.setProperty('--crop-ratio',canvas.width/canvas.height);
+      task = pg.render({canvas,viewport:vp,transform:[1,0,0,1,-vp.width*box.x,-vp.height*box.y]});
+      await task.promise;
+      if (id===renderId) picture.disabled=false;
+    } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
+  }
+  function place(x) {
+    draft.rows[bar.selectedIndex].points[attack.selectedIndex].x=x;
+    update();
+  }
+  picture.onclick = e => {
+    if (!e.detail) return;
+    const bounds = picture.getBoundingClientRect();
+    place(Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width)));
+  };
+  get('slider').oninput = e => place(Number(e.target.value));
+  get('clear').onclick = () => place(null);
+  attack.onchange = update;
+  bar.onchange = () => { attack.selectedIndex=0; update(); showBar(); };
+  next.onclick = () => {
+    const pending = draft.rows.flatMap((r,b)=>r.points.map((p,i)=>({b,i,x:p.x}))).filter(p=>p.x===null);
+    const p = pending.find(p=>p.b>bar.selectedIndex || (p.b===bar.selectedIndex && p.i>attack.selectedIndex)) || pending[0];
+    bar.selectedIndex=p.b; update(); attack.selectedIndex=p.i; update(); showBar();
+  };
+  get('cancel').onclick = () => dialog.close();
+  get('enabled').onchange = e => { for (const row of draft.rows) row.enabled=e.target.checked; };
+  get('save').onclick = () => {
+    for (const [i,row] of draft.rows.entries()) {
+      const xs = row.points.map(p=>p.x).filter(x=>x!==null);
+      if (xs.some((x,j)=>j && x<=xs[j-1])) {
+        bar.selectedIndex=i; bar.onchange(); status.textContent='Place the attacks from left to right, or clear an uncertain position.'; return;
+      }
+    }
+    draft.save(draft.rows); dialog.close();
+  };
+  dialog.onclose = () => { stopRender(); draft=null; };
+  return (rows,pdf,label,save) => {
+    draft={rows,pdf,save}; bar.replaceChildren(...rows.map(r=>new Option(label(r.number)+(r.needsReview?' · check':''),r.number)));
+    const enabled = get('enabled');
+    enabled.checked = rows.some(row => row.enabled!==false);
+    enabled.indeterminate = enabled.checked && rows.some(row=>row.enabled===false);
+    attack.replaceChildren(); update(); dialog.showModal(); showBar();
+  };
+}

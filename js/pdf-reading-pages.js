@@ -178,7 +178,14 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     for (const number of numbers ?? targets.keys()) targets.get(number)?.querySelectorAll('.pdf-beat-mark:not(.active-event)').forEach(mark => mark.remove());
   }
   function layoutMark(mark) {
-    const {start,end,opening} = marks.get(mark);
+    const {start,end,opening,spot} = marks.get(mark);
+    if (spot) {
+      // Positions use the outer box. Its highlighted border reduces the CSS containing block.
+      const span = spot.end-spot.x;
+      mark.style.left = 'calc('+100*spot.x+'% + var(--pdf-box-border, 0px) * '+(2*spot.x-1)+')';
+      mark.style.width = 'calc('+100*span+'% + var(--pdf-box-border, 0px) * '+(2*span)+')';
+      return;
+    }
     const data = evidence.get(mark.parentElement);
     let inset = 0;
     if (data && !opening?.priorPrintedNote) {
@@ -192,14 +199,14 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     mark.style.left = 100*(inset+(start-origin)*scale)+'%';
     mark.style.width = 100*(end-start)*scale+'%';
   }
-  function addBeatMark(number, start, end, opening) {
+  function addBeatMark(number, start, end, opening, spot) {
     const target = targets.get(number);
     if (!target) return;
     const mark = document.createElement('span');
     mark.className = 'pdf-beat-mark active-event';
     mark.setAttribute('aria-hidden', 'true');
     target.append(mark);
-    marks.set(mark,{start,end,opening});
+    marks.set(mark,{start,end,opening,spot});
     layoutMark(mark);
     return mark;
   }

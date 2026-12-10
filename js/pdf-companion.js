@@ -5,6 +5,8 @@ import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
+import {attackLabels, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
+import {highlightReview} from './pdf-highlight-review.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 
@@ -43,6 +45,44 @@ function initPdfCompanion() {
   const findArea = byId('find-area'), selectAreas = byId('select-areas');
   const scanAreas = byId('scan-areas'), undoArea = byId('undo-area');
   let selection = null;
+  const dialog = byId('highlight-review'), picker = byId('position-file');
+  const reviewPositions = highlightReview(dialog);
+  let pageAspects = [];
+  function reviewHighlights(rows) {
+    const version = generation;
+    for (const row of rows) row.labels = attackLabels(osmd.Sheet.SourceMeasures[row.source-1]);
+    reviewPositions(rows,pdf,printedMeasure,reviewed => {
+      if (version !== generation || !editing) return;
+      for (const {number,box,source,points,enabled} of reviewed) {
+        boxes[number] = {...box, automatic:false, highlights:{source,points,enabled:enabled!==false}};
+      }
+      saveBoxes(); finishMarking();
+    });
+  }
+  byId('edit-positions').onclick = () => {
+    const rows = Object.entries(boxes).filter(([,b])=>b.highlights).map(([n,box]) =>
+      ({number:Number(n),box,...structuredClone(box.highlights)}));
+    if (rows.length) reviewHighlights(rows);
+  };
+  byId('import-positions').onclick = () => picker.click();
+  picker.onchange = async () => {
+    const selected = picker.files[0], version = generation, revision = editRevision, scan = scanVersion;
+    picker.value = '';
+    if (!selected) return;
+    const first = Number(measure.value), firstPage = page;
+    try {
+      const xml = await extractMusicXmlFromMxl(await selected.arrayBuffer());
+      if (version!==generation || revision!==editRevision || scan!==scanVersion || !editing) return;
+      const sources = new Map();
+      mapping.forEach((printed,i) => {
+        const source = visits[i].measure;
+        sources.set(printed,!sources.has(printed) || sources.get(printed)===source ? source : null);
+      });
+      const rows = importPositions(xml,{boxes,score:osmd.Sheet.SourceMeasures,first,firstPage,
+        pages:pageAspects,sourceFor:number=>sources.get(number)});
+      reviewHighlights(rows);
+    } catch(error) { if (version===generation) message('Could not import PDF highlights. '+error.message); }
+  };
   const pagesRoot=byId('pages');
   let beat, reviewingBeats = false;
   const recentVisits = [];
@@ -67,7 +107,7 @@ function initPdfCompanion() {
     event.node = null;
   }
   function drawResult(event) {
-    event.node ??= reader.addBeatMark(event.number, event.start, event.end, event.opening);
+    event.node ??= reader.addBeatMark(event.number, event.start, event.end, event.opening, event.spot);
     if (event.node) event.node.className = 'pdf-beat-mark ' + (event.wrong ? 'missed-event' : 'correct-event');
   }
   function setBeatReview(review) {
@@ -81,7 +121,7 @@ function initPdfCompanion() {
         const key = event.number + '/' + event.start + '/' + event.end;
         if (painted.has(key)) continue;
         painted.add(key);
-        const mark = reader.addBeatMark(event.number, event.start, event.end, event.opening);
+        const mark = reader.addBeatMark(event.number, event.start, event.end, event.opening, event.spot);
         if (mark) mark.className = 'pdf-beat-mark missed-event';
       }
     } else {
@@ -115,7 +155,16 @@ function initPdfCompanion() {
     if (!openings.has(measure)) openings.set(measure,measureOpening(measure,isRenderableAttackNote));
     const opening = openings.get(measure);
     if (opening && !opening.priorPrintedNote && start + 1e-8 < opening.fraction) return;
-    const node = reader.addBeatMark(number, start, end, opening);
+    let spot;
+    const guide = boxes[number].highlights;
+    if (guide && guide.enabled !== false && guide.source === visits[currentVisit].measure) {
+      const key = timeKey(start);
+      const index = guide.points.findIndex(p => p.t === key);
+      if (index < 0) return; // No new attack on this written beat (e.g. a tie).
+      const x = guide.points[index].x;
+      if (x !== null) spot = {x, end:guide.points[index+1]?.x ?? Math.min(1,x+end-start)};
+    }
+    const node = reader.addBeatMark(number, start, end, opening, spot);
     if (!node) return;
     // A repeated printed beat has room for one strip. Its earlier mistake stays in review.
     for (const visit of recentVisits) {
@@ -125,7 +174,7 @@ function initPdfCompanion() {
         visit.events.delete(start);
       }
     }
-    beat = {number, start, end, opening, node, wrong:false};
+    beat = {number, start, end, opening, spot, node, wrong:false};
     updateBeatColor();
     if (!view.hidden && autoScroll.checked) reader.followBeat(node);
   }
@@ -232,8 +281,8 @@ function initPdfCompanion() {
             proposals[i-1]=a;proposals[i]=b;
             if (group) group.boxes.splice(group.boxes.indexOf(left.box),2,a,b);
           } else {
-            boxes[left.number] = a;
-            boxes[number] = b;
+            boxes[left.number] = resizeHighlightBox(boxes[left.number],a);
+            boxes[number] = resizeHighlightBox(boxes[number],b);
             saveBoxes();
           }
           // Refresh the limits of the handles on either side of this pair.
@@ -316,6 +365,8 @@ function initPdfCompanion() {
   function reviewControls() {
     const reviewing = !!(scoreReview || proposals);
     const overview = !!scoreReview && !proposals;
+    byId('import-positions').hidden = reviewing || !!selection || find.disabled;
+    byId('edit-positions').hidden = byId('import-positions').hidden || !Object.values(boxes).some(b=>b.highlights);
     byId('review').hidden=!reviewing;
     find.hidden=findPage.hidden=byId('remove').hidden=reviewing || !!selection;
     findArea.hidden = reviewing || !!selection?.multiple;
@@ -565,6 +616,7 @@ function initPdfCompanion() {
   }
   function setEditing(value) {
     clearBeats();
+    if (dialog.open) dialog.close();
     editing = value;
     endReview();byId('position').hidden=true;
     cancelDrag();
@@ -685,6 +737,7 @@ function initPdfCompanion() {
       }
       if (version !== generation || score !== osmd.Sheet) return;
       pausePlaybackFromToolbar();
+      pageAspects = pages.map(pg => { const v=pg.getViewport({scale:1}); return v.width/v.height; });
       reader.load(pages);
       const oldTask = documentTask;
       documentTask = task; task = null; oldTask?.destroy();
@@ -787,7 +840,7 @@ function initPdfCompanion() {
       describeReview();return;
     }
     if (!box) return;
-    boxes[measure.value] = box;
+    boxes[measure.value] = resizeHighlightBox(boxes[measure.value],box);
     saveBoxes();
     measure.selectedIndex = Math.min(measure.selectedIndex + 1, measure.options.length - 1);
     paintBoxes(); sync();

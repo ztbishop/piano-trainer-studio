@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 9, 2026 — Import optional Audiveris positions for PDF highlights
+
+Mark measures can read a separate Audiveris piano MXL, preview the spots on the attached PDF and save corrections for future visits. The original score supplies playback and grading. Chrome verified all 215 sounding visits in the photographed Träumerei after library reopen. [Practice guide](COMPANION_PDF.md#optional-audiveris-highlights) · [Acceptance check](DEVELOPMENT.md#audiveris-pdf-highlight-import)
+
 ## December 9, 2026 — Measure Audiveris review effort on a second piano photograph
 
 On Schumann's *Träumerei*, the experimental preview matched 151 of 162 sounding positions automatically. Nine selections and two placements filled the gaps in five bars. Realtime playback followed all 215 visits after review. [Photograph, method and results](diagnostics/TRAUMEREI_PHOTO_STUDY.md)
