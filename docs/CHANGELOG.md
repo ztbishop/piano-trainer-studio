@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 9, 2026 — Measure Audiveris review effort on a second piano photograph
+
+On Schumann's *Träumerei*, the experimental preview matched 151 of 162 sounding positions automatically. Nine selections and two placements filled the gaps in five bars. Realtime playback followed all 215 visits after review. [Photograph, method and results](diagnostics/TRAUMEREI_PHOTO_STUDY.md)
+
 ## December 9, 2026 — Follow the first sounding piano note on a scanned PDF
 
 The PDF guide can follow a bass-first entrance and leave a leading rest clear on both repeat visits. Four image-only system openings passed in Chrome. A separate standalone Audiveris trial compared all 269 note columns on a photographed Bach page using the trainer's MIDI timing. [Results, review effort and limits](diagnostics/PDF_BEAT_POSITION_STUDY.md)

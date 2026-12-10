@@ -43,4 +43,4 @@ Keep Audiveris on the desktop. Trial one command in the companion PDF editor, **
 
 Save only approved horizontal fractions for that score/PDF pair, keyed to written measure and attack, so each repeat visit reuses them. Use the full marked rectangle for placement and seeking. Keep MIDI or MusicXML as the authority for playback, note expectations and grading. The MXL carried enough geometry for this page. A native OMR reader would mainly be worth revisiting if automatic box placement becomes a separate goal.
 
-The study covers one photograph, one edition pair and Audiveris 5.11.0. A second page with side-shifted chord heads, ties, ornaments and repeat endings would test whether the column grouping and review effort generalize. This trial used a test-only overlay and did not exercise sidecar persistence or hardware.
+The Bach study covers one photograph, one edition pair and Audiveris 5.11.0. A [second trial on Schumann’s Träumerei](TRAUMEREI_PHOTO_STUDY.md) measured how much correction chords and ties required and replayed the reviewed positions through a repeat. Both trials used a test-only overlay. Sidecar persistence and hardware were outside their scope.
