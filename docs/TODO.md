@@ -17,7 +17,8 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 ## Things still to test or investigate
 
 - Check the [PDF beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
-  - The reader now identifies a separate first-note position from supported PDF text glyphs. Chrome verified the Arirang opening bar and full-box fallback. Check additional system starts and exports in practice.
+  - Four scanned grand-staff openings now pass in Chrome, including bass first and a repeated leading rest. Check additional editions and physical playing feel. [Study and regression](diagnostics/PDF_BEAT_POSITION_STUDY.md)
+  - A separate Audiveris MXL supplied accurate horizontal positions on one Bach photograph. Recommendation pending further evidence: trial an optional position import on a different photograph with chords, ties, accidentals and repeats. Record ambiguous bars and correction effort before shipping. [Measurements and proposed scope](diagnostics/PDF_BEAT_POSITION_STUDY.md#smallest-optional-import)
 
 ### Companion scores and practice workflows
 

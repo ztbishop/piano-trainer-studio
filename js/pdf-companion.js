@@ -5,6 +5,7 @@ import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
+import {measureOpening} from './pdf-beat-anchors.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 
 export function measureBox(page, a, b) {
@@ -45,6 +46,7 @@ function initPdfCompanion() {
   const pagesRoot=byId('pages');
   let beat, reviewingBeats = false;
   const recentVisits = [];
+  const openings = new WeakMap();
   const mistakes = new Set();
   const wrongKeys = new Set();
   function updateBeatColor() {
@@ -65,7 +67,7 @@ function initPdfCompanion() {
     event.node = null;
   }
   function drawResult(event) {
-    event.node ??= reader.addBeatMark(event.number, event.start, event.end);
+    event.node ??= reader.addBeatMark(event.number, event.start, event.end, event.opening);
     if (event.node) event.node.className = 'pdf-beat-mark ' + (event.wrong ? 'missed-event' : 'correct-event');
   }
   function setBeatReview(review) {
@@ -79,7 +81,7 @@ function initPdfCompanion() {
         const key = event.number + '/' + event.start + '/' + event.end;
         if (painted.has(key)) continue;
         painted.add(key);
-        const mark = reader.addBeatMark(event.number, event.start, event.end);
+        const mark = reader.addBeatMark(event.number, event.start, event.end, event.opening);
         if (mark) mark.className = 'pdf-beat-mark missed-event';
       }
     } else {
@@ -110,7 +112,10 @@ function initPdfCompanion() {
     const start = (timestamp - measure.AbsoluteTimestamp.RealValue) / measure.Duration.RealValue;
     const end = Math.min(1, start + beats / 4 / measure.Duration.RealValue);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) return;
-    const node = reader.addBeatMark(number, start, end);
+    if (!openings.has(measure)) openings.set(measure,measureOpening(measure,isRenderableAttackNote));
+    const opening = openings.get(measure);
+    if (opening && !opening.priorPrintedNote && start + 1e-8 < opening.fraction) return;
+    const node = reader.addBeatMark(number, start, end, opening);
     if (!node) return;
     // A repeated printed beat has room for one strip. Its earlier mistake stays in review.
     for (const visit of recentVisits) {
@@ -120,7 +125,7 @@ function initPdfCompanion() {
         visit.events.delete(start);
       }
     }
-    beat = {number, start, end, node, wrong:false};
+    beat = {number, start, end, opening, node, wrong:false};
     updateBeatColor();
     if (!view.hidden && autoScroll.checked) reader.followBeat(node);
   }

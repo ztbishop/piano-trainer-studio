@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 9, 2026 — Follow the first sounding piano note on a scanned PDF
+
+The PDF guide can follow a bass-first entrance and leave a leading rest clear on both repeat visits. Four image-only system openings passed in Chrome. A separate standalone Audiveris trial compared all 269 note columns on a photographed Bach page using the trainer's MIDI timing. [Results, review effort and limits](diagnostics/PDF_BEAT_POSITION_STUDY.md)
+
 ## December 9, 2026 - Open the LED guide from the README
 
 GitHub follows the Markdown link to [the LED setup guide](LED-Setup.md). The website README viewer switches that link to the HTML viewer, which renders the same Markdown file.

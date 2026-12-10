@@ -1,19 +1,26 @@
 // Adapted from Guitar Trainer Studio 1e68d3 (AGPL-3.0), 2026-11-24.
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
-import {beatInset, readBeatGlyphs} from './pdf-beat-anchors.js';
+import {beatInset, readBeatGlyphs, rasterBeatRows, rasterInset} from './pdf-beat-anchors.js';
+import {rasterStaves, readPdfRaster} from './pdf-measure-detection.js';
 
 export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady) {
   let pages = [], width = 0, observer, active, range, scrollFrame = 0;
   const targets = new Map();
-  function setBeatInset(el, box, glyphs) {
-    const inset = beatInset(box, glyphs);
+  const evidence = new WeakMap(), marks = new WeakMap();
+  function setBeatInset(el, box, p) {
+    const inset = beatInset(box, p.beatGlyphs || []);
+    evidence.set(el, {box, inset, afterRest:beatInset(box,p.beatGlyphs || [],true), rows:p.rows});
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
+    for (const mark of el.querySelectorAll('.pdf-beat-mark')) layoutMark(mark);
   }
   function prepareBeatAnchors(p) {
-    if (p.beatScan || root.classList.contains('marking')) return;
-    p.beatScan = readBeatGlyphs(p.pdf, p.base).then(glyphs => {
+    if (p.beatScan || !p.beatBoxes.size || root.classList.contains('marking')) return;
+    p.beatScan = readBeatGlyphs(p.pdf, p.base).then(async glyphs => {
+      if (glyphs === null && p.node.isConnected) {
+        p.rows = await readPdfRaster(p.pdf,(gray,w,h) => rasterBeatRows(gray,w,h,rasterStaves(gray,w,h)));
+      }
       p.beatGlyphs = glyphs;
-      for (const [el, box] of p.beatBoxes) setBeatInset(el, box, glyphs);
+      for (const [el, box] of p.beatBoxes) setBeatInset(el, box, p);
       if (p.node.isConnected) anchorsReady();
     }).catch(() => { p.beatGlyphs = []; });
   }
@@ -97,7 +104,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       el.onclick = () => onJump(number);
       p.layer.append(el);
       p.beatBoxes.set(el, box);
-      if (p.beatGlyphs?.length) setBeatInset(el, box, p.beatGlyphs);
+      if (p.beatGlyphs?.length || p.rows) setBeatInset(el, box, p);
       if (p.near) prepareBeatAnchors(p);
       targets.set(number, el);
     }
@@ -170,15 +177,30 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   function clearBeatMarks(numbers) {
     for (const number of numbers ?? targets.keys()) targets.get(number)?.querySelectorAll('.pdf-beat-mark:not(.active-event)').forEach(mark => mark.remove());
   }
-  function addBeatMark(number, start, end) {
+  function layoutMark(mark) {
+    const {start,end,opening} = marks.get(mark);
+    const data = evidence.get(mark.parentElement);
+    let inset = 0;
+    if (data && !opening?.priorPrintedNote) {
+      inset = data.rows ? rasterInset(data.box, data.rows, opening)
+        : (opening?.fraction > 0 ? data.afterRest : data.inset);
+    }
+    // With a printed anchor, only the time remaining after the first attack
+    // maps to the space between that notehead and the barline.
+    const origin = inset ? opening?.fraction || 0 : 0;
+    const scale = (1-inset)/(1-origin);
+    mark.style.left = 100*(inset+(start-origin)*scale)+'%';
+    mark.style.width = 100*(end-start)*scale+'%';
+  }
+  function addBeatMark(number, start, end, opening) {
     const target = targets.get(number);
     if (!target) return;
     const mark = document.createElement('span');
     mark.className = 'pdf-beat-mark active-event';
     mark.setAttribute('aria-hidden', 'true');
-    mark.style.left = 'calc(' + (100 * start) + '% + var(--pdf-beat-inset, 0%) * ' + (1 - start) + ')';
-    mark.style.width = 'calc((100% - var(--pdf-beat-inset, 0%)) * ' + (end - start) + ')';
     target.append(mark);
+    marks.set(mark,{start,end,opening});
+    layoutMark(mark);
     return mark;
   }
   return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, clearBeatMarks};

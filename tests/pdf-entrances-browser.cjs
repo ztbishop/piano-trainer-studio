@@ -1,0 +1,92 @@
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const {openPdfMenu}=require('./pdf-menu.cjs');
+const origin=process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
+// Reviewed system-opening boxes and the first printed notehead centers (1440px page).
+const openings=[
+  {m:1,x:174,y:275,w:380,h:212,first:352.5},
+  {m:5,x:87,y:680,w:351,h:212,first:178.7},
+  {m:9,x:87,y:1084,w:364,h:212,first:178.7},
+  {m:13,x:86,y:1489,w:365,h:212,first:178.7}
+];
+async function main(){
+  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:900}});
+    await page.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+    await page.addInitScript(()=>{localStorage.setItem('pt_firstRunIntroSeen','true');Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});});
+    const el=id=>page.locator('#'+id);
+    await page.goto(origin);
+    const ambiguous = await page.evaluate(async () => {
+      const {rasterInset} = await import('./js/pdf-beat-anchors.js');
+      const box = {x:0.1, y:0, w:0.4, h:0.5};
+      const row = {left:0.1, top:0.1, bottom:0.15, gap:0.012, heads:[0.18,0.22,0.26]};
+      const bass = {...row, top:0.25, bottom:0.30};
+      const both = {staves:2, sounding:[0,1], filled:[0,1]};
+      return [
+        rasterInset(box, [row], both),
+        rasterInset(box, [row, {...bass, heads:[]}], both),
+        rasterInset(box, [row, {...bass, heads:[0.23,0.27,0.31]}], both)
+      ];
+    });
+    assert.deepEqual(ambiguous, [0,0,0], 'Uncertain staff pairs retain the full-box guide');
+    const leadingRest = await page.evaluate(async () => {
+      const {beatInset} = await import('./js/pdf-beat-anchors.js');
+      const row = ['\uE050','\uE4E3','\uE0A4','\uE0A4'].map((text,i) =>
+        ({text,x:[0.05,0.15,0.3,0.5][i],y:0.2}));
+      const box = {x:0,y:0,w:1,h:0.4};
+      return [beatInset(box,row,false),beatInset(box,row,true)];
+    });
+    assert.deepEqual(leadingRest,[0,0.3],'Use a post-rest glyph only when the score confirms the rest');
+    await el('file-input').setInputFiles(path.join(__dirname,'fixtures','piano-entrances.musicxml'));
+    await page.waitForFunction(()=>AppState.currentScoreFileName==='piano-entrances.musicxml'&&!document.querySelector('#pdf-attach').disabled);
+    await el('pdf-file').setInputFiles(path.join(__dirname,'fixtures','piano-entrances.pdf'));
+    await el('pdf-map').waitFor({state:'visible'});
+    for(const box of openings){
+      await el('pdf-measure').selectOption(String(box.m));
+      const sheet=el('pdf-sheet');
+      await sheet.evaluate((s,y)=>{const v=document.querySelector('#pdf-scroll'),r=s.getBoundingClientRect();v.scrollTop+=r.top+y*r.height-v.getBoundingClientRect().top-v.clientHeight/2;},(box.y+box.h/2)/1864);
+      const r=await sheet.boundingBox();
+      await page.mouse.move(r.x+box.x*r.width/1440,r.y+box.y*r.height/1864);
+      await page.mouse.down();
+      await page.mouse.move(r.x+(box.x+box.w)*r.width/1440,r.y+(box.y+box.h)*r.height/1864,{steps:5});
+      await page.mouse.up();
+    }
+    await el('pdf-map').click();
+    for(const {m} of openings.slice().reverse()){
+      await page.locator('.pdf-boxes button[data-measure="'+m+'"]').click({position:{x:2,y:6}});
+      assert.equal(await page.evaluate(()=>osmd.cursor.Iterator.CurrentMeasureIndex),m-1);
+    }
+    await openPdfMenu(page);
+    await el('pdf-visit').selectOption('0');
+    await el('btn-practice').click();await el('mode-realtime').check();await el('btn-practice').click();
+    await page.evaluate(()=>{
+      window.entrances=[];
+      const begin=CompanionPDF.beginBeat;
+      CompanionPDF.beginBeat=function(m,t,len){
+        begin(m,t,len);
+        const active=document.querySelectorAll('.pdf-beat-mark.active-event');
+        if(!active.length)return;
+        const rect=active[0].getBoundingClientRect(),paper=active[0].closest('.pdf-reading-page').getBoundingClientRect();
+        entrances.push({m:Number(active[0].parentElement.dataset.measure),t:t-m.AbsoluteTimestamp.RealValue,
+          count:active.length,x:(rect.x-paper.x)*1440/paper.width});
+      };
+      updateTempo('percent',200);
+    });
+    await el('btn-play').click();
+    await page.waitForFunction(()=>entrances.filter(e=>e.m===13).length>=8,null,{timeout:90000});
+    await el('btn-play').click();
+    const events=await page.evaluate(()=>entrances);
+    assert(events.every(e=>e.count===1));
+    for(const {m,first} of openings){
+      const row=events.filter(e=>e.m===m);
+      const offsets=[0,.125,.25,.375,.5,.625,.75,.875];
+      const expected=m===1?offsets.slice(1).concat(offsets.slice(1)):m===5?offsets.filter(t=>t!==.125):offsets;
+      assert.deepEqual(row.map(e=>e.t),expected);
+      for(const entry of row.filter(e=>e.t===expected[0]))assert(Math.abs(entry.x-first)<6,JSON.stringify(entry));
+      console.log('Measure',m,'first strip',row[0].x.toFixed(1),'expected',first,'attacks',row.length);
+    }
+  }finally{await browser.close();}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

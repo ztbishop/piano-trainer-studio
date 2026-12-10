@@ -245,6 +245,8 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ## Companion PDF checks
 
+Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking and ambiguous staff evidence. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
+
 ### PDF and Split grading latency
 
 With the local server running, use `node tests/practice-latency-browser.cjs realtime 64 180 on fixed each pdf`. Repeat with `wait`, then use `follow 12 120 on fixed each pdf`. Change the final argument to `split` to test both panes together. Run one browser at a time. The independent MIDI player adds an intentional wrong pitch to every sixteenth-note chord. The reader opens the two-page PDF fixture with a synthetic grid of measure boxes. The benchmark samples the live strip count after input handling and counts red and green strips again after the song.

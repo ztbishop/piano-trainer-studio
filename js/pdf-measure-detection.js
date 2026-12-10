@@ -162,7 +162,7 @@ export function detectMeasureBoxes(pixels, width, height, page, pageWidth = widt
   return boxes;
 }
 
-export async function detectPdfPage(pdfPage,page,area = null) {
+export async function readPdfRaster(pdfPage, analyze, area = null) {
   const base=pdfPage.getViewport({scale:1});
   const viewport=pdfPage.getViewport({scale:Math.min(1440/base.width,2400/base.height)});
   const canvas=document.createElement('canvas');
@@ -178,11 +178,21 @@ export async function detectPdfPage(pdfPage,page,area = null) {
     const rgba=context.getImageData(0,0,canvas.width,canvas.height).data;
     const gray=new Uint8Array(canvas.width*canvas.height);
     for(let i=0;i<gray.length;i++) gray[i]=(rgba[i*4]+2*rgba[i*4+1]+rgba[i*4+2])/4;
-    const found = detectMeasureBoxes(gray,canvas.width,canvas.height,page,pageWidth,!!area);
-    return found.map(box => ({page, automatic:true, x:(left + box.x * canvas.width) / pageWidth,
-      y:(top + box.y * canvas.height) / pageHeight, w:box.w * canvas.width / pageWidth,
-      h:box.h * canvas.height / pageHeight}));
+    return analyze(gray,canvas.width,canvas.height,{left,top,pageWidth,pageHeight});
   } finally {canvas.width=canvas.height=1;}
+}
+
+export function rasterStaves(pixels,width,height) {
+  return findStaves(horizontalLines(pixels,width,height),width);
+}
+
+export function detectPdfPage(pdfPage,page,area = null) {
+  return readPdfRaster(pdfPage,(gray,width,height,{left,top,pageWidth,pageHeight}) => {
+    const found = detectMeasureBoxes(gray,width,height,page,pageWidth,!!area);
+    return found.map(box => ({page, automatic:true, x:(left + box.x * width) / pageWidth,
+      y:(top + box.y * height) / pageHeight, w:box.w * width / pageWidth,
+      h:box.h * height / pageHeight}));
+  },area);
 }
 
 // Guitar Trainer 85803aa. Release each detection raster before starting the next page.
