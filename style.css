@@ -5552,6 +5552,9 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
 #pdf-highlight-review h2 { margin-top: 0; }
 #pdf-highlight-review label { display: inline-flex; align-items: center; gap: .3rem; margin: .2rem .4rem .2rem 0; }
+#pdf-highlight-review .pdf-review-measures { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
+#pdf-highlight-review .pdf-review-measures label { min-width: 0; max-width: 100%; }
+#pdf-highlight-review .pdf-review-measures select { min-width: 0; }
 #pdf-highlight-review button:not([data-field="picture"]), #pdf-highlight-review select { border: 1px solid #abb4bd; border-radius: .35rem; padding: .4rem .6rem; }
 #pdf-highlight-review [data-field="save"] { color: white; background: #185d97; }
 #pdf-highlight-review [data-field="picture"] { display: block; position: relative; width: min(100%, calc(38dvh * var(--crop-ratio, 2))); margin: .8rem auto; padding: 0; border: 0; cursor: crosshair; }

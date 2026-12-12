@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Step through the PDF highlight review
+
+Previous and Next move one measure at a time. The review shows how many printed positions are missing in the selected measure and across the review, and explains which practice guide appears at a gap. [Review controls](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 12, 2026 — Edit accepted PDF note positions from Scores
 
 Open **Scores → PDF → Edit saved note positions…** to revisit gaps or move an inaccurate position. The resting PDF note cursor uses the notation cursor’s light blue, 40% opacity and soft edges. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)

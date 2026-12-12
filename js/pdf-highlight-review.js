@@ -4,13 +4,13 @@ export function highlightReview(dialog) {
   const get = name => dialog.querySelector('[data-field="'+name+'"]');
   const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
   const status = get('status'), next = get('missing');
+  const previousBar = get('previous-bar'), nextBar = get('next-bar');
   let draft, renderId = 0, task;
   let preview = null;
   function stopRender() { renderId++; task?.cancel(); task = null; }
-  function update() {
+  function update(selected = Math.max(0,attack.selectedIndex)) {
     const row = draft.rows[bar.selectedIndex];
     const points = row.points;
-    const selected = Math.max(0,attack.selectedIndex);
     attack.replaceChildren(...points.map((p,i)=>new Option([i+1,row.labels.get(p.t),p.x===null?'missing':''].filter(Boolean).join(' · '),i)));
     attack.selectedIndex = Math.min(selected,points.length-1);
     markers.replaceChildren();
@@ -21,9 +21,14 @@ export function highlightReview(dialog) {
       tick.classList.toggle('selected',i===attack.selectedIndex);
       markers.append(tick);
     }
-    const missing = draft.rows.reduce((sum,r)=>sum+r.points.filter(p=>p.x===null).length,0);
+    previousBar.disabled = bar.selectedIndex===0;
+    nextBar.disabled = bar.selectedIndex===draft.rows.length-1;
+    const missingHere = points.filter(p=>p.x===null).length;
+    const missing = draft.missing;
     const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
-    status.textContent = notice + (missing ? missing+' missing. You can save now. Unplaced notes use the usual guide.' : 'Every attack has a position. Check the marks before saving.');
+    status.textContent = notice + (missing
+      ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' in this measure). You can save now. The vertical cursor skips unplaced notes. The horizontal guide appears in boxed measures when “Measure box and beat line” is on.'
+      : 'Every attack has a position. Check the marks before saving.');
     next.disabled = !missing;
     const options = suggestedPositions(points, attack.selectedIndex);
     const suggest = get('suggest'), accept = get('accept');
@@ -62,7 +67,10 @@ export function highlightReview(dialog) {
   }
   function place(x) {
     preview = null;
-    draft.rows[bar.selectedIndex].points[attack.selectedIndex].x=x;
+    const point = draft.rows[bar.selectedIndex].points[attack.selectedIndex];
+    if (x===null && point.x!==null) draft.missing++;
+    if (x!==null && point.x===null) draft.missing--;
+    point.x=x;
     update();
   }
   picture.onclick = e => {
@@ -79,12 +87,32 @@ export function highlightReview(dialog) {
   };
   get('accept').onclick = () => place(suggestedPositions(draft.rows[bar.selectedIndex].points, attack.selectedIndex)[preview]);
   attack.onchange = () => { preview=null; update(); };
-  bar.onchange = () => { preview=null; attack.selectedIndex=0; update(); showBar(); };
+  bar.onchange = () => { preview=null; update(0); showBar(); };
+  function stepMeasure(offset) {
+    const index = bar.selectedIndex+offset;
+    if (index<0 || index>=bar.length) return;
+    const focused = document.activeElement;
+    bar.selectedIndex=index;
+    bar.onchange();
+    if (focused===previousBar && previousBar.disabled) nextBar.focus();
+    if (focused===nextBar && nextBar.disabled) previousBar.focus();
+  }
+  previousBar.onclick = () => stepMeasure(-1);
+  nextBar.onclick = () => stepMeasure(1);
+  dialog.onkeydown = event => {
+    if (event.key!=='ArrowLeft' && event.key!=='ArrowRight') return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('input,select')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stepMeasure(event.key==='ArrowLeft' ? -1 : 1);
+  };
   next.onclick = () => {
     preview = null;
     const pending = draft.rows.flatMap((r,b)=>r.points.map((p,i)=>({b,i,x:p.x}))).filter(p=>p.x===null);
     const p = pending.find(p=>p.b>bar.selectedIndex || (p.b===bar.selectedIndex && p.i>attack.selectedIndex)) || pending[0];
-    bar.selectedIndex=p.b; update(); attack.selectedIndex=p.i; update(); showBar();
+    const changedBar = bar.selectedIndex!==p.b;
+    bar.selectedIndex=p.b; update(p.i);
+    if (changedBar) showBar();
   };
   get('cancel').onclick = () => dialog.close();
   get('enabled').onchange = e => { for (const row of draft.rows) row.enabled=e.target.checked; };
@@ -99,7 +127,7 @@ export function highlightReview(dialog) {
   };
   dialog.onclose = () => { stopRender(); draft=null; };
   return (rows,pdf,label,save,startMeasure) => {
-    preview=null; draft={rows,pdf,save};
+    preview=null; draft={rows,pdf,save,missing:rows.reduce((sum,r)=>sum+r.points.filter(p=>p.x===null).length,0)};
     const skipped=rows.filter(row=>row.skipped).length;
     get('skipped').hidden=!skipped;
     get('skipped').textContent=skipped ? 'Playback skips '+skipped+' of the measures in this review. Check the repeats and endings in your digital score. You can still save the PDF highlights.' : '';

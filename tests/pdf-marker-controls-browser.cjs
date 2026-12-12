@@ -26,7 +26,10 @@ async function main() {
     const backup = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2],'utf8')) :
       {version:2,folders:[],pdfs:[{hash,data}],scores:[{id:'legacy-markers',title:'Repeat study',fileName:'study.musicxml',
         rawData:{kind:'text',text:fixture('musicxml').toString()},pdf:{hash,fileName:'study.pdf',pageCount:2,
-          mapping:[1,2,1,2,3,4],boxes:{1:{page:1,x:.15,y:.2,w:.4,h:.12,highlights:{source:1,points:[{t:0,x:.4,candidates:[.4]}]}}}}}]};
+          mapping:[1,2,1,2,3,4],boxes:{
+            1:{page:1,x:.15,y:.2,w:.4,h:.12,highlights:{source:1,points:[{t:0,x:.4,candidates:[.4]}]}},
+            2:{page:1,x:.55,y:.2,w:.4,h:.12,highlights:{source:2,points:[{t:0,x:.4}]}}
+          }}}]};
     const title = backup.scores[0].title;
     async function open(name) {
       await p.reload();
@@ -57,9 +60,47 @@ async function main() {
       const field = name=>p.locator('#pdf-highlight-review [data-field="'+name+'"]');
       const edit = async () => { await menu(); await p.locator('#pdf-resume-positions').click(); };
       await edit();
+      assert(await field('previous-bar').isDisabled());
+      await p.keyboard.press('ArrowRight');
+      assert.equal(await field('bar').inputValue(),'2');
+      assert(await field('next-bar').isDisabled());
+      await field('clear').click();
+      assert.match(await field('status').innerText(),/1 missing position across this review \(1 in this measure\)/);
+      await field('previous-bar').click();
+      assert.match(await field('status').innerText(),/1 missing position across this review \(0 in this measure\)/);
+      await field('next-bar').click();
+      await p.keyboard.press('ArrowLeft');
+      assert.equal(await field('bar').inputValue(),'1');
+      await field('slider').press('ArrowRight');
+      assert.equal(await field('bar').inputValue(),'1');
+      await field('clear').click();
+      await field('missing').click();
+      assert.equal(await field('bar').inputValue(),'2');
+      assert.match(await field('status').innerText(),/2 missing positions across this review \(1 in this measure\)/);
+      await p.setViewportSize({width:390,height:844});
+      for (const name of ['bar','previous-bar','next-bar','attack','missing']) {
+        const rect = await field(name).boundingBox();
+        assert(rect && rect.x>=0 && rect.x+rect.width<=390,name+' fits the narrow review');
+      }
+      await field('missing').click();
+      assert.equal(await field('bar').inputValue(),'1');
+      await field('cancel').click();
+      await p.setViewportSize({width:1240,height:820});
+      await edit();
+      assert(await field('missing').isDisabled());
       await field('clear').click();
       await field('save').click();
       await open(title);
+      await p.locator('#mode-wait').evaluate(r=>r.click());
+      await p.locator('#btn-play').click();
+      const unplaced = p.locator('.pdf-beat-mark.active-event:not([data-printed-position])');
+      await unplaced.waitFor();
+      await setMarkers(false,true);
+      assert(await unplaced.isHidden());
+      assert.equal(await p.locator('.active-event[data-printed-position]').count(),0);
+      await setMarkers(true,true);
+      assert(await unplaced.isVisible());
+      await p.locator('#btn-reset').click();
       for (const action of ['cancel','save']) {
         await edit();
         await field('missing').click();

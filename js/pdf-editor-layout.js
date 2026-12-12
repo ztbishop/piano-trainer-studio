@@ -38,10 +38,14 @@ export function mountPdfEditor(view) {
             <button type="button" data-field="cancel">Cancel</button>
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
-            <h2 id="pdf-highlight-heading">Review PDF highlights</h2>
+            <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Review PDF highlights</h2>
             <p data-field="skipped" hidden></p>
             <p>Choose a note or chord attack, then click its printed position. Blue lines show the other attacks.</p>
-            <label>Measure <select data-field="bar"></select></label>
+            <div class="pdf-review-measures">
+              <label>Measure <select data-field="bar"></select></label>
+              <button type="button" data-field="previous-bar" aria-label="Previous measure" title="Previous measure (←)">← Previous</button>
+              <button type="button" data-field="next-bar" aria-label="Next measure" title="Next measure (→)">Next →</button>
+            </div>
             <label>Attack <select data-field="attack"></select></label>
             <button type="button" data-field="missing">Next missing</button>
             <button type="button" data-field="suggest" hidden>Suggest a position</button>
