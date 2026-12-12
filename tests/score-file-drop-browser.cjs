@@ -49,6 +49,7 @@ async function main() {
                 AppState.currentScoreLibraryId, (await ScoreLibrary.getAllScores()).length]), [false, false, null, 0]);
         }
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         const native = ['.musicxml', '.xml', '.mxl'];
         const converted = ['.mid', '.midi', '.mscz', '.mscx', '.gp', '.gp3', '.gp4', '.gp5', '.gpx', '.gtp', '.ptb'];
         assert.deepEqual((await el('file-input').getAttribute('accept')).split(','), [...native, ...converted, '.pdf']);
@@ -124,6 +125,7 @@ async function main() {
         await page.unroute('**/desktop/audiveris');
 
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         const mxl = path.join(fixtures, 'pickup-labels.mxl');
         await page.evaluate(() => {
             const load = osmd.load.bind(osmd);
@@ -137,6 +139,7 @@ async function main() {
         assert.deepEqual(Buffer.from(await page.evaluate(() => window.renderBytes)), await fs.readFile(mxl));
 
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await page.route('**/webmscore.js', route => route.abort(), { times: 1 });
         await drop([study('mid')], 'music-area', true);
         await page.waitForFunction(() => document.querySelector('#score-file-hint').textContent.includes('Could not open grand-staff-repeat.mid'));
@@ -162,11 +165,13 @@ async function main() {
         for (const [index, file] of museFiles.entries()) await fs.writeFile(file, Buffer.from(museBytes[index]));
         for (const input of [...museFiles, ...process.argv.slice(2)]) {
             await page.reload();
+            await page.evaluate(() => window.__PT_READY__);
             await drop([path.resolve(input)], 'music-area', true);
             await loaded(path.parse(input).name + '.musicxml');
             console.log('Opened converted fixture:', path.basename(input));
         }
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await drop([study('musicxml')], 'music-area', true);
         await loaded('grand-staff-repeat.musicxml');
         await openPdfMenu(page);

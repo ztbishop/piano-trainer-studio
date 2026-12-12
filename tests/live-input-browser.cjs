@@ -244,6 +244,7 @@ async function checkHelp(page) {
         await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
         await page.addInitScript(installPorts);
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await page.waitForFunction(() => typeof ports.inputs.get('piano').onmidimessage === 'function');
         await checkKeyboard(page);
         await checkPorts(page);

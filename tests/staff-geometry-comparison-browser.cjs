@@ -83,6 +83,7 @@ async function main() {
                 Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});
             });
             await page.goto(origin);
+            await page.evaluate(() => window.__PT_READY__);
             await page.waitForFunction(() => typeof triggerVirtualKey === 'function');
             assert.equal(await page.evaluate(() => typeof finishFeedbackBeat),prior ? 'undefined' : 'function');
             await page.locator('#file-input').setInputFiles(file);

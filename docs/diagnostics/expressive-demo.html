@@ -20,8 +20,10 @@ document.getElementById('load').onclick=async function(){
  'Object.defineProperty(window,"localStorage",{value:memoryStore(expressionTestData)});Object.defineProperty(window,"sessionStorage",{value:memoryStore({})});'+
  'Object.defineProperty(window,"indexedDB",{get(){throw Error("Native score storage blocked in demo test");}});'+
  'Object.defineProperty(navigator,"requestMIDIAccess",{value:()=>Promise.reject(Error("Hardware disabled for demo test"))});<\/script>';
- html=html.replace('<head>','<head>'+block).replace(/<script[^>]+src="https:[\s\S]*?<\/script>/g,'');
- frame.onload=()=>{
+ html=html.replace('<head>','<head>'+block).replace(/<script[^>]+src=["']https:[\s\S]*?<\/script>/g,'');
+ frame.onload=async()=>{
+  try { await frame.contentWindow.__PT_READY__; }
+  catch (error) { document.getElementById('results').textContent = 'App startup failed. ' + error.message; return; }
   // The drawer awaits init before reading. These frame-only read adapters let its
   // normal Demo Scores/search UI run without ever opening a native database.
   // Any attempted write still fails because there is no database/transaction.

@@ -237,7 +237,8 @@ window.HandAssignment = (() => {
         el('assignment-storage').textContent = storageWarning;
         el('assignment-storage').hidden = !storageWarning;
     }
-    document.addEventListener('DOMContentLoaded', () => {
+    // The ordered loader runs after the control markup is present.
+    if (el('assignment-mode')) {
         el('assignment-mode').addEventListener('change', event => { if (state) { state.mode = event.target.value; saveAndRefresh(); } });
         el('assignment-advanced').addEventListener('click', event => {
             const expanded = event.target.getAttribute('aria-expanded') !== 'true';
@@ -248,7 +249,7 @@ window.HandAssignment = (() => {
         el('play-accompaniment').addEventListener('change', event => { state.playAccompaniment = event.target.checked; saveAndRefresh(); });
         ['enable-other', 'enable-midiout-other'].forEach(id => el(id)?.addEventListener('change', render));
         render();
-    });
+    }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
         scoreIdentity: () => storageKey,
         playAccompaniment: () => state?.playAccompaniment !== false,

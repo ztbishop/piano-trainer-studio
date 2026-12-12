@@ -1,27 +1,165 @@
-// Actual bootstrap and version display in isolated mocks; no browser data.
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const releaseVersion=JSON.parse(read('version.json')).version;
-const html=read('index.html'),bootstrap=html.match(/<script>([\s\S]*?)<\/script>/)[1],manifest=JSON.parse(read('site.webmanifest'));
-for(const href of ['http://127.0.0.1:5500/index.html','http://localhost:8080/','http://127.0.0.1:5500/nested/index.html','https://www.pianotrainerstudio.com/','https://ztbishop.github.io/piano-trainer-studio/']) {
- for(const response of [{version:'1.3.2'},{},null]) {
-  const writes=[],requests=[];
-  const context={window:{},document:{write:text=>writes.push(text)},XMLHttpRequest:class {
-   open(method,url){requests.push(new URL(url,href));} setRequestHeader(){}
-   send(){if(!response)throw Error('offline');this.status=200;this.responseText=JSON.stringify(response);}
-  }};
-  vm.runInNewContext(bootstrap,context);
-  assert.equal(requests.length,1);assert.equal(requests[0].pathname,new URL('version.json',href).pathname);
-  assert.equal(context.window.__PT_ASSET_VERSION__,response?.version||releaseVersion);assert.equal(writes.length,3);
-  assert(writes.every(text=>text.includes('?v='+context.window.__PT_ASSET_VERSION__)));
- }
- const folder=new URL('./',href),manifestUrl=new URL('site.webmanifest',folder);
- assert.equal(new URL(manifest.start_url,manifestUrl).href,folder.href);assert.equal(new URL(manifest.scope,manifestUrl).href,folder.href);
- for(const icon of manifest.icons){assert(new URL(icon.src,manifestUrl).pathname.startsWith(folder.pathname));assert(fs.existsSync(path.join(root,icon.src)));}
+// Run the real bootstrap with controlled network, markup and asset completion.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const release = JSON.parse(read('version.json')).version;
+const html = read('index.html');
+const loader = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const bootstrap = new vm.Script(loader, {filename: 'index.html'});
+const manifest = JSON.parse(read('site.webmanifest'));
+const roots = [
+    'http://127.0.0.1:5500/index.html', 'http://localhost:8080/',
+    'http://127.0.0.1:5500/nested/index.html?appv=ignored',
+    'https://www.pianotrainerstudio.com/', 'https://ztbishop.github.io/piano-trainer-studio/'
+];
+const vendors = ['assets/js/Tone.js', 'assets/js/opensheetmusicdisplay.min.js'];
+const app = [
+    'storage', 'trainer-state', 'transpose/transpose-engine', 'transpose/transpose-ui',
+    'toolbar-ui', 'content-fingerprint', 'library-pdf', 'score-library', 'scores-ui', 'led', 'midi',
+    'gpx-pickup', 'midi-import', 'feedback-engine', 'feedback-debug', 'trainer-timing',
+    'hand-assignment', 'score-expression-source', 'score-expression', 'speed-trainer',
+    'trainer-core', 'numeric-controls', 'appearance', 'practice-ui'
+].map(name => 'js/' + name + '.js');
+const turn = () => new Promise(resolve => setImmediate(resolve));
+
+async function checkBoot(href, options = {}) {
+    const {body = {}, expected = release, failure, streaming, vendorLast, failAsset} = options;
+    const window = {}, requests = [], nodes = [], listeners = [], errors = [];
+    const status = {textContent: 'Loading', remove() { this.removed = true; }};
+    let starting = true, timeout, settled = false;
+    const document = {
+        baseURI: href, readyState: streaming ? 'loading' : 'complete',
+        head: {appendChild(node) { nodes.push(node); }},
+        createElement: tag => ({tag, async: true}),
+        addEventListener(name, fn) { assert.equal(name, 'readystatechange'); listeners.push(fn); },
+        getElementById: id => id === 'startup-status' && document.readyState !== 'loading' ? status : null,
+        documentElement: {removeAttribute(name) { assert.equal(name, 'data-starting'); starting = false; }}
+    };
+    const fetch = async (url, options) => {
+        requests.push({url: new URL(url, href), options});
+        if (failure === 'offline') throw Error('offline');
+        if (failure === 'timeout') return new Promise((_, reject) => {
+            options.signal.addEventListener('abort', () => reject(Error('request aborted')));
+        });
+        return {ok: failure !== 'http', json: async () => {
+            if (failure === 'json') throw SyntaxError('invalid JSON');
+            return body;
+        }};
+    };
+    bootstrap.runInNewContext({
+        window, document, fetch, AbortController, URL, console: {error: message => errors.push(message)},
+        setTimeout(fn, ms) { assert(ms > 0); timeout = fn; return 1; },
+        clearTimeout() { timeout = null; }
+    });
+    const ready = window.__PT_READY__;
+    ready.then(() => { settled = true; }, () => { settled = true; });
+    assert.equal(nodes.length, 0, 'Manifest resolves before versioned requests begin');
+    if (failure === 'timeout') timeout();
+    await turn();
+    assert.equal(requests.length, 1);
+    const request = requests[0];
+    assert.equal(request.url.origin + request.url.pathname, new URL('version.json', href).href);
+    assert.equal(request.options.cache, 'no-store');
+    assert.equal(timeout, null);
+    assert.equal(window.__PT_ASSET_VERSION__, expected);
+    if (expected !== release) assert.equal(window.__PT_APP_MANIFEST__.version, body.version);
+
+    const asset = file => new URL(file + '?v=' + encodeURIComponent(expected), href).href;
+    const scripts = () => nodes.filter(el => el.tag === 'script');
+    const sources = () => scripts().map(el => new URL(el.src, href).href);
+    const styles = nodes.filter(el => el.rel === 'stylesheet');
+    assert.deepEqual(styles.map(el => new URL(el.href, href).href), [asset('style.css')]);
+    assert.deepEqual(sources(), vendors.map(asset));
+    const [tone, osmd] = scripts();
+    tone.onload();
+    if (failAsset === 'vendor') osmd.onerror();
+    else if (!vendorLast) osmd.onload();
+    await turn();
+    assert.equal(scripts().length, vendors.length, 'Wait for CSS before measuring controls');
+    if (failAsset === 'css') styles[0].onerror();
+    else styles[0].onload();
+    if (streaming) {
+        await turn();
+        assert.equal(scripts().length, vendors.length, 'Wait for markup before binding controls');
+        document.readyState = 'interactive';
+        for (const fn of listeners) fn();
+    }
+    if (vendorLast) {
+        await turn();
+        assert.equal(scripts().length, vendors.length, 'Both vendors must load before trainer scripts');
+        osmd.onload();
+    }
+    await turn();
+    if (failAsset === 'css' || failAsset === 'vendor') {
+        assert.equal(scripts().length, vendors.length, 'A failed prerequisite prevents app initialization');
+    } else {
+        assert.deepEqual(sources(), [...vendors, ...app].map(asset));
+        assert(scripts().every(el => el.async === false && !el.type), 'Ordered classic scripts');
+        const pending = scripts().slice(vendors.length);
+        const last = pending.pop();
+        for (const el of pending) el.onload();
+        await turn();
+        assert.equal(scripts().length, vendors.length + app.length, 'PDF waits for all classics');
+        if (failAsset === 'classic') last.onerror();
+        else {
+            last.onload();
+            await turn();
+            const pdf = scripts().at(-1);
+            assert.equal(pdf.type, 'module');
+            assert.equal(new URL(pdf.src, href).href, new URL('js/pdf-companion.js', href).href);
+            assert(!settled && starting && !status.removed, 'App stays covered until PDF is ready');
+            if (failAsset === 'pdf') pdf.onerror();
+            else pdf.onload();
+        }
+    }
+    await turn();
+    assert(settled, 'The readiness promise must settle after the final load or failure');
+    if (failAsset) {
+        await assert.rejects(ready, /Could not load/);
+        assert.equal(errors.length, 1);
+        assert(starting && !status.removed);
+        assert.match(status.textContent, /reload/i);
+    } else {
+        await ready;
+        assert(!starting && status.removed);
+        assert.deepEqual(errors, []);
+    }
 }
-const led=read('js/led.js'),version={},context=vm.createContext({APP_VERSION:'test-version',document:{getElementById:()=>version}});
-vm.runInContext(led.slice(led.indexOf('function initAboutControls'),led.indexOf('function hasAcceptedWledDdpWarning')),context);
-context.initAboutControls();assert.equal(version.textContent,'Version: test-version');
-assert(!led.includes('checkForUpdates'));assert(!bootstrap.includes('localStorage'));assert(!html.includes('btn-check-updates'));
-assert.match(html,/https:\/\/github.com\/ztbishop\/piano-trainer-studio\/releases\/latest/);
-console.log('Hosting: deployment-relative version/cache URLs, offline fallback, manifests/icons, version label and release link passed.');
+
+async function main() {
+    for (const href of roots) {
+        await checkBoot(href, {body: {version: ' 1.3.2+test '}, expected: '1.3.2+test', streaming: true});
+        await checkBoot(href);
+        await checkBoot(href, {failure: 'offline'});
+        const folder = new URL('./', href), manifestUrl = new URL('site.webmanifest', folder);
+        assert.equal(new URL(manifest.start_url, manifestUrl).href, folder.href);
+        assert.equal(new URL(manifest.scope, manifestUrl).href, folder.href);
+        for (const icon of manifest.icons) {
+            assert(new URL(icon.src, manifestUrl).pathname.startsWith(folder.pathname));
+            assert(fs.existsSync(path.join(root, icon.src)));
+        }
+    }
+    for (const failure of ['http', 'json', 'timeout']) {
+        await checkBoot(roots[2], {failure, body: {version: 'ignored'}});
+    }
+    for (const version of ['  ', null, 123, {}, ['invalid']]) await checkBoot(roots[2], {body: {version}});
+    await checkBoot(roots[2], {vendorLast: true});
+    await checkBoot(roots[2], {failAsset: 'vendor', streaming: true});
+    for (const failAsset of ['css', 'classic', 'pdf']) await checkBoot(roots[2], {failAsset});
+
+    const led = read('js/led.js'), version = {};
+    const context = vm.createContext({APP_VERSION: 'test-version', document: {getElementById: () => version}});
+    vm.runInContext(led.slice(led.indexOf('function initAboutControls'), led.indexOf('function hasAcceptedWledDdpWarning')), context);
+    context.initAboutControls();
+    assert.equal(version.textContent, 'Version: test-version');
+    assert(!led.includes('checkForUpdates'));
+    assert(!html.includes('btn-check-updates'));
+    assert.doesNotMatch(html, /XMLHttpRequest|document\.write/);
+    assert.doesNotMatch(loader, /localStorage/);
+    assert.match(html, /https:\/\/github.com\/ztbishop\/piano-trainer-studio\/releases\/latest/);
+    console.log('Hosting passed for deployment paths, manifest fallbacks, ordered assets, startup, errors and version display.');
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

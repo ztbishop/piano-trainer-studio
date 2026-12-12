@@ -7,6 +7,7 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
   const button = document.getElementById('pdf-toggle');
   const menu = document.getElementById('pdf-view-menu');
   let displayed, share = 50, drag;
+  let layoutFrame, layoutTimer;
 
   button.onclick = () => {
     hideToolbarPanels(true);
@@ -21,7 +22,33 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
       button.focus({preventScroll:true});
     };
   }
-  function setShare(value) {
+  function cancelLayout() {
+    cancelAnimationFrame(layoutFrame);
+    clearTimeout(layoutTimer);
+    layoutFrame = layoutTimer = undefined;
+  }
+  function scheduleLayout(keyboard) {
+    cancelLayout();
+    // Single line and authored rows already scroll by measure. Keep their
+    // existing width handling, including immediate SVG reuse for Single line.
+    if (native.classList.contains('measure-scroll')) {
+      resizeNotation();
+      return;
+    }
+    function finish() {
+      layoutFrame = layoutTimer = undefined;
+      if (drag) drag.pendingLayout = true;
+      else resizeNotation();
+    }
+    // Paint the resized panes with the current SVG before synchronous Auto-fit
+    // engraving. Resolve the current width and playing visit only at that point.
+    // A series of arrow keys needs just one engraving at the settled width.
+    if (keyboard) layoutTimer = setTimeout(finish, 120);
+    else layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = requestAnimationFrame(finish);
+    });
+  }
+  function setShare(value, keyboard = false) {
     const next = Math.max(20, Math.min(80, Math.round(value)));
     if (share === next) return;
     share = next;
@@ -29,15 +56,16 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
     stage.style.setProperty('--pdf-share', (100 - share) + 'fr');
     divider.setAttribute('aria-valuenow', String(share));
     divider.setAttribute('aria-valuetext', share + '% notation');
-    resizeNotation();
+    scheduleLayout(keyboard);
   }
   function endDrag() {
     if (!drag) return;
-    const id = drag.id;
+    const {id, pendingLayout} = drag;
     drag = null;
     divider.classList.remove('dragging');
     divider.style.removeProperty('transform');
     if (divider.hasPointerCapture(id)) divider.releasePointerCapture(id);
+    if (pendingLayout) scheduleLayout(false);
   }
   function draggedShare(x) {
     return Math.max(20, Math.min(80, share + 100 * (x - drag.x) / drag.width));
@@ -63,12 +91,13 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
     const values = {ArrowLeft:share - 5, ArrowRight:share + 5, Home:20, End:80};
     if (!Object.hasOwn(values, event.key)) return;
     event.preventDefault();
-    setShare(values[event.key]);
+    setShare(values[event.key], true);
   };
   return mode => {
     if (displayed === mode) return;
     displayed = mode;
     endDrag();
+    cancelLayout();
     button.hidden = !mode;
     if (!mode && menu.matches(':popover-open')) menu.hidePopover();
     for (const choice of menu.querySelectorAll('[data-view]')) {

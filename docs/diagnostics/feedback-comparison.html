@@ -26,9 +26,11 @@ document.getElementById('run').onclick = async function () {
     Object.defineProperty(window,'indexedDB',{get(){throw Error('Native score storage blocked in feedback comparison');}});
     Object.defineProperty(navigator,'requestMIDIAccess',{value:()=>Promise.reject(Error('Hardware disabled for feedback comparison'))});
     <\/script>`;
-    html = html.replace('<head>', '<head>' + block).replace(/<script[^>]+src="https:[\s\S]*?<\/script>/g, '');
+    html = html.replace('<head>', '<head>' + block).replace(/<script[^>]+src=["']https:[\s\S]*?<\/script>/g, '');
     const frame = document.getElementById('app');
-    frame.onload = () => {
+    frame.onload = async () => {
+        try { await frame.contentWindow.__PT_READY__; }
+        catch (error) { document.getElementById('results').textContent = 'App startup failed. ' + error.message; return; }
         document.getElementById('checks').disabled = false;
         document.getElementById('preview').disabled = false;
         document.getElementById('debug').disabled = false;

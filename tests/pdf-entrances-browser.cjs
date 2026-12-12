@@ -18,6 +18,7 @@ async function main(){
     await page.addInitScript(()=>{localStorage.setItem('pt_firstRunIntroSeen','true');Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});});
     const el=id=>page.locator('#'+id);
     await page.goto(origin);
+    await page.evaluate(() => window.__PT_READY__);
     const ambiguous = await page.evaluate(async () => {
       const {rasterInset} = await import('./js/pdf-beat-anchors.js');
       const box = {x:0.1, y:0, w:0.4, h:0.5};

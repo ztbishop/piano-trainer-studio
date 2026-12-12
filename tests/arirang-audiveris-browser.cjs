@@ -25,6 +25,7 @@ async function main() {
       ? {desktop:true,installed:true} : {movements:[{name:'score.mxl',data}]}}));
     await page.addInitScript(()=>localStorage.setItem('pt_firstRunIntroSeen','true'));
     await page.goto(site);
+    await page.evaluate(() => window.__PT_READY__);
     await page.locator('#file-input').setInputFiles(score);
     await page.waitForFunction(()=>!document.querySelector('#pdf-attach').disabled);
     await page.locator('#pdf-file').setInputFiles(pdf);

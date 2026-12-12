@@ -54,11 +54,11 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 
 ## Startup and integration boundaries
 
-1. The inline index bootstrap synchronously reads the relative version manifest, uses the manifest version with a fallback, and writes CSS/vendor script tags.
-2. State initialization reads/seeds storage. Most modules register listeners at evaluation time because control markup already exists; transpose/hand-assignment also perform deferred setup. Keep this timing in mind when moving script tags.
+1. The inline loader fetches the relative version manifest while parsing continues. It uses the embedded fallback on failure or a three-second timeout. CSS, Tone.js and OSMD can load in parallel. With the markup and prerequisites ready, dynamic classic scripts download in parallel and execute in insertion order using `async = false`.
+2. State initializes storage and modules bind their controls directly. Both DOMContentLoaded and the window load event can precede app readiness. Browser tests and diagnostic frames await `window.__PT_READY__` after navigation.
 3. Core constructs OSMD with `autoResize: false`, Tone sampler/synths, timing/visual state, and the remaining control listeners.
 4. Core boot initializes virtual keys/LEDs, applies stored preferences, requests MIDI, renders output/status, applies the mode, and starts the animation-frame LED output loop. The library reads bundled demos on demand through score-drawer refresh without seeding browser storage.
-5. Practice UI reads up to three recent entries via the last-opened index. Only a user selection starts a score. Opening Scores loads the full list. Sample loading starts on demand, including when a saved live monitoring route needs piano sound at boot.
+5. Practice UI reads up to three recent entries via the last-opened index. The preloaded PDF module executes after the classic scripts. The loader then reveals the controls and resolves the readiness promise. Opening Scores reads the full list and presents up to 50 matching scores per page. Only a user selection starts a score. Sample loading starts on demand, including when a saved live monitoring route needs piano sound at boot.
 
 Classic script declarations share a global lexical environment; not every top-level `const`/`let` is a property on `window`. Explicit `window.*` APIs coexist with global functions. Duplicate global function declarations can be replaced by later scripts: MIDI output helpers are an existing example. Script extraction/reordering therefore needs integration tests, not just independent syntax checks.
 

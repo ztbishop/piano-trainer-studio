@@ -16,10 +16,14 @@ async function main() {
             Object.defineProperty(navigator, 'requestMIDIAccess', { value: undefined });
         });
         await page.goto(origin);
-        await page.evaluate(async () => {
-            const score = (await ScoreLibrary.getDemoScores()).find(s => s.title === 'Moonlight Sonata 1st Movement');
+        await page.evaluate(() => window.__PT_READY__);
+        const moonlight = 'Moonlight Sonata 1st Movement';
+        const title = process.env.PT_DIVIDER_DEMO || moonlight;
+        const measures = await page.evaluate(async title => {
+            const score = (await ScoreLibrary.getDemoScores()).find(s => s.title === title);
             await loadScoreIntoApp(score.rawData, score);
-        });
+            return osmd.Sheet.SourceMeasures.length;
+        }, title);
         await page.locator('#pdf-file').setInputFiles(path.join(__dirname, 'fixtures/wide-measure.pdf'));
         await page.locator('#pdf-view').waitFor();
         await page.locator('#pdf-toggle').click();
@@ -48,7 +52,14 @@ async function main() {
                 divider.addEventListener('pointerup', () => {
                     const start = performance.now();
                     requestAnimationFrame(() => {
-                        window.dividerMs = performance.now() - start;
+                        window.firstFrameMs = performance.now() - start;
+                        window.firstFrameWidth = document.getElementById('music-area').offsetWidth;
+                        window.firstFrameRenders = osmd.EngravingRules.RenderCount - dividerBefore.renders;
+                        function settled() {
+                            if (scoreRenderWidthChanged()) requestAnimationFrame(settled);
+                            else window.dividerMs = performance.now() - start;
+                        }
+                        settled();
                     });
                 }, { once: true, capture: true });
                 window.dividerMs = null;
@@ -58,26 +69,63 @@ async function main() {
             await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
             await page.mouse.down();
             await page.mouse.move(box.x + (layout === 'auto-fit' ? 250 : -250), box.y + box.height / 2, { steps: 8 });
+            assert.equal(await page.evaluate(() => osmd.EngravingRules.RenderCount - dividerBefore.renders), 0);
             await page.mouse.up();
             await page.waitForFunction(() => dividerMs !== null);
             const result = await page.evaluate(() => ({
-                ms: dividerMs,
-                fullReflowMs,
+                firstFrameMs, firstFrameRenders, settledMs: dividerMs, fullReflowMs,
+                panesResized: firstFrameWidth === document.getElementById('music-area').offsetWidth,
                 renders: osmd.EngravingRules.RenderCount - dividerBefore.renders,
                 sameSvg: GeometryEngine.getSvg() === dividerBefore.svg,
                 sameAnchor: AppState.expectedNotes[0].anchor === dividerBefore.anchor,
+                currentAnchor: !!dividerBefore.target.anchor && dividerBefore.target.anchor ===
+                    GeometryEngine.getNoteAnchor(dividerBefore.target.sourceNotes[0], dividerBefore.target.mIdx, dividerBefore.target.staffId - 1),
                 intact: AppState.expectedNotes[0] === dividerBefore.target &&
                     dividerBefore.target.hit && osmd.cursor.Iterator === dividerBefore.iterator &&
                     JSON.stringify(AppState.score) === dividerBefore.score,
                 widthRecorded: !scoreRenderWidthChanged()
             }));
-            assert(result.intact && result.widthRecorded);
+            assert(result.intact && result.widthRecorded && result.panesResized && result.currentAnchor);
+            assert.equal(result.firstFrameRenders, 0);
             assert.equal(result.renders, layout === 'single-line' ? 0 : 1);
             if (layout === 'single-line') assert(result.sameSvg && result.sameAnchor);
             report.push({ layout, ...result });
+            if (layout === 'auto-fit') {
+                if (title === moonlight) {
+                    await page.locator('#mode-wait').evaluate(input => input.click());
+                    await page.locator('#btn-reset').click();
+                    await page.locator('#btn-play').click();
+                    await page.waitForFunction(() => AppState.isAudioBusy && AppState.expectedNotes.length > 1);
+                }
+                const before = await page.evaluate(() => osmd.EngravingRules.RenderCount);
+                await divider.evaluate((d, playing) => {
+                    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowLeft']) {
+                        d.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles:true }));
+                    }
+                    if (!playing) return;
+                    const target = AppState.expectedNotes[0], iterator = osmd.cursor.Iterator;
+                    window.held = {target, iterator, anchor:target.anchor, visit:iterator.CurrentEnrolledTimestamp.RealValue};
+                    triggerVirtualKey(target.midi, true, 'ui');
+                }, title === moonlight);
+                await page.waitForFunction(() => !scoreRenderWidthChanged());
+                assert.equal(await page.evaluate(() => osmd.EngravingRules.RenderCount) - before, 1);
+                if (title === moonlight) {
+                    assert(await page.evaluate(() => {
+                        const {target, iterator, anchor, visit} = held;
+                        return AppState.expectedNotes[0] === target && target.hit &&
+                            target.anchor !== anchor && !!target.anchor &&
+                            target.anchor === GeometryEngine.getNoteAnchor(target.sourceNotes[0], target.mIdx, target.staffId-1) &&
+                            osmd.cursor.Iterator === iterator && iterator.CurrentEnrolledTimestamp.RealValue === visit &&
+                            AppState.score.correct === 1 && AppState.score.wrong === 0;
+                    }), 'A key pressed before reflow keeps its original credit and follows its rendered notehead');
+                    await page.evaluate(() => triggerVirtualKey(held.target.midi, false, 'ui'));
+                    await page.locator('#btn-play').click();
+                    await page.locator('#btn-reset').click();
+                }
+            }
         }
         assert.deepEqual(errors, []);
-        console.log(JSON.stringify(report, null, 2));
+        console.log(JSON.stringify({title, measures, report}, null, 2));
     } finally {
         await browser.close();
     }

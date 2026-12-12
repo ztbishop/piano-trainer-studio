@@ -38,6 +38,7 @@ async function main() {
             triggerVirtualKey(m, false, 'ui');
         }, midi);
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         assert(await el('btn-play').isDisabled());
         assert(await el('btn-reset').isDisabled());
         await page.evaluate(async () => { resetPlaybackToLoopStart(true); await startPlaybackFromToolbar(); });

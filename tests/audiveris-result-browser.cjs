@@ -30,6 +30,7 @@ async function main() {
     });
     await p.addInitScript(() => localStorage.setItem('pt_firstRunIntroSeen','true'));
     await p.goto(origin);
+    await p.evaluate(() => window.__PT_READY__);
     await p.locator('#file-input').setInputFiles(score);
     await p.waitForFunction(() => !document.querySelector('#pdf-attach').disabled);
     await p.locator('#pdf-file').setInputFiles(pdf);

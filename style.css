@@ -573,6 +573,8 @@ fieldset label {
     padding: 5px 10px;
 }
 .scores-browser-body {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
@@ -582,10 +584,19 @@ fieldset label {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    height: 100%;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     padding-right: 2px;
+}
+.scores-pages { display:flex; flex:none; align-items:center; justify-content:center; gap:6px; padding:4px 0; }
+.scores-pages select { min-width:0; max-width:100%; }
+.scores-pages button:disabled { opacity:.55; }
+.scores-browser-body > .scores-library-toolbar { flex:none !important; }
+#scores-panel .scores-split-scores > .scores-library-toolbar { box-sizing:border-box; padding-inline:8px !important; margin-bottom:2px !important; }
+@media (max-height:720px) {
+    #scores-panel .scores-drawer-body { overflow-y:auto; }
+    #scores-panel .scores-library { min-height:390px; }
 }
 .scores-folder-list-item {
     width: 100%;
@@ -5628,6 +5639,13 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #static-menu { background:#374b60; column-gap:8px; }
 #static-menu .menu-center { position:static; transform:none; max-width:none; width:auto; }
 #static-menu #btn-play { width:86px; color:white; background:#155f9d; border-color:#78a9d2; }
+.tempo-readout { font-variant-numeric:tabular-nums; font-weight:500; pointer-events:none; }
+.tempo-readout:empty, #static-menu #btn-keyboard-toggle { display:none; }
+@media (orientation:landscape) and (max-height:540px) and (min-width:480px) {
+    #static-menu #btn-keyboard-toggle { display:inline-flex; width:86px; padding-inline:5px; }
+    #static-menu .menu-center button { padding-inline:6px; }
+    #static-menu .menu-center, #static-menu .menu-group { gap:5px; }
+}
 #static-menu button:disabled, #retry-practice:disabled { cursor:default; opacity:.58; }
 #static-menu button[hidden] { display:none; }
 #static-menu #practice-status {
@@ -5682,4 +5700,12 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     #static-menu #btn-play { width:62px; }
     #static-menu:has(#pdf-toggle:not([hidden])) :is(.menu-left, .menu-right) button { padding-inline:3px; font-size:12px; }
     #static-menu:has(#pdf-toggle:not([hidden])) #practice-status { min-width:90px; }
+}
+@media (orientation:landscape) and (max-height:540px) and (min-width:801px) and (max-width:1199px) {
+    #static-menu, #static-menu:has(#pdf-toggle:not([hidden])) { padding-inline:5px; column-gap:5px; }
+    #static-menu .menu-separator { display:none; }
+    #static-menu :is(.menu-left, .menu-right, .menu-center) button { padding-inline:5px; gap:4px; font-size:13px; }
+    #static-menu #practice-status { width:110px; padding-inline:3px; }
+    #static-menu #btn-play { width:70px; }
+    #static-menu #btn-keyboard-toggle { width:78px; }
 }

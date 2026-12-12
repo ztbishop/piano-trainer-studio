@@ -15,6 +15,7 @@ async function main() {
       {desktop:true,installed:true,pageResolution:true} : {movements:[{name:'score.mxl',data}]}}));
     await page.addInitScript(()=>localStorage.setItem('pt_firstRunIntroSeen','true'));
     await page.goto(origin);
+    await page.evaluate(() => window.__PT_READY__);
     await page.locator('#file-input').setInputFiles(score);
     await page.waitForFunction(()=>!document.querySelector('#pdf-attach').disabled);
     await page.locator('#pdf-file').setInputFiles(pdf);
@@ -64,6 +65,7 @@ async function main() {
     await page.locator('dialog[open]').getByRole('button',{name:'Unfiled',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('#scores-status').textContent.startsWith('Saved '));
     await page.reload();
+    await page.evaluate(() => window.__PT_READY__);
     await page.locator('#btn-scores').click();
     await page.locator('.scores-item-button').filter({hasText:'Arirang cursor check'}).click();
     await page.locator('#pdf-view').waitFor();

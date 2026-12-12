@@ -14,6 +14,7 @@ async function main() {
     await page.route(/^https?:/,r=>new URL(r.request().url()).origin===origin ? r.continue() : r.abort());
     await page.addInitScript(()=>localStorage.setItem('pt_firstRunIntroSeen','true'));
     await page.goto(origin);
+    await page.evaluate(() => window.__PT_READY__);
     await openPdfMenu(page);
     const response = page.waitForResponse(r=>r.url()===origin+'/desktop/audiveris' &&
       r.request().method()==='POST',{timeout:30*60*1000});

@@ -24,6 +24,7 @@ async function main() {
             Object.defineProperty(navigator, 'requestMIDIAccess', {value: undefined});
         });
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         const el = id => page.locator('#' + id);
         const toggle = el('pdf-toggle');
         async function chooseView(view, key) {
@@ -222,6 +223,7 @@ async function main() {
         const corrected = await savedMap();
         assert.deepEqual(Object.values(corrected.boxes).map(b => b.page), [1,2,2]);
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await el('file-input').setInputFiles(fixture('mid'));
         await page.waitForFunction(() => !document.getElementById('pdf-attach').disabled);
         await attach();
@@ -451,6 +453,7 @@ async function main() {
         await page.locator('#pdf-order summary').click();
         await page.setViewportSize({width:1160,height:800});
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await el('file-input').setInputFiles(fixture('mid'));
         await page.waitForFunction(() => !document.getElementById('pdf-attach').disabled);
         await attach();
@@ -482,6 +485,7 @@ async function main() {
         await page.mouse.up();
         assert.equal(await el('pdf-measure').inputValue(), '2');
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await el('file-input').setInputFiles(fixture('musicxml'));
         await page.waitForFunction(() => !document.getElementById('pdf-attach').disabled);
         await attach();
@@ -498,6 +502,7 @@ async function main() {
         await el('pdf-measure').selectOption('1');
         await el('pdf-use-score').click();
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await el('file-input').setInputFiles(fixture('musicxml'));
         await page.waitForFunction(() => !document.getElementById('pdf-attach').disabled);
         await attach();

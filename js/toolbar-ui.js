@@ -353,7 +353,6 @@ function updatePracticeSummary() {
 }
 document.addEventListener('change', () => requestAnimationFrame(updatePracticeSummary));
 document.addEventListener('click', () => requestAnimationFrame(updatePracticeSummary));
-window.addEventListener('load', updatePracticeSummary);
 
 // Wrapped mobile toolbars must not cover the first menu controls.
 if (typeof ResizeObserver !== 'undefined') {

@@ -46,6 +46,7 @@ async function main() {
         const score = () => page.evaluate(() => ({...AppState.score}));
 
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await page.waitForFunction(() => typeof triggerVirtualKey === 'function');
         await button('file-input').setInputFiles({name:'review.musicxml', mimeType:'application/xml', buffer:Buffer.from(fixture)});
         await page.waitForFunction(() => AppState.currentScoreFileName === 'review.musicxml');

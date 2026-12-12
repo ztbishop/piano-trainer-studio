@@ -39,6 +39,7 @@ async function main() {
             }),legacyScore);
         }
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
     }
     async function drawer() {
         if (!await el('scores-panel').isVisible()) await el('btn-scores').click();
@@ -183,6 +184,7 @@ async function main() {
         assert.deepEqual(Object.keys(saved.boxes),['1','2','3','4']);
         assert.deepEqual(saved.mapping,[1,2,1,2,4,4]);
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await openScore('Pickup label study');
         assert.deepEqual(await page.evaluate(() => CompanionPDF.attachment().pdf),saved);
         assert.deepEqual(await options('pdf-first'),expected);
@@ -232,7 +234,9 @@ async function main() {
         await expectFreshMap();
         assert.deepEqual(await cachedPairs(),{});
         assert.deepEqual(await scores(),[]);
-        await page.reload(); await midi(fixture('mid')); await attach(); await expectFreshMap();
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await midi(fixture('mid')); await attach(); await expectFreshMap();
         await page.setViewportSize({width:1160,height:800});
         await scan();
         await openPdfMenu(page);
@@ -257,7 +261,9 @@ async function main() {
         const corrected = (await scores())[0].pdf;
         assert.notEqual(corrected.boxes[3].w,first.pdf.boxes[3].w);
         assert.deepEqual(corrected.mapping,[1,2,1,2,3,4]);
-        await page.reload(); await openScore('Piano A'); await verifyPlayback(corrected.boxes[3]);
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await openScore('Piano A'); await verifyPlayback(corrected.boxes[3]);
 
         // Change the two explicit C4 attacks and releases to E4 in the fixture.
         const arrangement = await fs.readFile(fixture('mid'));
@@ -284,7 +290,9 @@ async function main() {
         await page.getByRole('button', {name:'Notation', exact:true}).click();
         await forget(true); await expectFreshMap();
         assert.deepEqual(await cachedPairs(),{[pairA]:beforeForget[pairA]});
-        await page.reload(); await openScore('Piano B', true); await expectFreshMap();
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await openScore('Piano B', true); await expectFreshMap();
         assert.deepEqual((await scores()).find(s=>s.id===second.id).pdf,{...second.pdf,boxes:{}});
         assert.deepEqual((await scores()).find(s=>s.id===first.id).pdf,corrected);
         assert.equal(await assetCount(),1);
@@ -335,7 +343,9 @@ async function main() {
         await page.getByRole('button',{name:'Delete',exact:true}).click();
         await page.waitForFunction(async()=> (await ScoreLibrary.getAllScores()).length===1);
         assert.equal(await assetCount(),1);
-        await page.reload(); await openScore('Piano A'); await verifyPlayback(corrected.boxes[3]);
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await openScore('Piano A'); await verifyPlayback(corrected.boxes[3]);
         await page.evaluate(id=>ScoreLibrary.deleteScores([id]),first.id);
         assert.equal(await assetCount(),0);
 

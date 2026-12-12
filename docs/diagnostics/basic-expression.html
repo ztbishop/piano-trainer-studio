@@ -23,8 +23,12 @@ document.getElementById('load').onclick=async function(){
  Object.defineProperty(window,'indexedDB',{get(){throw Error('Score storage blocked in expression test');}});
  Object.defineProperty(navigator,'requestMIDIAccess',{value:()=>Promise.reject(Error('Hardware disabled for expression test'))});
  <\/script>`;
- html=html.replace('<head>','<head>'+block).replace(/<script[^>]+src="https:[\s\S]*?<\/script>/g,'');
- frame.onload=()=>{for(const id of ['inspect','checks','audio'])document.getElementById(id).disabled=false;report.textContent='Loaded isolated app. Native settings and scores untouched.';};
+ html=html.replace('<head>','<head>'+block).replace(/<script[^>]+src=["']https:[\s\S]*?<\/script>/g,'');
+ frame.onload=async()=>{
+  try { await frame.contentWindow.__PT_READY__; }
+  catch (error) { document.getElementById('results').textContent = 'App startup failed. ' + error.message; return; }
+  for(const id of ['inspect','checks','audio'])document.getElementById(id).disabled=false;report.textContent='Loaded isolated app. Native settings and scores untouched.';
+ };
  frame.srcdoc=html;
 };
 document.getElementById('wide').onclick=()=>{frame.style.width='1100px';};

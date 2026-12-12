@@ -15,9 +15,11 @@ document.getElementById('run').onclick=async function(){
  Object.defineProperty(window,'indexedDB',{get(){throw Error('Score storage blocked in identity test');}});
  Object.defineProperty(navigator,'requestMIDIAccess',{value:()=>Promise.reject(Error('Hardware disabled for storage test'))});
  <\/script>`;
- html=html.replace('<head>','<head>'+block).replace(/<script[^>]+src="https:[\s\S]*?<\/script>/g,'');
+ html=html.replace('<head>','<head>'+block).replace(/<script[^>]+src=["']https:[\s\S]*?<\/script>/g,'');
  const frame=document.getElementById('app');
- frame.onload=()=>{
+ frame.onload=async()=>{
+  try { await frame.contentWindow.__PT_READY__; }
+  catch (error) { document.getElementById('results').textContent = 'App startup failed. ' + error.message; return; }
  document.getElementById('checks').disabled=false;
  const doc=frame.contentDocument;const report=document.getElementById('results');
  report.textContent='App loaded with isolated preferences; native settings/scores untouched.';

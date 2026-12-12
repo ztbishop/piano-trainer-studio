@@ -38,6 +38,7 @@ async function trial(browser, originals, scenario) {
             Object.defineProperty(navigator,'requestMIDIAccess',{value: async () => ({inputs:new Map([['probe',input]]),outputs:new Map()})});
         });
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await page.waitForFunction(() => typeof window.input.onmidimessage === 'function');
         await page.locator('#file-input').setInputFiles({name:'stall.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)});
         await page.waitForFunction(() => AppState.currentScoreFileName === 'stall.musicxml');

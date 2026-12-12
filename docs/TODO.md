@@ -6,6 +6,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 - [x] **December practice audit.** Chrome reproduced and then verified fixes for ambiguous PDF saves, MXL identity after transpose, final-loop pause, draft loop edits, virtual contacts and unloaded controls. Added direct start actions, recents, results and retry, keyboard navigation, responsive controls, on-demand samples and deferred Scores work. [Regression cases and measurements](DEVELOPMENT.md#practice-and-library-audit-checks)
 
+- [x] **Audit follow-up.** Replaced synchronous startup, limited Scores to 50 rows at a time and added effective tempo and landscape keyboard controls. The first virtual note can sound using one recording before a score is open. [Startup and large-library checks](DEVELOPMENT.md#startup-and-large-library-checks)
+
 - [x] **Limit PDF and Split feedback to two live measures.** Desktop Chrome verified wrong-only review on pause and completion, written repeats, mid-chord pause, resume and delayed MIDI credit. The main six-run matrix completed. In an additional fixed-tempo Follow run, the player stopped while the app was waiting after several timing adjustments. Physical Follow Me acceptance remains open. [PDF grading measurements](DEVELOPMENT.md#pdf-and-split-grading-latency)
 - [x] **Keep recent wrong notes visible.** Realtime, Wait for Me and Follow Me show red staff marks for the current and previous measure visits. Pause and completion restore the full review. [Browser checks and stress measurements](DEVELOPMENT.md#two-measure-staff-feedback)
 - [x] **Follow Me steady-tempo grading.** The independent 120 BPM player finished the passage with all 384 intended notes credited, including a completely clean run. Check the playing feel and accompaniment on a physical piano. [Retest](DEVELOPMENT.md#feedback-on-retest)
@@ -42,7 +44,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 - [x] Accept PDFs in Open File and empty-pane drops. Offer local Audiveris conversion explicitly, flag transcription errors before grading, and offer attachment to an existing digital score. [Browser checks](DEVELOPMENT.md#desktop-score-drops)
 - [x] **Practice with notation and a companion PDF side by side.** Verified shared grading, independent zoom, horizontal beat following and a loop across the printed page turn in *Clair de Lune*. [Browser checks and timings](DEVELOPMENT.md#split-view-practice-checks)
 - [ ] **Reduce the divider-release pause on long piano scores.** At 3440 × 1440 the single re-engraving of the 72-measure *Clair de Lune* took 695 ms, with a 775 ms frame gap. The guide moved without re-engraving during the drag. [Measured comparison](DEVELOPMENT.md#split-view-practice-checks)
-  - Single line now reuses its SVG on width-only changes. Moonlight's full strip reflow took 306 ms, while the optimized divider reached the next frame in 23 ms. Auto-fit still took 370 ms and remains open. The original Clair de Lune source was unavailable for this follow-up.
+  - Single line reuses its SVG on width-only changes. Auto-fit paints the new panes before a single redraw and groups rapid keyboard adjustments. On Moonlight, the first frame took 26–57 ms. Completing the engraving still took up to 986 ms from release and can interrupt playback. Recheck full layout time with the original *Clair de Lune* score when available.
 - [x] **Preserve marked GPX pickups on import.** Verified Brouwer’s opening sixteenth, the 0.25-second Realtime downbeat target at 60 BPM, PDF labels **0**, **1** and both saved box positions after reopening. [File and browser evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
 
 - [x] **Preserve the first Realtime interval after count-in.** A 225 ms cursor-display delay reproduced a compressed pickup in regular Chrome. The corrected handoff preserved its duration under the same delay. Physical speaker and MIDI timing remain unmeasured. [Timing evidence](DEVELOPMENT.md#real-gpx-pickup-check-november-29-2026)
@@ -105,9 +107,9 @@ Each item consolidates checks previously repeated under several updates. Prior p
 
 ## Optional improvements
 
-- [ ] **Startup and large libraries.** Measure version-manifest and ordered script loading on a cold network before changing bootstrap. Opening the full Scores drawer still builds every visible row. Profile larger libraries before introducing incremental rendering. [Local baseline](DEVELOPMENT.md#practice-and-library-audit-checks)
-
 These are maintenance or product recommendations, not confirmed runtime failures or approved feature work.
+
+- [ ] **Large library reads.** Opening Scores still reads and sorts all records. First search extracts embedded titles. Profile large MXL collections before considering a separate metadata index or a storage migration. [Local measurements](DEVELOPMENT.md#startup-and-large-library-checks)
 
 - [ ] **Regression fixtures and remaining coverage (ENG-001/ENG-002).** Expand timing-math coverage and add redistributable MusicXML fixtures for repeats/endings, one-hand gaps, reused part voice IDs/cross-staff voices, hidden notes, unisons, clef changes, dots and long ties. The original request to establish focused regressions is fulfilled for loop gating, callback ownership, transpose octaves and server handling; see [existing checks](DEVELOPMENT.md#checks-available-today).
 - [ ] **MIDI helper consolidation (ENG-003).** Consider removing duplicate global output helpers after channel, velocity, echo, routing and note-off coverage protects their behavior.

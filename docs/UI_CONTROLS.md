@@ -34,6 +34,8 @@ The status button beside Settings opens **Practice results** with mode, hands, t
 
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 
+In landscape windows at least 480 px wide and up to 540 px tall, **Hide keys** and **Show keys** operate the same saved Virtual Keyboard setting. **Tempo** displays the effective BPM on the toolbar or inside More once the score is ready. Slider previews leave the displayed tempo unchanged until committed.
+
 **More → Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 
 Practice retains modes, hand selection/playback and visual feedback, with Hand assignment in an expandable disclosure. A status line at the top of the Practice popup summarizes mode, practiced hands and an enabled loop range by reading the existing controls. The toolbar button remains a single line matching neighboring buttons; it does not write settings or orchestrate playback. The experimental simple synth switch is in More → Audio / Routing, using its original ID and handler. Routing labels are Assigned hands and Accompaniment (performance roles, not engraving staves).

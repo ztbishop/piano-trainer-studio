@@ -14,6 +14,7 @@ async function main() {
     await page.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
     await page.addInitScript(()=>localStorage.setItem('pt_firstRunIntroSeen','true'));
     await page.goto(origin);
+    await page.evaluate(() => window.__PT_READY__);
     const data = fixture('pdf').toString('base64');
     const hash = await page.evaluate(d=>LibraryPDF.hash(Uint8Array.from(atob(d),c=>c.charCodeAt(0)).buffer),data);
     const box = {page:1,x:174/1440,y:275/1864,w:380/1440,h:212/1864};
@@ -36,6 +37,7 @@ async function main() {
     }
     async function reopen() {
       await page.reload();
+      await page.evaluate(() => window.__PT_READY__);
       await page.locator('#btn-scores').click();
       if (page.viewportSize().width<500) await page.locator('.scores-folder-list-item').filter({hasText:'All Scores'}).click();
       await page.locator('.scores-item-button').filter({hasText:'Review test'}).click();

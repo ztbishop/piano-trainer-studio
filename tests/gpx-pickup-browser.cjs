@@ -76,6 +76,7 @@ async function main() {
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await checkImportCases(page);
         if (!gpx) return;
         assert.equal(createHash('sha256').update(fs.readFileSync(gpx)).digest('hex'),
@@ -120,6 +121,7 @@ async function main() {
         await page.locator('dialog').getByRole('button',{name:'Unfiled',exact:true}).click();
         await page.waitForFunction(() => document.querySelector('#scores-status').textContent.startsWith('Saved '));
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await el('btn-scores').click();
         await page.locator('.scores-item-button').filter({has:page.getByText('Brouwer pickup',{exact:true})}).click();
         await el('pdf-view').waitFor({state:'visible'});

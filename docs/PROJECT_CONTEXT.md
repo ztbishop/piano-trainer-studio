@@ -22,7 +22,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 - MusicXML/XML/MXL loading through OSMD; local browser conversion of MIDI, MuseScore, and Guitar Pro formats using bundled webmscore/WASM. Converted files vary in compatibility; MusicXML is preferred.
 - Realtime mode advances at tempo. Wait for Me advances when required notes are satisfied. Follow Me practices one hand with adaptive timing and opposite-hand playback.
-- Direct file, demo and recent-score access on the start screen. The toolbar shows practice status and accuracy, with results and retry for the score or loop.
+- Direct file, demo and recent-score access on the start screen. Larger libraries show 50 matches per page. The toolbar shows practice status, effective tempo and accuracy, with results and retry for the score or loop.
 - Correct/wrong/missed-note feedback, multitouch virtual input with fit and large key sizes, hand colors and future-note preview.
 - Score tempo changes, tempo scaling, metronome/count-in, MIDI metronome output, measure looping, Realtime loop Speed Trainer, click-to-start navigation, zoom, scrolling, and fullscreen.
 - Sampled local piano audio, optional low-latency playback, MIDI output, input/output channel selection, and separate routing/volume controls.

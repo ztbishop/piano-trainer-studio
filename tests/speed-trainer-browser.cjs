@@ -43,6 +43,7 @@ async function main() {
     }
     try {
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await loopMenu();
         const summary = el('training-summary');
         assert.equal(await summary.evaluate(s=>s.parentElement.open),false);

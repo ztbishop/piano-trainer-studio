@@ -17,6 +17,7 @@ async function main() {
       localStorage.setItem('pt_fullscreenOnPlay','false');
     });
     await page.goto(origin);
+    await page.evaluate(() => window.__PT_READY__);
     await page.locator('#btn-scores').click();
     assert(await page.locator('#pdf-attach').isDisabled());
     const button = page.getByRole('button',{name:'Open File',exact:true});
@@ -75,6 +76,7 @@ async function main() {
     await page.locator('dialog[open]').getByRole('button',{name:'Unfiled',exact:true}).click();
     await page.waitForFunction(() => document.querySelector('#scores-status').textContent.startsWith('Saved '));
     await page.reload();
+    await page.evaluate(() => window.__PT_READY__);
     await page.locator('#btn-scores').click();
     await page.locator('.scores-item-button').filter({hasText:'Practice from print'}).click();
     await page.waitForFunction(() => !!window.CompanionPDF?.attachment());
@@ -98,6 +100,7 @@ async function main() {
     await field('picture').click({position:{x:4,y:5}});
     await field('save').click();
     await page.reload();
+    await page.evaluate(() => window.__PT_READY__);
     await page.locator('#btn-scores').click();
     await page.locator('.scores-item-button').filter({hasText:'Practice from print'}).click();
     await page.waitForFunction(()=>!!window.CompanionPDF?.attachment());

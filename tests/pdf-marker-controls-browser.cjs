@@ -17,6 +17,7 @@ async function main() {
       localStorage.setItem('pt_fullscreenOnPlay','false');
     });
     await p.goto(origin);
+    await p.evaluate(() => window.__PT_READY__);
     return p;
   }
   try {
@@ -33,6 +34,7 @@ async function main() {
     const title = backup.scores[0].title;
     async function open(name) {
       await p.reload();
+      await p.evaluate(() => window.__PT_READY__);
       await p.locator('#btn-scores').click();
       await p.locator('.scores-item-button').filter({has:p.getByText(name,{exact:true})}).click();
       await p.waitForFunction(()=>!!window.CompanionPDF?.attachment());

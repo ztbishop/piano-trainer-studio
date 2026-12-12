@@ -12,6 +12,7 @@ async function main() {
         await page.addInitScript(() => Object.defineProperty(navigator, 'requestMIDIAccess', { value:undefined }));
         const el = id => page.locator('#' + id);
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await el('welcome-demo').click();
         await page.getByText('Bach Musette in D BWV anh 126', {exact:true}).first().click();
         await page.waitForFunction(() => AppState.currentScoreData instanceof ArrayBuffer && !activeScoreLoads);

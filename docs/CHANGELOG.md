@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 12, 2026 — Faster startup and large libraries
+
+The app loads scripts in parallel while preserving their order. Playing a virtual key on the start screen can use one piano sample. Opening a score reuses that recording. Large score lists show 50 matches per page, with search and selection across pages.
+
+Tempo shows the current BPM. In short landscape windows, **Hide keys** makes more room for music. The split divider shows the new pane sizes before Auto-fit redraws the score. Long scores can still briefly interrupt playback. [Measurements and checks](DEVELOPMENT.md#startup-and-large-library-checks)
+
 ## December 12, 2026 — Practice controls, score protection and startup
 
 Open a file, demo or recent score directly from the start screen. Review results and retry a score or loop from the toolbar. Large virtual keys, improved keyboard navigation and MIDI setup messages are available. Typed loop limits commit once, and pausing on a loop's last chord preserves the notes already credited.

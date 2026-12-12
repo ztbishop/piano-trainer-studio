@@ -315,6 +315,7 @@ If browser storage is unavailable, the app warns you and keeps preference change
 - **Manage scores** lets you move or delete selected songs. **Manage folders** deletes selected folders and their contents after confirmation. Use **⋯** beside a single item to rename it.
 - **Demo Scores** stays at the bottom of the folder list and is separate from All Scores and backups. Save a demo to your library to make an editable copy. Existing starter copies are kept.
 - **Search title or filename** filters the selected folder, including embedded MusicXML work/movement titles when readable.
+- Above 50 matches, use **Previous**, **Next** or the range menu to change pages. **Select All** includes every match across pages.
 - Song **⋯** menus download saved MusicXML or MXL. Converted imports download their saved MusicXML, not the original MIDI/MuseScore/Guitar Pro file. Saved transpositions download the transformed score.
 - Folder **⋯ → Export folder** downloads compatible JSON; use **Import Library (Merge)** to restore it through the same merge preview.
 
@@ -329,10 +330,11 @@ A successful import replaces global preferences; omitted globals return to defau
 ## ⚙️ Key Controls
 
 - **Practice Menu** — choose a training mode and enable staff feedback. Green marks follow the current chord. Red marks stay through the current and previous measure in playback order. Pause or finish the song to review all red marks from that run.
-- **Tempo** — speed + metronome
+- **Tempo** shows the current BPM at your chosen speed. Open it to adjust speed or the metronome.
 - **Loop** — repeat a measure range. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
 - **More → Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
 - **More → Display → Key size** — With **Virtual Keyboard** enabled, choose **Fit all keys** or **Large keys**. Use the side arrows to reach lower or higher notes. The key count in Settings stays the same.
+- In short landscape windows, use **Hide keys** to make room for the score and **Show keys** to bring the keyboard back.
 - **More → Transpose** — Choose a key or semitone shift and press **Apply**. Each change starts from the original score. The original PDF is set aside while transposed. **Reset** in the Transpose menu restores the original score and PDF. Saving a transposition keeps the shifted music as a separate score.
 
 ### Menu shortcuts

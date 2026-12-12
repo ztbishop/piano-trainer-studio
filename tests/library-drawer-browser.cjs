@@ -36,6 +36,7 @@ async function main() {
             if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS, name+'.png')});
         };
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await page.waitForFunction(() => window.ScoresUI && window.CompanionPDF);
         const music = await fs.readFile(fixture('musicxml'), 'utf8');
         const pdf = await fs.readFile(fixture('pdf'));
@@ -59,6 +60,7 @@ async function main() {
             return ids;
         }, {music,pdf:[...pdf]});
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await page.waitForFunction(() => window.ScoresUI && window.CompanionPDF);
         assert.deepEqual(await page.evaluate(async () => (await ScoreLibrary.getRecentScores(1)).map(s=>s.id)), [ids[1]]);
         const recent = page.locator('#recent-list button').first();
@@ -68,6 +70,7 @@ async function main() {
         await page.waitForFunction(() => CompanionPDF.attachment()?.pdf.fileName==='Second.pdf');
         assert.equal(await reads(),0,'Opening a recent score should use an ID lookup');
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await recent.waitFor();
         await resize(390);
         await resize(1160);

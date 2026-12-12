@@ -6,6 +6,7 @@
     const retry = byId('retry-practice');
     const summary = byId('session-detail');
     const grade = byId('live-score');
+    const tempoLabels = document.querySelectorAll('.tempo-readout');
 
     function updateResults() {
         const {correct, wrong} = AppState.score;
@@ -16,6 +17,10 @@
 
     function sync() {
         const {mode, practice, looper, score, isPlaying, speedPercent, baseBpm} = AppState;
+        const tempo = hasPlayableScore ? Math.round(baseBpm * speedPercent) + ' BPM' : '';
+        for (const label of tempoLabels) {
+            if (label.textContent !== tempo) label.textContent = tempo;
+        }
         status.hidden = !hasPlayableScore;
         byId('btn-play').setAttribute('aria-busy', String(playbackStartPending && !isPlaying));
         if (status.hidden) {
@@ -25,7 +30,6 @@
         const hand = practice.left && practice.right ? 'Both' : practice.left ? 'Left' : practice.right ? 'Right' : 'Listen';
         const label = mode === 'follow' ? 'Follow' : mode === 'wait' ? 'Wait' : 'Realtime';
         const loop = byId('check-looper').checked ? `${looper.min}–${looper.max}` : '';
-        const tempo = `${Math.round(baseBpm * speedPercent)} BPM`;
         const setup = [label, hand, tempo, Math.round(speedPercent * 100) + '% speed'];
         if (loop) setup.push('Loop ' + loop);
         byId('session-mode').textContent = label;
@@ -90,6 +94,8 @@
     }
 
     const keyboard = byId('virtual-keyboard');
+    const visible = byId('check-keyboard');
+    const keyboardToggle = byId('btn-keyboard-toggle');
     const size = byId('keyboard-size');
     const lower = byId('keys-lower');
     const higher = byId('keys-higher');
@@ -99,7 +105,9 @@
     }
     function setKeySize() {
         const large = size.value === 'large';
-        size.disabled = !byId('check-keyboard').checked;
+        size.disabled = !visible.checked;
+        keyboardToggle.textContent = visible.checked ? 'Hide keys' : 'Show keys';
+        keyboardToggle.setAttribute('aria-expanded', String(visible.checked));
         keyboard.classList.toggle('large-keys', large);
         lower.hidden = higher.hidden = !large;
         if (!size.disabled) {
@@ -120,7 +128,8 @@
         appLocalStorage.setItem('pt_keyboardSize', size.value);
         setKeySize();
     });
-    byId('check-keyboard').addEventListener('change', setKeySize);
+    keyboardToggle.addEventListener('click', () => visible.click());
+    visible.addEventListener('change', setKeySize);
     setKeySize();
     function resetKeySize() {
         size.value = 'fit';
@@ -128,5 +137,5 @@
     }
     window.PracticeUI = {sync, scoreChanged, refreshRecent, resetKeySize};
     refreshRecent();
-    sync();
+    updatePracticeSummary();
 })();

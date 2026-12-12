@@ -14,6 +14,7 @@ async function main() {
     await p.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
     await p.addInitScript(()=>localStorage.setItem('pt_firstRunIntroSeen','true'));
     await p.goto(origin);
+    await p.evaluate(() => window.__PT_READY__);
     return p;
   }
   try {
@@ -82,6 +83,7 @@ async function main() {
     const reopened = await newPage();
     await reopened.evaluate(value=>ScoreLibrary.importBackup(value),backup);
     await reopened.reload();
+    await reopened.evaluate(() => window.__PT_READY__);
     await reopened.locator('#btn-scores').click();
     await reopened.locator('.scores-item-button').filter({hasText:title}).click();
     await reopened.waitForFunction(()=>!!window.CompanionPDF?.attachment());

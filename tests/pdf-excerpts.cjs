@@ -159,6 +159,7 @@ module.exports = async function checkExcerpts(page, save, openScore, attachOrigi
     await el('check-autoscroll').evaluate(input => input.click());
     await el('btn-reset').click();
     await page.reload();
+    await page.evaluate(() => window.__PT_READY__);
     await openScore('Excerpt study');
     assert.deepEqual(await snapshot(),accepted);
     await openPdfMenu(page);

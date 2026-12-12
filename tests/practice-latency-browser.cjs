@@ -244,6 +244,7 @@ async function main() {
             })});
         });
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await page.waitForFunction(() => typeof window.testInput?.onmidimessage === 'function');
         const xml = makeScore();
         await page.locator('#file-input').setInputFiles({name:'chords.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)});

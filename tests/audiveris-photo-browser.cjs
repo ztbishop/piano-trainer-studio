@@ -21,6 +21,7 @@ async function main() {
     await p.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
     await p.addInitScript(()=>{localStorage.setItem('pt_firstRunIntroSeen','true');localStorage.setItem('pt_fullscreenOnPlay','false');});
     await p.goto(origin);
+    await p.evaluate(() => window.__PT_READY__);
     const el=id=>p.locator('#'+id), field=k=>p.locator('#pdf-highlight-review [data-field="'+k+'"]');
     const snapshot=()=>p.evaluate(()=>CompanionPDF.attachment().pdf);
     await el('file-input').setInputFiles(score);
@@ -114,6 +115,7 @@ async function main() {
     await p.locator('dialog[open]').getByRole('button',{name:'Unfiled',exact:true}).click();
     await p.waitForFunction(()=>document.querySelector('#scores-status').textContent.startsWith('Saved '));
     await p.reload();
+    await p.evaluate(() => window.__PT_READY__);
     await el('btn-scores').click();
     await p.locator('.scores-item-button').filter({has:p.getByText('Reviewed photo',{exact:true})}).click();
     await el('pdf-view').waitFor();

@@ -18,6 +18,8 @@ With a companion PDF attached, open **View** beside **Scores** and choose **Nota
 
 Drag the divider and release it where you want the panes to resize. With the divider focused, Left and Right adjust the notation share by five percentage points. Home and End select 20% and 80%.
 
+In **Auto-fit**, the panes resize first. The previous notation stays visible while the app fits the music to the new width. Several quick divider keystrokes share one redraw once you stop pressing the keys. The redraw can still interrupt playback on a long score. For those scores, set the width before playing or use **Single line**, which keeps its existing notation when you resize the panes.
+
 **Display → Zoom** sets notation size. The **PDF zoom** slider below the printed page runs from 50% to 200% in five-point steps. Its percentage previews as you drag. Release to redraw the pages. PDF-only and split views use the same setting. On the first run after updating, PDF zoom starts at the nearest step to your saved score zoom. The browser then remembers the two settings independently.
 
 With **Auto Scroll** on, notation follows the piano cursor and the PDF follows its mapped measure. A printed measure that fits stays steady across its beats. For a wider measure, the PDF pans when the next beat would leave the pane. Turn **Auto Scroll** off to scroll each pane yourself in either direction.

@@ -153,6 +153,7 @@ async function run(browser, viewport, split, zoom = 100, book = false) {
             })});
         }, {zoom, book});
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await page.locator('#file-input').setInputFiles({name:'rows.musicxml', mimeType:'application/xml', buffer:Buffer.from(makeStudy(book))});
         await page.waitForFunction(n => osmd.GraphicSheet?.MeasureList.length === n &&
             !document.querySelector('#pdf-attach').disabled && typeof testInput.onmidimessage === 'function', count);

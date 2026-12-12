@@ -504,7 +504,29 @@ const pianoSampleFiles = {
         "A6": `A6.${PIANO_SAMPLE_EXTENSION}`, "C7": `C7.${PIANO_SAMPLE_EXTENSION}`, "D#7": `Ds7.${PIANO_SAMPLE_EXTENSION}`, "F#7": `Fs7.${PIANO_SAMPLE_EXTENSION}`,
         "A7": `A7.${PIANO_SAMPLE_EXTENSION}`, "C8": `C8.${PIANO_SAMPLE_EXTENSION}`
 };
-const pianoSampler = new Tone.Sampler({ release: 1, baseUrl: 'assets/audio/salamander/' }).connect(masterPianoVolume);
+const pianoSampler = new Tone.Sampler({ release: 1 }).connect(masterPianoVolume);
+const pianoSampleLoads = new Map();
+
+function loadPianoSample(note) {
+    if (!pianoSampleLoads.has(note)) {
+        const url = 'assets/audio/salamander/' + pianoSampleFiles[note];
+        const request = Tone.ToneAudioBuffer.fromUrl(url).then(buffer => {
+            pianoSampler.add(note, buffer);
+        }).catch(error => {
+            pianoSampleLoads.delete(note);
+            throw error;
+        });
+        pianoSampleLoads.set(note, request);
+    }
+    return pianoSampleLoads.get(note);
+}
+
+function prepareVirtualSample(midi) {
+    // The bundled 88-key bank samples every third semitone from A0 to C8.
+    // Use the same nearest pitch as the full sampler, including both endpoints.
+    const nearest = Math.round(midi / 3) * 3;
+    return loadPianoSample(getSamplerNoteName(nearest));
+}
 
 let pianoSamplerReady = false;
 let pianoSamplerReadyPromise = null;
@@ -515,8 +537,7 @@ function ensurePianoSamplerLoaded() {
         const status = document.getElementById('piano-loading');
         status.textContent = 'Loading piano sounds…';
         status.hidden = false;
-        for (const [note, file] of Object.entries(pianoSampleFiles)) pianoSampler.add(note, file);
-        pianoSamplerReadyPromise = Promise.resolve(typeof Tone.loaded === 'function' ? Tone.loaded() : null)
+        pianoSamplerReadyPromise = Promise.all(Object.keys(pianoSampleFiles).map(loadPianoSample))
             .then(() => {
                 if (!pianoSampler.loaded) throw new Error('Missing piano samples');
                 pianoSamplerReady = true;
@@ -2593,15 +2614,20 @@ function playLocalPianoNote(midi, velocity = 100, durationMs = null, options = {
 
     if (options.playbackRunId != null && (options.playbackRunId !== playbackRunId || !AppState.isPlaying)) return;
 
-    if (!pianoSamplerReady) {
-        ensurePianoSamplerLoaded()
+    if (!pianoSamplerReady && !options.livePress?.sampleReady) {
+        const singleKey = options.livePress?.source === 'ui' && !pianoSamplerReadyPromise;
+        const loading = singleKey ? prepareVirtualSample(midi) : ensurePianoSamplerLoaded();
+        loading
             .then(() => {
-                // A MIDI note may already have ended or been replaced while samples loaded.
+                // A live note may already have ended or been replaced while samples loaded.
                 if (options.livePress && (!options.livePress.active || !shouldRouteLiveSourceToLocalAudio(options.livePress.source))) return;
+                if (options.livePress) options.livePress.sampleReady = true;
                 if (!AppState.audioEnabled?.virtual && !AppState.audioEnabled?.instrument && !AppState.audioEnabled?.left && !AppState.audioEnabled?.right && !AppState.audioEnabled?.other) return;
                 playLocalPianoNote(midi, velocity, durationMs, options);
             })
-            .catch(() => {});
+            .catch(() => {
+                if (singleKey) showScoreFileHint('Could not load this piano sound. Check the connection and try again.');
+            });
         return;
     }
 
@@ -2867,7 +2893,9 @@ function releaseLiveInputNote(midi, owner) {
     if (!press) return false;
     press.active = false;
     owners.delete(owner);
-    if (press.local && pianoSamplerReady && ![...owners.values()].some(other => other.local)) {
+    // A virtual contact may have sounded while a second owner still awaits
+    // the full bank. Release the pitch when its last local owner leaves.
+    if (press.local && ![...owners.values()].some(other => other.local)) {
         const noteName = getSamplerNoteName(midi);
         if (noteName) pianoSampler.triggerRelease(noteName, getLiveAudioTime());
     }
@@ -4697,8 +4725,10 @@ WLEDController.clearLastSignature();
 initLedOutputControls();
 applyPersistedTrainerAndSettingsPreferences();
 if (AppState.audioEnabled.instrument) preparePianoSounds();
-document.getElementById('virtual-keyboard').addEventListener('pointerenter', () => {
-    if (AppState.audioEnabled.virtual) ensurePianoSamplerLoaded().catch(() => {});
+document.getElementById('virtual-keyboard').addEventListener('pointerover', event => {
+    if (pianoSamplerReadyPromise || !AppState.audioEnabled.virtual) return;
+    const key = event.target.closest('.key');
+    if (key) prepareVirtualSample(Number(key.dataset.midi)).catch(() => {});
 });
 document.addEventListener('change', event => {
     if (event.target.id === 'enable-instrument' && AppState.audioEnabled.instrument) preparePianoSounds();

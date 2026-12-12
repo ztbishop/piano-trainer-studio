@@ -35,6 +35,7 @@ async function main() {
             measure => measure[0].PositionAndShape.AbsolutePosition.y));
 
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
         await openDisplay();
         const zoom = page.locator('#val-zoom');
         const setZoom = async value => {
@@ -44,6 +45,7 @@ async function main() {
         const renderedScale = () => page.evaluate(() => GeometryEngine.getSvg().getScreenCTM().a);
         await setZoom(125);
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await openScore(fixture, 'saved-zoom.musicxml');
         assert(Math.abs(await renderedScale() - 1.25) < 0.005, 'First score uses saved 125% zoom');
         await openDisplay();
@@ -66,6 +68,7 @@ async function main() {
         assert.deepEqual(await staffRows(), auto);
         await layout.selectOption('score-breaks');
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await openDisplay();
         assert.equal(await layout.inputValue(), 'score-breaks');
         await openScore(withBreaks, 'reopened.musicxml');
@@ -156,6 +159,7 @@ async function main() {
         assert(await noteGap() > standard);
         assert.equal(await page.locator('#val-zoom').inputValue(), '100');
         await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
         await openDisplay();
         assert.equal(await layout.inputValue(), 'single-line');
         assert.equal(await spacing.inputValue(), 'spacious');

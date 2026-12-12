@@ -30,6 +30,7 @@ function score(bars) {
         await app.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
         await app.addInitScript(()=>{localStorage.setItem('pt_firstRunIntroSeen','true');Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});});
         await app.goto(origin);
+        await app.evaluate(() => window.__PT_READY__);
         await app.waitForFunction(()=>typeof playbackLoop==='function');
         await app.evaluate(()=>{
             const build=buildExpectedNotesFromEntries;

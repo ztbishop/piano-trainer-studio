@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-starting>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,46 +19,106 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
 
+    <link rel="modulepreload" href="js/pdf-companion.js">
+    <style>
+        html[data-starting] body > :not(#startup-status) { visibility: hidden !important; }
+        #startup-status { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; margin: 0;
+            background: #dfe5ec; color: #294055; font: 600 1rem system-ui, sans-serif; text-align: center; padding: 16px; }
+    </style>
     <script>
-        (function () {
+        window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.61';
-            const VERSION_JSON_PATH = 'version.json';
-            let assetVersion = FALLBACK_ASSET_VERSION;
-            let versionManifest = null;
-
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 3000);
+            let manifest;
             try {
-                const request = new XMLHttpRequest();
-                const cacheBustedPath = VERSION_JSON_PATH + '?t=' + Date.now();
-                request.open('GET', cacheBustedPath, false);
-                request.setRequestHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-                request.setRequestHeader('Pragma', 'no-cache');
-                request.send(null);
+                const response = await fetch('version.json?t=' + Date.now(), {cache:'no-store', signal:controller.signal});
+                if (response.ok) manifest = await response.json();
+            } catch {
+                // The embedded version also works when the manifest is unavailable.
+            } finally {
+                clearTimeout(timeout);
+            }
+            window.__PT_APP_MANIFEST__ = manifest || {};
+            const release = typeof manifest?.version === 'string' ? manifest.version.trim() : '';
+            window.__PT_ASSET_VERSION__ = release || FALLBACK_ASSET_VERSION;
+            const version = '?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__);
 
-                if (request.status >= 200 && request.status < 300) {
-                    versionManifest = JSON.parse(request.responseText || '{}');
-                    const jsonVersion = String(versionManifest.version || '').trim();
-                    if (jsonVersion) assetVersion = jsonVersion;
-                }
-            } catch (_) {}
-
-            window.__PT_APP_MANIFEST__ = versionManifest || {};
-            window.__PT_ASSET_VERSION__ = assetVersion;
-
-            function writeStyle(href) {
-                document.write('<link rel="stylesheet" href="' + href + '?v=' + encodeURIComponent(assetVersion) + '">');
+            function load(element) {
+                return new Promise((resolve, reject) => {
+                    element.onload = () => resolve();
+                    element.onerror = () => reject(new Error('Could not load ' + (element.src || element.href)));
+                    document.head.appendChild(element);
+                });
+            }
+            function loadScript(path) {
+                const script = document.createElement('script');
+                // Fetch in parallel, but evaluate classic scripts in insertion order.
+                script.async = false;
+                script.src = path + version;
+                return load(script);
             }
 
-            function writeScript(src) {
-                document.write('<script src="' + src + '?v=' + encodeURIComponent(assetVersion) + '"><\/script>');
-            }
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'style.css' + version;
+            const markup = document.readyState === 'loading'
+                ? new Promise(resolve => document.addEventListener('readystatechange', resolve, {once:true}))
+                : Promise.resolve();
+            const scripts = [
+                'js/storage.js',
+                'js/trainer-state.js',
+                'js/transpose/transpose-engine.js',
+                'js/transpose/transpose-ui.js',
+                'js/toolbar-ui.js',
+                'js/content-fingerprint.js',
+                'js/library-pdf.js',
+                'js/score-library.js',
+                'js/scores-ui.js',
+                'js/led.js',
+                'js/midi.js',
+                'js/gpx-pickup.js',
+                'js/midi-import.js',
+                'js/feedback-engine.js',
+                'js/feedback-debug.js',
+                'js/trainer-timing.js',
+                'js/hand-assignment.js',
+                'js/score-expression-source.js',
+                'js/score-expression.js',
+                'js/speed-trainer.js',
+                'js/trainer-core.js',
+                'js/numeric-controls.js',
+                'js/appearance.js',
+                'js/practice-ui.js',
+            ];
+            // Controls need real dimensions and both audio and notation libraries.
+            await Promise.all([
+                markup,
+                load(css),
+                loadScript('assets/js/Tone.js'),
+                loadScript('assets/js/opensheetmusicdisplay.min.js')
+            ]);
+            await Promise.all(scripts.map(loadScript));
 
-            writeStyle('style.css');
-            writeScript('assets/js/Tone.js');
-            writeScript('assets/js/opensheetmusicdisplay.min.js');
+            const pdf = document.createElement('script');
+            pdf.type = 'module';
+            pdf.src = 'js/pdf-companion.js';
+            await load(pdf);
+            document.getElementById('startup-status').remove();
+            document.documentElement.removeAttribute('data-starting');
         })();
+        window.__PT_READY__.catch(error => {
+            console.error('Piano Trainer Studio could not start.', error);
+            const showFailure = () => {
+                document.getElementById('startup-status').textContent = 'Could not start Piano Trainer Studio. Reload the page to retry.';
+            };
+            if (document.readyState === 'loading') document.addEventListener('readystatechange', showFailure, {once:true});
+            else showFailure();
+        });
     </script>
 </head>
 <body>
+    <p id="startup-status" role="status">Loading Piano Trainer Studio…</p>
 
     <nav id="static-menu">
         <div class="menu-left">
@@ -84,8 +144,9 @@
 
             <div class="menu-group toolbar-popup-launchers">
                 <button id="btn-practice">🎹 Practice ▾</button>
-                <button id="btn-tempo" class="collapse-to-more">♪ Tempo ▾</button>
+                <button id="btn-tempo" class="collapse-to-more">♪ Tempo <span class="tempo-readout"></span> ▾</button>
                 <button id="btn-looper" class="collapse-to-more">🔁 Loop ▾</button>
+                <button type="button" id="btn-keyboard-toggle" aria-controls="virtual-keyboard-container">Hide keys</button>
                 <button id="btn-more">⋯ More ▾</button>
             </div>
 
@@ -460,7 +521,7 @@
         <fieldset id="fs-more-popup">
             <legend>⋯ More</legend>
             <div class="more-popup-grid">
-                <button type="button" id="btn-more-tempo">♪ Tempo</button>
+                <button type="button" id="btn-more-tempo">♪ Tempo <span class="tempo-readout"></span></button>
                 <button type="button" id="btn-more-loop">🔁 Loop</button>
                 <button type="button" id="btn-more-audio">🎚 Audio / Routing</button>
                 <button type="button" id="btn-more-display">🖥 Display</button>
@@ -860,7 +921,6 @@
         <section id="pdf-view" aria-label="Companion PDF" hidden></section>
     </div>
 
-    <script type="module" src="js/pdf-companion.js"></script>
     <div id="trainer-bottom-stack">
         <div id="virtual-keyboard-container" class="hidden">
             <button id="keys-lower" type="button" aria-label="Show lower keys" hidden>‹</button>
@@ -892,30 +952,6 @@
         <input type="file" id="input-led-calibration-import" accept=".json,application/json" class="hidden">
     </div>
 
-    <script>document.write('<script src="js/storage.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/trainer-state.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/transpose/transpose-engine.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/transpose/transpose-ui.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/toolbar-ui.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/content-fingerprint.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/library-pdf.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/score-library.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/scores-ui.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/led.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/midi.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/gpx-pickup.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/midi-import.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/feedback-engine.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/feedback-debug.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/trainer-timing.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/hand-assignment.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/score-expression-source.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/score-expression.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/speed-trainer.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/trainer-core.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/numeric-controls.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/appearance.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
-    <script>document.write('<script src="js/practice-ui.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
 
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9ef0ca1099134ab6b1d3f52afe503920"}'></script><!-- End Cloudflare Web Analytics -->
 
