@@ -117,7 +117,10 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       el.dataset.measure = key;
       pages[box.page-1].layer.append(el);
       noteTargets.set(number, el);
-      if (!targets.has(number)) targets.set(number, el);
+      if (!targets.has(number)) {
+        el.classList.add('pdf-notes-only');
+        targets.set(number, el);
+      }
     }
   }
   function revealHorizontal(rect, frame) {

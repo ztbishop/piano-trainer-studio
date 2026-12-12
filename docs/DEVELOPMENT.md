@@ -249,7 +249,7 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ### Audiveris PDF highlight import
 
-Run `node tests/pdf-marker-controls-browser.cjs` against the local server with Chrome. It opens a legacy repeat fixture, exercises all four marker combinations during Wait for Me, saves a copy, clears each kind separately and restores the library backup in a fresh profile. It also checks that drawing a replacement box leaves the saved note strip on its original printed column. Pass a single-score library backup with Audiveris positions in measure one to repeat the checks on a real score.
+Run `node tests/pdf-marker-controls-browser.cjs` against the local server with Chrome. It opens a legacy repeat fixture and checks the visible box, horizontal beat line and vertical cursor in all four switch combinations during Wait for Me. It grades clean and wrong inputs, checks feedback visibility during playback and paused mistake review, and compares the score across switch changes. It also tests library save, separate clears, backup restore and redrawing a box around existing note positions. Pass a single-score library backup with Audiveris positions in measure one to repeat the checks on a real score.
 
 Run `node tests/audiveris-note-cursor-browser.cjs <score> <six-page-Arirang.pdf> <audiveris.mxl>` with Chrome and the local server. The test replays the actual converter output into **Analyze this PDF with Audiveris**. It starts with an unmarked PDF, saves the positions, checks that the cursor crosses the staff and moves within the first measure, and reopens the saved score. Use either the generated MXL or the original Arirang MusicXML for the score.
 

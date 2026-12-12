@@ -56,17 +56,58 @@ async function main() {
     await menu();
     const bounds = () => p.locator('.active-event[data-printed-position]').boundingBox();
     const first = await bounds();
-    await p.locator('#pdf-show-boxes').uncheck();
-    const activeBox = p.locator('button.pdf-box.current');
-    assert.equal(await activeBox.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-    assert.equal((await bounds()).x,first.x);
-    await p.locator('#pdf-show-notes').uncheck();
-    assert(await p.locator('.active-event').isHidden());
-    await p.locator('#pdf-show-boxes').check();
-    assert(await p.locator('.active-event:not([data-printed-position])').isVisible());
-    await p.locator('#pdf-show-notes').check();
-    assert.equal((await bounds()).x,first.x);
-    await p.locator('#btn-reset').click();
+    const combinations = [[true,true],[false,true],[false,false],[true,false]];
+    async function setMarkers(box, notes) {
+      await menu();
+      await p.getByRole('checkbox',{name:'Measure box and beat line',exact:true}).setChecked(box);
+      await p.locator('#pdf-show-notes').setChecked(notes);
+    }
+    function activeMarkers() {
+      return p.locator('.pdf-beat-mark.active-event').evaluate(mark=>{
+        const painted = style => style.display!=='none' && style.backgroundColor!=='rgba(0, 0, 0, 0)';
+        const style = getComputedStyle(mark);
+        const showsPseudo = pseudo => {
+          const part = getComputedStyle(mark,pseudo);
+          return mark.getClientRects().length>0 && part.content!=='none' && painted(part);
+        };
+        return {box:painted(getComputedStyle(document.querySelector('button.pdf-box.current'))),
+          line:painted(style) || showsPseudo('::before'), cursor:showsPseudo('::after')};
+      });
+    }
+    for (const [box,notes] of combinations) {
+      await setMarkers(box,notes);
+      assert.deepEqual(await activeMarkers(),{box,line:box,cursor:notes});
+      if (notes) assert.equal((await bounds()).x,first.x);
+    }
+    // Grade a clean beat and a beat with a wrong input. Toggle the same stored result
+    // through all four combinations, including the separate paused mistake overlay.
+    for (const wrong of [false,true]) {
+      await setMarkers(false,true);
+      await p.evaluate(wrong=>{
+        const keys = [...new Set(AppState.expectedNotes.map(n=>n.midi))];
+        const press = key=>{ triggerVirtualKey(key,true,'midi'); triggerVirtualKey(key,false,'midi'); };
+        if (wrong) press(keys.includes(90) ? 91 : 90);
+        keys.forEach(press);
+      },wrong);
+      const result = p.locator(wrong ? '.pdf-beat-mark.missed-event' : '.pdf-beat-mark.correct-event').first();
+      await result.waitFor({state:'attached'});
+      const grade = await p.evaluate(()=>({...AppState.score}));
+      assert(grade.correct>0);
+      for (const [box,notes] of combinations) {
+        await setMarkers(box,notes);
+        assert.equal(await result.isVisible(),box);
+      }
+      if (wrong) {
+        await p.locator('#btn-play').click();
+        for (const [box,notes] of combinations) {
+          await setMarkers(box,notes);
+          assert.equal(await result.isVisible(),box);
+        }
+      }
+      assert.deepEqual(await p.evaluate(()=>({...AppState.score})),grade);
+      await p.locator('#btn-reset').click();
+      if (!wrong) { await setMarkers(true,true); await play(); }
+    }
     await menu();
     await p.locator('#pdf-show-boxes').uncheck();
     await p.locator('#pdf-show-notes').uncheck();
@@ -95,6 +136,7 @@ async function main() {
     await play();
     const frame = p.locator('.pdf-note-frame.current');
     assert.equal(await frame.evaluate(el=>getComputedStyle(el).borderLeftWidth),'0px');
+    assert.equal(await frame.locator('.active-event').evaluate(el=>getComputedStyle(el,'::before').display),'none');
     assert(Math.abs((await bounds()).x-first.x)<1);
     await p.locator('#btn-reset').click();
     const exported = await p.evaluate(()=>ScoreLibrary.exportBackup());

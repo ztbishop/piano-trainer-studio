@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 11, 2026 — Show the PDF beat line and feedback with measure boxes
+
+**Measure box and beat line** controls the horizontal beat guide and feedback strips during playback and mistake review. Choosing **Audiveris note positions** alone shows just the vertical cursor. [Practice markers](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 11, 2026 — Open a PDF from the score picker
 
 Open File and empty-pane drops accept PDFs. The prompt offers local Audiveris conversion when available, explains recognition errors and lets you attach the PDF to an open score. [PDF workflow](../README.md#if-you-only-have-a-piano-pdf)

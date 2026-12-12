@@ -32,7 +32,7 @@ Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn
 
 ### Optional Audiveris highlights
 
-Under **Scores → PDF → Practice markers**, choose **Measure boxes**, **Audiveris note positions**, both, or neither. Turning a marker off keeps its saved data. With boxes alone, the usual timing-based beat guide follows the current measure. With note positions alone, the strip follows the saved printed notes. **Clear boxes…** removes the measure rectangles. **Clear positions…** removes the saved Audiveris positions and their corrections. Each command asks for confirmation and keeps the other markers and the repeat assignments.
+Under **Scores → PDF → Practice markers**, **Measure box and beat line** shows the current measure, the horizontal beat line and any graded feedback strips. **Audiveris note positions** shows a vertical cursor at the saved printed note or chord. Choose either, both, or neither. Turning a marker off keeps its saved data and practice still counts toward your score. **Clear boxes…** removes the measure rectangles. **Clear positions…** removes the saved Audiveris positions and their corrections. Each command asks for confirmation and keeps the other markers and the repeat assignments.
 
 **Save to Library** stores both sets of markers, including hidden markers and their display choices, with the score and PDF. Library backups carry them to another browser. Changes to an open library entry are also saved there.
 
@@ -108,7 +108,7 @@ The whole-score scan and numbering checks were ported from Guitar Trainer Studio
 
 Library attachment storage, reference cleanup and portable backups were adapted from Guitar Trainer Studio under the project AGPL. [Guitar Trainer commit 3a7752b](https://github.com/ztbishop/guitar-trainer-studio/commit/3a7752b)
 
-The PDF shows a 14-pixel translucent blue guide above the current event during playback. **Practice → Visual Feedback → Highlight correct / incorrect notes (on staff)** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
+With **Measure box and beat line** enabled, the PDF shows a 14-pixel translucent blue guide above the current event during playback. **Practice → Visual Feedback → Highlight correct / incorrect notes (on staff)** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
 
 In PDF and Side by side, completed strips stay above the current and previous measure in playback order. Pause or finish to see only the red strips from the attempt. A mistake on an earlier repeat pass still appears if you later play the same beat cleanly. Multiple mistakes at the same printed interval share one strip. A wrong key you already played appears if you pause mid-chord. Pausing does not grade the notes you still had to play.
 

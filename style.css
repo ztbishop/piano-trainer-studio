@@ -5544,8 +5544,8 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-pages.hide-measure-boxes .pdf-boxes button.pdf-box { border-color: transparent; background: transparent !important; }
 #pdf-pages.hide-measure-boxes .pdf-boxes button.pdf-box:hover:not(:focus-visible) { outline: none; }
 #pdf-pages .pdf-box.pdf-note-frame { border: 0; background: transparent; pointer-events: none; --pdf-box-border: 0px; }
-#pdf-pages.hide-measure-boxes .pdf-beat-mark:not([data-printed-position]),
-#pdf-pages .pdf-note-frame .pdf-beat-mark:not([data-printed-position]) { display: none; }
+:is(#pdf-pages.hide-measure-boxes, .pdf-notes-only) .pdf-beat-mark:not(.active-event[data-printed-position]),
+:is(#pdf-pages.hide-measure-boxes, .pdf-notes-only) .pdf-beat-mark::before { display: none; }
 #pdf-highlight-review { width: min(46rem, 92vw); max-height: 90vh; box-sizing: border-box; padding: 1.1rem; overflow: auto; border: 1px solid #87929c; border-radius: .6rem; }
 #pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
 #pdf-highlight-review h2 { margin-top: 0; }
