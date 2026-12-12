@@ -26,7 +26,7 @@ Follow [Development](DEVELOPMENT.md) for browser/hardware checks. Verify native 
 
 ## Menu organization and status
 
-The empty notation pane offers **Open a file**, **Try a demo**, MIDI setup and **Quick start**. The guide opens on request, including through **More → Help & Guide**. Up to three recently opened library scores appear with their folder names. The list refreshes when Scores closes with no score loaded. Play and Reset stay disabled until a playable score is ready.
+The empty notation pane offers **Open a file**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. The guide opens on request, including through **More → Help & Guide**. Up to three recently opened library scores appear with their folder names. The list refreshes when Scores closes with no score loaded. Play and Reset stay disabled until a playable score is ready.
 
 The Scores drawer groups Open File, save actions, PDF and Library tools. **Manage scores** and **Manage folders** operate on their respective lists. An attached PDF can be saved with a library score or as a copy. When the destination is ambiguous, the player chooses a saved entry. Replacing a saved PDF requires confirmation. See [score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity).
 

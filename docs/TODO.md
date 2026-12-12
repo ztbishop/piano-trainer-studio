@@ -119,6 +119,8 @@ Maintenance evidence: [review recommendations](CODE_REVIEW_2026-10-20.md#mainten
 
 ## Completed or superseded work
 
+- **[Start screen](UI_CONTROLS.md#menu-organization-and-status).** Restored the Guitar Trainer Studio link. Checked its new-tab target in Chrome at 320, 390 and 1280 px.
+
 - Point the GitHub README to the LED setup guide in Markdown and use the HTML viewer from the website README. [Implementation and validation](CHANGELOG.md#december-9-2026---open-the-led-guide-from-the-readme)
 
 - Library PDF storage and backups now retain score-specific boxes and repeat mappings. The version-1 backup regression checks all bundled entries without assuming a fixed demo count. [Library PDF checks](DEVELOPMENT.md#companion-pdf-checks)
