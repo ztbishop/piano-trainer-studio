@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Save partial PDF highlights without losing your place
+
+The editor flags overlapping or crossed positions as you place them. Save, Cancel and warnings stay visible while you scroll. Reimporting preserves corrections and leaves conflicting automatic positions blank. Short staff previews show more of the notes above and below the staff. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 12, 2026 — Preview suggested PDF positions automatically
 
 Enable **Show suggestions automatically** to see the first candidate at each missing position. The dashed line stays a preview until you place a mark or choose **Use suggestion**. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)

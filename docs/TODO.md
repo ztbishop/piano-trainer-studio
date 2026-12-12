@@ -29,6 +29,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
   - [x] Let a player compare the selected digital chord with the PDF and click through missing positions in sequence. Chrome verified the middle-C ledger, within-measure and cross-measure advance, corrections and library reopening. [Editor checks](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Offer automatic dashed previews for missing PDF positions. Chrome verified manual and automatic review, advancing into a gap, and reopening a score saved with an unconfirmed preview. [Preview checks](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Document Piano’s shipped Audiveris workflows and their implementation commits for Guitar Trainer’s reuse assessment. Guitar runtime acceptance is pending a Guitar-side trial. [Cross-project handoff](AUDIVERIS_GUITAR_HANDOFF.md)
+  - [x] Reproduced a crossed PDF mark blocking Save and resetting the selected attack. Chrome verified immediate rejection, saving with gaps, reimport around corrections, library failure handling and preview bounds at 1280 and 390 pixels. [Review regression](DEVELOPMENT.md#audiveris-pdf-highlight-import)
 
 ### Companion scores and practice workflows
 

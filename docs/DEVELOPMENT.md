@@ -249,6 +249,8 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ### Audiveris PDF highlight import
 
+Run `node tests/pdf-highlight-review-browser.cjs` with Playwright, Chrome and the local server. It exercises the [Guitar Trainer ordering fix](https://github.com/ztbishop/guitar-trainer-studio/commit/515b65e36f9b331cb1f313d136edecaf8c9becca) on Piano’s two-hand fixture. It checks collisions across gaps, suggestions, partial saves, reloads, cancellation, stale reviews, failed library writes and reimport around corrected positions. It also checks the original grand-staff scale, preview padding and page boundaries at laptop and narrow widths. Set `PT_TEST_SCREENSHOTS` to an output directory to inspect the previews and warning footer.
+
 The marker-controls test checks **Show suggestions automatically** with two candidate positions and with a gap that has none. It cycles between candidates, advances to another gap, and reopens the saved score to compare an unconfirmed preview, an accepted suggestion and a direct PDF click.
 
 The marker-controls browser test also checks optional auto-advance on a direct PDF click, wraparound, the final placement, corrections to existing positions and save/reopen. It checks the grand staff against a C3–C4 chord, including middle C on the shared ledger line, then a single D4 after navigation. A saved multi-attack score exercises automatic selection of the next gap within the same measure.

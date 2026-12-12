@@ -104,6 +104,28 @@ function match(notes, groups) {
   return points;
 }
 
+// Adapted from Guitar Trainer Studio 515b65e (AGPL-3.0). Saved marks outrank
+// new recognition on either side, including across several unresolved attacks.
+function restoreReviewedPositions(points, saved) {
+  const previous = new Map(saved.filter(p=>p.x!==null).map(p=>[p.t,p.x]));
+  let right = Infinity;
+  for (let i=points.length-1; i>=0; i--) {
+    const point = points[i];
+    if (previous.has(point.t)) {
+      point.x = previous.get(point.t);
+      right = point.x;
+    } else if (point.x!==null && point.x>=right) {
+      point.x = null;
+    }
+  }
+  let left = -Infinity;
+  for (const point of points) {
+    if (point.x===null) continue;
+    if (point.x<=left) point.x = null;
+    else left = point.x;
+  }
+}
+
 export function suggestedPositions(points, index) {
   const point = points[index];
   if (point?.x !== null) return [];
@@ -206,8 +228,7 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
     const points = match(notes,result.groups);
     const saved = box.highlights;
     if (saved?.source === source) {
-      const previous = new Map(saved.points.map(p=>[p.t,p.x]));
-      for (const p of points) if (previous.get(p.t)!=null) p.x=previous.get(p.t);
+      restoreReviewedPositions(points,saved.points);
     }
     const needsReview = result.groups.length !== notes.length || notes.some((note,k) => {
       const group = result.groups[k];

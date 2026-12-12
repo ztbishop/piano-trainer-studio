@@ -88,21 +88,41 @@ function initPdfCompanion() {
   }
   let pageAspects = [];
   function reviewHighlights(rows, {saved = false, startMeasure} = {}) {
-    const version = generation, revision = editRevision;
+    const version = generation, revision = editRevision, score = osmd.Sheet;
+    const libraryId = boundScoreId;
+    function checkDraft() {
+      if (version!==generation || revision!==editRevision || score!==osmd.Sheet || (!saved && !editing) ||
+          libraryId!==boundScoreId || (libraryId && AppState.currentScoreLibraryId!==libraryId)) {
+        throw Error('The score or PDF markings changed. Reopen the review.');
+      }
+    }
     const played = new Set(visits.map(v=>v.measure));
     for (const row of rows) {
       row.referenceNotes = attackReferenceNotes(osmd.Sheet.SourceMeasures[row.source-1]);
       row.labels = new Map([...row.referenceNotes].map(([t,notes])=>[t,notes.map(n=>n.name).join(' ')]));
       row.skipped = !played.has(row.source);
     }
-    reviewPositions(rows,pdf,printedMeasure,reviewed => {
-      if (version !== generation || revision !== editRevision || (!saved && !editing)) return;
+    reviewPositions(rows,pdf,printedMeasure,async reviewed => {
+      checkDraft();
+      const nextBoxes = {...boxes}, nextAnchors = {...noteAnchors};
       for (const {number,box,source,points,enabled,needsReview} of reviewed) {
-        const frames = noteAnchors[number] ? noteAnchors : boxes;
+        const frames = noteAnchors[number] ? nextAnchors : nextBoxes;
         frames[number] = {...box, ...(!saved && {automatic:false}), highlights:{source,points,enabled:enabled!==false,
           ...(needsReview && {needsReview:true})}};
+        if (!LibraryPDF.validHighlights(frames[number].highlights)) {
+          throw Error('Check the positions in measure '+printedMeasure(number)+' or clear an uncertain spot.');
+        }
       }
-      saveBoxes(); finishMarking();
+      // Keep the live reader and local cache on the last save until the
+      // library transaction succeeds. A failed review can be retried or cancelled.
+      if (libraryId) {
+        await persistMapping({...markerData(),boxes:nextBoxes,noteAnchors:nextAnchors});
+        checkDraft();
+      }
+      boxes = nextBoxes;
+      noteAnchors = nextAnchors;
+      rememberBoxes();
+      finishMarking();
     },startMeasure);
   }
   function editSavedPositions() {
@@ -306,19 +326,24 @@ function initPdfCompanion() {
     showNotes.checked = guides.some(box=>box.highlights.enabled !== false);
     showNotes.indeterminate = showNotes.checked && guides.some(box=>box.highlights.enabled === false);
   }
-  function saveBoxes({forgetLocal = false} = {}) {
+  async function persistMapping(data) {
+    const {boxes:savedBoxes, mapping:savedMapping, ...options} = structuredClone(data);
+    const updated = await ScoreLibrary.updatePdfMapping(boundScoreId, attachedHash, savedBoxes, savedMapping, options);
+    if (!updated) throw Error('The saved attachment changed. Reopen the score.');
+  }
+  function rememberBoxes({forgetLocal = false} = {}) {
     editRevision++;
     updateMarkerControls();
     if (key) {
       if (forgetLocal) appLocalStorage.removeItem(key);
       else appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource}));
     }
+  }
+  function saveBoxes(options) {
+    rememberBoxes(options);
     if (boundScoreId && AppState.currentScoreLibraryId === boundScoreId) {
       const version = generation, revision = editRevision;
-      const {boxes:savedBoxes, mapping:savedMapping, ...options} = structuredClone(markerData());
-      ScoreLibrary.updatePdfMapping(boundScoreId, attachedHash, savedBoxes, savedMapping, options).then(updated => {
-        if (!updated) throw new Error('The saved attachment changed.');
-      }).catch(error => {
+      persistMapping(markerData()).catch(error => {
         if (generation !== version || revision !== editRevision) return;
         needsRetry = true;
         message('Could not update the library PDF markings. Use Save to Library to retry. ' + error.message);
