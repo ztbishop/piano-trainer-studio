@@ -32,6 +32,10 @@ Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn
 
 ### Optional Audiveris highlights
 
+Under **Scores → PDF → Practice markers**, choose **Measure boxes**, **Audiveris note positions**, both, or neither. Turning a marker off keeps its saved data. With boxes alone, the usual timing-based beat guide follows the current measure. With note positions alone, the strip follows the saved printed notes. **Clear boxes…** removes the measure rectangles. **Clear positions…** removes the saved Audiveris positions and their corrections. Each command asks for confirmation and keeps the other markers and the repeat assignments.
+
+**Save to Library** stores both sets of markers, including hidden markers and their display choices, with the score and PDF. Library backups carry them to another browser. Changes to an open library entry are also saved there.
+
 During practice, a narrow translucent vertical band crosses the printed staff at each saved note or chord position. A chord gets one band through the notes played together. Individual noteheads keep their printed color.
 
 **Create practice score from PDF** attaches the original PDF and opens a highlight review from the same scan. **Save highlights** accepts the measure boxes and positions together. **Cancel** discards the draft. Choose **Use existing Audiveris scan** under **Mark measures** to review it again, including after library reopen. During playback the PDF shows a measure box and a vertical strip at the current note or chord. Notes sounding together share the strip.

@@ -33,10 +33,16 @@ const LibraryPDF = {
             !Array.isArray(pdf.mapping) || !pdf.mapping.every(n => n === null || Number.isSafeInteger(n) && n > 0))
             throw new Error('Invalid library backup: invalid PDF reference or measure mapping.');
         const {hash, fileName, pageCount, boxes, mapping} = pdf;
+        if (pdf.showMeasureBoxes !== undefined && typeof pdf.showMeasureBoxes !== 'boolean' ||
+            pdf.noteAnchors !== undefined && (!this.validBoxes(pdf.noteAnchors,pageCount) ||
+                Object.values(pdf.noteAnchors).some(box=>!box.highlights)))
+            throw new Error('Invalid library backup: invalid PDF practice markers.');
         const scanSource = pdf.scanSource;
         if (scanSource !== undefined && (typeof scanSource!=='string' || !/^[a-f0-9]{32}$/.test(scanSource)))
             throw new Error('Invalid library backup: invalid Audiveris source.');
-        return {hash, fileName, pageCount, boxes, mapping, ...(scanSource && {scanSource})};
+        return {hash, fileName, pageCount, boxes, mapping, ...(scanSource && {scanSource}),
+            ...(pdf.noteAnchors !== undefined && {noteAnchors:pdf.noteAnchors}),
+            ...(pdf.showMeasureBoxes !== undefined && {showMeasureBoxes:pdf.showMeasureBoxes})};
     },
 
     encode(buffer) {

@@ -272,11 +272,11 @@ const ScoreLibrary = {
         return this.transaction(['pdfs'], 'readonly', ({pdfs}) => this.requestToPromise(pdfs.get(hash)));
     },
 
-    updatePdfMapping(id, hash, boxes, mapping) {
+    updatePdfMapping(id, hash, boxes, mapping, options = {}) {
         return this.transaction(['scores'], 'readwrite', async ({scores}) => {
             const score = await this.requestToPromise(scores.get(id));
             if (score?.pdf?.hash !== hash) return false;
-            Object.assign(score.pdf, {boxes, mapping});
+            Object.assign(score.pdf, options, {boxes, mapping});
             score.updatedAt = Date.now();
             scores.put(score);
             return true;

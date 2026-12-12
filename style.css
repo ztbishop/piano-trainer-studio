@@ -5445,6 +5445,12 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-reading-controls[hidden], #pdf-reading-controls [hidden] { display: none !important; }
 #pdf-reading-controls label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem; }
 #pdf-reading-controls select { min-width: 0; max-width: 70%; }
+#pdf-marker-controls { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .35rem; margin: 0; min-width: 0; }
+#pdf-marker-controls[hidden] { display: none; }
+#pdf-marker-controls label { display: flex; align-items: center; gap: .3rem; }
+.scores-tools-list:has(#pdf-marker-controls:not([hidden])) {
+    width: min(20rem, calc(100vw - 4rem)); max-height: 64dvh; overflow: auto;
+}
 #pdf-target { font-size: .85rem; padding: .25rem; }
 #pdf-view:not(.editing) #pdf-order:not([open]) { display: none; }
 #pdf-view:not(.editing) #pdf-order:not([open]) ~ #pdf-status:not([hidden]) {
@@ -5535,6 +5541,11 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #led-palette-editor .palette-row[hidden] { display: none; }
 
 #pdf-pages .pdf-box.current { --pdf-box-border: 2px; }
+#pdf-pages.hide-measure-boxes .pdf-boxes button.pdf-box { border-color: transparent; background: transparent !important; }
+#pdf-pages.hide-measure-boxes .pdf-boxes button.pdf-box:hover:not(:focus-visible) { outline: none; }
+#pdf-pages .pdf-box.pdf-note-frame { border: 0; background: transparent; pointer-events: none; --pdf-box-border: 0px; }
+#pdf-pages.hide-measure-boxes .pdf-beat-mark:not([data-printed-position]),
+#pdf-pages .pdf-note-frame .pdf-beat-mark:not([data-printed-position]) { display: none; }
 #pdf-highlight-review { width: min(46rem, 92vw); max-height: 90vh; box-sizing: border-box; padding: 1.1rem; overflow: auto; border: 1px solid #87929c; border-radius: .6rem; }
 #pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
 #pdf-highlight-review h2 { margin-top: 0; }

@@ -3,9 +3,10 @@
 import {beatInset, readBeatGlyphs, rasterBeatRows, rasterInset} from './pdf-beat-anchors.js';
 import {rasterStaves, readPdfRaster} from './pdf-measure-detection.js';
 
-export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady) {
+export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady, useNotes) {
   let pages = [], width = 0, observer, active, range, scrollFrame = 0;
   const targets = new Map();
+  const noteTargets = new Map();
   const evidence = new WeakMap(), marks = new WeakMap();
   function setBeatInset(el, box, p) {
     const inset = beatInset(box, p.beatGlyphs || []);
@@ -39,6 +40,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     pages.forEach(release);
     pages = [];
     targets.clear();
+    noteTargets.clear();
     width = 0;
     root.replaceChildren();
   }
@@ -88,12 +90,13 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     pages.filter(p => p.near).forEach(draw);
     return true;
   }
-  function populate(boxes, makeBox) {
+  function populate(boxes, makeBox, noteAnchors = {}) {
     pages.forEach(p => {
       p.layer.replaceChildren();
       p.beatBoxes.clear();
     });
     targets.clear();
+    noteTargets.clear();
     active = range = undefined;
     for (const [key, box] of Object.entries(boxes)) {
       const number = Number(key), p = pages[box?.page-1];
@@ -108,6 +111,14 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       if (p.near) prepareBeatAnchors(p);
       targets.set(number, el);
     }
+    for (const [key, box] of Object.entries(noteAnchors)) {
+      const number = Number(key), el = makeBox(box, false);
+      el.classList.add('pdf-note-frame');
+      el.dataset.measure = key;
+      pages[box.page-1].layer.append(el);
+      noteTargets.set(number, el);
+      if (!targets.has(number)) targets.set(number, el);
+    }
   }
   function revealHorizontal(rect, frame) {
     const visible = scroll.clientWidth;
@@ -117,12 +128,13 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     }
   }
   function followBeat(mark) {
-    if (width > scroll.clientWidth && mark.parentElement.offsetWidth > scroll.clientWidth) {
+    if (width > scroll.clientWidth && mark.getClientRects().length && mark.parentElement.offsetWidth > scroll.clientWidth) {
       revealHorizontal(mark.getBoundingClientRect(), scroll.getBoundingClientRect());
     }
   }
   function revealMeasure(number, space, align = false) {
-    const el = targets.get(number);
+    const noteFrame = root.classList.contains('hide-measure-boxes') && useNotes(number) && noteTargets.get(number);
+    const el = noteFrame || targets.get(number);
     if (!el) return;
     const frame = scroll.getBoundingClientRect(), rect = el.getBoundingClientRect();
     const page = el.closest('[data-page]');
@@ -133,11 +145,12 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       scroll.scrollTop += rect.top - frame.top - headroom;
     }
     const beat = rect.width > scroll.clientWidth && el.querySelector('.active-event');
-    revealHorizontal(beat ? beat.getBoundingClientRect() : rect, frame);
+    revealHorizontal(beat && beat.getClientRects().length ? beat.getBoundingClientRect() : rect, frame);
     onPage(Number(page.dataset.page));
   }
   function preview(entries, makeBox) {
     targets.clear();
+    noteTargets.clear();
     pages.forEach((p,i) => {
       p.beatBoxes.clear();
       p.layer.replaceChildren(...Array.from(entries[i] || [], ([number,box]) => {
@@ -175,11 +188,18 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     pages[number-1]?.node.append(sheet);
   }
   function clearBeatMarks(numbers) {
-    for (const number of numbers ?? targets.keys()) targets.get(number)?.querySelectorAll('.pdf-beat-mark:not(.active-event)').forEach(mark => mark.remove());
+    for (const number of numbers ?? targets.keys()) {
+      for (const target of [targets.get(number), noteTargets.get(number)])
+        target?.querySelectorAll('.pdf-beat-mark:not(.active-event)').forEach(mark => mark.remove());
+    }
   }
   function layoutMark(mark) {
-    const {start,end,opening,spot} = marks.get(mark);
-    if (spot) {
+    const {number,start,end,opening,spot} = marks.get(mark);
+    const printed = spot && useNotes(number);
+    const target = (printed && noteTargets.get(number)) || targets.get(number);
+    if (!target) return;
+    if (mark.parentElement !== target) target.append(mark);
+    if (printed) {
       mark.dataset.printedPosition = '';
       // Positions use the outer box. Its highlighted border reduces the CSS containing block.
       const span = spot.end-spot.x;
@@ -187,6 +207,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       mark.style.width = 'calc('+100*span+'% + var(--pdf-box-border, 0px) * '+(2*span)+')';
       return;
     }
+    delete mark.dataset.printedPosition;
     const data = evidence.get(mark.parentElement);
     let inset = 0;
     if (data && !opening?.priorPrintedNote) {
@@ -207,9 +228,12 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     mark.className = 'pdf-beat-mark active-event';
     mark.setAttribute('aria-hidden', 'true');
     target.append(mark);
-    marks.set(mark,{start,end,opening,spot});
+    marks.set(mark,{number,start,end,opening,spot});
     layoutMark(mark);
     return mark;
   }
-  return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, clearBeatMarks};
+  function refreshNotePositions() {
+    root.querySelectorAll('.pdf-beat-mark').forEach(layoutMark);
+  }
+  return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, clearBeatMarks, refreshNotePositions};
 }

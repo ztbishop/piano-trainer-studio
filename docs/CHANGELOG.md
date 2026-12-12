@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 11, 2026 — Independent PDF practice markers
+
+Show, hide or clear measure boxes and Audiveris note positions separately. Library saves and backups keep both sets and their visibility. [PDF guide](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 11, 2026 — Reuse the PDF scan for practice highlights
 
 Creating a practice score from a PDF now offers its measure boxes and note positions from the same scan. Highlight review flags written measures skipped by the digital score’s repeat order and lets you save their positions. [PDF guide](COMPANION_PDF.md#optional-audiveris-highlights)

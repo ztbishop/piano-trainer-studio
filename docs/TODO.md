@@ -22,6 +22,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
   - [x] Offer reviewable suggestions and run installed Audiveris from the desktop launcher. Verified both Träumerei workflows on Windows. The Mac installer and launcher combination still needs a device check. [Setup](../README.md#optional-desktop-pdf-analysis) · [Results](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Show Audiveris progress and keep unsuccessful highlight matches visible. Verified Windows recognition stages and page counts. Checked upper-notation box coverage on all 145 measures of the mixed notation/TAB Arirang edition. Other layouts and individual note positions still need musical review. [Checks](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Reuse a PDF-created score’s scan for optional highlight review. Allow written bars skipped by misread repeat endings to keep their PDF positions, and identify them in review. Reproduced with the 36-bar *Some Day My Prince Will Come* export. [Regression](DEVELOPMENT.md#audiveris-pdf-highlight-import)
+  - [x] Give each score independent visibility and clear controls for PDF measure boxes and Audiveris positions. Store both in the score library and portable backup. [Marker regression](DEVELOPMENT.md#audiveris-pdf-highlight-import)
 
 ### Companion scores and practice workflows
 
