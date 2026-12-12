@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 11, 2026 — Follow reviewed Audiveris positions on the printed staff
+
+During practice a translucent cursor crosses the printed staff at the current saved note or chord position. Single-staff Audiveris exports can also propose measure boxes for the six-page Arirang PDF. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 10, 2026 — Open oversized printed pages with Audiveris
 
 Desktop PDF conversion checks the printed dimensions before scanning. Oversized pages use a lower resolution so Audiveris can read them within its image-size limit. The reader uses the original PDF. [PDF-only workflow](../README.md#if-you-only-have-a-piano-pdf)

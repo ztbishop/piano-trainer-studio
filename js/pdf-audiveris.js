@@ -135,12 +135,13 @@ function notationLayout(doc) {
     !!bar.querySelector('system-layout') !== !!lowerBars[i].querySelector('system-layout')))) {
     throw Error('The upper and lower parts have different printed measure layouts. Mark the measures on the PDF instead.');
   }
-  return {bars,hasTab:!!(lowerLayout || tabStaff),tabStaff};
+  const singleStaff = ![...parts[0].querySelectorAll('staves, note > staff')].some(el=>Number(el.textContent)>1);
+  return {bars,hasTab:!!(lowerLayout || tabStaff),tabStaff,singleStaff};
 }
 
 export async function importPositions(xml, {boxes, score, first, firstPage, pages, sourceFor, readTabSystems}) {
   const doc = new DOMParser().parseFromString(xml,'application/xml');
-  const {bars,hasTab,tabStaff} = notationLayout(doc);
+  const {bars,hasTab,tabStaff,singleStaff} = notationLayout(doc);
   if (bars.length === score.length) {
     first = 1;
     firstPage = boxes[1]?.page ?? 1;
@@ -168,7 +169,7 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
       left = value(print,'system-margins > left-margin');
       const firstY = value(print,'top-system-distance');
       top = Number.isFinite(firstY) ? firstY : bottom + value(print,'system-distance');
-      bottom = top + 80 + value(print,'staff-distance');
+      bottom = top + (singleStaff ? 40 : 80 + value(print,'staff-distance'));
     }
     const width = Number(bar.getAttribute('width'));
     if (!(width>0)) throw Error('This export is missing a printed measure width.');

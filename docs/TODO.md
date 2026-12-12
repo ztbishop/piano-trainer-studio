@@ -24,6 +24,8 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 ### Companion scores and practice workflows
 
+- [x] Display the reviewed Audiveris position across the printed staff during practice and handle a single five-line staff when proposing measure boxes. Checked the six-page Arirang scan with the recognized MXL and the separate digital score. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)
+
 - [x] **Open a single desktop score in empty notation.** Chrome fixture drops covered native and converted formats, retry, picker replacement and preservation of active practice and its PDF. [Coverage and platform limits](DEVELOPMENT.md#desktop-score-drops)
 - [x] **Practice with notation and a companion PDF side by side.** Verified shared grading, independent zoom, horizontal beat following and a loop across the printed page turn in *Clair de Lune*. [Browser checks and timings](DEVELOPMENT.md#split-view-practice-checks)
 - [ ] **Reduce the divider-release pause on long piano scores.** At 3440 × 1440 the single re-engraving of the 72-measure *Clair de Lune* took 695 ms, with a 775 ms frame gap. The guide moved without re-engraving during the drag. [Measured comparison](DEVELOPMENT.md#split-view-practice-checks)

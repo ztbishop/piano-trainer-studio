@@ -180,6 +180,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   function layoutMark(mark) {
     const {start,end,opening,spot} = marks.get(mark);
     if (spot) {
+      mark.dataset.printedPosition = '';
       // Positions use the outer box. Its highlighted border reduces the CSS containing block.
       const span = spot.end-spot.x;
       mark.style.left = 'calc('+100*spot.x+'% + var(--pdf-box-border, 0px) * '+(2*spot.x-1)+')';
