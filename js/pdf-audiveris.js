@@ -1,4 +1,6 @@
 // Read printed geometry from an Audiveris sidecar. The open OSMD score owns time and pitch.
+import {referencePitch} from './pdf-reference-staff.js';
+
 const value = (el, selector) => Number(el?.querySelector(selector)?.textContent ?? NaN);
 export const timeKey = fraction => Math.round(fraction * 1e8);
 
@@ -18,18 +20,24 @@ export function resizeHighlightBox(previous, box) {
 
 function attacks(measure) {
   return (measure?.VerticalSourceStaffEntryContainers || []).flatMap(column => {
-    const pitches = new Set(column.StaffEntries.flatMap(staff =>
-      staff?.VoiceEntries?.flatMap(voice => voice.Notes.filter(isRenderableAttackNote).map(n => n.halfTone + 12)) || []));
+    const notes = column.StaffEntries.flatMap(staff =>
+      staff?.VoiceEntries?.flatMap(voice => voice.Notes.filter(isRenderableAttackNote)) || []);
+    const pitches = new Set(notes.map(n => n.halfTone+12));
     const t = column.Timestamp.RealValue;
     const key = timeKey(t / measure.Duration.RealValue);
-    return pitches.size && key>=0 && key<1e8 ? [{t, key, pitches}] : [];
+    return pitches.size && key>=0 && key<1e8 ? [{t, key, pitches, notes}] : [];
   });
 }
 
-export function attackLabels(measure) {
-  const names = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-  return new Map(attacks(measure).map(n=>[n.key,[...n.pitches].sort((a,b)=>a-b)
-    .map(p=>names[p%12]+(Math.floor(p/12)-1)).join(' ')]));
+export function attackReferenceNotes(measure) {
+  return new Map(attacks(measure).map(({key,notes}) => {
+    const pitches = new Map();
+    for (const note of notes) {
+      const pitch = referencePitch(note);
+      if (pitch) pitches.set(pitch.name,pitch);
+    }
+    return [key,[...pitches.values()].sort((a,b)=>a.midi-b.midi)];
+  }));
 }
 
 function printedColumns(bar, width, pageFraction, divisions, tabStaff) {

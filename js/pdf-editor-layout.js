@@ -40,17 +40,26 @@ export function mountPdfEditor(view) {
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
             <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Review PDF highlights</h2>
             <p data-field="skipped" hidden></p>
-            <p>Choose a note or chord attack, then click its printed position. Blue lines show the other attacks.</p>
-            <div class="pdf-review-measures">
-              <label>Measure <select data-field="bar"></select></label>
-              <button type="button" data-field="previous-bar" aria-label="Previous measure" title="Previous measure (←)">← Previous</button>
-              <button type="button" data-field="next-bar" aria-label="Next measure" title="Next measure (→)">Next →</button>
+            <p>Find the selected note or chord in the PDF, then click its printed position. Blue lines mark other attacks.</p>
+            <div class="pdf-review-selection">
+              <div class="pdf-review-measures">
+                <label>Measure <select data-field="bar"></select></label>
+                <button type="button" data-field="previous-bar" aria-label="Previous measure" title="Previous measure (←)">← Previous</button>
+                <button type="button" data-field="next-bar" aria-label="Next measure" title="Next measure (→)">Next →</button>
+              </div>
+              <label class="pdf-review-attack">Attack <select data-field="attack"></select></label>
+              <div class="pdf-review-gaps">
+                <button type="button" data-field="missing">Next missing</button>
+                <label title="After you click to place a missing note, select the next missing position."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
+              </div>
+              <figure class="pdf-review-reference">
+                <figcaption>Digital score</figcaption>
+                <div data-field="reference-staff"></div>
+              </figure>
             </div>
-            <label>Attack <select data-field="attack"></select></label>
-            <button type="button" data-field="missing">Next missing</button>
+            <button type="button" data-field="picture" aria-label="Place selected attack on this measure"><canvas></canvas><span data-field="markers"></span></button>
             <button type="button" data-field="suggest" hidden>Suggest a position</button>
             <button type="button" data-field="accept" hidden>Use suggestion</button>
-            <button type="button" data-field="picture" aria-label="Place selected attack on this measure"><canvas></canvas><span data-field="markers"></span></button>
             <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
             <button type="button" data-field="clear">Clear spot</button>
             <p data-field="status" role="status"></p>

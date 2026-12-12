@@ -5,7 +5,7 @@ import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
-import {attackLabels, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
+import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
@@ -91,7 +91,8 @@ function initPdfCompanion() {
     const version = generation, revision = editRevision;
     const played = new Set(visits.map(v=>v.measure));
     for (const row of rows) {
-      row.labels = attackLabels(osmd.Sheet.SourceMeasures[row.source-1]);
+      row.referenceNotes = attackReferenceNotes(osmd.Sheet.SourceMeasures[row.source-1]);
+      row.labels = new Map([...row.referenceNotes].map(([t,notes])=>[t,notes.map(n=>n.name).join(' ')]));
       row.skipped = !played.has(row.source);
     }
     reviewPositions(rows,pdf,printedMeasure,reviewed => {

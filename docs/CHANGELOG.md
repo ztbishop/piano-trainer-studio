@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Compare pitches while placing PDF highlights
+
+The highlight editor shows the selected digital note or chord on a grand staff. Turn on **Auto-advance on click** to move directly to the next gap when you click a missing position in the PDF. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 12, 2026 — Step through the PDF highlight review
 
 Previous and Next move one measure at a time. The review shows how many printed positions are missing in the selected measure and across the review, and explains which practice guide appears at a gap. [Review controls](COMPANION_PDF.md#optional-audiveris-highlights)

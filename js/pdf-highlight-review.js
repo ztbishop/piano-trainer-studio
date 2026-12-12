@@ -1,18 +1,25 @@
 import {suggestedPositions} from './pdf-audiveris.js';
+import {renderReferenceStaff} from './pdf-reference-staff.js';
 // Review is a private draft until Save. The crop comes from the attached PDF itself.
 export function highlightReview(dialog) {
   const get = name => dialog.querySelector('[data-field="'+name+'"]');
   const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
   const status = get('status'), next = get('missing');
   const previousBar = get('previous-bar'), nextBar = get('next-bar');
+  const referenceStaff = get('reference-staff');
   let draft, renderId = 0, task;
-  let preview = null;
+  let preview = null, displayedNotes = null;
   function stopRender() { renderId++; task?.cancel(); task = null; }
   function update(selected = Math.max(0,attack.selectedIndex)) {
     const row = draft.rows[bar.selectedIndex];
     const points = row.points;
     attack.replaceChildren(...points.map((p,i)=>new Option([i+1,row.labels.get(p.t),p.x===null?'missing':''].filter(Boolean).join(' · '),i)));
     attack.selectedIndex = Math.min(selected,points.length-1);
+    const notes = row.referenceNotes.get(points[attack.selectedIndex]?.t);
+    if (notes!==displayedNotes) {
+      renderReferenceStaff(referenceStaff,notes);
+      displayedNotes=notes;
+    }
     markers.replaceChildren();
     for (const [i,p] of points.entries()) {
       if (p.x===null) continue;
@@ -65,18 +72,21 @@ export function highlightReview(dialog) {
       if (id===renderId) picture.disabled=false;
     } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
   }
-  function place(x) {
+  function place(x, advanceIfMissing = false) {
     preview = null;
     const point = draft.rows[bar.selectedIndex].points[attack.selectedIndex];
+    const filledGap = point.x===null && x!==null;
     if (x===null && point.x!==null) draft.missing++;
-    if (x!==null && point.x===null) draft.missing--;
+    if (filledGap) draft.missing--;
     point.x=x;
-    update();
+    if (advanceIfMissing && filledGap && draft.missing) selectNextMissing();
+    else update();
   }
   picture.onclick = e => {
     if (!e.detail) return;
     const bounds = picture.getBoundingClientRect();
-    place(Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width)));
+    const x = Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width));
+    place(x, get('auto-next-missing').checked);
   };
   get('slider').oninput = e => place(Number(e.target.value));
   get('clear').onclick = () => place(null);
@@ -106,14 +116,23 @@ export function highlightReview(dialog) {
     event.stopPropagation();
     stepMeasure(event.key==='ArrowLeft' ? -1 : 1);
   };
-  next.onclick = () => {
+  function selectNextMissing() {
     preview = null;
-    const pending = draft.rows.flatMap((r,b)=>r.points.map((p,i)=>({b,i,x:p.x}))).filter(p=>p.x===null);
-    const p = pending.find(p=>p.b>bar.selectedIndex || (p.b===bar.selectedIndex && p.i>attack.selectedIndex)) || pending[0];
-    const changedBar = bar.selectedIndex!==p.b;
-    bar.selectedIndex=p.b; update(p.i);
-    if (changedBar) showBar();
-  };
+    const current = bar.selectedIndex;
+    for (let offset=0; offset<=draft.rows.length; offset++) {
+      const index = (current+offset)%draft.rows.length;
+      const start = offset===0 ? attack.selectedIndex+1 : 0;
+      const points = draft.rows[index].points;
+      for (let i=start; i<points.length; i++) {
+        if (points[i].x!==null) continue;
+        bar.selectedIndex=index;
+        update(i);
+        if (index!==current) showBar();
+        return;
+      }
+    }
+  }
+  next.onclick = selectNextMissing;
   get('cancel').onclick = () => dialog.close();
   get('enabled').onchange = e => { for (const row of draft.rows) row.enabled=e.target.checked; };
   get('save').onclick = () => {

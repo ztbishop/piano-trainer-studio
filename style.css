@@ -5552,9 +5552,31 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
 #pdf-highlight-review h2 { margin-top: 0; }
 #pdf-highlight-review label { display: inline-flex; align-items: center; gap: .3rem; margin: .2rem .4rem .2rem 0; }
-#pdf-highlight-review .pdf-review-measures { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
-#pdf-highlight-review .pdf-review-measures label { min-width: 0; max-width: 100%; }
-#pdf-highlight-review .pdf-review-measures select { min-width: 0; }
+#pdf-highlight-review .pdf-review-selection {
+    display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem;
+    grid-template-areas: "measure reference" "attack reference" "gaps reference";
+    align-items: center; gap: .3rem .8rem;
+}
+.pdf-review-measures, .pdf-review-gaps { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
+.pdf-review-measures { grid-area: measure; }
+.pdf-review-attack { grid-area: attack; justify-self: start; }
+.pdf-review-gaps { grid-area: gaps; }
+#pdf-highlight-review .pdf-review-selection label { min-width: 0; max-width: 100%; }
+#pdf-highlight-review .pdf-review-selection select { min-width: 0; }
+.pdf-review-reference {
+    grid-area: reference; align-self: center; margin: 0; padding: .4rem .5rem;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: .4rem;
+    text-align: center;
+}
+.pdf-review-reference figcaption { font-size: .83em; font-weight: 600; margin-bottom: .25rem; }
+.pdf-review-reference svg { display: block; width: 100%; height: auto; }
+@media (max-width: 580px) {
+    #pdf-highlight-review .pdf-review-selection {
+        grid-template-columns: minmax(0, 1fr) 8.5rem;
+        grid-template-areas: "measure measure" "attack reference" "gaps gaps";
+    }
+    #pdf-highlight-review .pdf-review-attack { flex-wrap: wrap; }
+}
 #pdf-highlight-review button:not([data-field="picture"]), #pdf-highlight-review select { border: 1px solid #abb4bd; border-radius: .35rem; padding: .4rem .6rem; }
 #pdf-highlight-review [data-field="save"] { color: white; background: #185d97; }
 #pdf-highlight-review [data-field="picture"] { display: block; position: relative; width: min(100%, calc(38dvh * var(--crop-ratio, 2))); margin: .8rem auto; padding: 0; border: 0; cursor: crosshair; }

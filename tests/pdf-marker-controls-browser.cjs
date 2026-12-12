@@ -55,14 +55,53 @@ async function main() {
     await p.evaluate(b=>ScoreLibrary.importBackup(b),backup);
     await open(title);
     const initial = await snapshot();
+    const field = name=>p.locator('#pdf-highlight-review [data-field="'+name+'"]');
+    const edit = async () => { await menu(); await p.locator('#pdf-resume-positions').click(); };
+    const multiAttack = Object.entries(initial.boxes).find(([,b])=>b.highlights?.points.length>=2);
+    if (multiAttack) {
+      const [number] = multiAttack;
+      await edit();
+      await field('bar').selectOption(number);
+      await field('attack').selectOption('1');
+      await field('clear').click();
+      await field('attack').selectOption('0');
+      await field('clear').click();
+      await field('auto-next-missing').check();
+      await field('picture').click();
+      assert.equal(await field('bar').inputValue(),number);
+      assert.equal(await field('attack').inputValue(),'1','advances within a measure');
+      await field('auto-next-missing').uncheck();
+      await field('cancel').click();
+      assert.deepEqual(await snapshot(),initial);
+    }
     if (!process.argv[2]) {
       // An older library entry can be edited with just its stored points and suggestions.
-      const field = name=>p.locator('#pdf-highlight-review [data-field="'+name+'"]');
-      const edit = async () => { await menu(); await p.locator('#pdf-resume-positions').click(); };
+      async function expectPitches(pitches) {
+        const staff = field('reference-staff').getByRole('img',{name:'Digital score pitches: '+pitches.join(', '),exact:true});
+        await staff.waitFor();
+        const heads = await staff.locator('ellipse[data-pitch]').evaluateAll(els=>els.map(el=>el.dataset.pitch));
+        assert.deepEqual(heads.sort(),pitches);
+      }
       await edit();
+      await expectPitches(['C3','C4']);
+      // Middle C is on the shared ledger and bass C3 is between D3 and B2.
+      const geometry = await field('reference-staff').locator('svg').evaluate(svg=>{
+        const lines = [...svg.querySelectorAll('line')].filter(l=>l.y1.baseVal.value===l.y2.baseVal.value);
+        const length = l=>l.x2.baseVal.value-l.x1.baseVal.value;
+        const staffWidth = Math.max(...lines.map(length));
+        const staffLines = lines.filter(l=>length(l)===staffWidth).map(l=>l.y1.baseVal.value).sort((a,b)=>a-b);
+        const headY = pitch=>svg.querySelector('[data-pitch="'+pitch+'"]').cy.baseVal.value;
+        return {staffLines,c3:headY('C3'),c4:headY('C4'),ledger:lines.some(l=>length(l)<staffWidth && l.y1.baseVal.value===headY('C4'))};
+      });
+      assert.equal(geometry.staffLines.length,10);
+      assert.equal(geometry.c4,(geometry.staffLines[4]+geometry.staffLines[5])/2);
+      assert(geometry.ledger);
+      assert.equal(geometry.c3,(geometry.staffLines[7]+geometry.staffLines[8])/2);
+      assert.equal(await field('auto-next-missing').isChecked(),false);
       assert(await field('previous-bar').isDisabled());
       await p.keyboard.press('ArrowRight');
       assert.equal(await field('bar').inputValue(),'2');
+      await expectPitches(['D4']);
       assert(await field('next-bar').isDisabled());
       await field('clear').click();
       assert.match(await field('status').innerText(),/1 missing position across this review \(1 in this measure\)/);
@@ -78,13 +117,34 @@ async function main() {
       assert.equal(await field('bar').inputValue(),'2');
       assert.match(await field('status').innerText(),/2 missing positions across this review \(1 in this measure\)/);
       await p.setViewportSize({width:390,height:844});
-      for (const name of ['bar','previous-bar','next-bar','attack','missing']) {
+      for (const name of ['bar','previous-bar','next-bar','attack','missing','auto-next-missing','reference-staff']) {
         const rect = await field(name).boundingBox();
         assert(rect && rect.x>=0 && rect.x+rect.width<=390,name+' fits the narrow review');
       }
       await field('missing').click();
       assert.equal(await field('bar').inputValue(),'1');
+      // Check ordinary manual placement first, then opt into following the gaps.
+      await field('picture').click();
+      assert.equal(await field('bar').inputValue(),'1');
+      await field('auto-next-missing').check();
+      await field('picture').click();
+      assert.equal(await field('bar').inputValue(),'1','moving an existing point preserves selection');
+      await field('clear').click();
+      await field('slider').press('ArrowRight');
+      assert.equal(await field('bar').inputValue(),'1','adjusting a missing point with the slider preserves selection');
+      await field('clear').click();
+      await field('suggest').click();
+      await field('accept').click();
+      assert.equal(await field('bar').inputValue(),'1','accepting a suggestion preserves selection');
+      await field('clear').click();
+      await field('picture').click();
+      assert.equal(await field('bar').inputValue(),'2','placing the missing point advances to the next measure');
+      await expectPitches(['D4']);
+      await field('picture').click();
+      assert.equal(await field('bar').inputValue(),'2','the last correction stays selected');
+      assert(await field('missing').isDisabled());
       await field('cancel').click();
+      assert.deepEqual(await snapshot(),initial,'cancel discards the entire correction pass');
       await p.setViewportSize({width:1240,height:820});
       await edit();
       assert(await field('missing').isDisabled());
@@ -110,6 +170,20 @@ async function main() {
         await open(title);
         const x = (await snapshot()).boxes[1].highlights.points[0].x;
         assert.equal(x,action==='save' ? .4 : null);
+      }
+      await edit();
+      await field('clear').click();
+      await field('next-bar').click();
+      await field('clear').click();
+      await field('auto-next-missing').check();
+      await field('picture').click();
+      assert.equal(await field('bar').inputValue(),'1','wraps to an earlier gap');
+      await field('picture').click();
+      await field('save').click();
+      await open(title);
+      const corrected = await snapshot();
+      for (const measure of [1,2]) {
+        assert(Math.abs(corrected.boxes[measure].highlights.points[0].x-.5)<.01);
       }
     }
     await play();
