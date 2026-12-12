@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Edit accepted PDF note positions from Scores
+
+Open **Scores → PDF → Edit saved note positions…** to revisit gaps or move an inaccurate position. The resting PDF note cursor uses the notation cursor’s light blue, 40% opacity and soft edges. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 11, 2026 — Show the PDF beat line and feedback with measure boxes
 
 **Measure box and beat line** controls the horizontal beat guide and feedback strips during playback and mistake review. Choosing **Audiveris note positions** alone shows just the vertical cursor. [Practice markers](COMPANION_PDF.md#optional-audiveris-highlights)

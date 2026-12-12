@@ -26,7 +26,7 @@ async function main() {
     const backup = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2],'utf8')) :
       {version:2,folders:[],pdfs:[{hash,data}],scores:[{id:'legacy-markers',title:'Repeat study',fileName:'study.musicxml',
         rawData:{kind:'text',text:fixture('musicxml').toString()},pdf:{hash,fileName:'study.pdf',pageCount:2,
-          mapping:[1,2,1,2,3,4],boxes:{1:{page:1,x:.15,y:.2,w:.4,h:.12,highlights:{source:1,points:[{t:0,x:.4}]}}}}}]};
+          mapping:[1,2,1,2,3,4],boxes:{1:{page:1,x:.15,y:.2,w:.4,h:.12,highlights:{source:1,points:[{t:0,x:.4,candidates:[.4]}]}}}}}]};
     const title = backup.scores[0].title;
     async function open(name) {
       await p.reload();
@@ -52,7 +52,32 @@ async function main() {
     await p.evaluate(b=>ScoreLibrary.importBackup(b),backup);
     await open(title);
     const initial = await snapshot();
+    if (!process.argv[2]) {
+      // An older library entry can be edited with just its stored points and suggestions.
+      const field = name=>p.locator('#pdf-highlight-review [data-field="'+name+'"]');
+      const edit = async () => { await menu(); await p.locator('#pdf-resume-positions').click(); };
+      await edit();
+      await field('clear').click();
+      await field('save').click();
+      await open(title);
+      for (const action of ['cancel','save']) {
+        await edit();
+        await field('missing').click();
+        await field('suggest').click();
+        await field('accept').click();
+        await field(action).click();
+        await open(title);
+        const x = (await snapshot()).boxes[1].highlights.points[0].x;
+        assert.equal(x,action==='save' ? .4 : null);
+      }
+    }
     await play();
+    const cursorStyle = await p.locator('.active-event[data-printed-position]').evaluate(el=>{
+      const paint = getComputedStyle(el,'::after');
+      return [paint.backgroundColor,paint.maskImage];
+    });
+    assert.equal(cursorStyle[0],'rgba(77, 174, 234, 0.4)');
+    assert.match(cursorStyle[1],/linear-gradient/);
     await menu();
     const bounds = () => p.locator('.active-event[data-printed-position]').boundingBox();
     const first = await bounds();

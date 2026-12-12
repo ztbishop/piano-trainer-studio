@@ -98,12 +98,13 @@ export function highlightReview(dialog) {
     draft.save(draft.rows); dialog.close();
   };
   dialog.onclose = () => { stopRender(); draft=null; };
-  return (rows,pdf,label,save) => {
+  return (rows,pdf,label,save,startMeasure) => {
     preview=null; draft={rows,pdf,save};
     const skipped=rows.filter(row=>row.skipped).length;
     get('skipped').hidden=!skipped;
     get('skipped').textContent=skipped ? 'Playback skips '+skipped+' of the measures in this review. Check the repeats and endings in your digital score. You can still save the PDF highlights.' : '';
     bar.replaceChildren(...rows.map(r=>new Option(label(r.number)+(r.skipped?' · skipped in playback':'')+(r.needsReview?' · check':''),r.number)));
+    if (rows.some(row=>row.number===startMeasure)) bar.value=String(startMeasure);
     const enabled = get('enabled');
     enabled.checked = rows.some(row => row.enabled!==false);
     enabled.indeterminate = enabled.checked && rows.some(row=>row.enabled===false);

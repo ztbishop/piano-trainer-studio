@@ -24,6 +24,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
   - [x] Reuse a PDF-created score’s scan for optional highlight review. Allow written bars skipped by misread repeat endings to keep their PDF positions, and identify them in review. Reproduced with the 36-bar *Some Day My Prince Will Come* export. [Regression](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Give each score independent visibility and clear controls for PDF measure boxes and Audiveris positions. Store both in the score library and portable backup. [Marker regression](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Tie the horizontal beat line and completed feedback strips to **Measure box and beat line**, including paused mistake review. [Four marker combinations](DEVELOPMENT.md#audiveris-pdf-highlight-import)
+  - [x] Expose saved Audiveris position editing directly in the Scores menu and match the resting PDF cursor to the notation cursor’s color and opacity. [Browser checks](DEVELOPMENT.md#audiveris-pdf-highlight-import)
 
 ### Companion scores and practice workflows
 

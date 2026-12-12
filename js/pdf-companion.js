@@ -55,7 +55,7 @@ function initPdfCompanion() {
   const dialog = byId('highlight-review'), picker = byId('position-file');
   const reviewPositions = highlightReview(dialog);
   const analysisDialog = byId('analysis');
-  document.body.append(analysisDialog);
+  document.body.append(analysisDialog,dialog);
   const analysis = desktopAnalysis(analysisDialog);
   let desktopAvailable = false;
   hasDesktopAnalysis().then(available => {
@@ -87,26 +87,33 @@ function initPdfCompanion() {
     });
   }
   let pageAspects = [];
-  function reviewHighlights(rows) {
-    const version = generation;
+  function reviewHighlights(rows, {saved = false, startMeasure} = {}) {
+    const version = generation, revision = editRevision;
     const played = new Set(visits.map(v=>v.measure));
     for (const row of rows) {
       row.labels = attackLabels(osmd.Sheet.SourceMeasures[row.source-1]);
       row.skipped = !played.has(row.source);
     }
     reviewPositions(rows,pdf,printedMeasure,reviewed => {
-      if (version !== generation || !editing) return;
-      for (const {number,box,source,points,enabled} of reviewed) {
+      if (version !== generation || revision !== editRevision || (!saved && !editing)) return;
+      for (const {number,box,source,points,enabled,needsReview} of reviewed) {
         const frames = noteAnchors[number] ? noteAnchors : boxes;
-        frames[number] = {...box, automatic:false, highlights:{source,points,enabled:enabled!==false}};
+        frames[number] = {...box, ...(!saved && {automatic:false}), highlights:{source,points,enabled:enabled!==false,
+          ...(needsReview && {needsReview:true})}};
       }
       saveBoxes(); finishMarking();
-    });
+    },startMeasure);
   }
-  byId('edit-positions').onclick = () => {
+  function editSavedPositions() {
     const rows = Object.entries(reviewBoxes()).filter(([,b])=>b.highlights).map(([n,box]) =>
       ({number:Number(n),box,...structuredClone(box.highlights)}));
-    if (rows.length) reviewHighlights(rows);
+    if (rows.length) reviewHighlights(rows,{saved:true,startMeasure:editing ? Number(measure.value) : mapping[currentVisit]});
+  }
+  byId('edit-positions').onclick = editSavedPositions;
+  byId('resume-positions').onclick = () => {
+    hideToolbarPanels(true);
+    pausePlaybackFromToolbar();
+    editSavedPositions();
   };
   byId('import-positions').onclick = () => picker.click();
   function importForCurrentMeasure() {
@@ -294,6 +301,7 @@ function initPdfCompanion() {
     showBoxes.checked = showMeasureBoxes;
     showBoxes.disabled = byId('clear-boxes').disabled = !Object.keys(boxes).length;
     showNotes.disabled = byId('clear-notes').disabled = !guides.length;
+    byId('resume-positions').hidden = !guides.length;
     showNotes.checked = guides.some(box=>box.highlights.enabled !== false);
     showNotes.indeterminate = showNotes.checked && guides.some(box=>box.highlights.enabled === false);
   }
@@ -455,6 +463,7 @@ function initPdfCompanion() {
     byId('analyze').hidden = byId('import-positions').hidden;
     byId('analyze').textContent = scanXml ? 'Use existing Audiveris scan' : 'Analyze this PDF with Audiveris';
     byId('edit-positions').hidden = byId('import-positions').hidden || showNotes.disabled;
+    byId('resume-positions').disabled = editing && byId('import-positions').hidden;
     byId('review').hidden=!reviewing;
     find.hidden=findPage.hidden=byId('remove').hidden=reviewing || !!selection;
     findArea.hidden = reviewing || !!selection?.multiple;
