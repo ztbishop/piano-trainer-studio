@@ -1220,7 +1220,8 @@ fieldset {
 #welcome-open:hover, #retry-practice:enabled:hover { background: #0e4e88; }
 .welcome-links button { background: none; border: 0; padding: 5px; font: inherit; font-weight: 600; font-size: .91rem; color: #15578e; }
 .welcome-links button:hover { text-decoration: underline; }
-.welcome-links a { align-self: center; padding: 5px; font-size: .91rem; color: #15578e; }
+.score-empty-content .welcome-guitar { margin-top: 10px; font-size: .9rem; }
+.welcome-guitar a { white-space: nowrap; color: #15578e; }
 #recent-scores { max-width: 400px; margin: 22px auto 0; text-align: left; }
 #recent-title { font-size: .93rem; margin: 0 0 7px; }
 #recent-list { display: grid; gap: 6px; grid-template-columns:minmax(0,1fr); }
