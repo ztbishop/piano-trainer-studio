@@ -44,7 +44,9 @@ async function main() {
     assert.equal(before.pdfName,path.basename(pdf));
     assert.equal(before.hash,before.ref);
     assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.size),fs.statSync(pdf).size);
-    assert(await page.locator('#pdf-view').isHidden());
+    const highlights = page.locator('#pdf-highlight-review');
+    await highlights.getByRole('button',{name:'Save highlights'}).click();
+    assert.equal(await page.evaluate(()=>Object.keys(CompanionPDF.attachment().pdf.boxes).length),25);
     await page.setViewportSize({width:1280,height:820});
     await page.locator('#mode-wait').evaluate(r => r.click());
     await page.locator('#btn-play').click();
@@ -64,7 +66,7 @@ async function main() {
     await page.locator('.scores-item-button').filter({hasText:'Practice from print'}).click();
     await page.waitForFunction(() => !!window.CompanionPDF?.attachment());
     assert.deepEqual(await snapshot(),before);
-    // An older launcher serves the editor but returns 404 for its conversion endpoint.
+    // The generated score already carries its scan. Reuse it offline after reopening.
     let submissions=0;
     await page.route('**/desktop/audiveris',r => {
       if (r.request().method()==='POST') submissions++;
@@ -73,19 +75,12 @@ async function main() {
     await openPdfMenu(page);
     page.once('dialog',d=>d.accept());
     await page.locator('#pdf-forget').click();
-    await page.getByRole('button',{name:'Analyze this PDF with Audiveris'}).click();
-    await dialog.getByText(/close and restart the launcher/).waitFor();
-    assert.equal(submissions,0);
-    await dialog.getByRole('button',{name:'Cancel'}).click();
-    await page.unroute('**/desktop/audiveris');
-    await page.getByRole('button',{name:'Analyze this PDF with Audiveris'}).click();
-    const reviewMovement = dialog.getByRole('button',{name:'Review movement'});
-    await reviewMovement.waitFor({timeout:300000});
-    await reviewMovement.click();
-    const highlights = page.locator('#pdf-highlight-review');
+    await page.getByRole('button',{name:'Use existing Audiveris scan'}).click();
     await highlights.getByRole('button',{name:'Save highlights'}).waitFor();
     await highlights.getByRole('button',{name:'Cancel'}).click();
     assert.deepEqual(await snapshot(),before);
+    assert.equal(submissions,0);
+    await page.unroute('**/desktop/audiveris');
     // Exercise cancel and the single-movement shortcut without a second transcription.
     const fixture = fs.readFileSync(path.join(__dirname,'fixtures/pickup-labels.mxl')).toString('base64');
     const movement = {name:'score.mxl',data:fixture};

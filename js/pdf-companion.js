@@ -41,6 +41,7 @@ function initPdfCompanion() {
   let proposals=null, scanVersion=0, loopMeasures=null, loopKey;
   let scoreReview = null;
   let attachedFile, attachedHash, boundScoreId, editRevision = 0, needsRetry = false;
+  let scanSource, scanXml;
   const find=byId('find'), action=byId('action'), replace=byId('replace');
   const findPage = byId('find-page'), useScore = byId('use-score');
   const findArea = byId('find-area'), selectAreas = byId('select-areas');
@@ -69,13 +70,17 @@ function initPdfCompanion() {
     if (!original) return;
     analysis.start(original, mxl => {
       hideToolbarPanels(true);
-      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'notation'));
+      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', true));
     }, {createScore:true});
   };
   let pageAspects = [];
   function reviewHighlights(rows) {
     const version = generation;
-    for (const row of rows) row.labels = attackLabels(osmd.Sheet.SourceMeasures[row.source-1]);
+    const played = new Set(visits.map(v=>v.measure));
+    for (const row of rows) {
+      row.labels = attackLabels(osmd.Sheet.SourceMeasures[row.source-1]);
+      row.skipped = !played.has(row.source);
+    }
     reviewPositions(rows,pdf,printedMeasure,reviewed => {
       if (version !== generation || !editing) return;
       for (const {number,box,source,points,enabled} of reviewed) {
@@ -94,7 +99,7 @@ function initPdfCompanion() {
     const version = generation, revision = editRevision, scan = scanVersion;
     const first = Number(measure.value), firstPage = page;
     return async (selected,signal) => {
-      const xml = await extractMusicXmlFromMxl(await selected.arrayBuffer());
+      const xml = typeof selected==='string' ? selected : await extractMusicXmlFromMxl(await selected.arrayBuffer());
       function checkSelection() {
         signal?.throwIfAborted();
         if (version!==generation || revision!==editRevision || scan!==scanVersion || !editing) {
@@ -103,12 +108,14 @@ function initPdfCompanion() {
       }
       checkSelection();
       const sources = new Map();
+      // A misread ending can omit written bars from every playback visit.
+      const writtenOrder = mapping.every((printed,i)=>printed===visits[i].measure);
       mapping.forEach((printed,i) => {
         const source = visits[i].measure;
         sources.set(printed,!sources.has(printed) || sources.get(printed)===source ? source : null);
       });
       const rows = await importPositions(xml,{boxes,score:osmd.Sheet.SourceMeasures,first,firstPage,
-        pages:pageAspects,sourceFor:number=>sources.get(number),readTabSystems:async number => {
+        pages:pageAspects,sourceFor:number=>writtenOrder ? number : sources.get(number),readTabSystems:async number => {
           checkSelection();
           if (!pageAspects[number-1]) return [];
           const {readPdfRaster,notationAboveTab} = await import('./pdf-measure-detection.js');
@@ -118,15 +125,20 @@ function initPdfCompanion() {
       reviewHighlights(rows);
     };
   }
+  async function reviewScan(selected) {
+    const version = generation;
+    try { await importForCurrentMeasure()(selected); }
+    catch (error) {
+      if (version === generation && editing) message('Could not import PDF highlights. '+error.message);
+    }
+  }
   picker.onchange = () => {
     const selected = picker.files[0];
     picker.value = '';
-    const version = generation;
-    if (selected) importForCurrentMeasure()(selected).catch(error => {
-      if (version === generation && editing) message('Could not import PDF highlights. '+error.message);
-    });
+    if (selected) reviewScan(selected);
   };
-  byId('analyze').onclick = () => analysis.start(attachedFile,importForCurrentMeasure(),{pdfDocument:pdf});
+  byId('analyze').onclick = () => scanXml ? reviewScan(scanXml) :
+    analysis.start(attachedFile,importForCurrentMeasure(),{pdfDocument:pdf});
   const pagesRoot=byId('pages');
   let beat, reviewingBeats = false;
   const recentVisits = [];
@@ -262,7 +274,7 @@ function initPdfCompanion() {
     editRevision++;
     if (key) {
       if (forgetLocal) appLocalStorage.removeItem(key);
-      else appLocalStorage.setItem(key, JSON.stringify({boxes, mapping}));
+      else appLocalStorage.setItem(key, JSON.stringify({boxes, mapping, scanSource}));
     }
     if (boundScoreId && AppState.currentScoreLibraryId === boundScoreId) {
       const version = generation, revision = editRevision;
@@ -279,7 +291,7 @@ function initPdfCompanion() {
   function attachment() {
     if (!attachedFile) return null;
     return {file:attachedFile, revision:editRevision, pdf:{hash:attachedHash, fileName:attachedFile.name,
-      pageCount:pdf.numPages, boxes:structuredClone(boxes), mapping:mapping.slice()}};
+      pageCount:pdf.numPages, boxes:structuredClone(boxes), mapping:mapping.slice(), ...(scanSource && {scanSource})}};
   }
   function bindSaved(id, snapshot) {
     if (snapshot?.file !== attachedFile || !attachedFile) return;
@@ -412,6 +424,7 @@ function initPdfCompanion() {
     const overview = !!scoreReview && !proposals;
     byId('import-positions').hidden = reviewing || !!selection || find.disabled;
     byId('analyze').hidden = byId('import-positions').hidden;
+    byId('analyze').textContent = scanXml ? 'Use existing Audiveris scan' : 'Analyze this PDF with Audiveris';
     byId('edit-positions').hidden = byId('import-positions').hidden || !Object.values(boxes).some(b=>b.highlights);
     byId('review').hidden=!reviewing;
     find.hidden=findPage.hidden=byId('remove').hidden=reviewing || !!selection;
@@ -736,6 +749,7 @@ function initPdfCompanion() {
   function reset() {
     generation++;
     attachedFile = attachedHash = boundScoreId = null; needsRetry = false;
+    scanSource = scanXml = undefined;
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; mode = 'pdf'; displayTime = undefined;
@@ -743,7 +757,7 @@ function initPdfCompanion() {
     file.value = ''; attach.disabled = true;
     setEditing(false); updateAttachStatus(''); sync();
   }
-  async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf') {
+  async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf', createdFromScan = false) {
     if (!osmd.Sheet || attach.disabled) return;
     const score = osmd.Sheet, version = ++generation;
     if (pdf) { endReview(); paintBoxes(); }
@@ -771,7 +785,7 @@ function initPdfCompanion() {
       let saved;
       if (libraryPdf) saved = libraryPdf;
       else if (boundScoreId && attachedHash === hash && AppState.currentScoreLibraryId === boundScoreId) {
-        saved = {boxes, mapping};
+        saved = {boxes, mapping, scanSource};
         if (selected.name === attachedFile.name && !needsRetry) libraryId = boundScoreId;
       } else {
         try { saved = storageKey && JSON.parse(appLocalStorage.getItem(storageKey)); } catch { /* Open for manual marking. */ }
@@ -789,6 +803,9 @@ function initPdfCompanion() {
       const oldTask = documentTask;
       documentTask = task; task = null; oldTask?.destroy();
       pdf = loaded; key = storageKey; boxes = saved?.boxes || {};
+      const sourceHash = xml && (createdFromScan || saved?.scanSource) && scoreContentFingerprint(xml,'audiveris-layout');
+      scanSource = sourceHash && (createdFromScan || saved?.scanSource===sourceHash) ? sourceHash : undefined;
+      scanXml = scanSource ? xml : undefined;
       attachedFile = libraryFile; attachedHash = hash; boundScoreId = libraryId; needsRetry = false;
       const space = appLocalStorage.getItem('pt_pdfScrollSpace_' + hash);
       scrollSpace.value = space === 'compact' || space === 'extra' ? space : 'standard';
@@ -813,10 +830,12 @@ function initPdfCompanion() {
       byId('first').value = String(mapping[0] ?? 1);
       displayTime = osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue;
       mode = initialView; updateAttachStatus(''); hideToolbarPanels();
-      setEditing(mode === 'pdf' && !Object.keys(boxes).length);
+      const offerScan = createdFromScan && scanXml && !Object.values(boxes).some(box=>box.highlights);
+      setEditing(mode === 'pdf' && (offerScan || !Object.keys(boxes).length));
       currentVisit = visitIndex(visits, osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
       sync();
       window.ScoresUI?.updateScoresActionButtonsState();
+      if (offerScan) await reviewScan(scanXml);
     } catch (error) {
       if (version === generation) updateAttachStatus('Could not open this PDF. ' + error.message);
     } finally { if (task) await task.destroy(); }

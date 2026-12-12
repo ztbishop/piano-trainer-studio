@@ -23,7 +23,7 @@ export function highlightReview(dialog) {
     }
     const missing = draft.rows.reduce((sum,r)=>sum+r.points.filter(p=>p.x===null).length,0);
     const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
-    status.textContent = notice + (missing ? missing+' missing. Unplaced notes use the usual guide.' : 'Every attack has a position. Check the marks before saving.');
+    status.textContent = notice + (missing ? missing+' missing. You can save now. Unplaced notes use the usual guide.' : 'Every attack has a position. Check the marks before saving.');
     next.disabled = !missing;
     const options = suggestedPositions(points, attack.selectedIndex);
     const suggest = get('suggest'), accept = get('accept');
@@ -99,7 +99,11 @@ export function highlightReview(dialog) {
   };
   dialog.onclose = () => { stopRender(); draft=null; };
   return (rows,pdf,label,save) => {
-    preview=null; draft={rows,pdf,save}; bar.replaceChildren(...rows.map(r=>new Option(label(r.number)+(r.needsReview?' · check':''),r.number)));
+    preview=null; draft={rows,pdf,save};
+    const skipped=rows.filter(row=>row.skipped).length;
+    get('skipped').hidden=!skipped;
+    get('skipped').textContent=skipped ? 'Playback skips '+skipped+' of the measures in this review. Check the repeats and endings in your digital score. You can still save the PDF highlights.' : '';
+    bar.replaceChildren(...rows.map(r=>new Option(label(r.number)+(r.skipped?' · skipped in playback':'')+(r.needsReview?' · check':''),r.number)));
     const enabled = get('enabled');
     enabled.checked = rows.some(row => row.enabled!==false);
     enabled.indeterminate = enabled.checked && rows.some(row=>row.enabled===false);

@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 11, 2026 — Reuse the PDF scan for practice highlights
+
+Creating a practice score from a PDF now offers its measure boxes and note positions from the same scan. Highlight review flags written measures skipped by the digital score’s repeat order and lets you save their positions. [PDF guide](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 11, 2026 — Follow reviewed Audiveris positions on the printed staff
 
 During practice a translucent cursor crosses the printed staff at the current saved note or chord position. Single-staff Audiveris exports can also propose measure boxes for the six-page Arirang PDF. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)

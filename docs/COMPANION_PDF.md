@@ -1,6 +1,6 @@
 # Practice with a companion PDF
 
-If the PDF is your only copy, the desktop launcher can create a practice score with Audiveris. This opens the recognized notation with the source PDF already attached. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
+If the PDF is your only copy, the desktop launcher can create a practice score with Audiveris and offer highlights on the original page. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
 
 Open the digital score in **Scores**, then choose **PDF → Attach PDF** and select the local printed edition. MusicXML, MXL and scores opened through the existing MIDI or Guitar Pro importer all supply the trainer's notes and timing. The PDF supplies the page you read. The virtual keyboard, hand assignments, grading and three practice modes still use the digital score.
 
@@ -34,7 +34,9 @@ Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn
 
 During practice, a narrow translucent vertical band crosses the printed staff at each saved note or chord position. A chord gets one band through the notes played together. Individual noteheads keep their printed color.
 
-**Create practice score from PDF** opens the recognized music in Notation view and attaches the original PDF. To see the moving band, choose **View → PDF** or **Side by side**, then review and save positions as described below. **Import Audiveris highlights…** can reuse an MXL you already exported from that same PDF. With a separate digital score, open it and attach the matching PDF before importing positions.
+**Create practice score from PDF** attaches the original PDF and opens a highlight review from the same scan. **Save highlights** accepts the measure boxes and positions together. **Cancel** discards the draft. Choose **Use existing Audiveris scan** under **Mark measures** to review it again, including after library reopen. During playback the PDF shows a measure box and a vertical strip at the current note or chord. Notes sounding together share the strip.
+
+If the review says playback skips a measure, the digital score’s repeat order never visits that written bar. You can still save its position. Compare the recognized endings with the print and correct the digital score if playback jumps to the wrong place.
 
 1. Open **Scores → PDF → Mark measures**. Choose **Import Audiveris highlights…** for an existing export, or use **Analyze this PDF with Audiveris** in the desktop launcher to create the export locally. Select a movement if prompted. A full-score export starts at the first written measure. For a shorter passage, select its starting page and printed measure before importing. [Desktop setup](../README.md#optional-desktop-pdf-analysis)
 2. Check the measure shown in the preview. Existing boxes take priority. For an uncropped matching page, the import can also propose boxes from the export. If the preview shows the wrong part of the page, cancel and mark the boxes first.

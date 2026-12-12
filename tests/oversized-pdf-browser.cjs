@@ -39,6 +39,7 @@ async function main() {
     assert.equal(opened.pageBreaks,5);
     assert.equal(opened.name,path.parse(pdf).name+'.mxl');
     assert(opened.measures>0);
+    await page.locator('#pdf-highlight-review').getByRole('button',{name:'Save highlights'}).click();
     await page.locator('#mode-wait').evaluate(button=>button.click());
     await page.locator('#btn-play').click();
     await page.waitForFunction(()=>AppState.isAudioBusy && AppState.expectedNotes.length>0);

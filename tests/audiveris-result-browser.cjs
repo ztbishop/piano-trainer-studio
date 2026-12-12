@@ -65,6 +65,17 @@ async function main() {
       assert.deepEqual(await snapshot(),before);
       await p.setViewportSize({width:390,height:844});
     }
+    await p.unroute('**/desktop/audiveris');
+    let submissions = 0;
+    await p.route('**/desktop/audiveris',r=>{
+      if (r.request().method()==='POST') submissions++;
+      return r.fulfill({status:404,body:'Not found'});
+    });
+    await analyze.click();
+    await p.locator('#pdf-analysis').getByText(/close and restart the launcher/).waitFor();
+    assert.equal(submissions,0);
+    await p.locator('#pdf-analysis').getByRole('button',{name:'Cancel'}).click();
+    assert.deepEqual(await snapshot(),before);
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

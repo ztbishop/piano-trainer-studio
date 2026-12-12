@@ -38,6 +38,7 @@ export function mountPdfEditor(view) {
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
             <h2 id="pdf-highlight-heading">Review PDF highlights</h2>
+            <p data-field="skipped" hidden></p>
             <p>Choose a note or chord attack, then click its printed position. Blue lines show the other attacks.</p>
             <label>Measure <select data-field="bar"></select></label>
             <label>Attack <select data-field="attack"></select></label>
