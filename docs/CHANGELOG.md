@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 11, 2026 — Open a PDF from the score picker
+
+Open File and empty-pane drops accept PDFs. The prompt offers local Audiveris conversion when available, explains recognition errors and lets you attach the PDF to an open score. [PDF workflow](../README.md#if-you-only-have-a-piano-pdf)
+
 ## December 11, 2026 — Independent PDF practice markers
 
 Show, hide or clear measure boxes and Audiveris note positions separately. Library saves and backups keep both sets and their visibility. [PDF guide](COMPANION_PDF.md#optional-audiveris-highlights)

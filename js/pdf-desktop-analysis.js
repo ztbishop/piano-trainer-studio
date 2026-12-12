@@ -86,6 +86,7 @@ export function desktopAnalysis(dialog) {
   const field = name => dialog.querySelector('[data-field="'+name+'"]');
   const progress = field('progress'), select = field('movements'), use = field('use');
   const help = field('setup'), download = field('download'), dismiss = field('cancel');
+  const alternateButton = field('alternate');
   let controller, exportUrl, stopMonitoring;
   function clearDownload() {
     if (exportUrl) URL.revokeObjectURL(exportUrl);
@@ -99,11 +100,43 @@ export function desktopAnalysis(dialog) {
     stopMonitoring?.();
     stopMonitoring = null;
     use.onclick = null;
+    alternateButton.onclick = null;
+    alternateButton.hidden = true;
     clearDownload();
     if (dialog.open) dialog.close();
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
+  async function offerScore(pdf, create, {canAttach, replacingPdf, alternate}) {
+    cancel();
+    const request = new AbortController();
+    controller = request;
+    dialog.querySelector('h2').textContent = 'Open PDF';
+    select.parentElement.hidden = use.hidden = help.hidden = true;
+    dismiss.textContent = 'Cancel';
+    progress.textContent = 'Checking whether Audiveris is available…';
+    dialog.showModal();
+    const setup = await desktopSetup(request.signal);
+    if (request.signal.aborted) return;
+    const available = setup?.installed === true;
+    let instructions = 'PDF conversion requires Piano Trainer – Desktop with Audiveris installed on this computer.';
+    if (available) {
+      instructions = 'Audiveris can try to turn “'+pdf.name+'” into a playable score. Recognition can miss notes or misread rhythms and repeats. Check the result before graded practice.';
+      if (canAttach) instructions += ' Creating a score will replace the open score.';
+    } else if (setup) instructions = 'Install Audiveris to create a practice score from this PDF.';
+    const attachHint = canAttach
+      ? (replacingPdf ? 'You can also replace the PDF attached to your current score.' : 'You can also attach this PDF to your current score.')
+      : 'To use a matching score, open a MusicXML, MXL, MIDI or Guitar Pro file first, then choose Scores → PDF → Attach PDF.';
+    progress.textContent = instructions+'\n\n'+attachHint;
+    help.hidden = available;
+    use.textContent = 'Create practice score';
+    use.disabled = false;
+    use.hidden = !available;
+    use.onclick = create;
+    alternateButton.hidden = false;
+    alternateButton.textContent = canAttach ? 'Attach to current score' : 'Open digital score…';
+    alternateButton.onclick = () => { cancel(); alternate(); };
+  }
   async function start(pdf, open, {createScore = false, pdfDocument} = {}) {
     cancel();
     const request = new AbortController();
@@ -177,5 +210,5 @@ export function desktopAnalysis(dialog) {
       help.hidden = false;
     }
   }
-  return {start, cancel};
+  return {start, cancel, offerScore};
 }

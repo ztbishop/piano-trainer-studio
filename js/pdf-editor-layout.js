@@ -32,6 +32,7 @@ export function mountPdfEditor(view) {
             <span data-field="elapsed" hidden></span>
             <label hidden>Movement <select data-field="movements"></select></label>
             <button type="button" data-field="use" hidden>Review movement</button>
+            <button type="button" data-field="alternate" hidden></button>
             <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
             <a data-field="download" hidden>Save Audiveris MXL</a>
             <button type="button" data-field="cancel">Cancel</button>

@@ -4,10 +4,11 @@ Sources: [score-library.js](../js/score-library.js), [scores-ui.js](../js/scores
 
 ## Import paths and source identity
 
-Desktop file drops into the empty notation pane use the same single-file path as **Scores → Open File**. Both validate the filename against the picker's extensions before reading it. A drop opens a temporary score with playback stopped. Only an explicit open can replace the current score. The open guard covers file reads, conversion, saved-score lookup and rendering. A rejected drop shows a brief hint and leaves practice and any companion PDF in place. Attach a PDF through **Scores → PDF → Attach PDF** after opening its digital score.
+Desktop file drops into the empty notation pane use the same single-file path as **Scores → Open File**. A digital score opens for practice with playback stopped. A PDF opens a choice of conversion or attachment. Only an explicit open can replace the current score. The open guard covers digital score reads, conversion, saved-score lookup and rendering. A rejected drop shows a brief hint and leaves practice and any companion PDF in place.
 
 | Input | Path and stored data |
 | --- | --- |
+| `.pdf` | Open File or a drop into empty notation offers confirmed desktop Audiveris conversion to MXL. A PDF can also be attached to the current digital score. The ordinary digital-score picker and attachment instructions are available when conversion is unavailable. |
 | `.xml`, `.musicxml` | Text MusicXML; normal OSMD load |
 | `.mxl` | Original compressed `ArrayBuffer`/binary payload for OSMD; separate XML extraction for assignment/transpose and current-source expression metadata |
 | `.mid`, `.midi`, `.mscz`, `.mscx`, `.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gtp`, `.ptb` | `MidiImport.convertFileToScore()` lazily loads bundled webmscore and returns `.musicxml` text |

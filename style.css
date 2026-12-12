@@ -5558,3 +5558,4 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-highlight-review i.selected { border-color: #b03d0e; border-width: 3px; opacity: 1; }
 #pdf-highlight-review i.suggestion { border-left: 3px dashed #8b309e; opacity: 1; }
 #pdf-analysis { max-width: min(32rem, 90vw); box-sizing: border-box; }
+#pdf-analysis [role="status"] { white-space: pre-line; overflow-wrap: anywhere; }

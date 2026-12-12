@@ -1346,10 +1346,16 @@ async function handleDirectScoreFileSelection(file, dropTarget = null, onOpened 
     if (warning) return showScoreFileHint(warning);
     await runScoreOpen(async () => {
         if (dropTarget) {
-            if (AppState.currentScoreData != null) return showScoreFileHint('Use Scores → Open File to replace the current score.');
+            if (AppState.currentScoreData != null) return showScoreFileHint(isScorePdf(file)
+                ? 'Choose Scores → PDF → Attach PDF to use this page with the current score, or Scores → Open File for conversion options.'
+                : 'Use Scores → Open File to replace the current score.');
             if (!document.getElementById('music-area').contains(dropTarget)) return showScoreFileHint('Drop the score in the empty notation pane.');
         }
         try {
+            if (isScorePdf(file)) {
+                await window.CompanionPDF.offerPracticePdf(file);
+                return;
+            }
             const score = window.MidiImport?.isConverterImportFileName(file.name)
                 ? await MidiImport.convertFileToScore(file) : await readScoreFile(file);
             await loadScoreIntoApp(score.rawData, { ...score, notifyOnError: false });
@@ -1377,16 +1383,13 @@ async function runScoreOpen(open) {
     finally { activeScoreLoads--; }
 }
 
+function isScorePdf(file) {
+    return /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+}
+
 function scoreFileTypeWarning(file) {
     const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
-    if (document.getElementById('file-input').accept.split(',').includes(extension)) return '';
-    if (extension === '.pdf' || file.type === 'application/pdf') {
-        const create = document.getElementById('pdf-create-score');
-        if (AppState.currentScoreData == null && create?.dataset.desktop === 'true')
-            return 'Choose Scores → PDF → Create practice score from PDF to transcribe this page with Audiveris.';
-        return (AppState.currentScoreData == null ? 'Open the digital score first. ' : '') +
-            'Attach the matching PDF from Scores → PDF → Attach PDF.';
-    }
+    if (document.getElementById('file-input').accept.split(',').includes(extension) || isScorePdf(file)) return '';
     if (/^(audio|video)\//.test(file.type)) return 'Audio and video cannot be opened as scores. Choose a digital score file.';
     return 'Unsupported file type. Choose a digital score such as MusicXML or MXL.';
 }

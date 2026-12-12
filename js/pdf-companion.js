@@ -60,7 +60,6 @@ function initPdfCompanion() {
   let desktopAvailable = false;
   hasDesktopAnalysis().then(available => {
     desktopAvailable = available;
-    byId('create-score').dataset.desktop = String(available);
     byId('create-score').hidden = false;
     reviewControls();
   });
@@ -72,12 +71,21 @@ function initPdfCompanion() {
   scorePdfPicker.onchange = () => {
     const original = scorePdfPicker.files[0];
     scorePdfPicker.value = '';
-    if (!original) return;
+    if (original) createPracticeScore(original);
+  };
+  function createPracticeScore(original) {
     analysis.start(original, mxl => {
       hideToolbarPanels(true);
       return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', true));
     }, {createScore:true});
-  };
+  }
+  function offerPracticePdf(original) {
+    const canAttach = !attach.disabled && !!osmd.Sheet;
+    return analysis.offerScore(original, () => createPracticeScore(original), {
+      canAttach, replacingPdf:canAttach && !!attachedFile,
+      alternate:() => canAttach ? open(original) : document.getElementById('file-input').click()
+    });
+  }
   let pageAspects = [];
   function reviewHighlights(rows) {
     const version = generation;
@@ -1075,7 +1083,7 @@ function initPdfCompanion() {
   attach.onclick = () => file.click();
   file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
   new ResizeObserver(renderPage).observe(scroll);
-  return {position, reset, attachment, bindSaved, restoreLibrary, beginBeat, finishBeat, cancelBeat, setBeatReview,
+  return {position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
     wrongBeat: midi => {
       if (!beat || !AppState.feedbackEnabled) return;
       beat.wrong = true;

@@ -196,6 +196,8 @@ Run `node tests/score-navigation-browser.cjs` for standalone OSMD versus Realtim
 
 ## Desktop score drops
 
+The PDF cases in `tests/score-file-drop-browser.cjs` exercise an unavailable desktop launcher, a missing Audiveris installation and an available converter. They check the digital-score picker, cancellation, attachment to an open score and zero conversion submissions for those choices. `tests/pdf-first-score-browser.cjs` uses **Open File** with a real piano PDF and checks for exactly one conversion after confirmation.
+
 Run `node tests/score-file-drop-browser.cjs` with the app served locally, Chrome installed and Playwright available to Node. Set `PT_TEST_ORIGIN` for a different loopback port. Optional trailing paths exercise additional converter fixtures. The test sends disk-backed files through Chrome's drag protocol in a disposable profile. It uses the repeat study for MusicXML, uppercase XML, MIDI and MuseScore exports, and compares the original pickup MXL bytes with the file passed to OSMD.
 
 The December 5 check also opened the Brouwer GPX from the [pickup regression](#real-gpx-pickup-check-november-29-2026). It exercised a malformed score, a failed converter download followed by a successful retry, and a second drop during conversion. A PDF, audio file, unknown file, directory, batch and replacement-score drop preserved the score, cursor, grade and PDF during Wait for Me practice. Open File was exercised by keyboard and emulated touch. The startup panel was inspected at 1280 × 820 and 390 × 820. Physical Finder/Explorer gestures and individual legacy Guitar Pro and Power Tab files remain outside this run.
