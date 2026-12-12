@@ -8,7 +8,7 @@ Use the [developer index](README.md) to route a task to focused subsystem docs. 
 
 The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shared globals, principally `AppState`. There is no frontend build step, framework, account service, or required application backend. OSMD uses VexFlow for engraving; Tone.js provides audio and metronome scheduling. Core libraries, Salamander piano samples, and webmscore/WASM conversion assets are bundled locally.
 
-`index.html` reads `version.json` during bootstrap and applies version query strings to app assets. It loads Tone.js and OSMD first, then storage adapters, state, transpose engine/UI, toolbar, library/UI, LEDs, MIDI, import conversion, feedback/debug, timing, hand assignment, expression source/resolver modules, and finally the trainer core. Preserve dependency order: earlier modules can define callbacks that are invoked only after core initialization.
+`index.html` reads `version.json` during bootstrap and applies version query strings to app assets. It loads Tone.js and OSMD first, then storage adapters, state, transpose engine/UI, toolbar, library/UI, LEDs, MIDI, import conversion, feedback/debug, timing, hand assignment, expression source/resolver modules, the trainer core and practice UI. Preserve dependency order. Earlier modules can define callbacks that are invoked only after core initialization.
 
 ## Current structure
 
@@ -31,6 +31,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/score-expression-source.js` = read-only MusicXML wedge boundaries mapped to the loaded OSMD measure/staff identities; supplies expression metadata only, without editing XML, notes or engraving.
 - `js/score-expression.js` = fixed-dynamic, crescendo/diminuendo and articulation lookup for optional score-output velocity and gate; binds source wedge metadata per sheet and evaluates cached expressions by source position, with no cursor, grading or geometry ownership. See [expression rules](MIDI_AUDIO_LED.md#optional-expressive-score-playback).
 - `js/toolbar-ui.js` = toolbar/menu shell
+- `js/practice-ui.js` presents recent entries, virtual key sizing, practice status and results. Retry reuses the trainer's Reset and Play controls. The core owns readiness, grading and transport.
 - `js/appearance.js` = persisted Light/Soft Light/Dark selection; CSS paint changes only, without rerendering notation.
 - `js/numeric-controls.js` = presentation-only coarse numeric buttons; existing modules retain setting application. See [Menu controls](UI_CONTROLS.md).
 - `js/scores-ui.js` = score browser UI shell
@@ -57,7 +58,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 2. State initialization reads/seeds storage. Most modules register listeners at evaluation time because control markup already exists; transpose/hand-assignment also perform deferred setup. Keep this timing in mind when moving script tags.
 3. Core constructs OSMD with `autoResize: false`, Tone sampler/synths, timing/visual state, and the remaining control listeners.
 4. Core boot initializes virtual keys/LEDs, applies stored preferences, requests MIDI, renders output/status, applies the mode, and starts the animation-frame LED output loop. The library reads bundled demos on demand through score-drawer refresh without seeding browser storage.
-5. User score selection goes through the existing load lifecycle. There is no automatically loaded current song at first boot.
+5. Practice UI reads up to three recent entries via the last-opened index. Only a user selection starts a score. Opening Scores loads the full list. Sample loading starts on demand, including when a saved live monitoring route needs piano sound at boot.
 
 Classic script declarations share a global lexical environment; not every top-level `const`/`let` is a property on `window`. Explicit `window.*` APIs coexist with global functions. Duplicate global function declarations can be replaced by later scripts: MIDI output helpers are an existing example. Script extraction/reordering therefore needs integration tests, not just independent syntax checks.
 

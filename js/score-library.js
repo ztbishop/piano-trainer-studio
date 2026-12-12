@@ -146,11 +146,20 @@ const ScoreLibrary = {
     },
 
     async getRecentScores(limit = 8) {
-        const scores = await this.getAllScores();
-        return scores
-            .filter(score => !!score.lastOpenedAt)
-            .sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0))
-            .slice(0, limit);
+        if (limit <= 0) return [];
+        return this.transaction(['scores'], 'readonly', ({scores}) => {
+            // Null lastOpenedAt values are absent from the index. Stop before
+            // loading the remaining scores and their potentially large sources.
+            const recent = [];
+            const request = scores.index('by_lastOpenedAt').openCursor(IDBKeyRange.lowerBound(0, true), 'prev');
+            request.onsuccess = () => {
+                const cursor = request.result;
+                if (!cursor) return;
+                recent.push(cursor.value);
+                if (recent.length < limit) cursor.continue();
+            };
+            return recent;
+        });
     },
 
     async createFolder(name) {
@@ -234,7 +243,7 @@ const ScoreLibrary = {
         return ids.length;
     },
 
-    async saveScore({ title, folderId = null, fileName, fileType, rawData, lastOpenedAt = null, attachment, reuseMatching = false, preferredId }) {
+    async saveScore({ title, folderId = null, fileName, fileType, rawData, lastOpenedAt = null, attachment, reuseMatching = false, expectedMatch }) {
         const now = Date.now();
         const score = {
             id: makeLibraryId(),
@@ -251,10 +260,21 @@ const ScoreLibrary = {
         const bytes = attachment && await attachment.file.arrayBuffer();
         return this.transaction(attachment ? ['scores','pdfs'] : ['scores'], 'readwrite', async stores => {
             let target = score;
-            if (reuseMatching) {
+            if (reuseMatching && attachment && expectedMatch) {
+                // Recheck the chosen entry inside the write transaction. An
+                // intervening edit must never redirect a PDF to another copy.
+                target = await this.requestToPromise(stores.scores.get(expectedMatch.id));
+                if (!target || !this.sameScoreData(target.rawData, rawData) ||
+                    target.title !== expectedMatch.title || target.folderId !== expectedMatch.folderId ||
+                    JSON.stringify(target.pdf) !== JSON.stringify(expectedMatch.pdf)) {
+                    throw new Error('The saved score or PDF changed. Check the library and save again.');
+                }
+            } else if (reuseMatching) {
                 const rows = await this.requestToPromise(stores.scores.getAll());
-                const preferred = rows.find(row => row.id === preferredId && this.sameScoreData(row.rawData, rawData));
-                target = preferred || await this.findMatchingScore(rawData, rows) || score;
+                target = await this.findMatchingScore(rawData, rows) || score;
+                if (attachment && target !== score) {
+                    throw new Error('A matching score was added. Check the library and save again.');
+                }
             }
             const previous = target.pdf?.hash;
             if (attachment) {

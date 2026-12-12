@@ -1,4 +1,4 @@
-# Menu numeric controls
+# Practice and menu controls
 
 ## Ownership
 
@@ -6,8 +6,9 @@
 - `style.css` owns their layout and existing range tracks/thumbs. Its final **Coarse numeric controls** block owns the added button groups and scoped responsive adjustments; earlier menu overrides remain in place.
 - `js/numeric-controls.js`, loaded after `trainer-core.js`, wraps nine existing numeric inputs with horizontal minus/plus buttons. It is presentation-only and dispatches a single bubbling numeric `change` event per effective button action. It does not install slider handlers, write preferences, or call the renderer/scheduler.
 - `js/trainer-core.js` retains the existing tempo, audio, MIDI boost and zoom validation/application handlers. `js/led.js` retains brightness validation, persistence and output behavior. `js/toolbar-ui.js` owns opening/closing menus.
+- `js/practice-ui.js` displays recently opened scores, practice status and results, and virtual key sizing. It delegates score opening to `ScoresUI.openScore()` and retries to the existing Reset and Play actions.
 
-## Behavior and scope
+## Numeric controls
 
 Sliders and native numeric keyboard arrows retain one-unit steps. Direct numeric entry retains existing integer validation and ranges. Coarse buttons move to the next/previous multiple of five: 73 increases to 75 and decreases to 70. Values clamp to the existing bounds, including Master brightness's minimum 1. Blank entries are left to existing validation; disabled numeric fields disable their buttons too.
 
@@ -25,7 +26,15 @@ Follow [Development](DEVELOPMENT.md) for browser/hardware checks. Verify native 
 
 ## Menu organization and status
 
-The Scores drawer groups its actions into Open File, Save to Library (or Save a copy), PDF, and Library tools. PDF contains attachment and view commands. Library tools contains backup and merge import. When a saved score has a new PDF to save, both save actions are available. They fit the desktop row and wrap on phones.
+The empty notation pane offers **Open a file**, **Try a demo**, MIDI setup and **Quick start**. The guide opens on request, including through **More → Help & Guide**. Up to three recently opened library scores appear with their folder names. The list refreshes when Scores closes with no score loaded. Play and Reset stay disabled until a playable score is ready.
+
+The Scores drawer groups Open File, save actions, PDF and Library tools. **Manage scores** and **Manage folders** operate on their respective lists. An attached PDF can be saved with a library score or as a copy. When the destination is ambiguous, the player chooses a saved entry. Replacing a saved PDF requires confirmation. See [score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity).
+
+The status button beside Settings opens **Practice results** with mode, hands, tempo, speed, active loop, accuracy and note counts. It reads the trainer’s current attempt. Once notes have been graded, pause or finish to enable **Retry score** or **Retry loop**. Retry clears the previous results and restarts at the score or loop start. See [loop range and resume](PRACTICE_ENGINE.md#loop-range-and-resume).
+
+**More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
+
+**More → Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 
 Practice retains modes, hand selection/playback and visual feedback, with Hand assignment in an expandable disclosure. A status line at the top of the Practice popup summarizes mode, practiced hands and an enabled loop range by reading the existing controls. The toolbar button remains a single line matching neighboring buttons; it does not write settings or orchestrate playback. The experimental simple synth switch is in More → Audio / Routing, using its original ID and handler. Routing labels are Assigned hands and Accompaniment (performance roles, not engraving staves).
 
@@ -33,4 +42,8 @@ Settings lists MIDI and LED setup before About; Debug is in Advanced. Tempo and 
 
 LED Setup places WLED colors between Brightness and Calibration. Expand **Customize colors** to edit or reset the strip palette. The black-key checkbox enables the two additional hand colors. [Palette and persistence](MIDI_AUDIO_LED.md#optional-black-key-colors)
 
-Validate desktop and phone menus, disclosures, existing setting handlers, summary updates after mode/hand/loop changes and score loads, and keyboard dismissal of save/folder dialogs. Library workflow details live in [Scores and storage](SCORES_AND_STORAGE.md).
+## Keyboard navigation
+
+Opening a toolbar panel by keyboard moves focus to its first visible enabled control. Escape dismisses the panel and restores focus to the launcher, or to **More** for a panel opened from that menu. An open dialog, popover or nested Scores menu handles Escape first. Loop boundary fields commit on Enter or blur and cancel on Escape.
+
+Validate desktop and phone menus, disclosures, summary updates after mode, hand and loop changes, and keyboard dismissal of dialogs. The [library drawer browser checks](../tests/library-drawer-browser.cjs) cover recent-score opening, scoped search, selection focus, responsive layout and PDF replacement.

@@ -4,17 +4,19 @@ Sources: [midi.js](../js/midi.js), audio/input/preview functions in [trainer-cor
 
 ## MIDI input and device lifecycle
 
-`setupMIDI()` requests WebMIDI, populates input/output/light devices and channel selectors, and subscribes to connection changes. Saved IDs drive restoration; names are saved for display. This app does not implement Guitar Trainer's per-device profiles, Hex policies, pitch-bend interpretation, or capture system.
+`setupMIDI()` requests Web MIDI and subscribes to connection changes. Settings → MIDI Setup distinguishes an unavailable browser API, a rejected access request and an empty list of inputs. A saved port ID is retained through disconnection. When that port returns, the app binds the current input object, including a replacement with the same ID.
 
-Input selection detaches the prior `onmidimessage` handler and attaches a new handler. Selected channel 0 means Any, otherwise channels are one-based 1–16. Note-On with velocity above zero calls `triggerVirtualKey(note, true, 'midi', velocity)`; Note-Off and velocity-zero Note-On call its release path. Other MIDI commands are not practice input. In particular, incoming sustain CC and pitch bend do not implement a pedal-aware grading model here.
+Selected channel 0 means Any, otherwise channels are one-based 1–16. Note-On with velocity above zero calls `triggerVirtualKey()` with the original event timestamp and input channel. Note-Off and velocity-zero Note-On call its release path. Other MIDI commands are not practice input. In particular, incoming sustain CC and pitch bend do not implement a pedal-aware grading model here.
 
 The outgoing echo list records status/pitch/velocity for approximately 120 ms and is bounded. Input with exactly matching recent bytes is suppressed to prevent feedback loops. This is a heuristic, not physical-device attribution: legitimate matching input during the window can also be suppressed. Preserve/measure this distinction before tuning the window.
 
-Pitch holds use `pressedKeys: Set<midi>` and related pitch-keyed maps. Source/channel identity is not retained in those sets. Releasing one source/channel can remove the held state for an identical pitch from another. Disconnect/channel-switch handling should be tested with held notes; it does not have the Guitar project's stronger session/epoch model.
+Input changes detach the old handler and release its live notes through the same path. Changing the channel filter releases only excluded channels. The trainer tracks live input channels and virtual keys separately for each pitch, so `pressedKeys` and held feedback remain active until the last source releases. Releasing a monitored note uses its original output and channel. This applies to live playing only. Score playback retains its existing output scheduling.
 
 ## Virtual input and playable range
 
-The virtual keyboard sends through the same `triggerVirtualKey()` grading/routing path using source `ui`. Pointer/touch/mouse cleanup releases active virtual input on cancellation, blur, or page hiding. This does not prove physical MIDI keys have been released on device removal.
+The virtual keyboard sends through the same `triggerVirtualKey()` grading and routing path using source `ui`. Multiple fingers can hold a chord. Two fingers on one pitch keep it down until both lift. Cancellation, loss of pointer capture, window blur and page hiding release the corresponding contacts. Input is graded immediately, even while piano sounds load. Only notes still held when loading finishes can start a delayed sample.
+
+Run [the live input browser checks](../tests/live-input-browser.cjs) against a local server with Playwright and Chrome using `node tests/live-input-browser.cjs`. The checks use an isolated browser profile, simulated MIDI ports, delayed audio readiness and browser touch events. Physical disconnects, audible routing and iPad multitouch need separate device checks.
 
 Full piano range is MIDI 21–108. Smaller keyboard sizes are implemented by symmetric trimming of the 88-key range, not by a configurable lowest key. For example, 61 keys derive MIDI 34–94; many physical keyboards have a different endpoint layout. Check actual hardware before assuming key count maps its full span. `isMidiInPlayerRange()` filters required score targets, so a range mismatch affects grading as well as LEDs.
 
@@ -48,7 +50,7 @@ The October 30 checks cover every listed size and real-score size changes; see [
 
 Local and MIDI destinations have independent flags. Wait/Follow controls constrain score-hand playback without rewriting saved output flags. Live MIDI monitoring can double the piano's own sound if both are enabled; this is a routing choice, not grading.
 
-Tone uses locally bundled Salamander samples, preferring OGG when supported and otherwise MP3. `ensurePianoSamplerLoaded()` memoizes readiness. `ensureLiveAudioReady()` resumes the existing audio context; pointer/touch/focus/pageshow/visibility handlers retry after suspension. The optional `lowLatencyPlaybackSynth` is an alternative for score playback in Realtime/Follow; live playback has its own immediate timing path. The `lowLatencyLive` option in `playLocalPianoNote()` affects release/retrigger behavior; it does not switch live sound to a separate synth.
+Tone uses locally bundled Salamander samples, preferring OGG when supported and otherwise MP3. The app requests them on demand for sampled playback and live monitoring. `ensurePianoSamplerLoaded()` shares one loading promise. `ensureLiveAudioReady()` resumes the existing audio context before waiting for samples. Generic gestures and focus recovery can unlock audio without downloading the piano. The optional `lowLatencyPlaybackSynth` is an alternative for score playback in Realtime/Follow. Live monitoring uses the sampler. The `lowLatencyLive` option in `playLocalPianoNote()` affects release and retrigger behavior.
 
 Selecting Follow Me applies a lower Tone look-ahead/update interval/latency profile; selecting another mode restores the captured default profile. The choice is based on mode, including when paused. Changes to context timing can affect metronome and monitoring together.
 

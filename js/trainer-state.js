@@ -226,14 +226,12 @@ const DEFAULT_PREFERENCES = Object.freeze({
 
 const FIRST_RUN_INIT_STORAGE_KEY = 'pt_firstRunInit_20260321';
 const SKIP_FIRST_RUN_ONCE_STORAGE_KEY = 'pt_skipFirstRunOnce';
-let pendingFirstRunNotice = false;
 
 function seedFirstRunDefaults() {
     const skipOnce = appSessionStorage.getItem(SKIP_FIRST_RUN_ONCE_STORAGE_KEY) === 'true';
     if (skipOnce) {
         appSessionStorage.removeItem(SKIP_FIRST_RUN_ONCE_STORAGE_KEY);
         appLocalStorage.setItem(FIRST_RUN_INIT_STORAGE_KEY, 'true');
-        pendingFirstRunNotice = false;
         return;
     }
 
@@ -250,16 +248,10 @@ function seedFirstRunDefaults() {
     if (appLocalStorage.getItem(LED_FUTURE2_PCT_STORAGE_KEY) === null) appLocalStorage.setItem(LED_FUTURE2_PCT_STORAGE_KEY, String(DEFAULT_PREFERENCES.ledFuture2Pct));
 
     if (appLocalStorage.getItem(FIRST_RUN_INIT_STORAGE_KEY) === null) appLocalStorage.setItem(FIRST_RUN_INIT_STORAGE_KEY, 'true');
-    pendingFirstRunNotice = true;
-}
-
-function consumePendingFirstRunNotice() {
-    const shouldShow = pendingFirstRunNotice;
-    pendingFirstRunNotice = false;
-    return shouldShow;
 }
 
 const RESETTABLE_PREFERENCE_KEYS = [
+    'pt_keyboardSize',
     'pt_appearance',
     PLAYER_PIANO_STORAGE_KEY,
     MIDI_IN_NAME_STORAGE_KEY,
@@ -429,6 +421,7 @@ function validateSettingsBackupPayload(payload) {
     const enums = {
         pt_notationLayout: ['auto-fit', 'score-breaks', 'single-line'],
         pt_noteSpacing: ['compact', 'standard', 'spacious'],
+        pt_keyboardSize: ['fit', 'large'],
         pt_appearance: ['light', 'soft-light', 'dark'], pt_playerPianoType: PLAYER_PIANO_SIZES.map(String),
         pt_ledOutputMode: ['none', 'midi', 'wled'], pt_wledTransport: ['http-json', 'ddp'],
         pt_trainerMode: ['realtime', 'wait', 'follow'], pt_wledTransportWarningAccepted: ['0', '1']
@@ -526,7 +519,6 @@ function importSettingsBackupPayload(payload) {
 
     appSessionStorage.replace({}, [SKIP_FIRST_RUN_ONCE_STORAGE_KEY]);
     appLocalStorage.replace({ ...normalizedSettings, [FIRST_RUN_INIT_STORAGE_KEY]: 'true' }, RESETTABLE_PREFERENCE_KEYS);
-    pendingFirstRunNotice = false;
 }
 
 function handleSettingsBackupImportFile(file) {

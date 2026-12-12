@@ -38,6 +38,8 @@ function fixture(options = {}) {
     const context = vm.createContext({
         window, osmd, AppState: state, ArrayBuffer, Uint8Array, Blob, File: TestFile,
         console: { error() {} }, alert(message) { alerts.push(message); },
+        setPlaybackReady() {},
+        preparePianoSounds() {},
         resetPlaybackForLoadedScore() { events.push('reset'); },
         updateTempo() { events.push('tempo-reset'); },
         async getCanonicalMusicXmlForTranspose(raw, metadata) {

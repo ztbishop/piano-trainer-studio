@@ -12,6 +12,9 @@
     const resetButton = document.getElementById('btn-transpose-reset');
     const statusEl = document.getElementById('transpose-status');
     const modeRows = Array.from(document.querySelectorAll('[data-transpose-mode-row]'));
+    // The canonical XML drives the transform. Reset and role identity need the actual input,
+    // including the original ZIP bytes and any unsaved companion PDF.
+    let original = null;
 
     function getDefaultState() {
         return {
@@ -70,16 +73,17 @@
         if (semitoneInput) semitoneInput.disabled = !enabled;
         if (updateKeySignatureCheckbox) updateKeySignatureCheckbox.disabled = !enabled;
         if (applyButton) applyButton.disabled = !enabled;
-        if (resetButton) resetButton.disabled = !enabled;
+        if (resetButton) resetButton.disabled = !enabled || !state.active;
 
         syncModeRows();
 
         if (!enabled) {
             setStatus(state.disableReason || 'Load a MusicXML-based score to enable transpose.');
         } else if (state.active) {
-            setStatus(`Applied: ${state.activeLabel || 'Transposed score'}`);
+            const pdfHint = original?.companion ? ' Reset to return to the original PDF.' : '';
+            setStatus(`Applied: ${state.activeLabel || 'Transposed score'}.${pdfHint}`);
         } else {
-            setStatus('Ready. Transpose is applied from the original source score each time. \nTanspose by Key Signature or by Semitones');
+            setStatus('Choose a key or semitone shift. Each change starts from the original score.');
         }
     }
 
@@ -119,6 +123,7 @@
     }
 
     function handleScoreLoaded() {
+        original = null;
         const state = ensureTransposeState();
         Object.assign(state, getDefaultState());
         refreshAvailabilityFromCurrentScore();
@@ -154,18 +159,24 @@
                 updateKeySignature: state.updateKeySignature !== false
             });
 
+            const source = original || {
+                rawData: AppState.currentScoreData,
+                libraryId: AppState.currentScoreLibraryId,
+                title: AppState.currentScoreTitle,
+                companion: window.CompanionPDF?.transposeSnapshot()
+            };
             const originalName = AppState.currentScoreOriginalFileName || AppState.currentScoreFileName || 'Untitled Score.musicxml';
             await window.loadScoreIntoApp(result.xmlString, {
                 fileName: originalName.replace(/\.(mxl)$/i, '.musicxml'),
                 fileType: 'musicxml',
-                libraryScoreId: AppState.currentScoreLibraryId,
-                title: AppState.currentScoreTitle,
-                originalRawData: AppState.currentScoreOriginalData,
+                title: source.title,
+                originalRawData: source.rawData,
                 originalFileName: AppState.currentScoreOriginalFileName || AppState.currentScoreFileName,
                 originalFileType: AppState.currentScoreOriginalFileType || AppState.currentScoreFileType,
                 skipTransposeReset: true
             });
 
+            original = source;
             state.active = true;
             state.activeLabel = state.mode === 'key'
                 ? `to ${result.targetKeyLabel}`
@@ -180,22 +191,18 @@
 
     async function resetTranspose() {
         const state = ensureTransposeState();
-        if (!AppState.currentScoreOriginalData || typeof window.loadScoreIntoApp !== 'function') {
-            handleScoreLoaded();
-            return;
-        }
+        if (!original || typeof window.loadScoreIntoApp !== 'function') return;
 
         try {
-            await window.loadScoreIntoApp(AppState.currentScoreOriginalData, {
+            await window.loadScoreIntoApp(original.rawData, {
                 fileName: AppState.currentScoreOriginalFileName || AppState.currentScoreFileName || 'Untitled Score.musicxml',
                 fileType: AppState.currentScoreOriginalFileType || AppState.currentScoreFileType || 'musicxml',
-                libraryScoreId: AppState.currentScoreLibraryId,
-                title: AppState.currentScoreTitle,
-                originalRawData: AppState.currentScoreOriginalData,
-                originalFileName: AppState.currentScoreOriginalFileName || AppState.currentScoreFileName,
-                originalFileType: AppState.currentScoreOriginalFileType || AppState.currentScoreFileType,
+                libraryScoreId: original.libraryId,
+                title: original.title,
                 skipTransposeReset: true
             });
+            if (original.companion) await window.CompanionPDF.restoreTransposeSnapshot(original.companion);
+            original = null;
             state.active = false;
             state.activeLabel = 'Original score';
             state.semitones = 0;
@@ -243,8 +250,8 @@
         });
     }
 
-    if (applyButton) applyButton.addEventListener('click', applyTranspose);
-    if (resetButton) resetButton.addEventListener('click', resetTranspose);
+    if (applyButton) applyButton.addEventListener('click', () => runScoreOpen(applyTranspose));
+    if (resetButton) resetButton.addEventListener('click', () => runScoreOpen(resetTranspose));
 
     populateKeySelect();
     syncUiFromState();

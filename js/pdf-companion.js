@@ -1119,6 +1119,8 @@ function initPdfCompanion() {
   file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
   new ResizeObserver(renderPage).observe(scroll);
   return {position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
+    transposeSnapshot: () => attachedFile && {...attachment(), mode, id:needsRetry ? null : boundScoreId},
+    restoreTransposeSnapshot: snapshot => open(snapshot.file, snapshot.pdf, snapshot.id, snapshot.mode),
     wrongBeat: midi => {
       if (!beat || !AppState.feedbackEnabled) return;
       beat.wrong = true;

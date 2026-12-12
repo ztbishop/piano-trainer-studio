@@ -59,7 +59,8 @@ async function main() {
         for (const width of [1280, 390]) {
             await page.setViewportSize({ width, height: 820 });
             const lead = page.locator('.score-empty-lead');
-            assert.equal(await lead.innerText(), 'Drop a score here, or choose a file or demo from Scores.');
+            assert.match(await lead.innerText(), /demo/);
+            assert.match(await page.locator('.score-empty-details').innerText(), /Drop a score here/);
             assert(await el('score-empty-state').evaluate(pane => {
                 const bounds = pane.getBoundingClientRect();
                 return [...pane.querySelectorAll('h2, p, a')].every(node => {

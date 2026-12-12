@@ -85,6 +85,12 @@ Settings shows the running version and **Download latest release**. There is no 
 
 ## ⚡ Quick Start (Desktop)
 
+To try the [web app](https://www.pianotrainerstudio.com/), choose **Try a demo** on the start screen, pick a song, then select **Practice → Wait for Me** and press **Play**. You can play chords on the on-screen keyboard. **Set up a MIDI keyboard** opens Settings. **Quick start** opens the guide, also available under **More → Help & Guide**.
+
+Choose **Open a file** for your own score. **Recently opened** shows up to three saved songs and their folders. Select one to reopen it with its saved PDF.
+
+### Run a local copy
+
 For development in VS Code, open `index.html` with **Live Server**. There is no frontend build or dependency-install step. Node.js is required only for the optional launchers/server and WLED helper below. See [Development and regression checks](docs/DEVELOPMENT.md).
 
 ### 1. Install Node.js (Required for launchers)
@@ -123,8 +129,8 @@ Recognition mistakes matter because the generated score supplies the expected no
 On the public website or with Live Server, open the PDF in standalone Audiveris, choose **Book → Transcribe book**, then **Book → Export book**. Open the resulting MXL through **Scores → Open File** and attach the original through **Scores → PDF → Attach PDF**. Use this route as well if you want to correct recognition errors in Audiveris before exporting. If you already have a trusted matching MusicXML or MXL, open it directly. [Audiveris transcription](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) · [Export guide](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/)
 
 ### 5. Start practicing
-- Press **Play** or open **Practice**
-- Before pressing play, you can click any measure in the song to start playback there
+- Choose your mode and hands in **Practice**. Click a measure to set the starting point, then press **Play**. Play and Reset become available once the score is ready.
+- Select the mode and accuracy beside **Settings** to see **Practice results**, including correct notes and wrong or missed notes. After grading begins, pause or finish and choose **Retry score** or **Retry loop** for a fresh attempt. Retry clears the current results. **Play** after a pause resumes the attempt.
 
 <a id="optional-desktop-pdf-analysis"></a>
 
@@ -301,14 +307,12 @@ If browser storage is unavailable, the app warns you and keeps preference change
 - With a companion PDF attached, choose **View → Notation**, **PDF**, or **Side by side** beside **Scores**. Both panes follow the same practice session. Adjust notation zoom in **Display** and PDF zoom below the printed page. [Companion PDF guide](docs/COMPANION_PDF.md)
 - **Scores → PDF → Practice markers → Measure box and beat line** controls the measure highlight, the horizontal beat line and the feedback strips above played beats. Pause or finish to review mistakes. Enable **Audiveris note positions** alone to see just the vertical note cursor.
 - The browser remembers measure markings even for files opened directly from disk. **Scores → PDF → Forget markings…** clears the boxes and custom repeat assignments for the open pair so you can draw or scan them again.
-- To **add or replace a PDF**, open the saved score from your library, choose **Scores → PDF → Attach PDF**, then reopen **Scores** and click **Save to Library**. This updates the existing entry. For a new score, the same save stores the score and PDF together. **Save a copy** creates a separate entry.
+- To **add or replace a PDF**, choose **Scores → PDF → Attach PDF**, then **Scores → Save to Library**. If a directly opened score matches several library copies, choose the destination by folder and title. Check both filenames before choosing **Replace PDF**. This also replaces that entry’s markings and repeat assignments. **Save a copy** keeps the existing edition.
 - **Measure alignment edits save automatically** once the PDF is saved with the library score. You can draw or remove a box, move a barline, or change a repeat assignment and return to practice. **Find boxes in score** previews numbered boxes on every page. Scroll through the PDF, optionally choose **Correct this page**, then save the entire scan with **Use score boxes**.
 - **Add File(s)** uses the selected folder (Unfiled from All Scores or Demo Scores), shows progress, skips exact saved duplicates, and reports individual failures while continuing the batch.
 - **Import Library (Merge)** previews what will be added or recognized. Repeat imports skip known identical entries; intentional copies and changed versions are preserved. Possible duplicates from older backups stay separate by default, unless you choose **Use existing entry**. Cancel makes no changes.
 - Library and folder backups include attached PDFs and their score-specific markings.
-- Bulk import songs into your library
-- Organize songs into folders
-- Rename and manage songs from the library
+- **Manage scores** lets you move or delete selected songs. **Manage folders** deletes selected folders and their contents after confirmation. Use **⋯** beside a single item to rename it.
 - **Demo Scores** stays at the bottom of the folder list and is separate from All Scores and backups. Save a demo to your library to make an editable copy. Existing starter copies are kept.
 - **Search title or filename** filters the selected folder, including embedded MusicXML work/movement titles when readable.
 - Song **⋯** menus download saved MusicXML or MXL. Converted imports download their saved MusicXML, not the original MIDI/MuseScore/Guitar Pro file. Saved transpositions download the transformed score.
@@ -327,8 +331,15 @@ A successful import replaces global preferences; omitted globals return to defau
 - **Practice Menu** — choose a training mode and enable staff feedback. Green marks follow the current chord. Red marks stay through the current and previous measure in playback order. Pause or finish the song to review all red marks from that run.
 - **Tempo** — speed + metronome
 - **Loop** — repeat a measure range. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
-- **Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom, or show the virtual keyboard. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
-- **Transpose** — key or semitone changes
+- **More → Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
+- **More → Display → Key size** — With **Virtual Keyboard** enabled, choose **Fit all keys** or **Large keys**. Use the side arrows to reach lower or higher notes. The key count in Settings stays the same.
+- **More → Transpose** — Choose a key or semitone shift and press **Apply**. Each change starts from the original score. The original PDF is set aside while transposed. **Reset** in the Transpose menu restores the original score and PDF. Saving a transposition keeps the shifted music as a separate score.
+
+### Menu shortcuts
+
+Use **Tab** to reach a menu and **Enter** or **Space** to open it. **Escape** dismisses the current panel and returns focus to its launcher. While editing a loop boundary, **Enter** applies the measure number and **Escape** cancels the edit. On narrow screens, Tempo and Loop move into **More**.
+
+Expand **Practice → Hand assignment** for staff and voice mapping. Find the experimental simple synth and output controls under **More → Audio / Routing**. Settings puts MIDI and LED setup first, About below them, and Debug inside Advanced.
 
 ---
 
@@ -424,7 +435,3 @@ If you find this useful, consider sharing or contributing!
 ## License
 
 AGPL v3.0
-
-### Menu shortcuts
-
-Practice shows your current mode/hands and enabled loop range; expand **Hand assignment** for staff/voice mapping. Find the experimental simple synth under **More → Audio / Routing**, alongside **Assigned hands** and **Accompaniment** output controls. On narrow screens, Tempo and Loop move into More. Settings puts MIDI/LED setup first, About below them, and Debug inside Advanced.

@@ -82,7 +82,7 @@ The current successful-load path writes `File loaded successfully.` using `conso
 
 ## Transposition data flow
 
-`TransposeUI` detects availability from original/canonical XML, maintains key/semitone controls, invokes `TransposeEngine.transposeXml()`, and reloads through `loadScoreIntoApp()` with `skipTransposeReset: true`. Applying again starts from the original source, avoiding cumulative pitch shifts. Reset reloads that source and resets the controls.
+`TransposeUI` detects availability from original/canonical XML, maintains key/semitone controls, invokes `TransposeEngine.transposeXml()`, and reloads through `loadScoreIntoApp()` with `skipTransposeReset: true`. Each shift uses the same canonical XML. The first Apply also retains the original file data, title, library ID and companion PDF snapshot for the session. The original data keeps hand assignment identity stable. The shifted score has its own save destination. Reset reloads the original payload (including the exact ZIP bytes for MXL) and restores the original PDF, markings and view. Opening another score ends the session. See the [MXL regression](../tests/transpose-reset-browser.cjs).
 
 The engine:
 

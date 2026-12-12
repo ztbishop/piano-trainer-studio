@@ -56,7 +56,7 @@ async function main() {
         await el('scores-panel').waitFor({state:'hidden'});
         await el('pdf-view').waitFor({state:'visible'});
     }
-    async function save(title) {
+    async function save(title, replacing) {
         await drawer();
         if (!title) {
             for (const width of [390,1160]) {
@@ -81,6 +81,12 @@ async function main() {
             await page.getByLabel('Score title').fill(title);
             await page.getByRole('button',{name:'Save',exact:true}).click();
             await page.locator('dialog').getByRole('button',{name:'Unfiled',exact:true}).click();
+        } else if (replacing) {
+            const dialog = page.getByRole('dialog',{name:'Replace the saved PDF?'});
+            await dialog.waitFor();
+            const text = await dialog.innerText();
+            assert(text.includes('Unfiled / Piano B') && text.includes(replacing));
+            await dialog.getByRole('button',{name:'Replace PDF', exact:true}).click();
         }
         await page.waitForFunction(() => document.querySelector('#scores-status').textContent.startsWith('Saved ') &&
             document.querySelector('#scores-panel').getAttribute('aria-busy') === 'false');
@@ -285,15 +291,15 @@ async function main() {
         // Replace B's attachment with another valid PDF stream, then switch it back.
         const changedBytes = Buffer.concat([await fs.readFile(fixture('pdf')),Buffer.from('\n% Alternate edition\n')]);
         await attach({name:'alternate.pdf',mimeType:'application/pdf',buffer:changedBytes});
-        await save();
+        await save(null,'grand-staff-repeat.pdf');
         assert.equal(await assetCount(),2);
         const replaced = (await scores()).find(s=>s.id===second.id);
         assert.notEqual(replaced.pdf.hash,first.pdf.hash);
         assert.equal(replaced.pdf.fileName,'alternate.pdf');
-        await attach(); await save();
+        await attach(); await save(null,'alternate.pdf');
         assert.equal(await assetCount(),1);
         await attach({name:'B edition.pdf',mimeType:'application/pdf',buffer:await fs.readFile(fixture('pdf'))});
-        await save();
+        await save(null,'grand-staff-repeat.pdf');
         assert.equal((await scores()).find(s=>s.id===second.id).pdf.fileName,'B edition.pdf');
         assert.equal(await assetCount(),1);
         await page.context().close();

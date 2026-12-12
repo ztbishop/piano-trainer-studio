@@ -51,7 +51,30 @@ The iPad Wi-Fi launcher starts only the app server. It does not start a WLED hel
 
 ## Checks available today
 
-There is no unified application test runner or CI test workflow. Standalone focused regressions are available below; do not invent an `npm test` command.
+### Practice and library audit checks
+
+Use a disposable Chrome profile with the local server, Chrome and Playwright. Set `PT_TEST_ORIGIN` if the server differs from `http://127.0.0.1:5500`. Run each script with Node from the project root.
+
+| Script | Regression coverage |
+| --- | --- |
+| [practice-ui-browser.cjs](../tests/practice-ui-browser.cjs) | First launch, keyboard focus and Escape, all 88 key targets at 320, 390, 768 and 1280 px, deferred samples, stable transport height, grading, loop retry and saved key size |
+| [library-drawer-browser.cjs](../tests/library-drawer-browser.cjs) | Recent entries, hidden reads, responsive search and selection, choosing a PDF destination, cancellation, intervening edits and separate copies |
+| [transpose-reset-browser.cjs](../tests/transpose-reset-browser.cjs) | Bach Musette MXL with custom staff and voice roles and a test PDF, two shifts, save as a new score, reset and reopen with the same source bytes and mapping |
+| [transport-recovery-browser.cjs](../tests/transport-recovery-browser.cjs) | Unloaded controls, draft loop edits, pausing on a partial final chord in each practice mode, wrapping once and replay after completion |
+| [live-input-browser.cjs](../tests/live-input-browser.cjs) | Delayed sound, overlapping contacts, simulated MIDI port and channel changes, monitoring and setup help |
+| [transport-guidance.cjs](../tests/transport-guidance.cjs) | In-memory timers, keyboard refreshes, MIDI lighting messages and WLED frame cleanup. Runs without a browser. |
+
+On December 12, 2026, isolated desktop Chrome with external requests blocked loaded about **2.48 MB** of same-origin resource bodies on a fresh profile, down from **9.40 MB** at `78376fc`. Compare `encodedBodySize` on same-origin Resource Timing entries before opening a score or pointing at the keyboard. No piano files loaded initially. Opening a demo requested all 30 samples with default routing. Saved live instrument monitoring can request samples immediately. These sizes measure local resource bodies, not audible latency.
+
+For the drawer, insert 500 distinct copies of the small grand-staff MusicXML fixture in a disposable library. Count calls to the scores store's `getAll()` and `createScoreRow()` during startup and five isolated height changes at 1280 px. The closed drawer made zero full reads and built zero rows on resize, down from five reads and 2,500 rows. Opening it still read the library once and built 500 rows.
+
+The [grading benchmark](#midi-grading-latency-benchmark) finished six measures at 120 BPM with feedback on in all three modes. Fixed Realtime and Wait each credited 288/288 notes. Cued Follow credited 192/192. Each run counted its one deliberate error. Test physical MIDI, first sounding attack, touch chords, LED cleanup and iPad layouts separately.
+
+The [geometry comparison](../tests/staff-geometry-comparison-browser.cjs) for measures 1–4 of the bundled Bach Musette MXL matched `fdcbd9d` in each layout at 1280 px / 100%, 740 px / 125% and 1280 px / 100%. Each comparison covered 110 beam entries, 42 groups and 72 feedback positions. On both builds the round trip changed 60 beam path strings, with zero measured marker displacement. This checks agreement with the baseline and does not establish visual equivalence of all editions.
+
+### Other focused checks
+
+There is no unified application test runner or CI test workflow. Run the standalone scripts below for the affected areas.
 
 The focused numeric-button adapter regression is standalone: `node tests/numeric-controls.cjs`. See [Menu controls](UI_CONTROLS.md) for its scope and browser checks; it does not verify real rendering or hardware.
 

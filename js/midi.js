@@ -126,29 +126,23 @@ function isRecentOutgoingMidiEcho(status, note, velocity) {
 
 
 async function setupMIDI() {
-    if (navigator.requestMIDIAccess) {
-        try {
-            midiAccess = await navigator.requestMIDIAccess();
-            if (typeof clearMidiPermissionHelp === 'function') clearMidiPermissionHelp();
-            populateMidiChannelSelect('midi-in-channel', AppState.midiInChannel || 0, { includeAny: true });
-            populateMidiChannelSelect('midi-out-channel', AppState.midiOutChannel || 1);
-            populateMidiChannelSelect('midi-lights-channel', AppState.midiLightsChannel || 1);
-            populateMIDIDevices();
-            refreshConnectionStatuses();
-            syncMidiInputConfigVisibility();
-            syncMidiOutChannelVisibility();
-            midiAccess.onstatechange = () => {
-                populateMIDIDevices();
-                refreshConnectionStatuses();
-                syncMidiInputConfigVisibility();
-                syncMidiOutChannelVisibility();
-                if (typeof syncTrainerRoutingUiState === 'function') syncTrainerRoutingUiState();
-            };
-        } catch (err) {
-            console.warn("MIDI Access Denied", err);
-            if (typeof showMidiPermissionHelp === 'function') showMidiPermissionHelp(getMidiPermissionHelpText());
-        }
+    if (!navigator.requestMIDIAccess) {
+        showMidiPermissionHelp('Web MIDI is unavailable here. Open the app over HTTPS or localhost in a browser with MIDI support, or play the virtual keyboard.');
+        return;
     }
+    try {
+        midiAccess = await navigator.requestMIDIAccess();
+    } catch (err) {
+        console.warn('MIDI access unavailable', err);
+        showMidiPermissionHelp(getMidiPermissionHelpText());
+        return;
+    }
+    midiAccess.onstatechange = () => {
+        populateMIDIDevices();
+        refreshConnectionStatuses();
+    };
+    populateMIDIDevices();
+    refreshConnectionStatuses();
 }
 
 function populateMIDIDevices() {
@@ -175,12 +169,16 @@ function populateMIDIDevices() {
         return;
     }
 
-    if (typeof clearMidiPermissionHelp === 'function') clearMidiPermissionHelp();
-
     for (let input of midiAccess.inputs.values()) {
+        if (input.state === 'disconnected') continue;
         const option = document.createElement('option');
         option.value = input.id; option.text = input.name;
         midiInSelect.appendChild(option);
+    }
+    if (midiInSelect.options.length === 1 && typeof showMidiPermissionHelp === 'function') {
+        showMidiPermissionHelp('No MIDI inputs detected. Connect a keyboard to this device or play the virtual keyboard.');
+    } else if (typeof clearMidiPermissionHelp === 'function') {
+        clearMidiPermissionHelp();
     }
     
     for (let output of midiAccess.outputs.values()) {
@@ -193,11 +191,14 @@ function populateMIDIDevices() {
         midiLightsSelect.appendChild(optLights);
     }
 
-    if (savedIn && [...midiInSelect.options].some(o => o.value === savedIn)) {
+    // Reconnection may replace the port object while keeping its saved ID.
+    // Do not overwrite the preference when the port temporarily disappears.
+    const restoredInput = savedIn && savedIn !== 'none' ? midiAccess.inputs.get(savedIn) : null;
+    if (restoredInput && restoredInput.state !== 'disconnected') {
         midiInSelect.value = savedIn;
-        if (!activeMidiInput || activeMidiInput.id !== savedIn) {
-             midiInSelect.dispatchEvent(new Event('change'));
-        }
+        bindMidiInput(restoredInput);
+    } else {
+        bindMidiInput(null);
     }
     if (savedOut && [...midiOutSelect.options].some(o => o.value === savedOut)) {
         midiOutSelect.value = savedOut;
@@ -218,6 +219,27 @@ function populateMIDIDevices() {
     }
 }
 
+function bindMidiInput(input) {
+    if (input === activeMidiInput) return;
+    if (activeMidiInput) {
+        activeMidiInput.onmidimessage = null;
+        releaseMidiInputNotes();
+    }
+    activeMidiInput = input;
+    if (!input) return;
+    input.onmidimessage = msg => {
+        if (input !== activeMidiInput || input.state === 'disconnected') return;
+        const [status, note, vel = 0] = msg.data;
+        const cmd = status & 0xF0;
+        if (cmd !== 0x80 && cmd !== 0x90) return;
+        const selectedChannel = getSelectedMidiInChannel();
+        const channel = (status & 0x0F) + 1;
+        if (selectedChannel && channel !== selectedChannel) return;
+        if (isRecentOutgoingMidiEcho(status, note, vel)) return;
+        triggerVirtualKey(note, cmd === 0x90 && vel > 0, 'midi', vel, msg.timeStamp, channel);
+    };
+}
+
 document.getElementById('midi-in').addEventListener('change', (e) => {
     appLocalStorage.setItem(MIDI_IN_ID_STORAGE_KEY, e.target.value);
     if (e.target.value !== 'none') {
@@ -226,32 +248,7 @@ document.getElementById('midi-in').addEventListener('change', (e) => {
     } else {
         appLocalStorage.removeItem(MIDI_IN_NAME_STORAGE_KEY);
     }
-    if (activeMidiInput) activeMidiInput.onmidimessage = null;
-    
-    if (e.target.value !== 'none') {
-        activeMidiInput = midiAccess.inputs.get(e.target.value);
-        activeMidiInput.onmidimessage = (msg) => {
-            const status = msg.data[0];
-            const note = msg.data[1];
-            const vel = msg.data.length > 2 ? msg.data[2] : 0;
-
-            if (isRecentOutgoingMidiEcho(status, note, vel)) {
-                return;
-            }
-
-            const selectedChannel = getSelectedMidiInChannel();
-            const messageChannel = (status & 0x0F) + 1;
-            if (selectedChannel > 0 && messageChannel !== selectedChannel) {
-                return;
-            }
-
-            const cmd = status & 0xF0;
-            if (cmd === 0x90 && vel > 0) triggerVirtualKey(note, true, 'midi', vel, msg.timeStamp);
-            else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) triggerVirtualKey(note, false, 'midi', vel);
-        };
-    } else {
-        activeMidiInput = null;
-    }
+    bindMidiInput(e.target.value === 'none' ? null : midiAccess?.inputs.get(e.target.value) || null);
     syncMidiInputConfigVisibility();
     updateConnectionStatuses();
 });
@@ -259,6 +256,7 @@ document.getElementById('midi-in').addEventListener('change', (e) => {
 document.getElementById('midi-in-channel').addEventListener('change', (e) => {
     const nextChannel = normalizeMidiInputChannel(e.target.value, 0);
     e.target.value = String(nextChannel);
+    if (nextChannel) releaseMidiInputNotes(nextChannel);
     AppState.midiInChannel = nextChannel;
     appLocalStorage.setItem(MIDI_IN_CHANNEL_STORAGE_KEY, String(nextChannel));
 });

@@ -30,7 +30,15 @@ For a nonempty event, `playbackLoop()`:
 5. Handles loop boundaries, metronome scheduling, and mode-specific waiting.
 6. On advancement, processes missed notes, updates the visible cursor, scrolls if enabled, and enters the next event.
 
-Empty-entry traversal uses animation-frame continuation. A score ending without an enabled loop pauses playback. Loop restarts clear feedback and reset correct/wrong totals; optional loop count-in precedes the next pass.
+Empty-entry traversal uses animation-frame continuation. **Play** and **Reset** become available after a playable score loads. Finishing the score without Loop pauses playback and leaves the attempt available for review. Pressing **Play** again starts a fresh attempt at the beginning with the usual count-in.
+
+## Loop range and resume
+
+Type a beginning or ending measure and press **Enter** or leave the field to apply it. **Escape** cancels the edit. An empty or fractional entry restores the previous measure. Sliders and step buttons apply immediately. While typing, playback keeps using the committed range so an unfinished ending measure cannot move the start.
+
+Pause during a loop's final group and press **Play** to reopen that group, including at the end of the score. The trainer restores the original OSMD visit and rebuilds targets from the score. Already credited notes in a partial chord retain their credit by source-note identity. In Wait for Me and Follow Me, play the remaining notes to complete the group. Clearing the attempt, seeking, loading another score or changing the range discards that pending credit. Disabling Loop before a pending wrap continues through the score or finishes normally at its end.
+
+Loop restarts clear feedback and reset correct/wrong totals. The optional loop count-in precedes the next pass.
 
 At a loop boundary with required notes, Wait/Follow retain a `pendingLoopRestart` continuation and enter the ordinary satisfaction gate. The last required group remains the matching/grading target until every note is hit. Then pending accompaniment and sustain visuals start; Wait preserves the full final-event duration before restart, while Follow uses its existing adaptive remaining/full interval. Already-satisfied early-input groups enter this gate automatically. Realtime and boundaries without required notes retain their timed restart. Stop/reset/load/mode changes clear the pending continuation through transient-state cleanup, and scheduled completion uses run-owned cancellation. This fixes the review's `WAIT-LOOP-GATE` finding; future-note preview and production geometry are unchanged. See the [change record](CHANGELOG.md#2026-10-20-final-loop-note-gate-no-application-release) for actual validation and pending checks.
 
@@ -73,7 +81,7 @@ Unhit required notes add wrong counts during `processMissedNotes()`. In Realtime
 
 Realtime keeps the most recently closed group during continuous play. A MIDI note-on delivered within 200 ms of its system receipt can replace a miss when its timestamp falls inside that group’s scheduled interval and its pitch identifies one target. This removes the false red markers, updates the score and refreshes that beat in an attached PDF. A genuine wrong attack still marks the PDF beat as incorrect. The cutoff bounds delivery delay. It does not extend the musical interval. Pause, reset, seeks and practice-loop restarts clear the saved group. [Stall test](DEVELOPMENT.md#timestamped-midi-during-a-cpu-stall)
 
-`pressedKeys` and early reservations are keyed by MIDI pitch, not physical hand, source, or channel. Simultaneous identical pitches across channels/devices are therefore not independent attacks/holds.
+`pressedKeys` and early reservations are keyed by MIDI pitch. Live monitoring tracks input channels and virtual contacts separately. A pitch remains held until its last source releases it. [Input ownership](MIDI_AUDIO_LED.md#virtual-input-and-playable-range)
 
 ## Early input and Follow Me waits
 
@@ -104,6 +112,10 @@ Metronome clicks can be local or MIDI channel 10. Wait uses a dedicated ticking 
 
 Pause stops transport/metronome work, releases audio voices, sends output sustain-off/all-notes-off/all-sound-off, clears transient matching state, and clears hardware guidance. Reset additionally clears scores/feedback and moves to score/loop start.
 
-`activeTimeouts` still tracks selected visual timers. Playback/count-in timeouts, empty-event animation frames, score-note releases and delayed MIDI metronome attacks now use a separate run-owned cancellation pipeline in core. Pause, reset, score load and active/pending-start mode changes invalidate the run and clear queued continuations. Guards also reject callbacks already dispatched from a previous run. Loop count-in stays within the current run; musical wait calculations are unchanged. Async toolbar startup ignores superseded audio/fullscreen completion and prevents duplicate pending starts. Deferred sampled score audio carries its run identity. Short MIDI metronome note-offs retain their captured output and complete so channel-10 clicks are released; live monitoring and device-switch identity remain separate. See `tests/playback-lifecycle.cjs` and the [change record](CHANGELOG.md#2026-10-20-playback-callback-ownership-no-application-release) for actual coverage and pending acceptance.
+The keyboard paints a chord together when the target opens. Moving those notes to the sustain list preserves that frame. A repeated pitch from an earlier measure retains the 35 ms retrigger gap. Visual timers remove themselves from `activeTimeouts` when they fire. Pause clears this list, outstanding sustains and the WLED frame so later animation frames cannot reissue the paused chord.
+
+Playback/count-in timeouts, empty-event animation frames, score-note releases and delayed MIDI metronome attacks use a separate run-owned cancellation pipeline in core. Pause, reset, score load and active/pending-start mode changes invalidate the run and clear queued continuations. Guards also reject callbacks already dispatched from a previous run. Loop count-in stays within the current run. Async toolbar startup ignores superseded audio/fullscreen completion and prevents duplicate pending starts. Deferred sampled score audio carries its run identity. Short MIDI metronome note-offs retain their captured output and complete so channel-10 clicks are released. Live monitoring and device-switch identity remain separate. See `tests/playback-lifecycle.cjs` and the [change record](CHANGELOG.md#2026-10-20-playback-callback-ownership-no-application-release) for actual coverage and pending acceptance.
+
+Run [transport recovery](../tests/transport-recovery-browser.cjs) in isolated Chrome against the local app to check replay, loop edits and final-chord pause/resume in all three modes. [Guidance checks](../tests/transport-guidance.cjs) capture MIDI lighting messages and WLED frames with simulated timers. Physical strip output and audible timing need separate checks.
 
 Use the [development matrix](DEVELOPMENT.md) for mode, repeat, loop, tie, early-input, and pause/restart tests. The [dated review](CODE_REVIEW_2026-10-20.md) distinguishes isolated reproductions from pending browser/hardware checks.

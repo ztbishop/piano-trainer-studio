@@ -1,5 +1,13 @@
 # Change history and future update records
 
+## December 12, 2026 — Practice controls, score protection and startup
+
+Open a file, demo or recent score directly from the start screen. Review results and retry a score or loop from the toolbar. Large virtual keys, improved keyboard navigation and MIDI setup messages are available. Typed loop limits commit once, and pausing on a loop's last chord preserves the notes already credited.
+
+Saving a PDF can prompt for the exact library copy and confirms replacement. Transpose Reset returns to the original MXL, assignments, library entry and companion PDF. The closed Scores drawer skips full reads on resize. Piano sounds load on demand. Touch and MIDI notes track releases separately and guidance clears on pause.
+
+[Checks and measurements](DEVELOPMENT.md#practice-and-library-audit-checks) · [Device checks still needed](TODO.md#acceptance-of-implemented-changes)
+
 ## December 12, 2026 — Advance after accepting a PDF suggestion
 
 With **Auto-advance on click** enabled, **Use suggestion** selects the next missing position. Enable **Show suggestions automatically** to preview the next candidate when available. The last correction stays selected. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)

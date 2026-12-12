@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **December practice audit.** Chrome reproduced and then verified fixes for ambiguous PDF saves, MXL identity after transpose, final-loop pause, draft loop edits, virtual contacts and unloaded controls. Added direct start actions, recents, results and retry, keyboard navigation, responsive controls, on-demand samples and deferred Scores work. [Regression cases and measurements](DEVELOPMENT.md#practice-and-library-audit-checks)
+
 - [x] **Limit PDF and Split feedback to two live measures.** Desktop Chrome verified wrong-only review on pause and completion, written repeats, mid-chord pause, resume and delayed MIDI credit. The main six-run matrix completed. In an additional fixed-tempo Follow run, the player stopped while the app was waiting after several timing adjustments. Physical Follow Me acceptance remains open. [PDF grading measurements](DEVELOPMENT.md#pdf-and-split-grading-latency)
 - [x] **Keep recent wrong notes visible.** Realtime, Wait for Me and Follow Me show red staff marks for the current and previous measure visits. Pause and completion restore the full review. [Browser checks and stress measurements](DEVELOPMENT.md#two-measure-staff-feedback)
 - [x] **Follow Me steady-tempo grading.** The independent 120 BPM player finished the passage with all 384 intended notes credited, including a completely clean run. Check the playing feel and accompaniment on a physical piano. [Retest](DEVELOPMENT.md#feedback-on-retest)
@@ -78,10 +80,12 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 - [ ] **Feedback notehead comparison acceptance.** The owner reports occasional red/green markers over nearby dots; that exact case has not been reproduced. Debug now compares the unchanged production resolver with indexed rendered noteheads. The isolated preview reproduced a 29.91-SVG-unit disagreement in bundled Waltz in A Minor, app measure 13. Mozart K.397 and Chopin Op. 9 No. 2 match the previous build across the protected passages and layouts in the [feedback retest](DEVELOPMENT.md#feedback-on-retest). Review the reported overlap and the Waltz disagreement before proposing a production resolver change. A difference is diagnostic evidence, not an automatically confirmed defect; fixed-size marker overlap is a separate possibility. See [comparison semantics](RENDERING_AND_TRANSPOSE.md#observational-notehead-comparison) and [validation](DEVELOPMENT.md#feedback-comparison-checks).
 
 - [ ] **INV-005 — Physical smaller-keyboard acceptance.** All eight existing ranges now have isolated endpoint/input/LED tests; current-event expansion/shrink defects were reproduced and fixed. Compare a real smaller device's MIDI endpoints with the [documented ranges](MIDI_AUDIO_LED.md#virtual-input-and-playable-range). Physical smaller-keyboard/WLED acceptance remains unperformed; the owner's 88-key A–C instrument fits the full-range model. Endpoint learning/custom ranges remain optional pending a concrete mismatch, not a required new control.
-- [ ] **INV-006 — MIDI connection changes.** Test unplugging while held, input/channel changes, identical pitches on multiple channels, legitimate input near echoed output, and note-off delivery after output switches.
+- [ ] **INV-006 — MIDI connection changes.** Simulated switches, disconnects, reconnects, overlapping pitches and release to the original output passed in [Chrome](../tests/live-input-browser.cjs). Repeat with hardware, including legitimate input near echoed output.
 - [ ] **INV-008 — Complex transposition.** Test timewise documents, multiple staff keys, explicit accidental elements and microtones. The enharmonic octave fix does not establish these cases.
 
 ### Acceptance of implemented changes
+
+- [ ] **Practice audit device checks.** On an actual touchscreen and iPad, play overlapping chords, lift in either order, retap and try large keys in landscape. Check the first audible note from a cold load and release while sounds load. Verify MIDI lights and WLED go dark after pause/reset on a held chord. [Simulated checks](DEVELOPMENT.md#practice-and-library-audit-checks)
 
 Each item consolidates checks previously repeated under several updates. Prior passing checks remain valid for their recorded scope; these are the remaining cases, not instructions to rerun everything after every update.
 
@@ -100,6 +104,8 @@ Each item consolidates checks previously repeated under several updates. Prior p
 - [ ] **Physical limits and interrupted access.** Actual quota exhaustion, permission revocation during settings rollback, extreme duplicate-heavy libraries and memory pressure. Use disposable profiles/origins; never fill the user's shared storage quota or clear site data. Completed coverage includes 3,200 real IndexedDB entries, 10,000-entry planner fixtures, bounded quota-error rollback/retry, opaque-origin denial, and full-app blocked-storage startup/control checks. See [stress results](CHANGELOG.md#2026-10-30--large-library-and-storage-failure-checks-no-application-release) and [unavailable-storage recovery](CHANGELOG.md#2026-10-30--unavailable-storage-recovery-no-application-release). Simulated failure is not physical quota testing.
 
 ## Optional improvements
+
+- [ ] **Startup and large libraries.** Measure version-manifest and ordered script loading on a cold network before changing bootstrap. Opening the full Scores drawer still builds every visible row. Profile larger libraries before introducing incremental rendering. [Local baseline](DEVELOPMENT.md#practice-and-library-audit-checks)
 
 These are maintenance or product recommendations, not confirmed runtime failures or approved feature work.
 

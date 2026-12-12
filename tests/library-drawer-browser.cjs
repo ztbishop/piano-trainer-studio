@@ -1,0 +1,186 @@
+// Disposable Chrome profile only. Run with Playwright against the local app server.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {chromium} = require('playwright');
+const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
+const fixture = ext => path.join(__dirname, 'fixtures', 'grand-staff-repeat.' + ext);
+
+async function main() {
+    const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
+    try {
+        const context = await browser.newContext({viewport:{width:1160, height:840}});
+        await context.route(/^https?:/, route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        await context.addInitScript(() => {
+            localStorage.setItem('pt_firstRunIntroSeen', 'true');
+            Object.defineProperty(navigator, 'requestMIDIAccess', {value:undefined});
+            const getAll = IDBObjectStore.prototype.getAll;
+            window.fullReads = 0;
+            IDBObjectStore.prototype.getAll = function (...args) {
+                if (this.name === 'scores') window.fullReads++;
+                return getAll.apply(this, args);
+            };
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(9000);
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        const el = id => page.locator('#' + id);
+        const button = name => page.getByRole('button', {name,exact:true});
+        const reads = () => page.evaluate(() => window.fullReads);
+        const resize = async (width, height = 840) => {
+            await page.setViewportSize({width,height});
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        };
+        const snap = async name => {
+            if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS, name+'.png')});
+        };
+        await page.goto(origin);
+        await page.waitForFunction(() => window.ScoresUI && window.CompanionPDF);
+        const music = await fs.readFile(fixture('musicxml'), 'utf8');
+        const pdf = await fs.readFile(fixture('pdf'));
+        const ids = await page.evaluate(async ({music,pdf}) => {
+            const ids = [];
+            for (const [index,name] of ['First','Second'].entries()) {
+                const folder = await ScoreLibrary.createFolder(name);
+                const fileName = name+'.pdf';
+                const file = new File([Uint8Array.from(pdf),'\n% '+name+'\n'], fileName, {type:'application/pdf'});
+                const hash = LibraryPDF.hash(await file.arrayBuffer());
+                const boxes = {1:{page:1,x:.1,y:.1,w:.5,h:.3}};
+                const saved = await ScoreLibrary.saveScore({title:'Study',folderId:folder.id,fileName:'study.musicxml',
+                    fileType:'musicxml',rawData:music,lastOpenedAt:10+index,
+                    attachment:{file,pdf:{hash,fileName,pageCount:2,boxes,mapping:[1,2,1,2,3,4]}}});
+                ids.push(saved.id);
+            }
+            await ScoreLibrary.transaction(['scores'],'readwrite',({scores}) => {
+                for (let n=0; n<100; n++) scores.put({id:'s'+n,title:'Song '+n,fileType:'xml',fileName:n+'.xml',
+                    rawData:'<score-partwise/>',lastOpenedAt:null});
+            });
+            return ids;
+        }, {music,pdf:[...pdf]});
+        await page.reload();
+        await page.waitForFunction(() => window.ScoresUI && window.CompanionPDF);
+        assert.deepEqual(await page.evaluate(async () => (await ScoreLibrary.getRecentScores(1)).map(s=>s.id)), [ids[1]]);
+        const recent = page.locator('#recent-list button').first();
+        await recent.waitFor();
+        assert.equal(await recent.getAttribute('title'),'Study · Second');
+        await recent.press('Enter');
+        await page.waitForFunction(() => CompanionPDF.attachment()?.pdf.fileName==='Second.pdf');
+        assert.equal(await reads(),0,'Opening a recent score should use an ID lookup');
+        await page.reload();
+        await recent.waitFor();
+        await resize(390);
+        await resize(1160);
+        for (let n=1;n<=10;n++) await resize(1160,840+n);
+        assert.equal(await reads(),0,'No whole-library reads for startup, recent lookup or hidden resizes');
+        await el('btn-scores').click();
+        await button('Manage folders').waitFor();
+        assert.equal(await page.evaluate(() => scoreSearchTitles.size),0);
+        const initialReads = await reads();
+        await resize(900);
+        for (const label of ['Manage folders','Manage scores']) {
+            assert(await button(label).evaluate(b => {
+                const own = b.getBoundingClientRect(), pane = b.closest('.scores-split-pane').getBoundingClientRect();
+                return own.left >= pane.left && own.right <= pane.right && b.clientWidth >= b.scrollWidth;
+            }));
+        }
+        await snap('library-desktop');
+        await resize(1160);
+        assert.equal(await reads(),initialReads,'Same-layout resize should preserve the drawer');
+        await button('Manage scores').click();
+        const last = page.locator('.scores-item-button.scores-manage-row-button').last();
+        await last.waitFor();
+        const before = await reads();
+        await last.click();
+        assert.equal(await last.getAttribute('aria-pressed'),'true');
+        assert(await last.evaluate(row => row===document.activeElement && row.parentElement.scrollTop>0));
+        assert(await button('Move').isEnabled());
+        await last.press('Space');
+        assert(await button('Move').isDisabled());
+        assert.equal(await reads(),before);
+        await button('Cancel').click();
+        await button('Manage scores').waitFor();
+        await resize(390);
+        await button('Manage folders').press('Enter');
+        await button('First').press('Space');
+        await snap('library-folders-phone');
+        await button('Second').click();
+        await button('Deselect All').click();
+        await button('Select All').waitFor();
+        assert(await button('Delete').isDisabled());
+        await button('Cancel').click();
+        await button('Manage folders').waitFor();
+        await button('First').click();
+        await page.locator('.scores-search').fill('Grand staff repeat study');
+        await page.waitForFunction(() => scoreSearchTitles.size > 0);
+        await snap('library-search-phone');
+        assert.equal(await page.evaluate(() => scoreSearchTitles.size),1,'Only the active folder should be indexed');
+        assert.equal(await page.locator('.scores-item-button').count(),1);
+        await el('btn-scores').click();
+        await el('scores-panel').waitFor({state:'hidden'});
+
+        // Direct open deliberately has no library ID. Same music + title exist in two folders.
+        await el('file-input').setInputFiles(fixture('musicxml'));
+        await page.waitForFunction(() => !document.querySelector('#pdf-attach').disabled);
+        await el('pdf-file').setInputFiles(fixture('pdf'));
+        await el('pdf-view').waitFor();
+        await el('btn-scores').click();
+        const dialog = page.locator('dialog.scores-pdf-destination');
+        const choices = dialog.getByLabel('Matching library entries');
+        const save = async () => {
+            await el('btn-scores-save-current').click();
+            await dialog.waitFor();
+        };
+        const stored = () => page.evaluate(async ids => Promise.all(ids.map(async id =>
+            (await ScoreLibrary.getScoreById(id)).pdf.fileName)), ids);
+        await save();
+        assert(await choices.evaluate(select => select===document.activeElement));
+        assert(await button('Save PDF').isDisabled());
+        await choices.selectOption({label:'Second / Study · Second.pdf'});
+        assert.match(await dialog.innerText(), /Second\.pdf/);
+        assert.match(await dialog.innerText(), /grand-staff-repeat\.pdf/);
+        assert(await dialog.evaluate(d => d.scrollWidth<=d.clientWidth && d.getBoundingClientRect().right<=innerWidth));
+        await snap('library-choice-phone');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        await page.waitForFunction(() => document.activeElement.id==='btn-scores-save-current');
+        assert.deepEqual(await stored(), ['First.pdf','Second.pdf']);
+
+        await resize(1160);
+        await save();
+        await choices.selectOption({label:'Second / Study · Second.pdf'});
+        await snap('library-choice-desktop');
+        await page.evaluate(async id => {
+            const {pdf} = await ScoreLibrary.getScoreById(id);
+            await ScoreLibrary.updatePdfMapping(id,pdf.hash,{},pdf.mapping);
+        },ids[1]);
+        await button('Replace PDF').click();
+        await page.waitForFunction(() => document.querySelector('#scores-status').textContent.includes('changed'));
+        assert.deepEqual(await stored(), ['First.pdf','Second.pdf']);
+        await save();
+        await choices.selectOption({label:'Second / Study · Second.pdf'});
+        await button('Replace PDF').click();
+        await page.waitForFunction(id => AppState.currentScoreLibraryId===id, ids[1]);
+        assert.deepEqual(await stored(), ['First.pdf','grand-staff-repeat.pdf']);
+        await page.waitForFunction(() => document.querySelector('#scores-panel').getAttribute('aria-busy')==='false');
+        await el('btn-scores').click();
+        await el('scores-panel').waitFor({state:'hidden'});
+        await page.evaluate(id => ScoresUI.openScore({id}), ids[0]);
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment().pdf.fileName),'First.pdf');
+        await el('pdf-file').setInputFiles(fixture('pdf'));
+        await page.waitForFunction(() => CompanionPDF.attachment()?.pdf.fileName==='grand-staff-repeat.pdf');
+        await el('btn-scores').click();
+        await save();
+        assert.equal(await choices.count(),0,'Opening a library copy keeps the destination explicit');
+        await dialog.getByRole('button',{name:'Save a copy'}).click();
+        await page.getByLabel('Score title').fill('Separate study');
+        await button('Save copy').click();
+        await page.locator('dialog').getByRole('button',{name:'Unfiled',exact:true}).click();
+        await page.waitForFunction(() => AppState.currentScoreTitle==='Separate study');
+        assert.deepEqual(await stored(),['First.pdf','grand-staff-repeat.pdf']);
+        assert.equal(await page.evaluate(async () => (await ScoreLibrary.getAllScores()).length),103);
+        assert.deepEqual(errors,[]);
+        console.log('Passed hidden and visible library reads, recents, scoped search, selection, PDF choices, stale save, exact replacement and separate copy.');
+    } finally { await browser.close(); }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

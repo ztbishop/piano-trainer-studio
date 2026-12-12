@@ -7,7 +7,7 @@ function section(start, end) { const a=core.indexOf(start), b=core.indexOf(end,a
 let id=0;
 const timers=new Map(), frames=new Map(), starts=[], clicks=[];
 const AppState={isPlaying:true,baseBpm:120,speedPercent:1};
-const context=vm.createContext({AppState, Set,
+const context=vm.createContext({AppState, Set, hasPlayableScore:true, needsSampledPlayback:()=>true,
  setTimeout(fn){timers.set(++id,fn);return id;},clearTimeout(id){timers.delete(id);},
  requestAnimationFrame(fn){frames.set(++id,fn);return id;},cancelAnimationFrame(id){frames.delete(id);},
  osmd:{cursor:{Iterator:{CurrentMeasureIndex:0}},Sheet:{SourceMeasures:[{ActiveTimeSignature:{Numerator:2}}]}},

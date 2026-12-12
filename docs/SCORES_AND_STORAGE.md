@@ -27,7 +27,9 @@ Direct Open is temporary. Add File(s) uses the selected user folder, or Unfiled 
 
 The Current score area identifies the loaded score independently of search/folder selection. It shows Saved, Demo (not saved), or Not saved to library. Equality uses exact XML text or binary bytes, never filenames or converter-normalized MXL. Existing duplicates and starter copies are not removed. A retained library ID alone is insufficient after transposition.
 
-Save to Library creates a new record only if the exact current content is not already saved. An attached PDF can be added to or replaced on the matching entry. When intentional copies exist, an open library entry takes precedence. Save a copy creates a separate record. Title and folder selection for new entries use modal dialogs with cancellation. The save captures the current score and attachment before opening the dialogs.
+**Save to Library** creates a new record only if the exact current music is not already saved. **Save a copy** creates a separate record. Title and folder selection for new entries use modal dialogs with cancellation. The save captures the current score and attachment before opening the dialogs.
+
+When attaching a PDF, an exact match to the open library entry takes precedence. If you opened a file directly and several library copies match its music, choose the destination by folder, title and existing PDF. **Replace PDF** replaces the named entry’s PDF, markings and repeat assignments. **Save a copy** preserves the existing edition. Cancel or Escape leaves the library unchanged. The write transaction rechecks the selected entry and rejects the update if its music, title, folder or PDF data changed while the dialog was open. This confirmation applies to manual saves. The [existing autosave for markings on a bound PDF](COMPANION_PDF.md#save-and-reopen-a-marked-pdf) continues during editing.
 
 Transpose starts from `currentScoreOriginalData` every time. Saving the current transposed score stores the transformed data; reopening that saved record treats it as its own source. The record does not retain a separate full original/transpose history. See [Rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 
@@ -45,11 +47,11 @@ The library checks byte equality when reusing a hash. Replacing a PDF or deletin
 
 `ScoreLibrary.transaction()` owns IndexedDB transaction completion/errors. It preserves the original request failure and waits for abort/rollback before reporting failure; failed database opens may be retried. Keep asynchronous work such as conversion outside an active write transaction; queue IDB requests through the existing transaction pattern.
 
-Folder/score lists are loaded and sorted in JavaScript. Recent scores are selected by last-opened time. UI folder IDs `__all__` and `__unfiled__` represent views; real unfiled records have `folderId: null`. Multi-select move/delete and folder-with-scores deletion are explicit operations; ordinary `deleteFolder()` requires an empty folder.
+Recent scores use a descending cursor over the existing `by_lastOpenedAt` index. Opening a recent entry reads the current record by ID through the same guarded loader used in Scores. The full folder and score lists are loaded and sorted when the drawer opens. Resizing rebuilds those lists only when the open drawer crosses the 900-pixel layout breakpoint. UI folder IDs `__all__` and `__unfiled__` represent views. Real unfiled records have `folderId: null`. **Manage scores** and **Manage folders** keep the selected row in view while you choose individual entries. Multi-select move/delete and folder-with-scores deletion are explicit operations. Ordinary `deleteFolder()` requires an empty folder.
 
 Bundled demos are read from `assets/Starter_Scores.json` (17 scores) into a session cache and displayed in a permanent `__demos__` system folder at the bottom. They are never inserted into IndexedDB, included in All Scores/backups, renamed, moved, or deleted. Save to Library creates an ordinary editable copy. Existing starter folders/scores and the obsolete `pt_starterLibraryImported_v1` flag are left untouched; automatic starter seeding is removed. The appended **Expressive Playback Demo** is an original eight-measure comparison study; its listening guide is in [MIDI/audio](MIDI_AUDIO_LED.md#expression-comparison-demo). Preserve existing demo array order because runtime demo IDs use the array index.
 
-Search filters the active folder by saved title, filename, and embedded MusicXML work/movement titles, case-insensitively. `scores-ui.js` caches extracted titles for the session; failed metadata extraction falls back to title/filename search and never prevents opening the original MXL. No stored title or raw data is rewritten.
+Search filters the active folder by saved title, filename, and embedded MusicXML work/movement titles, case-insensitively. `scores-ui.js` extracts embedded titles for the active folder on demand when you enter a search and caches them for the session. Failed metadata extraction falls back to title/filename search and never prevents opening the original MXL. No stored title or raw data is rewritten.
 
 Song menus download saved MusicXML or MXL. Folder exports include the selected folder, its scores and their referenced PDFs. Both full and folder backups use the same merge preview.
 
@@ -85,7 +87,7 @@ Use disposable data and backups for restore/deletion tests. Never clear the user
 
 ## Preferences and lifecycle
 
-`RESETTABLE_PREFERENCE_KEYS` is the canonical global settings allowlist. Key families cover device IDs/names/channels, piano size, audio/MIDI routing, volumes, UI display, debug, LED transport/brightness/calibration, and trainer/metronome options. Do not infer active persistence from a declared key alone.
+`RESETTABLE_PREFERENCE_KEYS` is the canonical global settings allowlist. Key families cover device IDs/names/channels, piano size, audio/MIDI routing, volumes, UI display, debug, LED transport/brightness/calibration, and trainer/metronome options. The display preference `pt_keyboardSize` accepts `fit` (default) or `large`. It leaves the physical piano range unchanged and can be omitted in older backups.
 
 - `seedFirstRunDefaults()` uses `pt_firstRunInit_20260321`; imports set the persistent first-run marker; the legacy session skip marker remains readable for compatibility.
 - Input velocity and live low-latency monitoring are explicitly forced on at startup, even though legacy storage keys exist.

@@ -76,8 +76,8 @@
 
         <div class="menu-center">
             <div class="menu-group transport-group">
-                <button id="btn-play">▶ Play</button>
-                <button id="btn-reset">⏮ Reset</button>
+                <button id="btn-play" disabled>▶ Play</button>
+                <button id="btn-reset" disabled>⏮ Reset</button>
             </div>
 
             <div class="menu-separator" aria-hidden="true"></div>
@@ -89,18 +89,31 @@
                 <button id="btn-more">⋯ More ▾</button>
             </div>
 
-            <div class="menu-separator" aria-hidden="true"></div>
-
-            <div class="menu-group score-display">
-                Score: <span id="live-score">100%</span>
-            </div>
         </div>
 
         <div class="menu-right">
+            <button type="button" id="practice-status" class="score-display" aria-label="Practice status and results" aria-describedby="session-detail live-score" popovertarget="practice-review" hidden>
+                <span><span id="session-mode"></span> · <strong id="live-score">—</strong></span>
+                <span id="session-detail"></span>
+            </button>
             <button id="btn-options">⚙ Settings</button>
         </div>
     </nav>
 
+    <section popover id="practice-review" aria-labelledby="review-title">
+        <h2 id="review-title">Practice results</h2>
+        <p id="review-setup"></p>
+        <dl>
+            <div><dt>Accuracy</dt><dd id="review-accuracy">—</dd></div>
+            <div><dt>Correct</dt><dd id="review-correct">0</dd></div>
+            <div><dt>Wrong / missed</dt><dd id="review-wrong">0</dd></div>
+        </dl>
+        <p id="review-hint">Pause to retry.</p>
+        <div class="review-actions">
+            <button type="button" id="retry-practice">Retry</button>
+            <button type="button" popovertarget="practice-review" popovertargetaction="hide">Close</button>
+        </div>
+    </section>
 
 
     <div id="scores-panel" class="scores-drawer popup-surface hidden">
@@ -574,6 +587,12 @@
                 <div class="practice-row display-toggle-row">
                     <label><input type="checkbox" id="check-autoscroll" checked> Auto Scroll</label>
                     <label><input type="checkbox" id="check-keyboard" checked> Virtual Keyboard</label>
+                    <label id="keyboard-size-row">Key size
+                        <select id="keyboard-size">
+                            <option value="fit">Fit all keys</option>
+                            <option value="large">Large keys</option>
+                        </select>
+                    </label>
                     <label><input type="checkbox" id="check-fullscreen-on-play"> Full Screen on Play</label>
                 </div>
             </div>
@@ -810,17 +829,22 @@
         <div id="music-area" role="region" aria-label="Digital notation" tabindex="0">
           <section id="score-empty-state" class="score-empty-state" aria-labelledby="score-empty-title">
             <div class="score-empty-content">
-              <span class="score-empty-icon" aria-hidden="true">🎹</span>
-              <h2 id="score-empty-title">Load a score to begin</h2>
-              <p class="score-empty-lead">Drop a score here, or choose a file or demo from <strong>Scores</strong>.</p>
-              <div class="score-empty-details">
-                <p>MusicXML / MXL recommended. MIDI also supported.</p>
-                <p>Open a PDF to see practice score and attachment options.</p>
+              <div class="welcome-name">Piano Trainer Studio</div>
+              <h2 id="score-empty-title">Start practicing</h2>
+              <p class="score-empty-lead">Open a score or learn a melody with a demo.</p>
+              <div class="welcome-actions">
+                <button type="button" id="welcome-open">Open a file</button>
+                <button type="button" id="welcome-demo">Try a demo</button>
               </div>
-              <p class="score-empty-related">
-                For fretted instruments, try <a href="https://ztbishop.github.io/guitar-trainer-studio/" target="_blank" rel="noopener noreferrer">Guitar Trainer Studio</a>.<br>
-                Open Guitar Pro, MusicXML, or MIDI files, and sync scores or PDFs to audio or video.
-              </p>
+              <p class="score-empty-details">Drop a score here. MusicXML and MXL work best. MIDI and PDF are also supported.</p>
+              <section id="recent-scores" aria-labelledby="recent-title" hidden>
+                <h3 id="recent-title">Recently opened</h3>
+                <div id="recent-list"></div>
+              </section>
+              <div class="welcome-links">
+                <button type="button" id="welcome-midi">Set up a MIDI keyboard</button>
+                <button type="button" id="welcome-guide">Quick start</button>
+              </div>
             </div>
           </section>
           <div id="canvas-wrapper">
@@ -838,9 +862,12 @@
     <script type="module" src="js/pdf-companion.js"></script>
     <div id="trainer-bottom-stack">
         <div id="virtual-keyboard-container" class="hidden">
+            <button id="keys-lower" type="button" aria-label="Show lower keys" hidden>‹</button>
             <div id="virtual-keyboard"></div>
+            <button id="keys-higher" type="button" aria-label="Show higher keys" hidden>›</button>
         </div>
     </div>
+    <div id="piano-loading" role="status" hidden></div>
 
     <div id="led-calibration-panel" class="hidden">
         <div class="led-calibration-header">
@@ -887,6 +914,7 @@
     <script>document.write('<script src="js/trainer-core.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
     <script>document.write('<script src="js/numeric-controls.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
     <script>document.write('<script src="js/appearance.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
+    <script>document.write('<script src="js/practice-ui.js?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__ || 'dev') + '"><\/script>');</script>
 
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9ef0ca1099134ab6b1d3f52afe503920"}'></script><!-- End Cloudflare Web Analytics -->
 
