@@ -47,10 +47,13 @@ export function mountPdfEditor(view) {
                 <button type="button" data-field="previous-bar" aria-label="Previous measure" title="Previous measure (←)">← Previous</button>
                 <button type="button" data-field="next-bar" aria-label="Next measure" title="Next measure (→)">Next →</button>
               </div>
-              <label class="pdf-review-attack">Attack <select data-field="attack"></select></label>
-              <div class="pdf-review-gaps">
+              <div class="pdf-review-attack">
+                <label>Attack <select data-field="attack"></select></label>
                 <button type="button" data-field="missing">Next missing</button>
+              </div>
+              <div class="pdf-review-gaps">
                 <label title="After you click to place a missing note, select the next missing position."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
+                <label><input type="checkbox" data-field="auto-suggest"> Show suggestions automatically</label>
               </div>
               <figure class="pdf-review-reference">
                 <figcaption>Digital score</figcaption>

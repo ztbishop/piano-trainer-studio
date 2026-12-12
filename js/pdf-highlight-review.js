@@ -5,6 +5,7 @@ export function highlightReview(dialog) {
   const get = name => dialog.querySelector('[data-field="'+name+'"]');
   const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
   const status = get('status'), next = get('missing');
+  const autoSuggest = get('auto-suggest');
   const previousBar = get('previous-bar'), nextBar = get('next-bar');
   const referenceStaff = get('reference-staff');
   let draft, renderId = 0, task;
@@ -38,6 +39,7 @@ export function highlightReview(dialog) {
       : 'Every attack has a position. Check the marks before saving.');
     next.disabled = !missing;
     const options = suggestedPositions(points, attack.selectedIndex);
+    if (autoSuggest.checked && preview === null && options.length) preview = 0;
     const suggest = get('suggest'), accept = get('accept');
     suggest.hidden = !options.length || (preview !== null && options.length === 1);
     suggest.textContent = preview === null ? 'Suggest a position' : 'Next suggestion';
@@ -47,7 +49,7 @@ export function highlightReview(dialog) {
       tick.style.left = 100*options[preview]+'%';
       tick.className = 'suggestion';
       markers.append(tick);
-      status.textContent = 'Suggestion '+(preview+1)+' of '+options.length+'. Check the dashed line against the printed note.';
+      status.textContent = notice+'Suggestion '+(preview+1)+' of '+options.length+' · '+missing+' missing ('+missingHere+' in this measure). Click the printed note or choose Use suggestion.';
     } else if (points[attack.selectedIndex]?.x === null && !options.length) {
       status.textContent += ' No matching printed position is available here. Click the note or leave it open.';
     }
@@ -90,6 +92,7 @@ export function highlightReview(dialog) {
   };
   get('slider').oninput = e => place(Number(e.target.value));
   get('clear').onclick = () => place(null);
+  autoSuggest.onchange = () => { preview=null; update(); };
   get('suggest').onclick = () => {
     const options = suggestedPositions(draft.rows[bar.selectedIndex].points, attack.selectedIndex);
     preview = preview === null ? 0 : (preview+1)%options.length;

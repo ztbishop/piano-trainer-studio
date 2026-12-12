@@ -5557,9 +5557,9 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     grid-template-areas: "measure reference" "attack reference" "gaps reference";
     align-items: center; gap: .3rem .8rem;
 }
-.pdf-review-measures, .pdf-review-gaps { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
+.pdf-review-measures, .pdf-review-attack, .pdf-review-gaps { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
 .pdf-review-measures { grid-area: measure; }
-.pdf-review-attack { grid-area: attack; justify-self: start; }
+.pdf-review-attack { grid-area: attack; min-width: 0; }
 .pdf-review-gaps { grid-area: gaps; }
 #pdf-highlight-review .pdf-review-selection label { min-width: 0; max-width: 100%; }
 #pdf-highlight-review .pdf-review-selection select { min-width: 0; }
@@ -5575,7 +5575,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
         grid-template-columns: minmax(0, 1fr) 8.5rem;
         grid-template-areas: "measure measure" "attack reference" "gaps gaps";
     }
-    #pdf-highlight-review .pdf-review-attack { flex-wrap: wrap; }
+    #pdf-highlight-review .pdf-review-attack label { flex-wrap: wrap; }
 }
 #pdf-highlight-review button:not([data-field="picture"]), #pdf-highlight-review select { border: 1px solid #abb4bd; border-radius: .35rem; padding: .4rem .6rem; }
 #pdf-highlight-review [data-field="save"] { color: white; background: #185d97; }

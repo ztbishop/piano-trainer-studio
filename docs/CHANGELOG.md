@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Preview suggested PDF positions automatically
+
+Enable **Show suggestions automatically** to see the first candidate at each missing position. The dashed line stays a preview until you place a mark or choose **Use suggestion**. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 12, 2026 — Compare pitches while placing PDF highlights
 
 The highlight editor shows the selected digital note or chord on a grand staff. Turn on **Auto-advance on click** to move directly to the next gap when you click a missing position in the PDF. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)

@@ -27,7 +27,7 @@ async function main() {
       {version:2,folders:[],pdfs:[{hash,data}],scores:[{id:'legacy-markers',title:'Repeat study',fileName:'study.musicxml',
         rawData:{kind:'text',text:fixture('musicxml').toString()},pdf:{hash,fileName:'study.pdf',pageCount:2,
           mapping:[1,2,1,2,3,4],boxes:{
-            1:{page:1,x:.15,y:.2,w:.4,h:.12,highlights:{source:1,points:[{t:0,x:.4,candidates:[.4]}]}},
+            1:{page:1,x:.15,y:.2,w:.4,h:.12,highlights:{source:1,points:[{t:0,x:.4,candidates:[.4,.6]}]}},
             2:{page:1,x:.55,y:.2,w:.4,h:.12,highlights:{source:2,points:[{t:0,x:.4}]}}
           }}}]};
     const title = backup.scores[0].title;
@@ -83,6 +83,9 @@ async function main() {
         assert.deepEqual(heads.sort(),pitches);
       }
       await edit();
+      const autoSuggest = p.getByRole('checkbox',{name:'Show suggestions automatically',exact:true});
+      const preview = field('markers').locator('.suggestion');
+      assert.equal(await autoSuggest.isChecked(),false);
       await expectPitches(['C3','C4']);
       // Middle C is on the shared ledger and bass C3 is between D3 and B2.
       const geometry = await field('reference-staff').locator('svg').evaluate(svg=>{
@@ -117,12 +120,34 @@ async function main() {
       assert.equal(await field('bar').inputValue(),'2');
       assert.match(await field('status').innerText(),/2 missing positions across this review \(1 in this measure\)/);
       await p.setViewportSize({width:390,height:844});
-      for (const name of ['bar','previous-bar','next-bar','attack','missing','auto-next-missing','reference-staff']) {
+      for (const name of ['bar','previous-bar','next-bar','attack','missing','auto-next-missing','auto-suggest','reference-staff']) {
         const rect = await field(name).boundingBox();
         assert(rect && rect.x>=0 && rect.x+rect.width<=390,name+' fits the narrow review');
       }
       await field('missing').click();
       assert.equal(await field('bar').inputValue(),'1');
+      assert(await preview.isHidden(),'suggestions start as a manual choice');
+      await autoSuggest.check();
+      assert.equal(await preview.evaluate(line=>line.style.left),'40%');
+      assert.match(await field('attack').locator('option:checked').innerText(),/missing/);
+      if (process.env.PT_TEST_SCREENSHOTS) {
+        const review = p.locator('#pdf-highlight-review');
+        await review.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'automatic-preview-phone.png')});
+        await p.setViewportSize({width:1240,height:820});
+        await review.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'automatic-preview-desktop.png')});
+        await p.setViewportSize({width:390,height:844});
+      }
+      await field('suggest').click();
+      assert.equal(await preview.evaluate(line=>line.style.left),'60%','can inspect another candidate');
+      await field('missing').click();
+      assert.equal(await field('bar').inputValue(),'2');
+      assert(await preview.isHidden(),'a gap without candidates stays blank');
+      assert(await field('accept').isHidden());
+      await field('previous-bar').click();
+      assert.equal(await preview.evaluate(line=>line.style.left),'40%','returning previews the first candidate');
+      await autoSuggest.uncheck();
+      assert(await preview.isHidden());
+      assert(await field('accept').isHidden());
       // Check ordinary manual placement first, then opt into following the gaps.
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'1');
@@ -149,8 +174,11 @@ async function main() {
       await edit();
       assert(await field('missing').isDisabled());
       await field('clear').click();
+      await autoSuggest.check();
+      assert(await preview.isVisible());
       await field('save').click();
       await open(title);
+      assert.equal((await snapshot()).boxes[1].highlights.points[0].x,null,'saving a preview leaves the spot open');
       await p.locator('#mode-wait').evaluate(r=>r.click());
       await p.locator('#btn-play').click();
       const unplaced = p.locator('.pdf-beat-mark.active-event:not([data-printed-position])');
@@ -164,21 +192,27 @@ async function main() {
       for (const action of ['cancel','save']) {
         await edit();
         await field('missing').click();
-        await field('suggest').click();
+        await autoSuggest.check();
+        assert.equal(await preview.evaluate(line=>line.style.left),'40%');
+        if (action==='save') await field('suggest').click();
         await field('accept').click();
+        assert(await preview.isHidden());
         await field(action).click();
         await open(title);
         const x = (await snapshot()).boxes[1].highlights.points[0].x;
-        assert.equal(x,action==='save' ? .4 : null);
+        assert.equal(x,action==='save' ? .6 : null);
       }
       await edit();
       await field('clear').click();
       await field('next-bar').click();
       await field('clear').click();
       await field('auto-next-missing').check();
+      await autoSuggest.check();
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'1','wraps to an earlier gap');
+      assert.equal(await preview.evaluate(line=>line.style.left),'40%','auto-advance previews the next gap');
       await field('picture').click();
+      assert(await preview.isHidden());
       await field('save').click();
       await open(title);
       const corrected = await snapshot();
