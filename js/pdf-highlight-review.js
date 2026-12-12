@@ -117,11 +117,12 @@ export function highlightReview(dialog) {
     if (advanceIfMissing && filledGap && draft.missing) selectNextMissing();
     else update();
   }
+  const placeOnClick = x => place(x, get('auto-next-missing').checked);
   picture.onclick = e => {
     if (!e.detail) return;
     const bounds = picture.getBoundingClientRect();
     const x = Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width));
-    place(x, get('auto-next-missing').checked);
+    placeOnClick(x);
   };
   slider.oninput = e => place(Number(e.target.value));
   get('clear').onclick = () => place(null);
@@ -131,7 +132,7 @@ export function highlightReview(dialog) {
     preview = preview === null ? 0 : (preview+1)%options.length;
     update();
   };
-  get('accept').onclick = () => place(suggestedPositions(draft.rows[bar.selectedIndex].points, attack.selectedIndex)[preview]);
+  get('accept').onclick = () => placeOnClick(suggestedPositions(draft.rows[bar.selectedIndex].points, attack.selectedIndex)[preview]);
   attack.onchange = () => { preview=null; update(); };
   bar.onchange = () => { preview=null; update(0); showBar(); };
   function stepMeasure(offset) {

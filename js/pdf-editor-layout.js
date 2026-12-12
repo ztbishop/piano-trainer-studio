@@ -53,7 +53,7 @@ export function mountPdfEditor(view) {
                   <button type="button" data-field="missing">Next missing</button>
                 </div>
                 <div class="pdf-review-gaps">
-                  <label title="After you click to place a missing note, select the next missing position."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
+                  <label title="Go to the next missing position after clicking the PDF or choosing Use suggestion."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
                   <label><input type="checkbox" data-field="auto-suggest"> Show suggestions automatically</label>
                 </div>
                 <figure class="pdf-review-reference">

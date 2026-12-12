@@ -30,6 +30,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
   - [x] Offer automatic dashed previews for missing PDF positions. Chrome verified manual and automatic review, advancing into a gap, and reopening a score saved with an unconfirmed preview. [Preview checks](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Document Piano’s shipped Audiveris workflows and their implementation commits for Guitar Trainer’s reuse assessment. Guitar runtime acceptance is pending a Guitar-side trial. [Cross-project handoff](AUDIVERIS_GUITAR_HANDOFF.md)
   - [x] Reproduced a crossed PDF mark blocking Save and resetting the selected attack. Chrome verified immediate rejection, saving with gaps, reimport around corrections, library failure handling and preview bounds at 1280 and 390 pixels. [Review regression](DEVELOPMENT.md#audiveris-pdf-highlight-import)
+  - [x] Honor **Auto-advance on click** when accepting a PDF suggestion. Chrome verified all four review settings combinations, the next dashed preview, stopping at the last gap and saving only confirmed marks. [Review checks](DEVELOPMENT.md#audiveris-pdf-highlight-import)
 
 ### Companion scores and practice workflows
 

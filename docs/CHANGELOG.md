@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Advance after accepting a PDF suggestion
+
+With **Auto-advance on click** enabled, **Use suggestion** selects the next missing position. Enable **Show suggestions automatically** to preview the next candidate when available. The last correction stays selected. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)
+
 ## December 12, 2026 — Save partial PDF highlights without losing your place
 
 The editor flags overlapping or crossed positions as you place them. Save, Cancel and warnings stay visible while you scroll. Reimporting preserves corrections and leaves conflicting automatic positions blank. Short staff previews show more of the notes above and below the staff. [PDF review](COMPANION_PDF.md#optional-audiveris-highlights)
