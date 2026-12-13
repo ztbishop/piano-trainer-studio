@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] Move optional cursor tools out of measure marking. Improve beat line alignment from the digital score and PDF without a scan. [Grand-staff checks](../tests/pdf-entrances-browser.cjs) and [marker checks](../tests/pdf-marker-controls-browser.cjs) cover playback, repeats and independent cursor settings. Physical playing and tablet acceptance remain open.
+
 - [x] **Temporary review loops from results and history.** [Chrome history checks](../tests/practice-history-browser.cjs) covered graded attempts, range and single-measure selection, multiple suggestions, Save, Return, disabled ranges and focus. [Transfer checks](../tests/practice-transfer-browser.cjs) covered matching scores and hands, Speed Trainer and phone layout. Physical iPad and MIDIWeb acceptance remain open.
 
 - [x] **Practice data in library transfers.** [Fresh-profile checks](../tests/practice-transfer-browser.cjs) verified full and folder scope, preserving local loops, repeated imports, pending history, older files, malformed optional data, transaction failure, blocked storage and quota. [Recorder checks](../tests/practice-history.cjs) covered the 50-entry limit and exact duplicates.

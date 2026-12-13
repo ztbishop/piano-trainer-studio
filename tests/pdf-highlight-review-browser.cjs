@@ -33,6 +33,7 @@ async function main() {
     async function edit() {
       await openPdfMenu(page);
       await page.locator('#pdf-resume-positions').click();
+      await page.locator('#pdf-edit-positions').click();
       await page.waitForFunction(()=>!document.querySelector('#pdf-highlight-review [data-field=picture]').disabled);
     }
     async function reopen() {

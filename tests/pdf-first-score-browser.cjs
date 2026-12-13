@@ -59,7 +59,7 @@ async function main() {
     await field('save').waitFor();
     const firstBar = await field('bar').inputValue();
     await field('clear').click();
-    await highlights.getByRole('button',{name:'Save highlights'}).click();
+    await highlights.getByRole('button',{name:'Save positions'}).click();
     assert.equal(await page.evaluate(()=>Object.keys(CompanionPDF.attachment().pdf.boxes).length),25);
     await page.setViewportSize({width:1280,height:820});
     await page.locator('#mode-wait').evaluate(r => r.click());
@@ -90,7 +90,8 @@ async function main() {
     await page.locator('#pdf-toggle').click();
     await page.locator('[data-view="notation"]').click();
     await openPdfMenu(page);
-    await page.getByRole('button',{name:'Edit saved note positions…'}).click();
+    await page.getByRole('button',{name:'Edit note positions…'}).click();
+    await page.locator('#pdf-edit-positions').click();
     assert(!(await field('missing').isDisabled()));
     await field('missing').click();
     await field('bar').selectOption(firstBar);
@@ -109,8 +110,9 @@ async function main() {
     await openPdfMenu(page);
     page.once('dialog',d=>d.accept());
     await page.locator('#pdf-forget').click();
-    await page.getByRole('button',{name:'Use existing Audiveris scan'}).click();
-    await highlights.getByRole('button',{name:'Save highlights'}).waitFor();
+    await require('./pdf-menu.cjs').openCursorSetup(page);
+    await page.getByRole('button',{name:'Use existing scan'}).click();
+    await highlights.getByRole('button',{name:'Save positions'}).waitFor();
     await highlights.getByRole('button',{name:'Cancel'}).click();
     assert.deepEqual(await snapshot(),before);
     assert.equal(submissions,0);

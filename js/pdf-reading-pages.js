@@ -2,28 +2,48 @@
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
 import {beatInset, readBeatGlyphs, rasterBeatRows, rasterInset} from './pdf-beat-anchors.js';
 import {rasterStaves, readPdfRaster} from './pdf-measure-detection.js';
+import {printedBeats} from './pdf-written-beats.js';
+import {adjustedBeatStrip} from './pdf-beat-placement.js';
+import {timeKey} from './pdf-audiveris.js';
 
-export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady, useNotes) {
+export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady, useNotes, sourceFor) {
   let pages = [], width = 0, observer, active, range, scrollFrame = 0;
   const targets = new Map();
   const noteTargets = new Map();
   const evidence = new WeakMap(), marks = new WeakMap();
-  function setBeatInset(el, box, p) {
+  function setBeatInset(el, box, p, spots = null) {
     const inset = beatInset(box, p.beatGlyphs || []);
-    evidence.set(el, {box, inset, afterRest:beatInset(box,p.beatGlyphs || [],true), rows:p.rows});
+    evidence.set(el, {box, inset, afterRest:beatInset(box,p.beatGlyphs || [],true), rows:p.rows,spots});
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
     for (const mark of el.querySelectorAll('.pdf-beat-mark')) layoutMark(mark);
   }
   function prepareBeatAnchors(p) {
     if (p.beatScan || !p.beatBoxes.size || root.classList.contains('marking')) return;
+    const boxes = p.beatBoxes;
+    const current = () => p.node.isConnected && p.beatBoxes === boxes && !root.classList.contains('marking');
     p.beatScan = readBeatGlyphs(p.pdf, p.base).then(async glyphs => {
-      if (glyphs === null && p.node.isConnected) {
-        p.rows = await readPdfRaster(p.pdf,(gray,w,h) => rasterBeatRows(gray,w,h,rasterStaves(gray,w,h)));
-      }
+      if (!current()) return;
       p.beatGlyphs = glyphs;
-      for (const [el, box] of p.beatBoxes) setBeatInset(el, box, p);
-      if (p.node.isConnected) anchorsReady();
-    }).catch(() => { p.beatGlyphs = []; });
+      for (const [el, box] of boxes) setBeatInset(el, box, p);
+      if (p.base.rotation || !sourceFor && glyphs !== null) return;
+      // Reuse the image-only entrance scan. Discard pixels after matching.
+      const raster = await readPdfRaster(p.pdf,(pixels,width,height) =>
+        ({pixels,width,height,staves:rasterStaves(pixels,width,height)}));
+      if (!current()) return;
+      if (glyphs === null) p.rows = rasterBeatRows(raster.pixels,raster.width,raster.height,raster.staves);
+      let start = performance.now();
+      for (const [el, box] of boxes) {
+        if (performance.now()-start > 5) {
+          await new Promise(resolve=>setTimeout(resolve,0));
+          if (!current()) return;
+          start = performance.now();
+        }
+        const source = sourceFor?.(Number(el.dataset.measure));
+        const spots = printedBeats(raster, box, source);
+        setBeatInset(el, box, p, spots);
+      }
+    }).catch(() => { /* The ordinary estimate remains available. */ })
+      .finally(() => { if (current()) anchorsReady(); });
   }
   function release(p) {
     p.task?.cancel();
@@ -93,7 +113,8 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   function populate(boxes, makeBox, noteAnchors = {}) {
     pages.forEach(p => {
       p.layer.replaceChildren();
-      p.beatBoxes.clear();
+      p.beatBoxes = new Map();
+      p.beatScan = null;
     });
     targets.clear();
     noteTargets.clear();
@@ -221,8 +242,12 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     // maps to the space between that notehead and the barline.
     const origin = inset ? opening?.fraction || 0 : 0;
     const scale = (1-inset)/(1-origin);
-    mark.style.left = 100*(inset+(start-origin)*scale)+'%';
-    mark.style.width = 100*(end-start)*scale+'%';
+    const left = inset+(start-origin)*scale;
+    const width = (end-start)*scale;
+    const match = data?.spots?.get(timeKey(start));
+    const aligned = adjustedBeatStrip(1-scale, match);
+    mark.style.left = 100*(aligned ? aligned.start : left)+'%';
+    mark.style.width = 100*(aligned ? aligned.end-aligned.start : width)+'%';
   }
   function addBeatMark(number, start, end, opening, spot) {
     const target = targets.get(number);

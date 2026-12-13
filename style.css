@@ -5576,6 +5576,20 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-reading-controls select { min-width: 0; max-width: 70%; }
 #pdf-marker-controls { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .35rem; margin: 0; min-width: 0; }
 #pdf-marker-controls[hidden] { display: none; }
+#pdf-resume-positions { grid-column: 1 / -1; }
+#pdf-cursor-setup {
+    max-width: min(26rem, 92vw); max-height: 92dvh; box-sizing: border-box;
+    padding: 1.1rem; border: 1px solid #87929c; border-radius: .6rem;
+}
+#pdf-cursor-setup::backdrop { background: rgb(20 29 42 / 45%); }
+#pdf-cursor-setup h2 { margin: 0; font-size: 1.2rem; }
+#pdf-cursor-setup button:not([hidden]) {
+    display: block; width: 100%; margin-top: .5rem; min-height: 42px; padding: .5rem;
+    border: 1px solid #87929c; border-radius: .4rem;
+}
+#pdf-cursor-setup button:not([hidden]):first-of-type,
+#pdf-cursor-setup #pdf-edit-positions[hidden] + button { background: #185d97; color: #fff; }
+#pdf-cursor-setup #pdf-close-setup { margin-top: 1rem; }
 #pdf-marker-controls label { display: flex; align-items: center; gap: .3rem; }
 .scores-tools-list:has(#pdf-marker-controls:not([hidden])) {
     width: min(20rem, calc(100vw - 4rem)); max-height: 64dvh; overflow: auto;

@@ -42,6 +42,14 @@ async function main(){
     assert.deepEqual(leadingRest,[0,0.3],'Use a post-rest glyph only when the score confirms the rest');
     await el('file-input').setInputFiles(path.join(__dirname,'fixtures','piano-entrances.musicxml'));
     await page.waitForFunction(()=>AppState.currentScoreFileName==='piano-entrances.musicxml'&&!document.querySelector('#pdf-attach').disabled);
+    const source = await page.evaluate(async()=>{
+      const {writtenAttacks,printedSources}=await import('./js/pdf-written-beats.js');
+      const sources=printedSources([1,1,2,2],[1,1,2,3].map(measure=>({measure})));
+      return {first:writtenAttacks(1).attacks[0],bass:writtenAttacks(5).attacks[0],
+        repeat:sources.get(1),collision:sources.get(2)};
+    });
+    assert.deepEqual(source,{first:{start:.125,notes:[{staff:0,step:6},{staff:1,step:4}]},
+      bass:{start:0,notes:[{staff:1,step:4}]},repeat:1,collision:null});
     await el('pdf-file').setInputFiles(path.join(__dirname,'fixtures','piano-entrances.pdf'));
     await el('pdf-map').waitFor({state:'visible'});
     for(const box of openings){
@@ -71,7 +79,8 @@ async function main(){
         if(!active.length)return;
         const rect=active[0].getBoundingClientRect(),paper=active[0].closest('.pdf-reading-page').getBoundingClientRect();
         entrances.push({m:Number(active[0].parentElement.dataset.measure),t:t-m.AbsoluteTimestamp.RealValue,
-          count:active.length,x:(rect.x-paper.x)*1440/paper.width});
+          count:active.length,x:(rect.x-paper.x)*1440/paper.width,
+          center:(rect.x+rect.width/2-paper.x)*1440/paper.width});
       };
       updateTempo('percent',200);
     });
@@ -80,13 +89,21 @@ async function main(){
     await el('btn-play').click();
     const events=await page.evaluate(()=>entrances);
     assert(events.every(e=>e.count===1));
+    // The second printed onset in measure 5 is left of the proportional strip.
+    // This checks the final reader output, including the actual staff pair.
+    const second=events.find(e=>e.m===5 && e.t===.25);
+    assert(Math.abs(second.center-231)<5,JSON.stringify(second));
+    console.log('Bass-first measure, second strip center',second.center.toFixed(1));
     for(const {m,first} of openings){
       const row=events.filter(e=>e.m===m);
       const offsets=[0,.125,.25,.375,.5,.625,.75,.875];
       const expected=m===1?offsets.slice(1).concat(offsets.slice(1)):m===5?offsets.filter(t=>t!==.125):offsets;
       assert.deepEqual(row.map(e=>e.t),expected);
-      for(const entry of row.filter(e=>e.t===expected[0]))assert(Math.abs(entry.x-first)<6,JSON.stringify(entry));
-      console.log('Measure',m,'first strip',row[0].x.toFixed(1),'expected',first,'attacks',row.length);
+      // The ordinary interval starts at the note. On the unevenly spaced
+      // bass-first line the whole measure uses strips centered on noteheads.
+      const position = e => m===5 ? e.center : e.x;
+      for(const entry of row.filter(e=>e.t===expected[0]))assert(Math.abs(position(entry)-first)<6,JSON.stringify(entry));
+      console.log('Measure',m,'first strip',position(row[0]).toFixed(1),'expected',first,'attacks',row.length);
     }
   }finally{await browser.close();}
 }

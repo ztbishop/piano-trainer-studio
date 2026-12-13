@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — PDF beat line and note cursor
+
+The [horizontal beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) can adjust uneven spacing from the digital score and five-line notation. A separate optional note cursor dialog collects Audiveris setup, import, scan reuse, edits and clearing. Desktop Chrome checks cover the reader and cursor workflow. Physical piano and tablet testing remain open.
+
 ## December 12, 2026 — Review past attempts and transfer practice data
 
 [Review loops](UI_CONTROLS.md#practice-history) in results and new history entries are temporary until explicitly saved. Return restores the previous range and switch. [Full library backups](SCORES_AND_STORAGE.md#practice-data-in-library-transfers) include practice summaries and saved loops. Folder exports carry only their scores’ saved loops alongside the music and PDFs.

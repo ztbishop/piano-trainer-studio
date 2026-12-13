@@ -32,11 +32,13 @@ async function main() {
     async function analyze() {
       const endpoint = new URL('/desktop/audiveris',origin).href;
       await p.route(endpoint,route => route.fulfill({status:503,json:{error:'Install Audiveris on this computer and try again.'}}));
+      await require('./pdf-menu.cjs').openCursorSetup(p);
       await el('pdf-analyze').click();
       await el('pdf-analysis').getByText('Desktop setup instructions').waitFor();
       await el('pdf-analysis').getByRole('button',{name:'Cancel'}).click();
       assert.deepEqual(await snapshot(),unedited);
       await p.unroute(endpoint);
+      await require('./pdf-menu.cjs').openCursorSetup(p);
       await el('pdf-analyze').click();
       const analysis = el('pdf-analysis');
       const movement = analysis.locator('[data-field="movements"]');
@@ -53,6 +55,7 @@ async function main() {
     assert.deepEqual(await snapshot(),unedited);
     const pick=async()=>{
       const chooser=p.waitForEvent('filechooser');
+      await require('./pdf-menu.cjs').openCursorSetup(p);
       await el('pdf-import-positions').click();
       await (await chooser).setFiles(mxl);await field('save').waitFor();
     };
@@ -122,6 +125,7 @@ async function main() {
     assert.deepEqual(await snapshot(),saved);
     assert.equal((await p.evaluate(()=>AppState.currentScoreData)).trim(),fs.readFileSync(score,'utf8').trim());
     await openPdfMenu(p);await el('pdf-start-marking').click();
+    await require('./pdf-menu.cjs').openCursorSetup(p);
     await el('pdf-edit-positions').click();
     const [written,box]=Object.entries(saved.boxes).find(([,b])=>b.highlights.points.some(p=>p.candidates?.includes(p.x)));
     const index=box.highlights.points.findIndex(p=>p.candidates?.includes(p.x));
@@ -131,10 +135,12 @@ async function main() {
     assert.match(await field('status').textContent(),/Suggestion/);
     await field('cancel').click();
     assert.deepEqual(await snapshot(),saved);
+    await require('./pdf-menu.cjs').openCursorSetup(p);
     await el('pdf-edit-positions').click();
     await field('enabled').uncheck();await field('save').click();
     assert(Object.values((await snapshot()).boxes).every(b=>b.highlights.enabled===false));
     await openPdfMenu(p);await el('pdf-start-marking').click();
+    await require('./pdf-menu.cjs').openCursorSetup(p);
     await el('pdf-edit-positions').click();await field('enabled').check();await field('save').click();
     assert.deepEqual(await snapshot(),saved);
     await el('btn-practice').click();await el('mode-realtime').check();await el('btn-practice').click();

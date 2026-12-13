@@ -144,7 +144,7 @@ export function desktopAnalysis(dialog) {
     use.hidden = select.parentElement.hidden = help.hidden = true;
     use.disabled = select.disabled = false;
     dismiss.textContent = 'Cancel';
-    dialog.querySelector('h2').textContent = createScore ? 'Create practice score from PDF' : 'Analyze this PDF with Audiveris';
+    dialog.querySelector('h2').textContent = createScore ? 'Create practice score from PDF' : 'Analyze PDF with Audiveris';
     use.textContent = createScore ? 'Open movement as score' : 'Review movement';
     progress.textContent = 'Checking the desktop launcher…';
     dialog.showModal();
@@ -152,7 +152,7 @@ export function desktopAnalysis(dialog) {
       const setup = pdf && await desktopSetup(request.signal);
       if (request.signal.aborted) return;
       if (!setup) {
-        const manual = createScore ? 'Scores → Open File' : 'Import Audiveris highlights…';
+        const manual = createScore ? 'Scores → Open File' : 'Import Audiveris MXL…';
         throw Error('Open Piano Trainer with the Desktop launcher on your computer. If it is already running, close and restart the launcher, then refresh this tab. To use a separate Audiveris MXL, choose '+manual+'.');
       }
       if (!setup.installed) throw Error(setup.error || 'Install the Audiveris desktop app on this computer, then try again.');

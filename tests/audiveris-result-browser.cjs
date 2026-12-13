@@ -35,11 +35,13 @@ async function main() {
     await p.waitForFunction(() => !document.querySelector('#pdf-attach').disabled);
     await p.locator('#pdf-file').setInputFiles(pdf);
     const analyze = p.locator('#pdf-analyze');
-    await analyze.waitFor();
+    await p.locator('#pdf-map').waitFor();
+    assert.equal(await p.locator('#pdf-tools #pdf-analyze').count(),0);
     const snapshot = () => p.evaluate(() => CompanionPDF.attachment().pdf);
     const before = await snapshot();
     for (const count of [1,2]) {
       movements = Array(count).fill(move);
+      await require('./pdf-menu.cjs').openCursorSetup(p);
       await analyze.click();
       const dialog = p.locator('#pdf-analysis');
       await dialog.getByText('Page 2 of 8 · Finding noteheads · 12% of pages processed').waitFor();
@@ -72,6 +74,7 @@ async function main() {
       if (r.request().method()==='POST') submissions++;
       return r.fulfill({status:404,body:'Not found'});
     });
+    await require('./pdf-menu.cjs').openCursorSetup(p);
     await analyze.click();
     await p.locator('#pdf-analysis').getByText(/close and restart the launcher/).waitFor();
     assert.equal(submissions,0);

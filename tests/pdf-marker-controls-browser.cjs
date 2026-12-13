@@ -46,6 +46,7 @@ async function main() {
     async function clear(kind, accept=true) {
       await menu();
       p.once('dialog',d=>accept?d.accept():d.dismiss());
+      if (kind==='notes') await p.locator('#pdf-resume-positions').click();
       await p.locator('#pdf-clear-'+kind).click();
     }
     async function play() {
@@ -58,7 +59,7 @@ async function main() {
     await open(title);
     const initial = await snapshot();
     const field = name=>p.locator('#pdf-highlight-review [data-field="'+name+'"]');
-    const edit = async () => { await menu(); await p.locator('#pdf-resume-positions').click(); };
+    const edit = async () => { await menu(); await p.locator('#pdf-resume-positions').click(); await p.locator('#pdf-edit-positions').click(); };
     const multiAttack = Object.entries(initial.boxes).find(([,b])=>b.highlights?.points.length>=2);
     if (multiAttack) {
       const [number] = multiAttack;
@@ -356,7 +357,7 @@ async function main() {
     await open(title);
     await p.setViewportSize({width:390,height:844});
     await menu();
-    for (const id of ['pdf-show-boxes','pdf-show-notes','pdf-clear-boxes','pdf-clear-notes']) {
+    for (const id of ['pdf-show-boxes','pdf-show-notes','pdf-clear-boxes','pdf-resume-positions']) {
       const rect = await p.locator('#'+id).boundingBox();
       assert(rect && rect.x>=0 && rect.x+rect.width<=390);
     }

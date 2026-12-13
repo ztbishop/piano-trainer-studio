@@ -19,6 +19,7 @@ async function main() {
     await page.locator('#file-input').setInputFiles(score);
     await page.waitForFunction(()=>!document.querySelector('#pdf-attach').disabled);
     await page.locator('#pdf-file').setInputFiles(pdf);
+    await require('./pdf-menu.cjs').openCursorSetup(page);
     await page.locator('#pdf-analyze').click();
     const review = page.locator('#pdf-highlight-review');
     await Promise.race([
@@ -27,7 +28,7 @@ async function main() {
         throw Error(await page.locator('#pdf-analysis [role="status"]').innerText());
       })
     ]);
-    await review.getByRole('button',{name:'Save highlights'}).click();
+    await review.getByRole('button',{name:'Save positions'}).click();
     const boxes = await page.evaluate(()=>CompanionPDF.attachment().pdf.boxes);
     assert.equal(new Set(Object.values(boxes).map(b=>b.page)).size,6);
     await page.locator('#mode-wait').evaluate(r=>r.click());

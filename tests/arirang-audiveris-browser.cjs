@@ -29,6 +29,7 @@ async function main() {
     await page.locator('#file-input').setInputFiles(score);
     await page.waitForFunction(()=>!document.querySelector('#pdf-attach').disabled);
     await page.locator('#pdf-file').setInputFiles(pdf);
+    await require('./pdf-menu.cjs').openCursorSetup(page);
     await page.locator('#pdf-analyze').click();
     if (staticSite) {
       const setup=page.locator('#pdf-analysis');
@@ -37,12 +38,12 @@ async function main() {
       await page.locator('#pdf-position-file').setInputFiles(mxl);
     }
     const review=page.locator('#pdf-highlight-review');
-    await review.getByRole('button',{name:'Save highlights'}).waitFor();
+    await review.getByRole('button',{name:'Save positions'}).waitFor();
     assert(!await page.locator('#pdf-analysis').isVisible());
     const count=await review.locator('[data-field="bar"] option').count();
     assert.equal(count,145);
     console.log(await review.getByRole('status').textContent());
-    await review.getByRole('button',{name:'Save highlights'}).click();
+    await review.getByRole('button',{name:'Save positions'}).click();
     const boxes=await page.evaluate(()=>CompanionPDF.attachment().pdf.boxes);
     assert.equal(Object.keys(boxes).length,145);
     assert.equal(new Set(Object.values(boxes).map(b=>b.page)).size,8);

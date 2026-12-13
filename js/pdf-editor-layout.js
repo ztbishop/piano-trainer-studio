@@ -5,10 +5,6 @@ export function mountPdfEditor(view) {
             <button id="pdf-map" type="button">Done marking</button>
             <span id="pdf-editor-page"></span>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
-              <button id="pdf-import-positions" type="button">Import Audiveris highlights…</button>
-              <button id="pdf-analyze" type="button" hidden>Analyze this PDF with Audiveris</button>
-              <input id="pdf-position-file" type="file" accept=".mxl" hidden>
-              <button id="pdf-edit-positions" type="button" hidden>Review saved highlights</button>
               <button id="pdf-remove" type="button">Remove box</button>
               <button id="pdf-find" type="button">Find boxes in score</button>
               <button id="pdf-find-page" type="button">Find on this page</button>
@@ -25,8 +21,19 @@ export function mountPdfEditor(view) {
               <button id="pdf-correct-page" type="button" hidden>Correct this page</button>
               <button id="pdf-use" type="button">Use page boxes</button><button id="pdf-cancel" type="button">Cancel</button></span></span>
           </div>
+          <dialog id="pdf-cursor-setup" aria-labelledby="pdf-cursor-title">
+            <h2 id="pdf-cursor-title">Precise note cursor</h2>
+            <p>Add an optional vertical line that follows each printed note or chord. The measure box and beat line work without Audiveris.</p>
+            <button id="pdf-edit-positions" type="button" hidden>Review saved positions</button>
+            <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
+            <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
+            <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
+            <input id="pdf-position-file" type="file" accept=".mxl" hidden>
+            <button id="pdf-clear-notes" type="button" hidden>Clear saved positions…</button>
+            <button id="pdf-close-setup" type="button">Close</button>
+          </dialog>
           <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">
-            <h2 id="pdf-analysis-heading">Analyze this PDF with Audiveris</h2>
+            <h2 id="pdf-analysis-heading">Analyze PDF with Audiveris</h2>
             <p data-field="progress" role="status"></p>
             <progress data-field="pages" aria-label="Pages processed by Audiveris" hidden></progress>
             <span data-field="elapsed" hidden></span>
@@ -39,7 +46,7 @@ export function mountPdfEditor(view) {
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
             <div class="pdf-review-scroll">
-              <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Review PDF highlights</h2>
+              <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Edit note positions</h2>
               <p data-field="skipped" hidden></p>
               <p>Find the selected note or chord in the PDF, then click its printed position. Blue lines mark other attacks.</p>
               <div class="pdf-review-selection">
@@ -70,8 +77,8 @@ export function mountPdfEditor(view) {
             </div>
             <div class="pdf-review-actions">
               <div data-field="warning" role="alert" hidden></div>
-              <label><input type="checkbox" data-field="enabled"> Use these highlights during practice</label>
-              <button type="button" data-field="save">Save highlights</button>
+              <label><input type="checkbox" data-field="enabled"> Show the precise note cursor during practice</label>
+              <button type="button" data-field="save">Save positions</button>
               <button type="button" data-field="cancel">Cancel</button>
             </div>
           </dialog>
