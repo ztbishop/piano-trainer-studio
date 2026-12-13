@@ -64,7 +64,21 @@ async function main(){
       assert.deepEqual(row.map(box=>box.m),[m,m+1,m+2,m+3]);
       assert(Math.abs(row[0].x-x)<2);
     }
+    // This XML has explicit row breaks but no widths. Highlight the row only.
+    assert(await el('pdf-show-issue').isHidden());
+    await el('pdf-correct-page').click();
+    await el('pdf-action').selectOption('join');
+    await page.locator('#pdf-boxes .pdf-box').nth(4).evaluate(box=>box.scrollIntoView({block:'center'}));
+    const fifth=await page.locator('#pdf-boxes .pdf-box').nth(4).boundingBox();
+    await page.mouse.click(fifth.x+fifth.width/2,fifth.y+fifth.height/2);
+    await el('pdf-use').click();
+    assert.match(await el('pdf-status').innerText(),/Page 1, row 2 .*missing boxes.*5–8/);
+    assert(await el('pdf-use-score').isEnabled());
+    await el('pdf-show-issue').click();
+    assert.equal(await page.locator('.pdf-scan-issue').getAttribute('data-kind'),'row');
     await el('pdf-cancel').click();
+    assert.equal(await page.locator('.pdf-scan-issue').count(),0);
+    assert(await el('pdf-show-issue').isHidden());
     for(const box of openings){
       await el('pdf-measure').selectOption(String(box.m));
       const sheet=el('pdf-sheet');

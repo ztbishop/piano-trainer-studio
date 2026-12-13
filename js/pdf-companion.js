@@ -2,6 +2,7 @@
 // AGPL-3.0. See LICENSE and docs/COMPANION_PDF.md.
 import {sourceMeasureLabels, scoreVisits, visitIndex, mapVisitRange} from './pdf-visits.js';
 import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './pdf-box-review.js';
+import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
@@ -42,7 +43,7 @@ function initPdfCompanion() {
     if (scoreRenderWidthChanged()) resizePracticeNotation(displayTime, {widthOnly:true});
     scrollNotationToCursor(undefined, true);
   });
-  let labels = [];
+  let labels = [], scanLayout;
   const printedMeasure = position => labels[position - 1] ?? String(position);
   let proposals=null, scanVersion=0, loopMeasures=null, loopKey;
   let scoreReview = null;
@@ -51,6 +52,7 @@ function initPdfCompanion() {
   let scanSource, scanXml;
   const find=byId('find'), action=byId('action'), replace=byId('replace');
   const findPage = byId('find-page'), useScore = byId('use-score');
+  const showIssue = byId('show-issue');
   const findArea = byId('find-area'), selectAreas = byId('select-areas');
   const scanAreas = byId('scan-areas'), undoArea = byId('undo-area');
   let selection = null;
@@ -542,6 +544,8 @@ function initPdfCompanion() {
       }
     }
     scanVersion++; proposals=null; scoreReview=null; selection=null;
+    showIssue.hidden=true;
+    markScanIssue(pagesRoot,null);
     pagesRoot.querySelectorAll('.pdf-scan-area').forEach(el=>el.remove());
     find.disabled=findPage.disabled=false;replace.checked=false;
     reviewControls();
@@ -554,19 +558,26 @@ function initPdfCompanion() {
       const {pages, protectedBoxes, starts} = scoreReview;
       const plan = planScoreBoxes(pages, protectedBoxes, starts, osmd.Sheet.SourceMeasures.length, scoreReview.selectionStart, printedMeasure);
       scoreReview.plan = plan;
+      // Use the same protected rectangles shown in the preview, in scan order.
+      const hint = !scoreReview.groups && scanLayout && findScanHint(scanLayout,
+        pages.map((group,i) => group.map((box,j) => plan.preview[i].get(plan.firsts[i]+j))), printedMeasure);
+      scoreReview.hint = hint;
+      showIssue.hidden = !hint;
+      markScanIssue(pagesRoot,hint);
+      const warning = [hint?.message,plan.error].filter(Boolean).join(' ');
       const count = pages.reduce((sum, group) => sum + group.length, 0);
       useScore.disabled = !!plan.error || (!!scoreReview.groups && !count);
       byId('use').disabled = false;
       if (proposals) {
         measure.value = String(scoreReview.selectionStart ?? plan.firsts[page-1]);
-        message('Page ' + page + ' of ' + pdf.numPages + '. ' + (plan.error || instructions[action.value]));
+        message((hint?.page===page ? '' : 'Page ' + page + ' of ' + pdf.numPages + '. ') + (warning || instructions[action.value]));
       } else {
         reader.preview(plan.preview,boxElement);
         const emptyAreas = scoreReview.groups?.flat().filter(g => !g.boxes.length).map(g => g.index + 1);
         const notice = emptyAreas?.length ? 'No boxes in selected areas ' + emptyAreas.join(', ') + '. ' : '';
         const summary = scoreReview.groups ? count + ' measure boxes in the selected areas. ' + notice :
           plan.preview.reduce((sum, entries) => sum + entries.size, 0) + ' measure boxes across ' + pdf.numPages + ' pages. ';
-        message(summary + (plan.error || 'Scroll to review, then choose ' + useScore.textContent + '.'));
+        message(summary + (warning || 'Scroll to review, then choose ' + useScore.textContent + '.'));
       }
     } else {
       const result = addScoreBoxes(boxes, Number(measure.value), proposals, measure.length, printedMeasure);
@@ -575,11 +586,17 @@ function initPdfCompanion() {
     }
     paintBoxes();
   }
+  showIssue.onclick = () => {
+    if (!scoreReview?.hint) return;
+    goPage(scoreReview.hint.page,false);
+    revealScanIssue(pagesRoot,scroll);
+  };
   byId('correct-page').onclick = () => {
     proposals = scoreReview.pages[page-1];
     reader.placeEditor(page,sheet);
     action.value = 'draw';
     describeReview();
+    if (scoreReview.hint?.page === page) revealScanIssue(pagesRoot,scroll);
     action.focus({preventScroll:true});
   };
   useScore.onclick = () => {
@@ -832,7 +849,7 @@ function initPdfCompanion() {
   function reset() {
     generation++;
     attachedFile = attachedHash = boundScoreId = null; needsRetry = false;
-    scanSource = scanXml = undefined;
+    scanSource = scanXml = scanLayout = undefined;
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; mode = 'pdf'; displayTime = undefined;
@@ -898,7 +915,10 @@ function initPdfCompanion() {
       const space = appLocalStorage.getItem('pt_pdfScrollSpace_' + hash);
       scrollSpace.value = space === 'compact' || space === 'extra' ? space : 'standard';
       visits = traversal;
-      labels = sourceMeasureLabels(xml,score.SourceMeasures);
+      const root = xml && new DOMParser().parseFromString(xml,'application/xml').documentElement;
+      labels = sourceMeasureLabels(root,score.SourceMeasures);
+      scanLayout = /^(xml|musicxml|mxl)$/i.test(AppState.currentScoreFileType)
+        ? parseScanLayout(root,score.SourceMeasures.length) : null;
       const limit = Math.max(score.SourceMeasures.length, ...Object.keys(reviewBoxes()).map(Number));
       mapping = Array.isArray(saved?.mapping) && saved.mapping.length === visits.length &&
         saved.mapping.every(n => n === null || Number.isInteger(n) && n > 0 && n <= limit)

@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Locate PDF scan errors
+
+When the MusicXML includes matching print layout, [Show issue](COMPANION_PDF.md#correct-the-printed-boxes) jumps to the first likely extra or missing divider. The orange guide updates as you correct the draft. [Regression results](DEVELOPMENT.md#automatic-measure-boxes)
+
 ## December 13, 2026 — Automatic PDF measure boxes
 
 [Find boxes in score](COMPANION_PDF.md#correct-the-printed-boxes) better distinguishes barlines from aligned notes, opening repeats and trailing key changes. It can pair staves when the left brace is missing. [Regression results](DEVELOPMENT.md#automatic-measure-boxes)

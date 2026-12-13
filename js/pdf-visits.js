@@ -3,7 +3,7 @@
 export function sourceMeasureLabels(xml, sourceMeasures) {
   const fallback = sourceMeasures.map((bar, i) => i === 0 && bar.ImplicitMeasure ? '0' : String(i + 1));
   if (!xml) return fallback;
-  const root = new DOMParser().parseFromString(xml, 'application/xml').documentElement;
+  const root = typeof xml === 'string' ? new DOMParser().parseFromString(xml, 'application/xml').documentElement : xml;
   if (root.localName !== 'score-partwise') return fallback;
   for (const part of root.children) {
     if (part.localName !== 'part') continue;

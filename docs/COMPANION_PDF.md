@@ -81,6 +81,10 @@ Choose **Mark measures → Find boxes in score** from any page. The scan starts 
 
 On a grand staff the scanner checks whether a barline joins the staves or appears as a separate straight line on each. This helps it ignore aligned note stems and time signatures. An opening repeat and a key change printed after the final double bar can stay inside the surrounding measure. Check the first number on each line, especially on faint or closely cropped pages. If numbering runs past the score, the warning identifies the page where the numbers run out. The extra box may be on an earlier page.
 
+With a matching MusicXML or MXL score, **Show issue** takes you to the first likely mismatch in a whole-score scan. Choose **Correct this page**. For an extra orange divider, select **Join with next** and click the box on its left. For a missing divider, select **Split at click** and click the printed barline near the orange guide. The hint updates after each edit. If only a row or page can be identified, check its boxes against the score.
+
+The guide uses the score's printed page breaks, rows and measure widths when available. Different editions can disagree. A score without usable layout data still has the usual numbering checks. This comparison needs no Audiveris setup and never changes your boxes or prevents saving an intentional partial map.
+
 To fix a spot, navigate to it and choose **Correct this page**. Draw, split, join or remove a box, then choose **Review whole score** to see the result. Later pages renumber automatically unless you explicitly set their **First measure**. You can revisit pages in any order. **Cancel** discards the entire scan draft.
 
 A rescan keeps hand-drawn boxes, adjusted dividers and boxes from older saved mappings. The editor flags a number claimed by two pages or numbering past the last written digital measure and blocks saving until you resolve it. Repeat and ending assignments survive a rescan.

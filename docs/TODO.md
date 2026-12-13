@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Locate the first extra or missing PDF divider.** [Browser checks](DEVELOPMENT.md#automatic-measure-boxes) verified the MusicXML hint for measure 20 and the missing barline before 32, plus the row fallback. [Correction guide](COMPANION_PDF.md#correct-the-printed-boxes)
+
 - [x] **Extra PDF measure boxes.** Reproduced 91 suggestions for 72 measures in *Clair de Lune*. [Chrome and scanner checks](DEVELOPMENT.md#automatic-measure-boxes) verified the corrected rows, saved boxes and navigation. Faint barlines and other editions still need review during marking.
 
 - [x] Move optional cursor tools out of measure marking. Improve beat line alignment from the digital score and PDF without a scan. [Grand-staff checks](../tests/pdf-entrances-browser.cjs) and [marker checks](../tests/pdf-marker-controls-browser.cjs) cover playback, repeats and independent cursor settings. Physical playing and tablet acceptance remain open.
