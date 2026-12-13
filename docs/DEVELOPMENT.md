@@ -51,6 +51,12 @@ The iPad Wi-Fi launcher starts only the app server. It does not start a WLED hel
 
 ## Checks available today
 
+### Instrument shortcuts and Display
+
+December 13, 2026, isolated Chrome. [Practice UI](../tests/practice-ui-browser.cjs) checks the **×** and **Show keyboard** actions, keyboard focus, the Display checkbox, persistence, key size, panning and access to all 88 keys. [Measure shading](../tests/measure-highlight-browser.cjs) operates **More → Display** at desktop and phone widths and checks the saved setting during Wait and repeat visits.
+
+[Companion PDF](../tests/companion-pdf-browser.cjs) checks that the shortcut stays clear of PDF editing, the zoom bar and the split divider at both limits on a 320 px touch viewport. [Split practice](../tests/split-practice-browser.cjs), [menu appearance](../tests/menu-appearance-browser.cjs) and [fullscreen](../tests/fullscreen-practice-browser.cjs) also passed. Physical touch and MIDI hardware remain unchecked.
+
 ### Optional ornaments and measure shading
 
 December 13, 2026, isolated Chrome with simulated MIDI. [Ornaments](../tests/ornaments-browser.cjs) exercises Wait, Follow and Realtime at 90 BPM, bunched graces, simultaneity, accidental and key changes to the trill neighbor, wrong notes, loop restart and a required next pitch. [Measure shading](../tests/measure-highlight-browser.cjs) checks opt-in, held chords, navigation, repeat visits, resizing, zoom and persistence. [Companion PDF](../tests/companion-pdf-browser.cjs) checks the lighter 14% fill and the unchanged 23% feedback marks.
@@ -98,7 +104,7 @@ The [geometry comparison](../tests/staff-geometry-comparison-browser.cjs) for me
 After navigation or reload in browser tests, await `page.evaluate(() => window.__PT_READY__)`. Diagnostic frames use the same promise on their content window. The browser's load event can fire before the controls are ready.
 
 - [Hosting paths](../tests/hosting-paths.cjs) covers root and subpath deployments, manifest errors and timeout, versioned asset paths, CSS and script order, delayed markup and failed requests. [Chrome startup](../tests/startup-browser.cjs) holds the manifest until parsing completes and delays storage until the last application script has downloaded. It also exercises saved preferences, PDF readiness, a missing manifest and the piano signal in a muted browser.
-- [Practice UI](../tests/practice-ui-browser.cjs) checks the Tempo and Loop labels in both menu locations, persistent BPM after pausing, the compact loop indicator, and saving and restoring **Hide keys** through the Display setting. At 844 × 390, hiding the keyboard increased the visible music area from 254 to 333 px in Chrome.
+- [Practice UI](../tests/practice-ui-browser.cjs) checks the Tempo and Loop labels in both menu locations, persistent BPM after pausing, the compact loop indicator, and the keyboard visibility shortcuts linked to [Display](#instrument-shortcuts-and-display). At 844 × 390, hiding the keyboard increased the visible music area from 254 to 333 px in Chrome.
 - [Score pages](../tests/library-pages-browser.cjs) checks 500 and 3,200 entries, page controls, selection across pages, search and moves. The 3,200-entry test built 50 rows on open, down from 3,200. Page changes reused the same results without another IndexedDB read. Opening still reads and sorts the full library.
 
 In a local Chrome comparison with `29dfc1a`, each version ran twice in a fresh page, alternating which ran first. Playwright delayed the version response by 400 ms and each JS and CSS response by 55 ms. With external requests blocked, the practice UI and companion PDF were ready after 2,210–2,275 ms before and 905–906 ms after. A first held C4 requested one recording instead of 30. The muted Web Audio piano bus crossed amplitude 0.001 after 65–74 ms from pointer down, previously 332–414 ms. These are small controlled samples. They exclude hardware and speaker latency and do not predict public hosting performance.

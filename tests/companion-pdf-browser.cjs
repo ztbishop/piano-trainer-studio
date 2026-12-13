@@ -121,6 +121,8 @@ async function main() {
         assert(await toggle.isHidden());
         await attach();
         await expectBlankEditor();
+        await el('btn-hide-keyboard').tap();
+        assert(await el('btn-show-keyboard').isHidden(), 'Keep the PDF editor unobstructed');
         assert.equal(await savedMap(), null);
         await scanFromPageTwo();
         const previewNumbers = () => page.locator('.pdf-reading-page').evaluateAll(pages =>
@@ -147,6 +149,11 @@ async function main() {
         await scanFromPageTwo();
         assert.deepEqual(await previewNumbers(), [[1,2],[3,4]]);
         await el('pdf-use-score').click();
+        const restore = el('btn-show-keyboard');
+        await restore.waitFor();
+        const shortcut = await restore.boundingBox();
+        assert(shortcut.height >= 44 && shortcut.y + shortcut.height < (await page.locator('.pdf-zoom-control').boundingBox()).y);
+        await restore.tap();
         assert.equal(await el('pdf-resume-positions').textContent(), 'Adjust note positions…');
         assert.equal(await page.locator('.pdf-boxes .current').evaluate(b => getComputedStyle(b).backgroundColor),
             'rgba(61, 164, 226, 0.14)');
@@ -175,6 +182,22 @@ async function main() {
             await checkSwitch();
             if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'pdf-'+width+'.png')});
         }
+        await page.setViewportSize({width:320, height:640});
+        await el('btn-hide-keyboard').tap();
+        await chooseView('split');
+        await el('pdf-divider').press('End');
+        await page.waitForFunction(() => {
+            const b = document.getElementById('btn-show-keyboard').getBoundingClientRect();
+            return b.left >= 0 && b.right < document.getElementById('pdf-divider').getBoundingClientRect().left;
+        });
+        await el('pdf-divider').press('Home');
+        await page.waitForFunction(() => {
+            const b = document.getElementById('btn-show-keyboard').getBoundingClientRect();
+            return b.left > document.getElementById('pdf-divider').getBoundingClientRect().right && b.right <= innerWidth;
+        });
+        await restore.tap();
+        for (let n = 0; n < 6; n++) await el('pdf-divider').press('ArrowRight');
+        await chooseView('pdf');
         for (const width of [1160,390]) {
             await page.setViewportSize({width,height:800});
             const pane = await el('pdf-view').boundingBox();

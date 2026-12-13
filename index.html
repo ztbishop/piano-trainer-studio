@@ -150,7 +150,6 @@
                 <button id="btn-practice">🎹 Practice ▾</button>
                 <button id="btn-tempo" class="collapse-to-more">♪ Tempo ▾</button>
                 <button id="btn-looper" class="collapse-to-more">🔁 Loop <span class="loop-range"></span> ▾</button>
-                <button type="button" id="btn-keyboard-toggle" aria-controls="virtual-keyboard-container">Hide keys</button>
                 <button id="btn-more">⋯ More ▾</button>
             </div>
 
@@ -658,6 +657,7 @@
 
                 <div class="practice-row display-toggle-row">
                     <label><input type="checkbox" id="check-autoscroll" checked> Auto Scroll</label>
+                    <label title="Shade the current measure in digital notation. PDF markers are separate."><input type="checkbox" id="check-measure-highlight"> Highlight current measure</label>
                     <label><input type="checkbox" id="check-keyboard" checked> Virtual Keyboard</label>
                     <label id="keyboard-size-row">Key size
                         <select id="keyboard-size">
@@ -816,7 +816,6 @@
                 <div class="practice-section-title">Visual Feedback</div>
 
                 <div class="practice-feedback-list">
-                    <label class="inline-row-flex" title="Shade the current measure in digital notation. PDF markers are separate."><input type="checkbox" id="check-measure-highlight"> Highlight current measure</label>
                     <label class="inline-row-flex"><input type="checkbox" id="check-feedback" checked> Highlight correct / incorrect notes (on staff)</label>
                     <label class="inline-row-flex"><input type="checkbox" id="check-correct-highlight"> Highlight correct-note feedback (keyboard)</label>
                     <label class="inline-row-flex"><input type="checkbox" id="check-future-preview" checked> Highlight future notes (keyboard)</label>
@@ -944,13 +943,17 @@
         <div id="pdf-divider" role="separator" aria-orientation="vertical" aria-label="Notation pane width"
              aria-controls="music-area pdf-view" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-valuetext="50% notation" tabindex="0" hidden></div>
         <section id="pdf-view" aria-label="Companion PDF" hidden></section>
+        <button type="button" id="btn-show-keyboard" aria-controls="virtual-keyboard-container" hidden>Show keyboard</button>
     </div>
 
     <div id="trainer-bottom-stack">
         <div id="virtual-keyboard-container" class="hidden">
             <button id="keys-lower" type="button" aria-label="Show lower keys" hidden>‹</button>
             <div id="virtual-keyboard"></div>
-            <button id="keys-higher" type="button" aria-label="Show higher keys" hidden>›</button>
+            <div class="keyboard-end-controls">
+                <button id="btn-hide-keyboard" type="button" aria-label="Hide keyboard" title="Hide keyboard" aria-controls="virtual-keyboard-container">×</button>
+                <button id="keys-higher" type="button" aria-label="Show higher keys" hidden>›</button>
+            </div>
         </div>
     </div>
     <div id="piano-loading" role="status" hidden></div>

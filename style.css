@@ -1380,6 +1380,29 @@ fieldset {
 
 #btn-score-fullscreen:focus-visible { outline: 2px solid #1865a2; }
 
+/* Keep the restore shortcut clear of scrollbars, PDF tools and welcome links. */
+#btn-show-keyboard {
+    position: absolute;
+    right: max(20px, env(safe-area-inset-right, 0px));
+    bottom: calc(20px + var(--pdf-zoom-height, 0px) + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    padding: 0 12px;
+    font-size: 13px;
+    border-radius: 10px;
+    border-color: rgb(22 78 124 / 56%) !important;
+    color: #164e7c !important;
+    background: rgb(255 255 255 / 76%) !important;
+    touch-action: manipulation;
+}
+#btn-show-keyboard:is(:hover, :focus-visible) { background: white !important; }
+#btn-show-keyboard:focus-visible { outline: 2px solid #1865a2; }
+#score-stage.pdf-split.narrow-pdf #btn-show-keyboard { grid-column: 1 / 2; right: 20px; --pdf-zoom-height: 0px; }
+#pdf-view.editing:not([hidden]) + #btn-show-keyboard { display: none; }
+#score-stage:has(#btn-show-keyboard:not([hidden])) .score-empty-state { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+@media (pointer: coarse) {
+    #btn-show-keyboard { min-height: 44px; }
+}
+
 body.app-fullscreen-active #music-area {
     padding-top: 8px;
 }
@@ -1576,6 +1599,18 @@ body.app-fullscreen-active .score-overlay-controls {
 #virtual-keyboard.large-keys { --white-key-width: max(40px, 100% / 52); }
 #virtual-keyboard-container button { border-radius: 0; width: 36px; padding: 0; flex: none; font-size: 1.6rem; }
 #virtual-keyboard-container button:disabled { opacity: .65; }
+.keyboard-end-controls { display: flex; flex-direction: column; align-items: center; }
+#virtual-keyboard-container #btn-hide-keyboard {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-size: 20px;
+    line-height: 1;
+}
+#virtual-keyboard-container #keys-higher { flex: 1; }
+@media (pointer: coarse) {
+    #virtual-keyboard-container #btn-hide-keyboard { width: 44px; height: 44px; }
+}
 @media (max-width: 620px), (max-height: 500px) {
     #virtual-keyboard { height: clamp(65px, 17dvh, 104px); }
     #virtual-keyboard .white { height: 100%; }
@@ -5788,13 +5823,12 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 :root[data-appearance=dark] #toolbar-midi[data-status=active]::before { background:#83ffbc; }
 @media (max-width:940px) { #toolbar-midi { font-size:10px; gap:3px; } }
 .loop-range { font-variant-numeric:tabular-nums; font-weight:500; pointer-events:none; }
-.loop-range:empty, #static-menu #btn-keyboard-toggle { display:none; }
+.loop-range:empty { display:none; }
 /* Leave room for four-digit measure numbers beside the PDF controls. */
 @media (min-width:1200px) and (max-width:1250px) {
     #static-menu .menu-center button { padding-inline:9px; }
 }
 @media (orientation:landscape) and (max-height:540px) and (min-width:480px) {
-    #static-menu #btn-keyboard-toggle { display:inline-flex; width:86px; padding-inline:5px; }
     #static-menu .menu-center button { padding-inline:6px; }
     #static-menu .menu-center, #static-menu .menu-group { gap:5px; }
 }
@@ -5872,7 +5906,6 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     #static-menu #practice-status { width:110px; padding-inline:1px; letter-spacing:normal; }
     #static-menu #practice-status #session-detail { font-size:11px; }
     #static-menu #btn-play { width:70px; }
-    #static-menu #btn-keyboard-toggle { width:78px; }
 }
 
 /* Keep the practice controls below MIDIWeb's own fullscreen overlay. */

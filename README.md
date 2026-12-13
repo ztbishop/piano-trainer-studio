@@ -81,7 +81,7 @@ Settings shows the running version and **Download latest release**. There is no 
 
 You may play or skip written grace notes. For a trill, play the main note once. You can alternate with its indicated neighbor without penalty during the trill. Wait for Me allows a brief finish after advancing. If the next chord needs that same pitch, it counts toward the chord. Ordinary notes, including fast passages in MIDI files, still count when the file has no ornament marking.
 
-To shade the current measure behind the beat cursor, enable **Practice → Visual Feedback → Highlight current measure**. This setting starts off, stays saved across scores and controls the digital notation. The PDF guides have separate switches under **Scores → PDF**.
+To shade the current measure behind the beat cursor, enable **More → Display → Highlight current measure**. This setting starts off, stays saved across scores and controls the digital notation. The PDF guides have separate switches under **Scores → PDF**.
 
 Some scores use hidden notes to play a rolled chord. You only need to play the printed notes. When a tie continues into another voice on the same staff, play just the new notes in that chord. The trainer can follow the tie when the score clearly identifies both ends.
 
@@ -345,7 +345,7 @@ A successful import replaces global preferences; omitted globals return to defau
 - **Loop** — repeat a measure range. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
 - **More → Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
 - **More → Display → Key size** — With **Virtual Keyboard** enabled, choose **Fit all keys** or **Large keys**. Use the side arrows to reach lower or higher notes. The key count in Settings stays the same.
-- In short landscape windows, use **Hide keys** to make room for the score and **Show keys** to bring the keyboard back.
+- Use **×** beside the keyboard to hide it. Choose **Show keyboard** near the bottom of the score to bring it back. Both update **More → Display → Virtual Keyboard**.
 - **More → Transpose** — Choose a key or semitone shift and press **Apply**. Each change starts from the original score. The original PDF is set aside while transposed. **Reset** in the Transpose menu restores the original score and PDF. Saving a transposition keeps the shifted music as a separate score.
 
 ### Menu shortcuts

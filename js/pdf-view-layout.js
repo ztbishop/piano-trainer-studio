@@ -9,6 +9,13 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
   let displayed, share = 50, drag;
   let layoutFrame, layoutTimer;
 
+  // The PDF zoom row can wrap. Keep the keyboard shortcut above it or
+  // on the notation side when the PDF pane is too narrow for the button.
+  new ResizeObserver(([{target}]) => {
+    stage.style.setProperty('--pdf-zoom-height', target.offsetHeight + 'px');
+    stage.classList.toggle('narrow-pdf', target.offsetWidth > 0 && target.offsetWidth < 160);
+  }).observe(view.querySelector('.pdf-zoom-control'));
+
   button.onclick = () => {
     hideToolbarPanels(true);
     const rect = button.getBoundingClientRect();

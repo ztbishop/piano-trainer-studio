@@ -213,7 +213,8 @@
 
     const keyboard = byId('virtual-keyboard');
     const visible = byId('check-keyboard');
-    const keyboardToggle = byId('btn-keyboard-toggle');
+    const showKeyboard = byId('btn-show-keyboard');
+    const hideKeyboard = byId('btn-hide-keyboard');
     const size = byId('keyboard-size');
     const lower = byId('keys-lower');
     const higher = byId('keys-higher');
@@ -224,8 +225,7 @@
     function setKeySize() {
         const large = size.value === 'large';
         size.disabled = !visible.checked;
-        keyboardToggle.textContent = visible.checked ? 'Hide keys' : 'Show keys';
-        keyboardToggle.setAttribute('aria-expanded', String(visible.checked));
+        showKeyboard.hidden = visible.checked;
         keyboard.classList.toggle('large-keys', large);
         lower.hidden = higher.hidden = !large;
         if (!size.disabled) {
@@ -246,7 +246,13 @@
         appLocalStorage.setItem('pt_keyboardSize', size.value);
         setKeySize();
     });
-    keyboardToggle.addEventListener('click', () => visible.click());
+    // Share the Display preference and return keyboard focus to the opposite action.
+    for (const [button, next] of [[hideKeyboard, showKeyboard], [showKeyboard, hideKeyboard]]) {
+        button.addEventListener('click', event => {
+            visible.click();
+            if (event.detail === 0) (next.offsetWidth ? next : byId('btn-more')).focus({preventScroll:true});
+        });
+    }
     visible.addEventListener('change', setKeySize);
     setKeySize();
     function resetKeySize() {

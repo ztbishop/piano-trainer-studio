@@ -19,6 +19,11 @@ async function main() {
         const el = id => page.locator('#' + id);
         const toggle = el('check-measure-highlight');
         const mark = el('pt-measure-highlight');
+        async function openDisplay() {
+            await el('btn-more').click();
+            await el('btn-more-display').click();
+            assert(await page.locator('#display-popup #check-measure-highlight').isVisible());
+        }
         async function open() {
             await page.goto(origin);
             await page.evaluate(() => window.__PT_READY__);
@@ -43,8 +48,10 @@ async function main() {
         assert.equal(await mark.count(),0);
         await el('btn-practice').click();
         await el('mode-wait').check();
-        await toggle.check();
         await el('check-feedback').uncheck();
+        assert.equal(await page.locator('#practice-popup #check-measure-highlight').count(), 0);
+        await openDisplay();
+        await toggle.check();
         await expectMeasure(0);
         await el('btn-play').click();
         await page.waitForFunction(() => AppState.isAudioBusy && AppState.expectedNotes.length === 2);
@@ -72,7 +79,7 @@ async function main() {
         await expectMeasure(0);
         await page.evaluate(()=>seekCompanionVisit(4));
         await expectMeasure(2);
-        await el('btn-practice').click();
+        await openDisplay();
         await toggle.uncheck();
         assert.equal(await mark.count(),0);
         assert.deepEqual(errors,[]);

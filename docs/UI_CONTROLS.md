@@ -62,7 +62,11 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 
-In landscape windows at least 480 px wide and up to 540 px tall, **Hide keys** and **Show keys** operate the same saved Virtual Keyboard setting. **Tempo** opens the BPM and speed controls. Slider previews leave the status tempo unchanged until committed.
+**×** beside the keyboard and **Show keyboard** near the bottom of the score share the saved **More → Display → Virtual Keyboard** setting. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.
+
+**More → Display → Highlight current measure** adds shading behind the digital cursor. It starts off and stays independent of feedback under Practice and the companion markers under **Scores → PDF**.
+
+**Tempo** opens the BPM and speed controls. Slider previews leave the status tempo unchanged until committed.
 
 **More → Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 

@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Keyboard shortcuts and Display
+
+Hide the keyboard with **×** beside the keys and restore it with **Show keyboard** near the bottom of the score. **Highlight current measure** moved to **More → Display**. Both settings keep your saved choices. [Controls](UI_CONTROLS.md#display-and-practice-controls)
+
 ## December 13, 2026 — Optional ornaments and measure shading
 
 Play or skip grace notes and trill alternations. The trill's main pitch still counts. Practice can shade the current digital measure independently from the cursor. PDF measure boxes have a lighter fill, and **Adjust note positions…** opens optional corrections. [Verification](DEVELOPMENT.md#optional-ornaments-and-measure-shading)
