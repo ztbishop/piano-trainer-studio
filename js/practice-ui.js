@@ -7,12 +7,70 @@
     const summary = byId('session-summary');
     const grade = byId('live-score');
     const loopRanges = document.querySelectorAll('.loop-range');
+    const history = byId('practice-history');
+    const list = byId('history-list');
+    const modes = {realtime:'Realtime', wait:'Wait', follow:'Follow'};
+    let dates;
+
+    function historyChanged(rows) {
+        if (!history.open) return;
+        rows ??= PracticeHistory.recent();
+        dates ??= new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'});
+        list.replaceChildren(...rows.map(row => {
+            const item = document.createElement('li');
+            const title = document.createElement('strong');
+            const result = document.createElement('strong');
+            const setup = document.createElement('span');
+            const counts = document.createElement('span');
+            title.title = title.textContent = row.title;
+            result.textContent = row.accuracy + '%';
+            setup.textContent = [dates.format(row.at), modes[row.mode], row.hands, row.speed + '% speed',
+                row.loop && 'Loop ' + row.loop].filter(Boolean).join(' · ');
+            counts.textContent = `${row.correct} correct · ${row.wrong} wrong · ${row.missed} missed`;
+            item.append(title, result, setup, counts);
+            return item;
+        }));
+        list.hidden = byId('history-clear').hidden = !rows.length;
+        byId('history-empty').hidden = !!rows.length;
+        byId('history-storage').textContent = PracticeHistory.temporary
+            ? 'Storage unavailable. Changes last only until you reload or close this tab.'
+            : 'Last 50 completed MIDI attempts in this browser.';
+    }
+
+    history.addEventListener('toggle', () => {
+        if (!history.open) return;
+        historyChanged();
+        list.scrollTop = 0;
+        history.scrollIntoView({block:'nearest'});
+    });
+    byId('review-history').addEventListener('click', event => {
+        event.stopPropagation();
+        showToolbarPanel(byId('practice-popup'), status);
+        history.open = true;
+        requestAnimationFrame(() => history.querySelector('summary').focus({preventScroll:true}));
+    });
+    byId('history-clear').addEventListener('click', () => {
+        if (!window.confirm('Clear all practice history in this browser? Scores, saved loops and current results will stay.')) return;
+        PracticeHistory.clear();
+        historyChanged();
+        history.querySelector('summary').focus();
+    });
 
     function updateResults() {
         const {correct, wrong} = AppState.score;
         byId('review-correct').textContent = correct;
-        byId('review-wrong').textContent = wrong;
+        byId('review-wrong').textContent = wrong - PracticeHistory.missed;
+        byId('review-missed').textContent = PracticeHistory.missed;
         byId('review-accuracy').textContent = grade.textContent;
+        const measures = correct || wrong > PracticeHistory.missed ? PracticeHistory.reviewMeasures() : [];
+        const advice = byId('review-measures');
+        advice.hidden = !measures.length;
+        if (measures.length) {
+            const last = measures.pop();
+            advice.textContent = measures.length
+                ? `Review measures ${measures.join(', ')} and ${last}.`
+                : `Review measure ${last}.`;
+        }
     }
 
     function sync() {
@@ -29,7 +87,7 @@
             return;
         }
         const hand = practice.left && practice.right ? 'Both' : practice.left ? 'Left' : practice.right ? 'Right' : 'Listen';
-        const label = mode === 'follow' ? 'Follow' : mode === 'wait' ? 'Wait' : 'Realtime';
+        const label = modes[mode];
         const tempo = Math.round(baseBpm * speedPercent) + ' BPM';
         const setup = [label, hand, tempo, Math.round(speedPercent * 100) + '% speed'];
         if (loop) setup.push('Loop ' + loop);
@@ -134,7 +192,7 @@
         size.value = 'fit';
         setKeySize();
     }
-    window.PracticeUI = {sync, scoreChanged, refreshRecent, resetKeySize};
+    window.PracticeUI = {sync, scoreChanged, refreshRecent, resetKeySize, historyChanged};
     refreshRecent();
     updatePracticeSummary();
 })();

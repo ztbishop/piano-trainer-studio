@@ -1366,6 +1366,7 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
         }
         drawExpectedNoteFeedback(expected, true, currentMeasureIdx);
         AppState.score.correct++;
+        globalThis.PracticeHistory?.input(reservation.inputSource);
         consumedReservationMidis.push(expected.midi);
     });
 
@@ -1444,6 +1445,8 @@ function creditQueuedRealtimeAttack(midi, eventTime) {
     target.recoveredAt = eventTime;
     AppState.score.wrong--;
     AppState.score.correct++;
+    globalThis.PracticeHistory?.misses(group.measureIndex, -1);
+    globalThis.PracticeHistory?.input('midi');
     for (const marker of target.missedMarkers || []) {
         const index = AppState.releasedIncorrectFeedback.lastIndexOf(marker);
         if (index >= 0) {
@@ -1483,10 +1486,12 @@ function processMissedNotes() {
 
     if (realtime) {
         AppState.previousRealtimeGroup = missedCount ? {
-            start: context.inputStart, end: closedAt, notes: AppState.expectedNotes, refreshPdf
+            start: context.inputStart, end: closedAt, notes: AppState.expectedNotes, refreshPdf,
+            measureIndex: context.measureIndex
         } : null;
     }
     if (missedCount > 0) {
+        globalThis.PracticeHistory?.misses(context?.measureIndex, missedCount);
         updateScoreDisplay();
     }
 }

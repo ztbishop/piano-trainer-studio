@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Practice history and measure suggestions
+
+Practice results separate wrong and missed notes, suggest measures to review and link to [Practice history](UI_CONTROLS.md#practice-history). The last 50 completed MIDI attempts stay in the browser, including individual loop passes in all three modes.
+
 ## December 12, 2026 — Keep tempo visible while looping
 
 The practice status keeps hands and BPM visible while playing and paused. Tempo has a shorter label. Loop shows its measure range when enabled, with a compact ↻ in the status when Loop moves into More. [Toolbar details](UI_CONTROLS.md#menu-organization-and-status)

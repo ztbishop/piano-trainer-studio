@@ -40,6 +40,18 @@ The status button beside Settings shows mode and accuracy above hands and effect
 
 Open **Practice results** from the status button to see speed, loop range and note counts for the current attempt. Once notes have been graded, pause or finish to enable **Retry score** or **Retry loop**. Retry clears the previous results and restarts at the score or loop start. See [loop range and resume](PRACTICE_ENGINE.md#loop-range-and-resume).
 
+After a graded key press, results suggest up to three measures with the most wrong or missed notes. Repeated visits count toward the same measure. Ties favor earlier measures. The numbers match the Loop controls. A timestamped MIDI attack that recovers a miss also removes it from the suggestions. Separating wrong and missed notes leaves accuracy unchanged.
+
+### Practice history
+
+Choose **History** in results or expand **Practice → Practice history**. The scrollable list shows the newest attempt first, with local date and time, score, mode, hands, speed at completion, loop range if active, accuracy and note counts.
+
+Start at the score or loop entrance and finish with at least one graded MIDI attack. Realtime, Wait for Me and Follow Me all count, including 0% attempts and consecutive identical loop passes. Pausing and resuming create no extra entries. Listening, automatic misses alone, virtual keys alone, interrupted runs and partial starts are excluded. After jumping or changing mode, practice hands or loop range during an attempt, use Reset for a fresh attempt or finish the next full loop.
+
+**Clear history** asks for confirmation and leaves the current results, library, recent scores and saved loops intact. See [history storage](SCORES_AND_STORAGE.md#practice-history).
+
+### Display and practice controls
+
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 
 In landscape windows at least 480 px wide and up to 540 px tall, **Hide keys** and **Show keys** operate the same saved Virtual Keyboard setting. **Tempo** opens the BPM and speed controls. Slider previews leave the status tempo unchanged until committed.

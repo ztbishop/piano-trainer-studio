@@ -86,6 +86,7 @@
                 'js/score-expression-source.js',
                 'js/score-expression.js',
                 'js/speed-trainer.js',
+                'js/practice-history.js',
                 'js/trainer-core.js',
                 'js/numeric-controls.js',
                 'js/appearance.js',
@@ -167,11 +168,14 @@
         <dl>
             <div><dt>Accuracy</dt><dd id="review-accuracy">—</dd></div>
             <div><dt>Correct</dt><dd id="review-correct">0</dd></div>
-            <div><dt>Wrong / missed</dt><dd id="review-wrong">0</dd></div>
+            <div><dt>Wrong</dt><dd id="review-wrong">0</dd></div>
+            <div><dt>Missed</dt><dd id="review-missed">0</dd></div>
         </dl>
+        <p id="review-measures" hidden></p>
         <p id="review-hint">Pause to retry.</p>
         <div class="review-actions">
             <button type="button" id="retry-practice">Retry</button>
+            <button type="button" id="review-history" aria-controls="practice-history">History</button>
             <button type="button" popovertarget="practice-review" popovertargetaction="hide">Close</button>
         </div>
     </section>
@@ -832,6 +836,13 @@
                     <p id="assignment-output" class="assignment-help" hidden></p>
                     <p id="assignment-storage" class="assignment-help" role="status" hidden></p>
                     </div>
+                </details>
+                <details id="practice-history">
+                    <summary>Practice history</summary>
+                    <p id="history-storage" role="status"></p>
+                    <p id="history-empty">Finish a score or loop with MIDI input to see it here.</p>
+                    <ol id="history-list" aria-label="Recent attempts" tabindex="0"></ol>
+                    <button type="button" id="history-clear" hidden>Clear history</button>
                 </details>
             </div>
         </fieldset>

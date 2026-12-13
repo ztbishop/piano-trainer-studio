@@ -132,7 +132,8 @@ On the public website or with Live Server, open the PDF in standalone Audiveris,
 
 ### 5. Start practicing
 - Choose your mode and hands in **Practice**. Click a measure to set the starting point, then press **Play**. Play and Reset become available once the score is ready.
-- Select the mode and accuracy beside **Settings** to see **Practice results**, including correct notes and wrong or missed notes. After grading begins, pause or finish and choose **Retry score** or **Retry loop** for a fresh attempt. Retry clears the current results. **Play** after a pause resumes the attempt.
+- Select the mode and accuracy beside **Settings** to see **Practice results**, including note counts and up to three measures to review. After grading begins, pause or finish and choose **Retry score** or **Retry loop** for a fresh attempt. Retry clears the current results. **Play** after a pause resumes the attempt.
+- Choose **History** in results or expand **Practice → Practice history** to compare your last 50 completed MIDI attempts across scores. Each completed loop pass counts separately. [What gets saved](docs/UI_CONTROLS.md#practice-history)
 
 <a id="optional-desktop-pdf-analysis"></a>
 

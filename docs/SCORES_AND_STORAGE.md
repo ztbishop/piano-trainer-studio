@@ -62,6 +62,12 @@ Search filters the active folder by saved title, filename, and embedded MusicXML
 
 Song menus download saved MusicXML or MXL. Folder exports include the selected folder, its scores and their referenced PDFs. Both full and folder backups use the same merge preview.
 
+## Practice history
+
+The newest 50 [completed MIDI attempts](UI_CONTROLS.md#practice-history) across all scores share the localStorage key `pts.practiceHistory.v1` on this browser origin. Each entry contains a title and summary. Raw MIDI, score files and measure diagnostics stay out of this list. Library edits, recent scores, saved loops and both backup formats are independent of history.
+
+Malformed entries are ignored. If access is denied or a write fails, new results stay in this tab's memory until reload or close. The section warns when changes are temporary. If deletion is blocked, earlier saved entries can reappear when storage is accessible again.
+
 ## Backups and restore semantics
 
 | Backup | Format | Restore behavior |

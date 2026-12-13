@@ -104,6 +104,7 @@ async function trial(browser, originals, scenario) {
         assert.equal(r.attackOffset < 0, scenario !== 'late');
         assert.deepEqual(r.before,{correct:0,wrong:2});
         if (!originals && scenario === 'on-time') {
+            assert.deepEqual(await page.evaluate(()=>[PracticeHistory.missed, PracticeHistory.reviewMeasures()]),[0,[]]);
             assert.equal(r.redsBefore,2);
             assert.equal(r.redsAfter,0);
             assert.deepEqual(r.after,{correct:2,wrong:0});

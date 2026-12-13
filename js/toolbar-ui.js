@@ -65,6 +65,7 @@ function showToolbarPanel(panel, launcher = document.activeElement) {
 
 function closeToolbarPanel(panel, immediate = false) {
     if (!panel || panel.classList.contains('hidden')) return;
+    if (panel === practicePopup) document.getElementById('practice-history').open = false;
     if (panel === scoresPanel) {
         closeScoreTools();
         if (!AppState.currentScoreData) window.PracticeUI?.refreshRecent();

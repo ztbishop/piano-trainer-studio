@@ -5485,7 +5485,18 @@ input[type="range"] {
 .scores-pdf-destination footer { display:flex; flex-wrap:wrap; gap:8px; }
 .scores-pdf-destination footer button { margin:0; }
 .scores-split-folders .scores-library-toolbar-actions { flex-wrap:wrap !important; }
-.practice-hand-assignment > summary, #settings-advanced > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.practice-hand-assignment > summary, #practice-history > summary, #settings-advanced > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+#practice-history { min-width:0; overflow-wrap:anywhere; }
+#practice-history p { margin:0 0 8px; font-size:.88rem; }
+#history-list {
+    max-height:min(18rem,36dvh); overflow-y:auto; padding:0 8px 0 0; margin:0 0 10px;
+    border-block:1px solid #8497ab77; font-size:.9rem;
+}
+#history-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 12px; padding:10px 0; }
+#history-list li + li { border-top:1px solid #8497ab55; }
+#history-list strong:first-child { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+#history-list span { grid-column:1/-1; line-height:1.4; }
+#history-clear { min-height:40px; }
 #options-overlay #fs-midi-setup { order: 0; }
 #options-overlay #fs-led-setup { order: 1; }
 #options-overlay #fs-about-updates { order: 2; }
@@ -5774,8 +5785,8 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #practice-review dl { display:flex; justify-content:space-between; text-align:center; gap:4px; }
 #practice-review dt { font-size:.84rem; }
 #practice-review dd { margin:0; font-weight:700; font-size:1.25rem; }
-.review-actions { display:flex; justify-content:space-between; margin-top:16px; }
-.review-actions button { border:1px solid #a8b9c9; }
+.review-actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; margin-top:16px; }
+.review-actions button { border:1px solid #a8b9c9; padding-inline:clamp(6px,3vw,12px); }
 #piano-loading { position:fixed; z-index:400; top:var(--toolbar-panel-top,72px); left:50%; transform:translateX(-50%); background:#233a52; color:white; padding:8px 14px; border-radius:8px; font-size:.9rem; pointer-events:none; }
 :is(button, a, input, select, summary):focus-visible { outline:3px solid #136dcc !important; outline-offset:2px; }
 #static-menu button:focus-visible, :root[data-appearance='dark'] :focus-visible { outline-color:#94d6ff !important; }

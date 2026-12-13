@@ -80,6 +80,9 @@ function getCurrentModeSettings() {
 
 function syncActiveHandStateFromMode() {
     const settings = getCurrentModeSettings();
+    if (AppState.practice.left !== !!settings.practice.left || AppState.practice.right !== !!settings.practice.right) {
+        globalThis.PracticeHistory?.interrupt();
+    }
     AppState.practice.left = !!settings.practice.left;
     AppState.practice.right = !!settings.practice.right;
     AppState.playback.left = !!settings.playback.left;
@@ -1014,9 +1017,14 @@ function scheduleMetronomeForPlaybackWindow(startTimeSec, currentMeasureIdx, cur
 
 // ===== Score loading + file entry points =====
 
+function practiceAccuracy({correct, wrong}) {
+    return correct + wrong ? Math.round(correct / (correct + wrong) * 100) : null;
+}
+
 function updateScoreDisplay() {
-    const total = AppState.score.correct + AppState.score.wrong;
-    const value = total ? `${Math.round(AppState.score.correct / total * 100)}%` : '—';
+    const accuracy = practiceAccuracy(AppState.score);
+    if (accuracy === null) globalThis.PracticeHistory?.reset();
+    const value = accuracy === null ? '—' : `${accuracy}%`;
     const grade = document.getElementById('live-score');
     if (grade.textContent !== value) grade.textContent = value;
     globalThis.PracticeUI?.scoreChanged();
@@ -2890,6 +2898,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
             const isCorrect = !!expectedMatch;
             const isAcceptedRepeat = !expectedMatch && !!sustainMatch;
             const isEarlyGraceReserved = !!earlyGraceReservation;
+            if (earlyGraceReservation) earlyGraceReservation.inputSource = source;
             const targetStaffId = expectedMatch ? expectedMatch.staffId : (sustainMatch ? sustainMatch.staffId : (earlyGraceReservation ? earlyGraceReservation.staffId : null));
             
             if (AppState.practice.left || AppState.practice.right) {
@@ -2921,6 +2930,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                 if (isCorrect) {
                     drawExpectedNoteFeedback(expectedMatch, true, forceMIdx);
                     AppState.score.correct++;
+                    globalThis.PracticeHistory?.input(source);
                     AppState.heldCorrectNotes.set(midi, targetStaffId);
                     updateScoreDisplay();
                 } else if (isAcceptedRepeat || isEarlyGraceReserved) {
@@ -2932,6 +2942,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                     registerHeldIncorrectFeedback(midi, targetStaffId, forceMIdx, anchor);
                     globalThis.CompanionPDF?.wrongBeat(midi);
                     AppState.score.wrong++;
+                    globalThis.PracticeHistory?.input(source, true);
                     updateScoreDisplay();
                 }
             }
@@ -3239,6 +3250,7 @@ document.querySelectorAll('input[name="practice-mode"]').forEach((radio) => {
         if (AppState.isPlaying || AppState.countInActive || playbackStartPending) {
             pausePlaybackFromToolbar();
         }
+        globalThis.PracticeHistory?.interrupt();
         AppState.mode = nextMode;
         appLocalStorage.setItem(TRAINER_MODE_STORAGE_KEY, AppState.mode);
         clearScheduledMetronomeEvents();
@@ -3258,6 +3270,7 @@ document.querySelectorAll('input[name="practice-mode"]').forEach((radio) => {
 // Replaying iterator steps restores OSMD's own repeat/ending state.
 function seekCompanionVisit(step) {
     pausePlaybackFromToolbar();
+    globalThis.PracticeHistory?.interrupt();
     osmd.cursor.reset();
     for (let i = 0; i < step && !osmd.cursor.Iterator.EndReached; i++) {
         osmd.cursor.Iterator.moveToNext();
@@ -3398,6 +3411,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
         while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < targetMeasureIdx) {
             osmd.cursor.Iterator.moveToNext();
         }
+        globalThis.PracticeHistory?.interrupt();
         window.SpeedTrainer.seek();
         osmd.cursor.update();
         handleAutoScroll(true);
@@ -3573,6 +3587,7 @@ async function startPlaybackFromToolbar() {
             if (AppState.mode === 'wait' && document.getElementById('check-metronome')?.checked) {
                 startWaitModeMetronome(osmd?.cursor?.Iterator?.CurrentMeasureIndex ?? 0);
             }
+            globalThis.PracticeHistory?.begin(osmd.cursor.Iterator.CurrentMeasureIndex);
             playbackLoop(AppState.mode !== 'wait');
         });
     } finally {
@@ -4259,6 +4274,7 @@ function syncLooperDependentUi() {
 }
 
 looperCheckbox.addEventListener('change', () => {
+    globalThis.PracticeHistory?.interrupt();
     AppState.looper.enabled = looperCheckbox.checked;
     renderLooper();
     enforceLooperBounds();
@@ -4355,6 +4371,7 @@ function syncLooper(source, changedId) {
     setLooperRange(minVal, maxVal);
 
     if (!changed) return;
+    if (AppState.looper.enabled) globalThis.PracticeHistory?.interrupt();
     AppState.pausedLoopHits = null;
     renderLooper();
     if (window.SpeedTrainer.active) resetPlaybackToLoopStart(false);
@@ -4483,6 +4500,7 @@ function playbackLoop(startScoreClock = false) {
     if (osmd.cursor.Iterator.EndReached) {
         // Ordinary loop wraps are scheduled from the preceding group. Never
         // leave the transport playing with no target or continuation.
+        globalThis.PracticeHistory?.finish();
         pausePlaybackFromToolbar();
         osmd.cursor.update();
         handleAutoScroll();
@@ -4663,6 +4681,7 @@ function playbackLoop(startScoreClock = false) {
                 osmd.cursor.Iterator.moveToNext();
             }
             osmd.cursor.update();
+            globalThis.PracticeHistory?.finish();
             globalThis.SpeedTrainer?.finishPass();
             handleAutoScroll(false, true);
             clearVisuals();
@@ -4676,6 +4695,7 @@ function playbackLoop(startScoreClock = false) {
                 
                 AppState.anchorTime = Tone.now(); 
                 Tone.Transport.start(); 
+                globalThis.PracticeHistory?.begin(osmd.cursor.Iterator.CurrentMeasureIndex);
                 playbackLoop(AppState.loopCountInEnabled && AppState.mode !== 'wait');
             };
 
