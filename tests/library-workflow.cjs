@@ -21,6 +21,8 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
     const lib = context.window.ScoreLibrary;
     const records = [{ id: 'original', title: 'Original', rawData: '<original/>', folderId: 'folder' }];
     lib.getAllScores = async () => records.slice();
+    lib.getScoreCatalog = async () => records.map(score => lib.catalogEntry(score));
+    lib.getScoreById = async id => records.find(score => score.id === id);
     lib.getAllFolders = async () => [{ id: 'folder', name: 'Folder' }];
     lib.getDemoScores = async () => [{ rawData: '<demo/>' }];
     lib.saveScore = async score => {

@@ -299,11 +299,14 @@ async function updateScoresActionButtonsState(scores = null, force = false) {
     if (copy) copy.disabled = scoreLibraryBusy || rawData == null;
     if (title) title.textContent = rawData == null ? 'No score loaded' : AppState.currentScoreTitle || AppState.currentScoreFileName;
     try {
-        const savedScores = scores || (rawData == null ? [] : await ScoreLibrary.getAllScores());
-        const current = savedScores.find(score => score.id === AppState.currentScoreLibraryId && ScoreLibrary.sameScoreData(score.rawData, rawData));
-        const match = current || (rawData == null ? null : await ScoreLibrary.findMatchingScore(rawData, savedScores));
+        const match = rawData == null ? null : await ScoreLibrary.matchCatalogEntry(
+            rawData, scores || await ScoreLibrary.getScoreCatalog(), AppState.currentScoreLibraryId);
         const demo = rawData == null || match ? null : (await ScoreLibrary.getDemoScores().catch(() => [])).find(item => ScoreLibrary.sameScoreData(item.rawData, rawData));
         if (generation !== currentScoreStatusGeneration || rawData !== AppState.currentScoreData) return;
+        if (scores && match && match.id === AppState.currentScoreLibraryId) {
+            const row = scores.find(score => score.id === match.id);
+            if (row) row.isLoaded = true;
+        }
         const updatePdf = match && window.CompanionPDF?.needsLibrarySave(match.id);
         if (copy) copy.hidden = !match;
         if (title && match) title.textContent = match.title;
@@ -513,7 +516,7 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
 
         try {
             const selectedFolders = realFolders.filter(folder => selectedIds.includes(folder.id));
-            const selectedScores = (await ScoreLibrary.getAllScores()).filter(score => selectedIds.includes(score.folderId));
+            const selectedScores = (await ScoreLibrary.getScoreCatalog()).filter(score => selectedIds.includes(score.folderId));
             const confirmed = window.confirm(
                 `Delete ${selectedFolders.length} selected folder${selectedFolders.length === 1 ? '' : 's'}? ` +
                 `Any scores inside ${selectedFolders.length === 1 ? 'it will' : 'them will'} also be deleted.`
@@ -633,7 +636,7 @@ function createFolderListRow(option, { activeFolderId = '__all__', folders = [],
 
         if (action === 'delete') {
             try {
-                const folderScores = (await ScoreLibrary.getAllScores()).filter(score => score.folderId === folder.id);
+                const folderScores = (await ScoreLibrary.getScoreCatalog()).filter(score => score.folderId === folder.id);
                 const confirmed = window.confirm(
                     `Delete folder "${folder.name || 'New Folder'}"? ` +
                     `${folderScores.length ? `This will also delete ${folderScores.length} score${folderScores.length === 1 ? '' : 's'} inside it.` : 'This cannot be undone.'}`
@@ -968,8 +971,7 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = compact ? 'scores-item-button is-compact' : 'scores-item-button';
-    const isLoaded = !!(AppState.currentScoreLibraryId && score.id === AppState.currentScoreLibraryId &&
-        ScoreLibrary.sameScoreData(score.rawData, AppState.currentScoreData));
+    const isLoaded = !!score.isLoaded;
     if (isLoaded) {
         button.classList.add('is-loaded');
     }
@@ -1147,7 +1149,7 @@ async function refreshScoresDrawer() {
         await ScoreLibrary.init();
         const [folders, scores] = await Promise.all([
             ScoreLibrary.getAllFolders(),
-            ScoreLibrary.getAllScores()
+            ScoreLibrary.getScoreCatalog()
         ]);
 
         await updateScoresActionButtonsState(scores);
@@ -1172,7 +1174,18 @@ async function refreshScoresDrawer() {
         // Embedded title searches need XML extraction. Ordinary browsing does not.
         if (AppState.scoreLibrarySearch?.trim() && (isSplitView || AppState.scoreLibraryView === 'scores')) {
             const folderScores = getFilteredLibraryScores(displayedScores, activeFolderId, '');
-            await Promise.all(folderScores.map(cacheScoreSearchTitle));
+            // Read uncached sources in bounded batches only for the search scope.
+            const pending = folderScores.filter(score => {
+                const cached = scoreSearchTitles.get(score.id);
+                return !cached || cached.updatedAt !== score.updatedAt;
+            });
+            for (let i = 0; i < pending.length; i += 50) {
+                if (generation !== scoresDrawerRefreshGeneration) return;
+                const batch = pending.slice(i, i + 50);
+                const records = activeFolderId === '__demos__' ? batch :
+                    await ScoreLibrary.getScoresByIds(batch.map(score => score.id));
+                await Promise.all(records.filter(Boolean).map(cacheScoreSearchTitle));
+            }
         }
         if (generation !== scoresDrawerRefreshGeneration) return;
         libraryList.innerHTML = '';
@@ -1392,6 +1405,9 @@ async function createLibraryFolder() {
 
 async function exportScoreLibraryBackup() {
     try {
+        if (await window.CompanionPDF?.hasUnsavedPdf() && !window.confirm(
+            'This backup will omit unsaved PDF changes. Cancel and choose Save to Library to include them. Back up saved items only?'
+        )) return;
         const payload = await ScoreLibrary.exportBackup();
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);

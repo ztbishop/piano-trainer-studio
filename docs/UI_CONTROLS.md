@@ -26,7 +26,13 @@ Follow [Development](DEVELOPMENT.md) for browser/hardware checks. Verify native 
 
 ## Menu organization and status
 
-The empty notation pane offers **Open a file**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. The guide opens on request, including through **More → Help & Guide**. Up to three recently opened library scores appear with their folder names. The list refreshes when Scores closes with no score loaded. Play and Reset stay disabled until a playable score is ready.
+The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. The guide opens on request, including through **More → Help & Guide**. Play and Reset stay disabled until a playable score is ready.
+
+**Recently opened** shows the latest one to three library entries with folder names. The welcome screen adjusts to the space left by the keyboard and toolbar. Short landscape views place the shortcuts alongside the opening controls. The list refreshes when Scores closes with no score loaded. The complete library remains in Scores.
+
+**Settings** shows **MIDI offline** without a selected connected input, **MIDI ready** with one, and **MIDI active** for 300 ms after an accepted note-on. The text sits inside the existing button. The score and PDF use 12 px corners and the keyboard uses 7 px corners. Their 1 px outlines ignore pointer events and preserve pane and key dimensions.
+
+Dragging a loop handle previews the measure numbers. Releasing it applies the new range, updates loop shading and saves the range once. Playback uses the committed range throughout the drag.
 
 The Scores drawer groups Open File, save actions, PDF and Library tools. **Manage scores** and **Manage folders** operate on their respective lists. An attached PDF can be saved with a library score or as a copy. When the destination is ambiguous, the player chooses a saved entry. Replacing a saved PDF requires confirmation. See [score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity).
 

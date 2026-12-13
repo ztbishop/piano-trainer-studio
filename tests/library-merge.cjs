@@ -10,7 +10,7 @@ function harness() {
         getScoreFileTypeFromName: () => 'xml' });
     vm.runInContext(source, context);
     const lib = context.window.ScoreLibrary;
-    const db = { folders: [], scores: [] };
+    const db = { folders: [], scores: [], catalog: [] };
     lib.readMergeSnapshot = async () => structuredClone(db);
     lib.getAllFolders = async () => structuredClone(db.folders);
     lib.getAllScores = async () => structuredClone(db.scores);

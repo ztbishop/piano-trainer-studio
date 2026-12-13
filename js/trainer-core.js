@@ -408,12 +408,68 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 
 // ===== Score renderer + transport primitives =====
 
-let osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay("osmd-container", {
-    followCursor: false, // The notation pane owns scrolling, including barline turns.
-    autoResize: false, 
-    drawTitle: true,
-    cursorsOptions: [{ type: 0, color: '#4DAEEA', alpha: 0.4, follow: true }]
-});
+function createScoreRenderer(container) {
+    return new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
+        followCursor: false, // The notation pane owns scrolling, including barline turns.
+        autoResize: false,
+        drawTitle: true,
+        cursorsOptions: [{ type: 0, color: '#4DAEEA', alpha: 0.4, follow: true }]
+    });
+}
+let osmd = createScoreRenderer('osmd-container');
+
+// OSMD clears its previous sheet during load. Keep that renderer and its live
+// iterator untouched until the replacement has also engraved successfully.
+function prepareReplacement() {
+    const previous = document.getElementById('osmd-container');
+    const next = previous.cloneNode(false);
+    const renderer = createScoreRenderer(next);
+    function copyLayout() {
+        for (const key of ['SheetMaximumWidth', 'RenderSingleHorizontalStaffline',
+            'NewSystemAtXMLNewSystemAttribute', 'NewSystemAtXMLNewPageAttribute', 'VoiceSpacingMultiplierVexflow']) {
+            renderer.EngravingRules[key] = osmd.EngravingRules[key];
+        }
+    }
+    copyLayout();
+    function install(resetSession) {
+        copyLayout();
+        const current = osmd;
+        const stage = document.getElementById('score-stage');
+        const area = document.getElementById('music-area');
+        const divider = document.getElementById('pdf-divider');
+        const split = stage.classList.contains('pdf-split');
+        const {scrollLeft, scrollTop} = area;
+        const authored = AppState.authoredSystemsActive;
+        const scrolling = area.classList.contains('measure-scroll');
+        // Render synchronously at the actual post-replacement width, before paint.
+        if (split) {
+            stage.classList.remove('pdf-split');
+            divider.hidden = true;
+        }
+        previous.replaceWith(next);
+        osmd = renderer;
+        let width;
+        try {
+            width = engraveScore();
+            if (!renderer.GraphicSheet?.MeasureList[0]?.length || !renderer.cursor?.Iterator ||
+                renderer.cursor.Iterator.EndReached) throw Error('This score has no playable measures.');
+        } catch (error) {
+            osmd = current;
+            next.replaceWith(previous);
+            if (split) {
+                stage.classList.add('pdf-split');
+                divider.hidden = false;
+            }
+            AppState.authoredSystemsActive = authored;
+            area.classList.toggle('measure-scroll', scrolling);
+            area.scrollTo(scrollLeft, scrollTop);
+            throw error;
+        }
+        resetSession();
+        refreshRenderedGeometry(width);
+    }
+    return {renderer, install};
+}
 
 const FOLLOW_ME_TONE_LATENCY_PROFILE = Object.freeze({
     lookAhead: 0.005,
@@ -1309,14 +1365,16 @@ let activeScoreLoads = 0;
 async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
     activeScoreLoads++;
     try {
-        setPlaybackReady(false);
-        resetPlaybackForLoadedScore();
-        window.CompanionPDF?.reset();
-        preparePianoSounds();
-
-        if (!skipTransposeReset && typeof updateTempo === 'function') {
-            updateTempo('percent', 100);
+        const replacement = AppState.currentScoreData != null ? prepareReplacement() : null;
+        const renderer = replacement?.renderer || osmd;
+        function resetSession() {
+            setPlaybackReady(false);
+            resetPlaybackForLoadedScore();
+            window.CompanionPDF?.reset();
+            if (!skipTransposeReset && typeof updateTempo === 'function') updateTempo('percent', 100);
         }
+        if (!replacement) resetSession();
+        preparePianoSounds();
 
         const resolvedOriginalRawData = originalRawData !== undefined ? originalRawData : rawData;
         const resolvedOriginalFileName = originalFileName !== undefined ? originalFileName : (fileName || 'Untitled Score');
@@ -1337,11 +1395,12 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             try { expressionMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
             catch (_) { /* Parsed OSMD expression metadata remains the fallback. */ }
         }
-        await osmd.load(osmdLoadPayload);
+        await renderer.load(osmdLoadPayload);
         // OSMD resets zoom on load. Restore the display scale before the first engraving.
-        osmd.zoom = AppState.zoom;
-        window.ScoreExpression?.bindSource?.(osmd.Sheet, expressionMusicXml);
-        renderScoreAndRefreshGeometry();
+        renderer.zoom = AppState.zoom;
+        window.ScoreExpression?.bindSource?.(renderer.Sheet, expressionMusicXml);
+        if (replacement) replacement.install(resetSession);
+        else renderScoreAndRefreshGeometry();
         HandAssignment.deactivate();
         initSongUI();
         await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData);
@@ -4145,11 +4204,15 @@ const loopMaxIncreaseBtn = document.getElementById('btn-loop-max-increase');
 const looperCheckbox = document.getElementById('check-looper');
 let scoreLoopStorageKey = null;
 
-function setLooperRange(min, max) {
+function showLooperRange(min, max) {
     loopMinSlider.value = min;
     loopMaxSlider.value = max;
     loopMinInput.value = min;
     loopMaxInput.value = max;
+}
+
+function setLooperRange(min, max) {
+    showLooperRange(min, max);
     AppState.looper.min = min;
     AppState.looper.max = max;
 }
@@ -4266,8 +4329,15 @@ function syncLooper(source, changedId) {
     let maxVal = Number.isInteger(loopMaxInput.valueAsNumber) ? loopMaxInput.valueAsNumber : AppState.looper.max;
     const maxAllowed = parseInt(loopMaxSlider.max, 10) || 100;
 
-    if (changedId === 'slider-loop-min') minVal = parseInt(loopMinSlider.value, 10);
-    if (changedId === 'slider-loop-max') maxVal = parseInt(loopMaxSlider.value, 10);
+    // Crossing the other handle and dragging back must restore its original value.
+    if (changedId === 'slider-loop-min') {
+        minVal = loopMinSlider.valueAsNumber;
+        maxVal = AppState.looper.max;
+    }
+    if (changedId === 'slider-loop-max') {
+        maxVal = loopMaxSlider.valueAsNumber;
+        minVal = AppState.looper.min;
+    }
 
     if (isNaN(minVal) || minVal < 1) minVal = 1;
     if (isNaN(maxVal) || maxVal < 1) maxVal = 1;
@@ -4279,6 +4349,7 @@ function syncLooper(source, changedId) {
         else if (changedId === 'slider-loop-max' || changedId === 'val-loop-max') minVal = maxVal;
     }
 
+    if (source === 'preview') return showLooperRange(minVal, maxVal);
     const previousStart = AppState.looper.min;
     const changed = minVal !== previousStart || maxVal !== AppState.looper.max;
     setLooperRange(minVal, maxVal);
@@ -4305,8 +4376,11 @@ function stepLooperValue(target, delta) {
     syncLooper('input', target === 'min' ? 'val-loop-min' : 'val-loop-max');
 }
 
-loopMinSlider.addEventListener('input', (e) => syncLooper('slider', e.target.id));
-loopMaxSlider.addEventListener('input', (e) => syncLooper('slider', e.target.id));
+for (const slider of [loopMinSlider, loopMaxSlider]) {
+    slider.addEventListener('input', () => syncLooper('preview', slider.id));
+    slider.addEventListener('change', () => syncLooper('slider', slider.id));
+    slider.addEventListener('pointercancel', () => showLooperRange(AppState.looper.min, AppState.looper.max));
+}
 // Typing the first digit of a two-digit end measure must not move the start.
 for (const [bound, field] of [['min', loopMinInput], ['max', loopMaxInput]]) {
     field.addEventListener('change', () => syncLooper('input', field.id));
@@ -4701,9 +4775,8 @@ function playbackLoop(startScoreClock = false) {
 }
 
 function getLoopMeasure(bound) {
-    // The number field can contain an incomplete draft while a score is playing.
-    const field = document.getElementById('val-loop-' + bound);
-    return document.activeElement === field ? AppState.looper[bound] : parseInt(field.value, 10);
+    // Both typed values and slider positions can be drafts during playback.
+    return AppState.looper[bound];
 }
 
 const backupSettingsButton = document.getElementById('btn-backup-settings');

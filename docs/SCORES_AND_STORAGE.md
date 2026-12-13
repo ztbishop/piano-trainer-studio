@@ -17,7 +17,7 @@ Accepted extension does not guarantee conversion compatibility. Converted MIDI d
 
 For GP6 `.gpx` files, `js/gpx-pickup.js` reads the opening anacrusis flag and measures the longest written voice across parts before webmscore takes ownership of the file buffer. The importer trims converter padding to that length and numbers the implicit opening measure 0. If the source rhythm cannot be established, or trimming would remove a sounding note, the importer uses the ordinary conversion. A library entry stores the resulting MusicXML. Correcting an older conversion requires the original GPX.
 
-`loadScoreIntoApp()` stops old playback, resets speed to 100% unless preserving transpose state, clones original/render sources, obtains canonical and current expression XML, loads OSMD, binds expression metadata, renders, initializes score UI and assignments, resets the cursor, invalidates preview, and updates current-score metadata. It restores [saved score loops](#saved-score-loops) after initializing the score identity. A library open also updates its recent-open timestamp.
+`loadScoreIntoApp()` prepares original and render sources, loads OSMD and binds expression metadata. When replacing a score, it keeps the live renderer until the new sheet can be engraved at the destination width. A load or engraving failure leaves the prior iterator, results and PDF available. Successful replacement stops old playback and resets speed to 100% unless preserving transpose state. The loader initializes the score UI and assignments, resets the cursor, invalidates preview, and updates current-score metadata. It restores [saved score loops](#saved-score-loops) after initializing the score identity. A library open also updates its recent-open timestamp.
 
 Canonical MXL XML preparation for assignment/transpose reads ZIP entries and container metadata, supports stored/deflated entries through `DecompressionStream`, and falls back to converter export if needed. This fallback supports assignment/transposition only; ordinary OSMD rendering still uses original MXL. If canonical XML cannot be obtained, ordinary rendering may work while voice metadata/transpose are limited. See the review for empty-source assignment identity risk.
 
@@ -37,19 +37,22 @@ Transpose starts from `currentScoreOriginalData` every time. Saving the current 
 
 ## Library schema
 
-The `pianoTrainerLibrary` database upgrades in place to schema version 2. IDs use `crypto.randomUUID()` when available, with a timestamp/random fallback.
+The `pianoTrainerLibrary` database upgrades in place to schema version 3. The first open builds the catalog one score at a time in the upgrade transaction. Large libraries can take longer on this first open. If an older tab blocks the upgrade, close it and retry. IDs use `crypto.randomUUID()` when available, with a timestamp/random fallback.
 
 | Store | Fields | Indexes |
 | --- | --- | --- |
 | `folders` | `id`, `name`, `createdAt`, `updatedAt` | `by_name` |
+| `catalog` | ID, title, folder, filename/type, updated and last-opened dates, source comparison key | `by_lastOpenedAt` |
 | `scores` | Score identity, title, folder, filename/type, raw data, timestamps and optional `pdf` descriptor (hash, filename, page count, measure boxes, Audiveris positions, marker visibility and visit mapping) | `by_folderId`, `by_lastOpenedAt`, `by_title`, `pdfHash` |
 | `pdfs` | Content hash and original PDF bytes | Primary key `hash` |
 
-The library checks byte equality when reusing a hash. Replacing a PDF or deleting scores checks remaining references in the same write transaction. Mapping edits update only the score record and check its attachment hash.
+The library checks byte equality when reusing a hash. Replacing a PDF or deleting scores checks remaining references in the same write transaction. Mapping edits check the attachment hash and update the score and catalog together. **Backup Library** waits for pending marking saves and warns if unsaved PDF changes would be omitted. Cancel and use **Save to Library** to include them.
 
 `ScoreLibrary.transaction()` owns IndexedDB transaction completion/errors. It preserves the original request failure and waits for abort/rollback before reporting failure; failed database opens may be retried. Keep asynchronous work such as conversion outside an active write transaction; queue IDB requests through the existing transaction pattern.
 
-Recent scores use a descending cursor over the existing `by_lastOpenedAt` index. Opening a recent entry reads the current record by ID through the same guarded loader used in Scores. The full folder and score lists are loaded and sorted when the drawer opens. Resizing rebuilds those lists only when the open drawer crosses the 900-pixel layout breakpoint. UI folder IDs `__all__` and `__unfiled__` represent views. Real unfiled records have `folderId: null`.
+Recent scores use a descending cursor over the catalog's `by_lastOpenedAt` index. Opening a recent entry reads the current record by ID through the same guarded loader used in Scores. The drawer sorts folders and catalog entries. The source key narrows saved-status candidates for exact comparison. Searching reads uncached sources in batches of 50 within the selected folder to include embedded titles. Keep catalog writes and deletes in the same transaction as their scores. Backups omit the derived catalog and rebuild its entries on import.
+
+Resizing rebuilds the lists only when the open drawer crosses the 900-pixel layout breakpoint. UI folder IDs `__all__` and `__unfiled__` represent views. Real unfiled records have `folderId: null`.
 
 Scores displays up to 50 songs at a time. **Previous**, **Next** and the range selector switch pages without another database read. Changing the search or folder starts at the first page. **Manage scores** keeps selections across pages. **Select All** applies to every matching score in the folder, including matches on other pages. Its count shows the scope when results span pages. **Manage folders** keeps the selected row in view while you choose individual entries. Multi-select move/delete and folder-with-scores deletion are explicit operations. Ordinary `deleteFolder()` requires an empty folder.
 

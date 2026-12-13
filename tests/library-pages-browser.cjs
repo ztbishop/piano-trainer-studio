@@ -23,21 +23,21 @@ async function main() {
             const folder = await ScoreLibrary.createFolder('Studies');
             const added = await ScoreLibrary.createFolder('Repertoire');
             let count = 0, built = 0, reads = 0;
-            const row = createScoreRow, read = ScoreLibrary.getAllScores;
+            const row = createScoreRow, read = ScoreLibrary.getScoreCatalog;
             createScoreRow = (...args) => {built++; return row(...args);};
-            ScoreLibrary.getAllScores = function(...args) {reads++; return read.apply(this,args);};
+            ScoreLibrary.getScoreCatalog = function(...args) {reads++; return read.apply(this,args);};
             window.reads = () => reads;
             const results = [];
             const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
             const button = document.getElementById('btn-scores');
             const panel = document.getElementById('scores-panel');
             for (const size of [500,3200]) {
-                await ScoreLibrary.transaction(['scores'],'readwrite',({scores}) => {
+                await ScoreLibrary.transaction(['scores','catalog'],'readwrite',stores => {
                     while (count < size) {
                         const id = String(++count).padStart(4,'0');
                         const code = count > 3040 ? 'Night' : 'Day';
                         const rawData = music.replace('Grand staff repeat study',code+' study '+id);
-                        scores.put({id, title:'Song '+id, fileName:id+'.musicxml', fileType:'musicxml',
+                        ScoreLibrary.writeScore(stores,{id, title:'Song '+id, fileName:id+'.musicxml', fileType:'musicxml',
                             rawData, folderId:count>3040 ? folder.id : null});
                     }
                 });

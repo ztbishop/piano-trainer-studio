@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Welcome screen and practice safeguards.** The lowest controls used to fall below the visible area at 1024 × 680. Short screens now adapt recent shortcuts. Fixed failed replacements losing the session, silent omissions of unsaved PDF changes from backups, repeated loop resets while dragging and whole-library reads during browsing. [Browser and migration checks](DEVELOPMENT.md#welcome-replacement-and-catalog-checks)
+
 - [x] **December practice audit.** Chrome reproduced and then verified fixes for ambiguous PDF saves, MXL identity after transpose, final-loop pause, draft loop edits, virtual contacts and unloaded controls. Added direct start actions, recents, results and retry, keyboard navigation, responsive controls, on-demand samples and deferred Scores work. [Regression cases and measurements](DEVELOPMENT.md#practice-and-library-audit-checks)
 
 - [x] **Audit follow-up.** Replaced synchronous startup, limited Scores to 50 rows at a time and added effective tempo and landscape keyboard controls. The first virtual note can sound using one recording before a score is open. [Startup and large-library checks](DEVELOPMENT.md#startup-and-large-library-checks)
@@ -89,7 +91,7 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 
 ### Acceptance of implemented changes
 
-- [ ] **MIDIWeb fullscreen on a physical iPad.** Try the notation fullscreen button and Full Screen on Play in both orientations with physical MIDI. Check that the browser controls leave Play, Reset, Practice and View tappable. The [browser checks](DEVELOPMENT.md#fork-contribution-checks) use simulated device profiles.
+- [ ] **MIDIWeb fullscreen on a physical iPad.** Try the notation fullscreen button and Full Screen on Play in both orientations with physical MIDI. Check that the browser controls leave Play, Reset, Practice and View tappable. Check the recent shortcuts with the keyboard visible and the MIDI indicator on connection, playing and disconnection. The [browser checks](DEVELOPMENT.md#fork-contribution-checks) use simulated device profiles.
 
 - [ ] **Practice audit device checks.** On an actual touchscreen and iPad, play overlapping chords, lift in either order, retap and try large keys in landscape. Check the first audible note from a cold load and release while sounds load. Verify MIDI lights and WLED go dark after pause/reset on a held chord. [Simulated checks](DEVELOPMENT.md#practice-and-library-audit-checks)
 

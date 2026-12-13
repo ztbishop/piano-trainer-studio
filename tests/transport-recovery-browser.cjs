@@ -51,6 +51,27 @@ async function main() {
         await loopMenu();
         await el('check-looper').check();
         await el('check-loop-countin').uncheck();
+        await el('training-summary').click();
+        await el('training-action').click();
+        await page.evaluate(() => {
+            const reset = resetPlaybackToLoopStart, save = rememberScoreLoop;
+            window.dragCounts = [0,0];
+            resetPlaybackToLoopStart = (...args) => { dragCounts[0]++; return reset(...args); };
+            rememberScoreLoop = () => { dragCounts[1]++; save(); };
+        });
+        const slider = el('slider-loop-max');
+        const box = await slider.boundingBox();
+        await page.mouse.move(box.x + box.width - 8, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {steps:16});
+        assert(Number(await max.inputValue()) < 14);
+        assert.deepEqual(await page.evaluate(() => [getLoopMeasure('max'), ...dragCounts]),[14,0,0]);
+        await page.mouse.up();
+        assert.deepEqual(await page.evaluate(() => dragCounts),[1,1]);
+        await slider.press('End');
+        assert.deepEqual(await range(),[1,14]);
+        await el('training-action').click();
+        await el('training-summary').click();
         await min.fill('10'); await min.press('Tab');
         assert.deepEqual(await range(), [10,14]);
         for (const [width,height] of [[1280,820],[390,844]]) {

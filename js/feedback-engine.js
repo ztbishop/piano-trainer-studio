@@ -54,9 +54,17 @@ function refreshExpectedNoteAnchors() {
 
 function renderScoreAndRefreshGeometry(afterLayout) {
     if (!osmd || !osmd.IsReadyToRender || !osmd.IsReadyToRender()) return;
+    refreshRenderedGeometry(engraveScore(), afterLayout);
+}
+
+function engraveScore() {
     const width = document.getElementById('osmd-container')?.offsetWidth;
     if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
     else osmd.render();
+    return width;
+}
+
+function refreshRenderedGeometry(width, afterLayout) {
     reuseCursorImage(osmd.cursor);
     lastRenderedScoreWidth = width;
     GeometryEngine.invalidate();

@@ -51,6 +51,17 @@ The iPad Wi-Fi launcher starts only the app server. It does not start a WLED hel
 
 ## Checks available today
 
+### Welcome, replacement and catalog checks
+
+December 12, 2026, disposable Chrome profiles with muted audio and no physical MIDI devices.
+
+- [Library drawer](../tests/library-drawer-browser.cjs) checks seven dated entries, the three-entry cap, visible controls at seven viewport sizes, recent opening, no whole-score reads while browsing, and canceling or accepting a backup that would omit PDF changes. The [paging test](../tests/library-pages-browser.cjs) checks 500 and 3,200 scores, 50 rows per page and embedded-title search across pages.
+- [Live input](../tests/live-input-browser.cjs) checks simulated MIDI selection, accepted and filtered notes and disconnection. A separate comparison with the previous toolbar at 16 viewport sizes, in welcome and split views, found no button position or size changes across offline, ready and active states.
+- [File replacement](../tests/score-file-drop-browser.cjs) checks a malformed file and a forced engraving failure after grading two notes with a mapped PDF. The old SVG, iterator, split view, markings and results survived. Resuming practice and loading a valid replacement worked. [Transport recovery](../tests/transport-recovery-browser.cjs) checks a multi-step pointer drag during Speed Trainer, one reset and save at release, keyboard changes, and partial final chords in all three modes.
+- [Library PDFs](../tests/library-pdf-browser.cjs) covers the version 1 database upgrade and PDF backup round trips. A separate version 2 profile held XML, MXL, a marked PDF and 128 synthetic 512 KiB entries. After the version 3 upgrade, recent IDs and exported music, folders, PDF data and markings matched the originals. Five local reads of the 130 records took a median of 600 ms for full records and 37 ms for the catalog. These timings exclude migration and UI rendering.
+
+Repeat on iPad and MIDIWeb with a physical keyboard to check text sizing, touches and port behavior.
+
 ### Practice and library audit checks
 
 Use a disposable Chrome profile with the local server, Chrome and Playwright. Set `PT_TEST_ORIGIN` if the server differs from `http://127.0.0.1:5500`. Run each script with Node from the project root.

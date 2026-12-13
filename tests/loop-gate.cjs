@@ -30,6 +30,7 @@ function fixture(mode, { hits = [false, false], endReached = false, countIn = fa
     };
     const state = {
         isPlaying: true, mode, baseBpm: 120, speedPercent: 1, anchorTime: 0,
+        looper: { enabled: loop, min: 1, max: 1 },
         practice: { right: true, left: false }, playback: { right: false, left: false },
         audioEnabled: { hands: false, other: false }, midiOutEnabled: { hands: false, other: false },
         pendingAudio: [], score: { correct: 7, wrong: 2 }, loopCountInEnabled: countIn

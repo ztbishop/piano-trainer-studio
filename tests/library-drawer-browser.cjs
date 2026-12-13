@@ -53,9 +53,9 @@ async function main() {
                     attachment:{file,pdf:{hash,fileName,pageCount:2,boxes,mapping:[1,2,1,2,3,4]}}});
                 ids.push(saved.id);
             }
-            await ScoreLibrary.transaction(['scores'],'readwrite',({scores}) => {
-                for (let n=0; n<100; n++) scores.put({id:'s'+n,title:'Song '+n,fileType:'xml',fileName:n+'.xml',
-                    rawData:'<score-partwise/>',lastOpenedAt:null});
+            await ScoreLibrary.transaction(['scores','catalog'],'readwrite',stores => {
+                for (let n=0; n<100; n++) ScoreLibrary.writeScore(stores,{id:'s'+n,title:'Song '+n,fileType:'xml',fileName:n+'.xml',
+                    rawData:'<score-partwise/>',lastOpenedAt:n < 5 ? n + 1 : null});
             });
             return ids;
         }, {music,pdf:[...pdf]});
@@ -66,6 +66,13 @@ async function main() {
         const recent = page.locator('#recent-list button').first();
         await recent.waitFor();
         assert.equal(await recent.getAttribute('title'),'Study · Second');
+        assert.equal(await page.locator('#recent-list button').count(),3);
+        for (const [width,height,expected] of [[1024,680,3],[1024,630,2],[320,568,1],[844,390,3],[667,375,2],[568,320,1],[1160,840,3]]) {
+            await resize(width,height);
+            assert.equal(await page.locator('#recent-list button:visible').count(),expected);
+            assert(await el('score-empty-state').evaluate(node =>
+                node.scrollHeight <= node.clientHeight && node.scrollWidth <= node.clientWidth), 'Welcome overflow at '+width+'x'+height);
+        }
         await recent.press('Enter');
         await page.waitForFunction(() => CompanionPDF.attachment()?.pdf.fileName==='Second.pdf');
         assert.equal(await reads(),0,'Opening a recent score should use an ID lookup');
@@ -80,6 +87,7 @@ async function main() {
         await button('Manage folders').waitFor();
         assert.equal(await page.evaluate(() => scoreSearchTitles.size),0);
         const initialReads = await reads();
+        assert.equal(initialReads,0,'Ordinary browsing should use the catalog without reading all music');
         await resize(900);
         for (const label of ['Manage folders','Manage scores']) {
             assert(await button(label).evaluate(b => {
@@ -128,6 +136,16 @@ async function main() {
         await el('pdf-file').setInputFiles(fixture('pdf'));
         await el('pdf-view').waitFor();
         await el('btn-scores').click();
+        await el('scores-library-tools').click();
+        const prompts = [];
+        page.once('dialog', async prompt => { prompts.push(prompt.message()); await prompt.dismiss(); });
+        await el('btn-scores-export-library').click();
+        assert.match(prompts[0], /omit unsaved PDF changes/);
+        await el('scores-library-tools').click();
+        page.once('dialog', prompt => prompt.accept());
+        const [download] = await Promise.all([page.waitForEvent('download'),el('btn-scores-export-library').click()]);
+        const backup = JSON.parse(await fs.readFile(await download.path(),'utf8'));
+        assert.deepEqual(backup.scores.filter(s => s.pdf).map(s => s.pdf.fileName).sort(), ['First.pdf','Second.pdf']);
         const dialog = page.locator('dialog.scores-pdf-destination');
         const choices = dialog.getByLabel('Matching library entries');
         const save = async () => {

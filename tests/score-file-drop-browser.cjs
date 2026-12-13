@@ -124,6 +124,48 @@ async function main() {
         assert.equal(conversions,0);
         await page.unroute('**/desktop/audiveris');
 
+        // A bad replacement must not abandon a graded practice session or its PDF.
+        await el('pdf-find').click();
+        await el('pdf-use-score').click();
+        await el('pdf-toggle').click();
+        await page.locator('[data-view=split]').click();
+        await el('btn-practice').click();
+        await el('mode-wait').check();
+        await el('btn-play').click();
+        await page.waitForFunction(() => AppState.expectedNotes.length);
+        await page.evaluate(() => {
+            for (const key of [48,60]) {
+                triggerVirtualKey(key,true,'ui');
+                triggerVirtualKey(key,false,'ui');
+            }
+        });
+        await el('btn-play').click();
+        await page.evaluate(() => {
+            window.original = {renderer:osmd, cursor:osmd.cursor.Iterator, pdf:CompanionPDF.attachment().pdf,
+                svg:document.querySelector('#osmd-container svg')};
+        });
+        for (const failure of ['parse','render']) {
+            if (failure === 'render') await page.evaluate(() => {
+                const render = engraveScore;
+                engraveScore = () => { engraveScore = render; render(); throw Error('Test engraving failure'); };
+            });
+            await el('file-input').setInputFiles(failure === 'parse' ? broken : xml);
+            await page.waitForFunction(() => !activeScoreLoads &&
+                document.querySelector('#score-file-hint').textContent.startsWith('Could not open'));
+            if (failure === 'render') await hint(/Test engraving failure/);
+            assert(await el('btn-play').isEnabled());
+            assert(await page.evaluate(() => original.renderer === osmd && original.cursor === osmd.cursor.Iterator &&
+                original.svg === document.querySelector('#osmd-container svg') && AppState.score.correct === 2 &&
+                document.getElementById('score-stage').classList.contains('pdf-split') &&
+                JSON.stringify(original.pdf) === JSON.stringify(CompanionPDF.attachment().pdf)));
+        }
+        await el('btn-play').click();
+        await page.waitForFunction(() => AppState.isPlaying && AppState.expectedNotes.length);
+        await el('btn-play').click();
+        await el('file-input').setInputFiles(study('musicxml'));
+        await loaded('grand-staff-repeat.musicxml');
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment()),null);
+
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
         const mxl = path.join(fixtures, 'pickup-labels.mxl');
@@ -178,7 +220,9 @@ async function main() {
         const pdfChooser = page.waitForEvent('filechooser');
         await el('pdf-attach').click();
         await (await pdfChooser).setFiles(study('pdf'));
-        await el('pdf-sheet').waitFor({ state: 'visible' });
+        // The mapped fixture now reopens in reading view.
+        await el('pdf-view').waitFor({ state: 'visible' });
+        assert.equal(await page.evaluate(() => Object.keys(CompanionPDF.attachment().pdf.boxes).length),4);
         await el('pdf-toggle').click();
         await page.locator('[data-view="notation"]').click();
         await el('btn-practice').click();

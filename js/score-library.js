@@ -7,7 +7,7 @@
 // Keep IndexedDB/library changes behavior-preserving unless intentionally changing library UX.
 
 const SCORE_LIBRARY_DB_NAME = 'pianoTrainerLibrary';
-const SCORE_LIBRARY_DB_VERSION = 2;
+const SCORE_LIBRARY_DB_VERSION = 3;
 const SCORE_LIBRARY_FOLDER_STORE = 'folders';
 const SCORE_LIBRARY_SCORE_STORE = 'scores';
 const STARTER_LIBRARY_ASSET_PATH = new URL('assets/Starter_Scores.json', document.baseURI).toString();
@@ -44,6 +44,44 @@ function deserializeScoreRawData(payload) {
 
 const ScoreLibrary = {
     dbPromise: null,
+
+    // Narrow the candidates for the drawer's saved status. Only a comparison
+    // with the actual stored text/bytes can establish an exact match.
+    sourceKey(data) {
+        const text = typeof data === 'string';
+        const bytes = text ? null : ArrayBuffer.isView(data)
+            ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data);
+        const length = text ? data.length : bytes.length;
+        let hash = 2166136261;
+        for (let i = 0; i < length; i++) hash = Math.imul(hash ^ (text ? data.charCodeAt(i) : bytes[i]), 16777619);
+        return (text ? 't' : 'b') + length + ':' + hash;
+    },
+
+    catalogEntry({id, title, folderId, fileName, fileType, updatedAt, lastOpenedAt, rawData}) {
+        return {id, title, folderId, fileName, fileType, updatedAt, lastOpenedAt, sourceKey:this.sourceKey(rawData)};
+    },
+
+    writeScore(stores, score, addOnly = false) {
+        if (addOnly) stores.scores.add(score);
+        else stores.scores.put(score);
+        stores.catalog.put(this.catalogEntry(score));
+    },
+
+    async getScoreCatalog() {
+        const items = await this.transaction(['catalog'], 'readonly', ({catalog}) => this.requestToPromise(catalog.getAll()));
+        return items.sort((a,b) => String(a.title || '').localeCompare(String(b.title || '')));
+    },
+
+    async matchCatalogEntry(rawData, entries, preferredId) {
+        const key = this.sourceKey(rawData);
+        const candidates = entries.filter(entry => entry.sourceKey === key);
+        if (preferredId) candidates.sort((a,b) => Number(b.id === preferredId) - Number(a.id === preferredId));
+        for (const entry of candidates) {
+            const saved = await this.getScoreById(entry.id);
+            if (saved && this.sameScoreData(saved.rawData, rawData)) return saved;
+        }
+        return null;
+    },
 
     sameScoreData(a, b) {
         if (typeof a === 'string' && typeof b === 'string') return a === b;
@@ -85,6 +123,17 @@ const ScoreLibrary = {
                     if (!db.objectStoreNames.contains('pdfs')) db.createObjectStore('pdfs', {keyPath:'hash'});
                     const scores = request.transaction.objectStore('scores');
                     if (!scores.indexNames.contains('pdfHash')) scores.createIndex('pdfHash', 'pdf.hash');
+                    if (!db.objectStoreNames.contains('catalog')) {
+                        const catalog = db.createObjectStore('catalog', {keyPath:'id'});
+                        catalog.createIndex('by_lastOpenedAt', 'lastOpenedAt');
+                        // Backfill one record at a time in the upgrade transaction.
+                        scores.openCursor().onsuccess = event => {
+                            const cursor = event.target.result;
+                            if (!cursor) return;
+                            catalog.put(this.catalogEntry(cursor.value));
+                            cursor.continue();
+                        };
+                    }
                 };
                 request.onsuccess = () => {
                     const db = request.result;
@@ -147,11 +196,11 @@ const ScoreLibrary = {
 
     async getRecentScores(limit = 8) {
         if (limit <= 0) return [];
-        return this.transaction(['scores'], 'readonly', ({scores}) => {
+        return this.transaction(['catalog'], 'readonly', ({catalog}) => {
             // Null lastOpenedAt values are absent from the index. Stop before
             // loading the remaining scores and their potentially large sources.
             const recent = [];
-            const request = scores.index('by_lastOpenedAt').openCursor(IDBKeyRange.lowerBound(0, true), 'prev');
+            const request = catalog.index('by_lastOpenedAt').openCursor(IDBKeyRange.lowerBound(0, true), 'prev');
             request.onsuccess = () => {
                 const cursor = request.result;
                 if (!cursor) return;
@@ -203,7 +252,7 @@ const ScoreLibrary = {
 
     async deleteFolder(folderId) {
         if (!folderId) throw new Error('Folder not found.');
-        const scores = await this.getAllScores();
+        const scores = await this.getScoreCatalog();
         const inFolder = scores.filter(score => score.folderId === folderId);
         if (inFolder.length > 0) throw new Error('Folder must be empty before deleting.');
 
@@ -225,7 +274,7 @@ const ScoreLibrary = {
         const ids = Array.from(new Set((folderIds || []).filter(Boolean)));
         if (!ids.length) return 0;
 
-        await this.transaction(['folders', 'scores', 'pdfs'], 'readwrite', stores => {
+        await this.transaction(['folders', 'scores', 'pdfs', 'catalog'], 'readwrite', stores => {
             const {folders:folderStore, scores:scoreStore} = stores;
             const getAllScoresRequest = scoreStore.getAll();
             getAllScoresRequest.onsuccess = () => {
@@ -233,6 +282,7 @@ const ScoreLibrary = {
                 allScores.forEach((score) => {
                     if (ids.includes(score.folderId)) {
                         scoreStore.delete(score.id);
+                        stores.catalog.delete(score.id);
                         if (score.pdf) LibraryPDF.release(stores, score.pdf.hash);
                     }
                 });
@@ -258,7 +308,7 @@ const ScoreLibrary = {
         };
 
         const bytes = attachment && await attachment.file.arrayBuffer();
-        return this.transaction(attachment ? ['scores','pdfs'] : ['scores'], 'readwrite', async stores => {
+        return this.transaction(attachment ? ['scores','catalog','pdfs'] : ['scores','catalog'], 'readwrite', async stores => {
             let target = score;
             if (reuseMatching && attachment && expectedMatch) {
                 // Recheck the chosen entry inside the write transaction. An
@@ -282,7 +332,7 @@ const ScoreLibrary = {
                 target.pdf = attachment.pdf;
                 target.updatedAt = now;
             }
-            if (target === score || attachment) stores.scores.put(target);
+            if (target === score || attachment) this.writeScore(stores, target);
             if (previous && attachment && previous !== attachment.pdf.hash) LibraryPDF.release(stores, previous);
             return target;
         });
@@ -293,12 +343,12 @@ const ScoreLibrary = {
     },
 
     updatePdfMapping(id, hash, boxes, mapping, options = {}) {
-        return this.transaction(['scores'], 'readwrite', async ({scores}) => {
-            const score = await this.requestToPromise(scores.get(id));
+        return this.transaction(['scores','catalog'], 'readwrite', async stores => {
+            const score = await this.requestToPromise(stores.scores.get(id));
             if (score?.pdf?.hash !== hash) return false;
             Object.assign(score.pdf, options, {boxes, mapping});
             score.updatedAt = Date.now();
-            scores.put(score);
+            this.writeScore(stores, score);
             return true;
         });
     },
@@ -308,6 +358,11 @@ const ScoreLibrary = {
         return this.transaction([SCORE_LIBRARY_SCORE_STORE], 'readonly', ({ [SCORE_LIBRARY_SCORE_STORE]: store }) =>
             this.requestToPromise(store.get(scoreId))
         );
+    },
+
+    getScoresByIds(ids) {
+        return this.transaction(['scores'], 'readonly', ({scores}) =>
+            Promise.all(ids.map(id => this.requestToPromise(scores.get(id)))));
     },
 
     async renameScore(scoreId, nextTitle) {
@@ -325,11 +380,11 @@ const ScoreLibrary = {
     },
 
     updateScoreMetadata(id, changes) {
-        return this.transaction(['scores'], 'readwrite', async ({scores}) => {
-            const score = await this.requestToPromise(scores.get(id));
+        return this.transaction(['scores','catalog'], 'readwrite', async stores => {
+            const score = await this.requestToPromise(stores.scores.get(id));
             if (!score) return null;
             Object.assign(score, changes, {updatedAt:Date.now()});
-            scores.put(score);
+            this.writeScore(stores, score);
             return score;
         });
     },
@@ -338,15 +393,15 @@ const ScoreLibrary = {
         const ids = Array.from(new Set((scoreIds || []).filter(Boolean)));
         if (!ids.length) return 0;
 
-        await this.transaction([SCORE_LIBRARY_SCORE_STORE], 'readwrite', ({ [SCORE_LIBRARY_SCORE_STORE]: store }) => {
+        await this.transaction(['scores','catalog'], 'readwrite', stores => {
             ids.forEach((scoreId) => {
-                const request = store.get(scoreId);
+                const request = stores.scores.get(scoreId);
                 request.onsuccess = () => {
                     const score = request.result;
                     if (!score) return;
                     score.folderId = folderId || null;
                     score.updatedAt = Date.now();
-                    store.put(score);
+                    this.writeScore(stores, score);
                 };
             });
         });
@@ -358,9 +413,10 @@ const ScoreLibrary = {
         const ids = Array.from(new Set((scoreIds || []).filter(Boolean)));
         if (!ids.length) return 0;
 
-        await this.transaction(['scores','pdfs'], 'readwrite', stores => {
+        await this.transaction(['scores','pdfs','catalog'], 'readwrite', stores => {
             for (const id of ids) stores.scores.get(id).onsuccess = event => {
                 stores.scores.delete(id);
+                stores.catalog.delete(id);
                 if (event.target.result?.pdf) LibraryPDF.release(stores, event.target.result.pdf.hash);
             };
         });
@@ -526,7 +582,7 @@ const ScoreLibrary = {
         const plan = this.planBackupMerge(prepared, choices);
         let failure;
         try {
-            await this.transaction(['folders', 'scores', 'pdfs'], 'readwrite', (stores, tx) => {
+            await this.transaction(['folders', 'scores', 'pdfs', 'catalog'], 'readwrite', (stores, tx) => {
                 const current = {}; let reads = 0;
                 const commit = () => {
                     if (++reads !== 2) return;
@@ -556,7 +612,7 @@ const ScoreLibrary = {
                             const pdf = !row.target?.pdf && row.incoming.pdf;
                             if (pdf) needed.add(pdf.hash);
                             if (row.target) remember(row.target, row.incoming, stores.scores, pdf);
-                            else stores.scores.add({ ...row.incoming, id: allocate(row.incoming.id, scoreIds), folderId: folderMap.get(row.incoming.folderId) || null });
+                            else this.writeScore(stores, { ...row.incoming, id: allocate(row.incoming.id, scoreIds), folderId: folderMap.get(row.incoming.folderId) || null }, true);
                         }
                         for (const hash of needed) LibraryPDF.store(stores.pdfs, hash, prepared.incoming.pdfs.get(hash)).catch(error => {
                             failure = error;

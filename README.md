@@ -87,7 +87,9 @@ Settings shows the running version and **Download latest release**. There is no 
 
 To try the [web app](https://www.pianotrainerstudio.com/), choose **Try a demo** on the start screen, pick a song, then select **Practice → Wait for Me** and press **Play**. You can play chords on the on-screen keyboard. **Set up a MIDI keyboard** opens Settings. **Quick start** opens the guide, also available under **More → Help & Guide**.
 
-Choose **Open a file** for your own score. **Recently opened** shows up to three saved songs and their folders. Select one to reopen it with its saved PDF.
+Choose **Open score or PDF** for your own music. **Recently opened** shows up to three saved songs and their folders. Smaller screens may show fewer shortcuts. Select one to reopen it with its saved PDF, or use **Scores** for the full library.
+
+The MIDI indicator inside **Settings** shows whether an input is ready and briefly lights up when you play. You can still use the on-screen keys when MIDI is offline.
 
 ### Run a local copy
 

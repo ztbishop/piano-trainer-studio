@@ -102,6 +102,17 @@ async function checkKeyboard(page) {
 
 async function checkPorts(page) {
     const down = () => page.evaluate(() => [...AppState.pressedKeys]);
+    const status = page.locator('#toolbar-midi');
+    const toolbar = () => page.locator('#static-menu, #static-menu button').evaluateAll(nodes =>
+        nodes.map(node => [node.id,node.offsetLeft,node.offsetTop,node.offsetWidth,node.offsetHeight]));
+    const original = await toolbar();
+    assert.equal(await status.innerText(), 'MIDI ready');
+    assert.equal(await page.evaluate(() => {
+        select('midi-in-channel','2');
+        note(65,1,true);
+        select('midi-in-channel','0');
+        return document.getElementById('toolbar-midi').textContent;
+    }), 'MIDI ready', 'Filtered MIDI does not light the indicator');
     await page.evaluate(() => {
         note(60, 1, true);
         note(60, 2, true);
@@ -111,6 +122,8 @@ async function checkPorts(page) {
         note(62, 1, false);
     });
     assert.deepEqual(await down(), [60], 'Channel switch keeps only listened-to holds');
+    assert.equal(await status.innerText(), 'MIDI active');
+    assert.deepEqual(await toolbar(), original);
     await page.evaluate(() => {
         select('midi-in-channel', '0');
         note(60, 2, false);
@@ -138,6 +151,8 @@ async function checkPorts(page) {
     });
     assert.deepEqual(await down(), []);
     assert.equal(await page.evaluate(() => localStorage.getItem('pt_savedMidiIn')), 'piano');
+    assert.equal(await status.innerText(), 'MIDI offline');
+    assert.deepEqual(await toolbar(), original);
     await page.evaluate(() => {
         ports.inputs.set('piano', port('piano'));
         ports.onstatechange();

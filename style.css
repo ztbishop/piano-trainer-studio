@@ -1168,10 +1168,11 @@ fieldset {
 .score-empty-state {
     position: absolute;
     inset: 0;
+    container: welcome / size;
     display: flex;
     flex-direction: column;
     overflow: auto;
-    padding: 24px 18px;
+    padding-inline: 18px;
     color: var(--text-dark);
     text-align: center;
 }
@@ -1207,6 +1208,7 @@ fieldset {
     width: 100%;
     max-width: 520px;
     margin: auto;
+    padding-block: 24px;
 }
 .welcome-name { font-size: .76rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: #36679c; margin-bottom: 10px; }
 .score-empty-content h2 {
@@ -1226,7 +1228,7 @@ fieldset {
 .score-empty-content .score-empty-details { margin: 14px auto 0; max-width: 25rem; font-size: .9rem; }
 .welcome-actions, .welcome-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 20px; }
 .welcome-actions button, #recent-list button { font: inherit; font-weight: 600; border: 1px solid #a8b9c9; }
-.welcome-actions button { min-height: 46px; min-width: min(146px, 42vw); padding: 9px 12px; box-shadow: 0 2px 4px #2341; }
+.welcome-actions button { min-height: 46px; min-width: min(166px, 42vw); padding: 9px 12px; box-shadow: 0 2px 4px #2341; }
 #welcome-open, #retry-practice { background: #165d9f; border-color: #165d9f; color: white; }
 #welcome-open:hover, #retry-practice:enabled:hover { background: #0e4e88; }
 .welcome-links button { background: none; border: 0; padding: 5px; font: inherit; font-weight: 600; font-size: .91rem; color: #15578e; }
@@ -1239,6 +1241,66 @@ fieldset {
 #recent-list button { display:flex; align-items:baseline; justify-content:space-between; text-align:left; gap:10px; padding:9px 12px; }
 #recent-list button > * { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #recent-list small { max-width: 40%; font-weight:400; flex-shrink:0; }
+
+/* Fit recent shortcuts to the area left by the toolbar and on-screen keys. */
+@container welcome (height < 35rem) {
+    .score-empty-content { padding-block: 12px; }
+    .welcome-name { margin-bottom: 6px; }
+    .score-empty-content .score-empty-lead { margin-top: 4px; }
+    .welcome-links, .welcome-actions, #recent-scores { margin-top: 12px; }
+    .score-empty-content .score-empty-details { margin-top: 10px; max-width: 100%; }
+    .score-empty-content .welcome-guitar { margin-top: 5px; }
+    #recent-list { gap: 4px; }
+}
+@container welcome (height < 30rem) {
+    #recent-list button:nth-child(n+3) { display: none; }
+}
+@container welcome (height < 27rem) {
+    #recent-list button:nth-child(n+2), .score-empty-lead { display: none; }
+}
+@container welcome (width < 23rem) {
+    .welcome-actions, .welcome-links { gap: 5px; margin-top: 8px; }
+    .welcome-actions button, .welcome-links button { min-width: 0; font-size: .82rem; padding-inline: 6px; }
+    .score-empty-content .score-empty-details, .score-empty-content .welcome-guitar { font-size: .82rem; }
+    .welcome-name { font-size: .68rem; }
+    .score-empty-content h2 { font-size: 1.4rem; }
+}
+/* In short landscape views, leave room on the right for the fullscreen button. */
+@container welcome (width >= 31rem) and (height < 23rem) {
+    .score-empty-content:has(#recent-scores[hidden]) { padding-block: 4px; }
+    .score-empty-content:has(#recent-scores[hidden]) :is(.welcome-actions, .welcome-links) { margin-top: 6px; }
+    .score-empty-content:has(#recent-scores:not([hidden])) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 16px;
+        max-width: 760px;
+        box-sizing: border-box;
+        padding: 8px 52px 8px 0;
+    }
+    #recent-scores { grid-column: 2; grid-row: 1 / 5; width: 100%; margin: auto; }
+    #recent-scores:not([hidden]) + .welcome-links { grid-column: 2; grid-row: 5; }
+    #recent-list button:nth-child(n+2) { display: flex; }
+    .welcome-actions button, .welcome-links button { min-width: 0; font-size: .875rem; padding-inline: 6px; }
+}
+@container welcome (width >= 31rem) and (height < 15rem) {
+    #recent-list button:nth-child(n+3), .welcome-name { display: none; }
+    .score-empty-content .welcome-guitar, .score-empty-content .score-empty-details { font-size: .8rem; line-height: 1.2; }
+    .welcome-actions, .welcome-links { margin-top: 6px; gap: 4px; }
+    #recent-scores:not([hidden]) + .welcome-links { grid-row: 4; }
+    #recent-scores { grid-row: 1 / 4; }
+}
+@container welcome (width >= 31rem) and (height < 11rem) {
+    .score-empty-content:has(#recent-scores:not([hidden])) { padding-block: 4px; gap: 0 8px; }
+    .score-empty-content h2, #recent-list button:nth-child(n+2) { display: none; }
+    .welcome-actions button, .welcome-links button { font-size: .78rem; padding-inline: 3px; }
+    .welcome-actions button { min-height: 40px; }
+    .score-empty-content .score-empty-details, .score-empty-content .welcome-guitar {
+        font-size: .75rem; line-height: 1.1; margin-top: 4px;
+    }
+    .welcome-actions { margin-top: 0; }
+    #recent-scores { grid-row: 1 / 3; }
+    #recent-scores:not([hidden]) + .welcome-links { grid-row: 3; }
+}
 :root[data-appearance='dark'] .welcome-name { color: #9ccfff; }
 :root[data-appearance='dark'] :is(#welcome-open,#retry-practice) { background:#14578f !important; }
 
@@ -1436,6 +1498,29 @@ body.app-fullscreen-active .score-overlay-controls {
         box-shadow: none;
     }
 }
+
+/* Paint within the existing panes so the notation and key widths stay unchanged. */
+#score-stage::before, #score-stage.pdf-split::after, #trainer-bottom-stack:has(#virtual-keyboard-container:not(.hidden))::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid #98aabd;
+    border-radius: 12px;
+    z-index: 32;
+}
+#score-stage.pdf-split::before { grid-area: 1 / 1 / 2 / 2; }
+#score-stage.pdf-split::after { grid-area: 1 / 3 / 2 / 4; }
+#music-area, #pdf-view { border-radius: 12px; }
+#pdf-view { overflow: clip; }
+#trainer-bottom-stack { position: relative; }
+#trainer-bottom-stack:has(#virtual-keyboard-container:not(.hidden))::after {
+    border-radius: 7px;
+    border-color: #62748a;
+    z-index: 101;
+}
+:root[data-appearance='dark'] #score-stage::before,
+:root[data-appearance='dark'] #score-stage.pdf-split::after { border-color: #53687d; }
 
 /* Virtual Keyboard */
 #virtual-keyboard-container {
@@ -5641,6 +5726,20 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #static-menu { background:#374b60; column-gap:8px; }
 #static-menu .menu-center { position:static; transform:none; max-width:none; width:auto; }
 #static-menu #btn-play { width:86px; color:white; background:#155f9d; border-color:#78a9d2; }
+/* Only the Settings label determines button width, even as MIDI activity changes. */
+#static-menu #btn-options { display:inline-flex; flex-direction:column; line-height:1.05; gap:2px; padding-block:2px; }
+#btn-options > span { pointer-events:none; }
+#toolbar-midi {
+    display:flex; align-items:center; align-self:center; justify-content:center; gap:4px;
+    width:0; white-space:nowrap; font:600 11px/1.08 'Segoe UI',sans-serif;
+}
+#toolbar-midi::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#ad5d11; }
+#toolbar-midi[data-status=ready]::before { background:#087860; }
+#toolbar-midi[data-status=active]::before { background:#00ac71; }
+:root[data-appearance=dark] #toolbar-midi::before { background:#f2b86b; }
+:root[data-appearance=dark] #toolbar-midi[data-status=ready]::before { background:#51ddb0; }
+:root[data-appearance=dark] #toolbar-midi[data-status=active]::before { background:#83ffbc; }
+@media (max-width:940px) { #toolbar-midi { font-size:10px; gap:3px; } }
 .tempo-readout { font-variant-numeric:tabular-nums; font-weight:500; pointer-events:none; }
 .tempo-readout:empty, #static-menu #btn-keyboard-toggle { display:none; }
 @media (orientation:landscape) and (max-height:540px) and (min-width:480px) {

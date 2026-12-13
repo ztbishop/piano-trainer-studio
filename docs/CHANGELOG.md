@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Welcome screen and practice safeguards
+
+Recent shortcuts adapt to the space above the keys. Settings shows MIDI input status, and thin rounded outlines separate the score, PDF and keyboard. Failed score loads and engraving errors preserve practice. Library backups warn about unsaved PDF changes. Loop sliders apply on release, and a metadata catalog speeds up browsing. [Validation and remaining device checks](DEVELOPMENT.md#welcome-replacement-and-catalog-checks)
+
 ## December 12, 2026 — Fullscreen practice on iPad and MIDIWeb
 
 iPad, iPhone and MIDIWeb use the app's fullscreen view, with extra room above the toolbar in MIDIWeb. Fullscreen Auto Scroll reveals engraved section headings when they fit above the staves. Companion PDF View options stay in place when tapped or hovered. Thanks to Nikolay Sergeev for these improvements. [Browser checks](DEVELOPMENT.md#fork-contribution-checks)

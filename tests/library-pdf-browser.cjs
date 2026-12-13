@@ -356,7 +356,8 @@ async function main() {
         await page.context().close();
         await profile(legacy.scores[0]);
         assert.equal((await scores()).length,1);
-        assert.equal(await page.evaluate(async()=>(await ScoreLibrary.init()).version),2);
+        assert.equal(await page.evaluate(async()=>(await ScoreLibrary.init()).version),3);
+        assert.equal(await page.evaluate(async()=>(await ScoreLibrary.getScoreCatalog()).length),1);
         await importBackup(backup); assert.equal((await scores()).length,2);
         await openScore('Piano A'); await verifyPlayback(corrected.boxes[3]);
         const folderResult = await page.evaluate(async () => {

@@ -9,6 +9,18 @@
 
 let midiAccess = null;
 let activeMidiInput = null;
+let midiActivityTimer;
+
+function showToolbarMidi(active = false) {
+    const label = document.getElementById('toolbar-midi');
+    const state = !activeMidiInput ? 'offline' : active ? 'active' : 'ready';
+    if (label.dataset.status !== state) {
+        label.dataset.status = state;
+        label.textContent = 'MIDI ' + state;
+    }
+    clearTimeout(midiActivityTimer);
+    if (active) midiActivityTimer = setTimeout(showToolbarMidi, 300);
+}
 
 function populateMidiChannelSelect(selectId, selectedValue = 1, { includeAny = false } = {}) {
     const select = document.getElementById(selectId);
@@ -226,6 +238,7 @@ function bindMidiInput(input) {
         releaseMidiInputNotes();
     }
     activeMidiInput = input;
+    showToolbarMidi();
     if (!input) return;
     input.onmidimessage = msg => {
         if (input !== activeMidiInput || input.state === 'disconnected') return;
@@ -237,6 +250,7 @@ function bindMidiInput(input) {
         if (selectedChannel && channel !== selectedChannel) return;
         if (isRecentOutgoingMidiEcho(status, note, vel)) return;
         triggerVirtualKey(note, cmd === 0x90 && vel > 0, 'midi', vel, msg.timeStamp, channel);
+        if (cmd === 0x90 && vel > 0) showToolbarMidi(true);
     };
 }
 

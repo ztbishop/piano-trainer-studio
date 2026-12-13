@@ -46,6 +46,7 @@ function initPdfCompanion() {
   let proposals=null, scanVersion=0, loopMeasures=null, loopKey;
   let scoreReview = null;
   let attachedFile, attachedHash, boundScoreId, editRevision = 0, needsRetry = false;
+  let pendingMapping;
   let scanSource, scanXml;
   const find=byId('find'), action=byId('action'), replace=byId('replace');
   const findPage = byId('find-page'), useScore = byId('use-score');
@@ -343,7 +344,7 @@ function initPdfCompanion() {
     rememberBoxes(options);
     if (boundScoreId && AppState.currentScoreLibraryId === boundScoreId) {
       const version = generation, revision = editRevision;
-      persistMapping(markerData()).catch(error => {
+      pendingMapping = persistMapping(markerData()).catch(error => {
         if (generation !== version || revision !== editRevision) return;
         needsRetry = true;
         message('Could not update the library PDF markings. Use Save to Library to retry. ' + error.message);
@@ -1139,6 +1140,10 @@ function initPdfCompanion() {
     },
     resetBeats: (loopOnly = false) => clearBeats(loopOnly ? loopMeasures : undefined),
     needsLibrarySave: id => !!attachedFile && (id !== boundScoreId || needsRetry),
+    async hasUnsavedPdf() {
+      await pendingMapping;
+      return !!attachedFile && (!boundScoreId || boundScoreId !== AppState.currentScoreLibraryId || needsRetry);
+    },
     loopChanged: sync, loadZoom, scoreReady: () => { attach.disabled = false; }};
 }
 

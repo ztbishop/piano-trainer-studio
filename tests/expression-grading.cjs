@@ -25,6 +25,7 @@ function fixture(mode, enabled, staccato = true) {
     };
     const state = {
         isPlaying: true, mode, expressivePlaybackEnabled: enabled,
+        looper: { enabled: false, min: 1, max: 1 },
         baseBpm: 120, speedPercent: 1, anchorTime: 0,
         practice: { right: true, left: false }, playback: { right: true, left: false },
         audioEnabled: { hands: true }, midiOutEnabled: { hands: true }, inputVelocityEnabled: true,
