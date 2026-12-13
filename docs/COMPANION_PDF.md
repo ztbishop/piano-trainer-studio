@@ -131,6 +131,8 @@ Resume to return to the two-measure window. A loop restart clears the loop range
 
 ### Beat guide trial and Guitar Trainer handoff
 
+For a single-part MusicXML or MXL file with printed note positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. This happens automatically after you mark the measures. You can keep using saved positions for the optional vertical cursor.
+
 The [Audiveris handoff for Guitar Trainer](AUDIVERIS_GUITAR_HANDOFF.md) covers PDF-to-score conversion, optional printed-note highlights, the review editor, implementation commits and the existing guitar workflows to check before porting.
 
 At a system opening, the guide can start over the first sounding note in either hand. If both hands begin with a rest, the strip appears when the first note sounds. A simultaneous chord gets one strip. Click anywhere in the measure box, including the clefs or leading rest, to go to that measure.

@@ -164,6 +164,6 @@ export function locateBeatStrips(page, box, attacks, staffCount=1) {
 }
 
 export function adjustedBeatStrip(inset, match) {
-  if (!match || (inset>=match.minInset && inset<=match.maxInset)) return null;
+  if (!match || (match.minInset!=null && inset>=match.minInset && inset<=match.maxInset)) return null;
   return {start:match.start,end:match.end};
 }

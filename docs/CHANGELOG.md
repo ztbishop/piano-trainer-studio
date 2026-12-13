@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — PDF beat placement and fullscreen
+
+The [horizontal beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) can use printed MusicXML positions without Audiveris. The fullscreen button keeps its touch area with a transparent background and a dimmer icon while idle.
+
 ## December 13, 2026 — Review automatic measure corrections
 
 [Find boxes in score](COMPANION_PDF.md#correct-the-printed-boxes) uses matching MusicXML widths to propose joins and splits. Review the green marks, compare the original scan and save the displayed draft with **Use score boxes**. [Regression results](DEVELOPMENT.md#automatic-measure-boxes)

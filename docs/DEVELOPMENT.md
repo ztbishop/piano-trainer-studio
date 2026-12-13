@@ -338,6 +338,10 @@ On Windows with Audiveris 5.11, a live two-page Arirang conversion reported the 
 
 Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking, ambiguous staff evidence, written pitches on both staves, conflicting repeat sources and the actual second strip in the bass-first measure. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
 
+### MusicXML beat placement
+
+The browser regression in `tests/pdf-xml-beats.cjs` checks chords, a second voice, a leading rest, ties, a brace and rejection of conflicting layouts. In local Chrome tests with *Clair de Lune*, the MusicXML comparison matched 60 of 72 measures. The first sounding strip was within one pixel of the printed head at a 1440-pixel page width. Other measures retained the existing guide. Individual notes were not all proofread. Also split and rejoined a box and checked transparent fullscreen entry and exit at 1366 and 390 pixels. Physical tablet and MIDI checks remain open. Run the checks with `node tests/pdf-entrances-browser.cjs`.
+
 ### PDF and Split grading latency
 
 With the local server running, use `node tests/practice-latency-browser.cjs realtime 64 180 on fixed each pdf`. Repeat with `wait`, then use `follow 12 120 on fixed each pdf`. Change the final argument to `split` to test both panes together. Run one browser at a time. The independent MIDI player adds an intentional wrong pitch to every sixteenth-note chord. The reader opens the two-page PDF fixture with a synthetic grid of measure boxes. The benchmark samples the live strip count after input handling and counts red and green strips again after the song.

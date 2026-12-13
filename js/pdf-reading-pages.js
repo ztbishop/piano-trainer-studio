@@ -6,7 +6,7 @@ import {printedBeats} from './pdf-written-beats.js';
 import {adjustedBeatStrip} from './pdf-beat-placement.js';
 import {timeKey} from './pdf-audiveris.js';
 
-export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady, useNotes, sourceFor) {
+export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady, useNotes, sourceFor, xmlBar) {
   let pages = [], width = 0, observer, active, range, scrollFrame = 0;
   const targets = new Map();
   const noteTargets = new Map();
@@ -39,7 +39,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
           start = performance.now();
         }
         const source = sourceFor?.(Number(el.dataset.measure));
-        const spots = printedBeats(raster, box, source);
+        const spots = printedBeats(raster, box, source, glyphs, xmlBar?.(source));
         setBeatInset(el, box, p, spots);
       }
     }).catch(() => { /* The ordinary estimate remains available. */ })

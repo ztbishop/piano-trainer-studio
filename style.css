@@ -1330,15 +1330,18 @@ fieldset {
     font-size: 22px;
     line-height: 1;
     font-weight: 700;
-    color: #16324f;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(22, 50, 79, 0.2);
-    box-shadow: 0 10px 26px rgba(21, 31, 41, 0.18);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    opacity: 0.94;
+    border: 1px solid transparent;
+    opacity: .55;
+    text-shadow: 0 0 2px white;
     touch-action: manipulation;
-    transition: opacity 140ms ease, transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease, background 140ms ease;
+    transition: opacity 140ms ease, transform 140ms ease;
+}
+
+/* Keep the music visible through the entire touch target in both themes. */
+#btn-score-fullscreen {
+    color: #164e7c !important;
+    background: transparent !important;
+    border-color: transparent !important;
 }
 
 .score-fullscreen-toggle::after {
@@ -1365,8 +1368,6 @@ fieldset {
 .score-fullscreen-toggle:focus-visible {
     opacity: 1;
     transform: translateY(-1px);
-    border-color: rgba(53, 108, 169, 0.38);
-    box-shadow: 0 12px 28px rgba(21, 31, 41, 0.22);
 }
 
 .score-fullscreen-toggle:hover::after,
@@ -1375,16 +1376,7 @@ fieldset {
     transform: translateY(0);
 }
 
-.score-fullscreen-toggle:focus-visible {
-    outline: none;
-}
-
-.score-fullscreen-toggle.is-active {
-    color: #0f4e8c;
-    background: rgba(236, 244, 255, 0.98);
-    border-color: rgba(53, 108, 169, 0.34);
-    box-shadow: 0 12px 28px rgba(35, 82, 136, 0.18);
-}
+#btn-score-fullscreen:focus-visible { outline: 2px solid #1865a2; }
 
 body.app-fullscreen-active #music-area {
     padding-top: 8px;

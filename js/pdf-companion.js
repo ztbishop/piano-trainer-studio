@@ -325,7 +325,7 @@ function initPdfCompanion() {
     } else {page=number;pageSelect.value=String(number);}
   },message,printedMeasure,() => {
     if (beat && !view.hidden && !editing && autoScroll.checked) reader.followBeat(beat.node);
-  },number => noteGuide(number)?.enabled !== false, sourceFor);
+  },number => noteGuide(number)?.enabled !== false, sourceFor, source=>scanLayout?.beats?.[source-1]);
   function message(text) {
     const status = byId('status');
     status.textContent = text;
