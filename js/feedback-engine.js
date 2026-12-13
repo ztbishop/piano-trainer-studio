@@ -1217,7 +1217,7 @@ function getCombinedTieLength(note) {
             total += current.Length.RealValue;
         }
 
-        const tie = current.NoteTie;
+        const tie = ScoreTies.get(current);
         if (!tie) break;
 
         // OSMD shares one ordered Notes array across the entire chain. Picking
@@ -1240,6 +1240,18 @@ function getCombinedTieLength(note) {
     return total || (note.Length?.RealValue ?? 0);
 }
 
+// OSMD stores <notehead>none</notehead> as a Notehead object. A missing
+// shape is a normal default head, not an explicit request to hide it.
+function hasHiddenNotehead(note) {
+    const head = note.Notehead;
+    return note.PrintObject === false || head === 'none' ||
+        (head?.Shape != null && head.Shape === globalThis.opensheetmusicdisplay?.NoteHeadShape?.NONE);
+}
+
+function isPlaybackOnlyNote(note) {
+    return hasHiddenNotehead(note) || note.IsCueNote === true || note.isCueNote === true;
+}
+
 function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimestamp = null) {
     AppState.expectedNotes = [];
     AppState.visualNotesToStart = [];
@@ -1256,18 +1268,10 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
         const isLH = handRole === 'left';
         const isPracticingThisHand = (isRH && AppState.practice.right) || (isLH && AppState.practice.left);
 
-        if (isPracticingThisHand) {
-                const isInvisibleCue =
-                    n.Notehead === 'none' ||
-                    n.PrintObject === false ||
-                    n.isCueNote === true;
-
-                if (isInvisibleCue) {
-                    return;
-                }
-
+        if (isPracticingThisHand && !isPlaybackOnlyNote(n)) {
                 if (!n.isRest()) {
-                    const isTieContinuation = n.NoteTie && n.NoteTie.StartNote !== n;
+                    const tie = ScoreTies.get(n);
+                    const isTieContinuation = tie && tie.StartNote !== n;
 
                     if (!isTieContinuation) {
                         const midi = n.halfTone + 12;
@@ -1280,7 +1284,7 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
                             return;
                         }
 
-                        const combinedLength = (n.NoteTie && n.NoteTie.StartNote === n)
+                        const combinedLength = (tie && tie.StartNote === n)
                             ? getCombinedTieLength(n)
                             : n.Length.RealValue;
 

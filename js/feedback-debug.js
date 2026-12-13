@@ -32,7 +32,7 @@ window.FeedbackDebug = window.FeedbackDebug || {
             status: 'unavailable', reason: null
         };
         try {
-            if (sourceNote.PrintObject === false || sourceNote.isCueNote || sourceNote.Notehead === 'none' || sourceNote.isRest?.()) {
+            if (isPlaybackOnlyNote(sourceNote) || sourceNote.isRest?.()) {
                 throw Error('non-playable-note');
             }
             if (graphicalNote?.sourceNote !== sourceNote) throw Error('source-identity-mismatch');

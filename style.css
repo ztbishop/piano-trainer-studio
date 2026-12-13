@@ -1339,11 +1339,11 @@ fieldset {
     transition: opacity 140ms ease, transform 140ms ease;
 }
 
-/* Keep the music visible through the entire touch target in both themes. */
+/* Outline the touch target while keeping the score legible underneath. */
 #btn-score-fullscreen {
     color: #164e7c !important;
-    background: transparent !important;
-    border-color: transparent !important;
+    background: rgb(255 255 255 / 16%) !important;
+    border-color: rgb(22 78 124 / 56%) !important;
 }
 
 .score-fullscreen-toggle::after {

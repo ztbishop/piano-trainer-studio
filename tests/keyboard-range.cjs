@@ -15,6 +15,7 @@ const ctx = vm.createContext({AppState:state, FULL_PIANO_MIDI_MIN:21,FULL_PIANO_
 });
 vm.runInContext(led.slice(led.indexOf('function normalizePlayerPianoType('),led.indexOf('const LedEngine =')),ctx);
 vm.runInContext(feedback.slice(feedback.indexOf('function getCombinedTieLength(')),ctx);
+vm.runInContext(fs.readFileSync('js/score-ties.js','utf8'),ctx);
 for(const [size,lo,hi] of [[88,21,108],[76,27,102],[73,28,100],[61,34,94],[49,40,88],[37,46,82],[32,49,80],[25,52,76]]){
  ctx.setPlayerPianoType(size,{rerender:false});
  assert.equal(state.playerRange.minMidi,lo);assert.equal(state.playerRange.maxMidi,hi);

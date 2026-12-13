@@ -3,6 +3,7 @@ const source=fs.readFileSync('js/feedback-engine.js','utf8');
 const painted=[];const state={practice:{left:true,right:true},baseBpm:120,speedPercent:1,mode:'wait',earlyGraceReservations:new Map(),pressedKeys:new Set(),heldCorrectNotes:new Map(),preExpectedHeldNotes:new Set(),score:{correct:0,wrong:0}};
 const ctx=vm.createContext({AppState:state,window:{},osmd:null,GeometryEngine:{getNoteAnchor:n=>n.anchor},HandAssignment:{roleForNote:n=>n.role||'right'},getResolvedStaffAssignmentIdFromNote:n=>n.staff||1,isMidiInPlayerRange:()=>true,describeLogicalNoteForDebug(){},debugLogAnchorResolution(){},debugLogEvent(){},updateScoreDisplay(){},drawFeedbackNote:(...args)=>painted.push(args)});
 vm.runInContext(source.slice(source.indexOf('function drawExpectedNoteFeedback('),source.indexOf('function getCursorSvgX('))+source.slice(source.indexOf('function getCombinedTieLength(')),ctx);
+vm.runInContext(fs.readFileSync('js/score-ties.js','utf8'),ctx);
 const a={x:10,y:20},b={x:22,y:20};const note=(anchor,extra={})=>({anchor,halfTone:48,Length:{RealValue:.25},isRest:()=>false,...extra});
 const build=notes=>ctx.buildExpectedNotesFromEntries([{Notes:notes}],0,0);
 build([note(a),note(b),note(a)]);assert.equal(state.expectedNotes.length,1);assert.equal(state.expectedNotes[0].anchor,a);assert.deepEqual([...state.expectedNotes[0].anchors],[a,b]);assert.equal(state.visualNotesToStart.length,1);

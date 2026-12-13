@@ -47,9 +47,9 @@ async function checkProfile(browser, device) {
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads);
         const idle = await enter.evaluate(button=>{
             const css = getComputedStyle(button);
-            return [Number(css.opacity),css.backgroundColor];
+            return [Number(css.opacity),css.backgroundColor,css.borderTopColor,css.borderTopWidth,css.borderTopStyle];
         });
-        assert.deepEqual(idle,[.75,'rgba(0, 0, 0, 0)']);
+        assert.deepEqual(idle,[.75,'rgba(255, 255, 255, 0.16)','rgba(22, 78, 124, 0.56)','1px','solid']);
         await activate(enter);
         await exit.waitFor();
         assert.equal(await native(), !touch);

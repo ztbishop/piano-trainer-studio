@@ -51,7 +51,8 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/hand-assignment.js` = score-specific staff/voice performance roles, suggestions, and persistence
 - `js/transpose/transpose-engine.js` = MusicXML pitch/key transforms before rendering
 - `js/transpose/transpose-ui.js` = transpose controls and reload/reset coordination
-- `js/feedback-engine.js` = production feedback-note matching, anchor resolution, and overlay placement
+- `js/feedback-engine.js` = production feedback-note matching, anchor resolution, overlay placement and shared hidden-note checks for grading, previews and PDF positions
+- `js/score-ties.js` checks explicit MusicXML ties against the current OSMD source notes. A weak map links unambiguous cross-voice pairs for practice, preview, PDF guidance and output duration. Existing chains and engraving stay with OSMD. [Limits and regression cases](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties)
 - `js/feedback-debug.js` = developer-only feedback diagnostics and sticky debug labels
 - `js/trainer-core.js` = remaining trainer core and orchestration
 - `quick-start.html` and `js/quick-start-content.js` = supplementary help content; neither is referenced by the current index script chain. Current in-app help markup is in `index.html`.

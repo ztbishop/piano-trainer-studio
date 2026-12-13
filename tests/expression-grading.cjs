@@ -63,6 +63,7 @@ function fixture(mode, enabled, staccato = true) {
         pausePlaybackFromToolbar() { state.isPlaying = false; completions++; }
     });
     vm.runInContext(fs.readFileSync('js/trainer-timing.js', 'utf8'), context);
+    vm.runInContext(fs.readFileSync('js/score-ties.js', 'utf8'), context);
     vm.runInContext(fs.readFileSync('js/score-expression.js', 'utf8'), context);
     context.ScoreExpression = context.window.ScoreExpression;
     vm.runInContext(section(feedback, 'function drawExpectedNoteFeedback(', 'function getCursorSvgX(')

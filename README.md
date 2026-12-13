@@ -79,6 +79,8 @@ Settings shows the running version and **Download latest release**. There is no 
 - **Wait for Me** — waits for correct notes before continuing
 - **Follow Me** — play one hand while the app follows with the other
 
+Some scores use hidden notes to play a rolled chord. You only need to play the printed notes. When a tie continues into another voice on the same staff, play just the new notes in that chord. The trainer can follow the tie when the score clearly identifies both ends.
+
 *Tip: Start with Wait for Me to learn notes, then try Follow Me to practice with timing.*
 
 ---

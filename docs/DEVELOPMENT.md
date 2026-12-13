@@ -364,6 +364,14 @@ Wait for Me and Follow Me advanced past the two tie-only events in measures 1–
 
 Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for automatic placement, consecutive holds, mixed voices, rests and cancellation, and [the marker checks](../tests/pdf-marker-controls-browser.cjs) for saved gaps and reopening a checkbox-only preference. Physical MIDI, touch devices and tied notes across structural jumps need separate checks.
 
+### Hidden notes and cross-voice ties
+
+Run `node tests/hidden-notes-browser.cjs` with the local server and Chrome. Wait for Me, Follow Me and Realtime use a printed chord containing a hidden pitch, a hidden voice, an explicit MusicXML `none` notehead and a cue. A second score puts a tie stop before its start in XML order. Only the fresh tone of the second chord counts. An ordinary reattack still counts. The test also checks preview notes, PDF columns, combined duration and the guards for unisons, gaps, incomplete ties, conflicting numbers and repeats.
+
+In *Clair de Lune* on December 13, 2026, the practice targets matched all 1,492 distinct written pitch and time pairs from a separate MusicXML check across 72 measures, including the visible grace note. In Chrome with the PDF and simulated MIDI at 200%, measure 26 scored 15/15 and advanced to 27 in Wait. Silence produced 15 misses and two red marks in Realtime. The six hidden playback notes added no targets. In measure 61, the C-flat on staff 2 moves from voice 8 to voice 6. Before the fix, holding the key left Wait stuck at 18 correct. With the recovered tie, 18/18 advanced to 62. Silence produced 18 misses.
+
+Recovery needs matching explicit endpoints, pitch spelling, staff, timing, distinct voice IDs and unique OSMD notes. Unsupported metadata, existing multi-note chains and ambiguous structural boundaries retain native behavior. This check leaves the original engraving intact. Simulated input cannot establish physical MIDI timing, LED behavior or the audible result on a hardware piano.
+
 ### Horizontal PDF feedback and ties
 
 On December 13, 2026, Chrome played measures 1–17 of *Clair de Lune* at 200% with no input. Before and after the change, 276 expected pitches at 97 starts produced 276 misses and 97 red markers. Neither the eight tie-only columns nor rests added a miss. Previously, saved positions stretched adjacent red markers across all eight tied columns. The timed blue strip could miss the center of a tied head by up to 34.78 PDF points.

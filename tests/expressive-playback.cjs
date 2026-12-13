@@ -162,7 +162,8 @@ for (const active of ['paused', 'playing', 'count-in', 'starting']) {
 const expressionContext = vm.createContext({ window: {} });
 vm.runInContext(fs.readFileSync('js/score-expression.js', 'utf8'), expressionContext);
 const mergeOutputs = expressionContext.window.ScoreExpression.mergeOutputs;
-const scoreBranch = '(function () {\n' + section('    const expressionOutputs = [];', '    osmd.cursor.Iterator.moveToNext();') + '\n})()';
+const scoreBranch = '(function () {\n' + fs.readFileSync('js/score-ties.js', 'utf8') +
+    section('    const expressionOutputs = [];', '    osmd.cursor.Iterator.moveToNext();') + '\n})()';
 for (const enabled of [false, true]) for (const mode of ['realtime', 'wait', 'follow']) {
     const note = { halfTone: 48, Length: { RealValue: 0.25 }, isRest: () => false };
     const state = { expressivePlaybackEnabled: enabled, mode, baseBpm: 120, speedPercent: 0.5,

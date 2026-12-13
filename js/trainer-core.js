@@ -1397,16 +1397,17 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         });
 
         const osmdLoadPayload = getOsmdLoadPayload(osmdSourceRawData, fileType, fileName);
-        // Read expression timing from the current render source, including after transposition.
-        let expressionMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
-        if (!expressionMusicXml && String(fileType).toLowerCase() === 'mxl') {
-            try { expressionMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
-            catch (_) { /* Parsed OSMD expression metadata remains the fallback. */ }
+        // Use the current source for expression timing and cross-voice ties, including after transposition.
+        let sourceMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
+        if (!sourceMusicXml && String(fileType).toLowerCase() === 'mxl') {
+            try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
+            catch (_) { /* Parsed OSMD metadata remains the fallback. */ }
         }
         await renderer.load(osmdLoadPayload);
         // OSMD resets zoom on load. Restore the display scale before the first engraving.
         renderer.zoom = AppState.zoom;
-        window.ScoreExpression?.bindSource?.(renderer.Sheet, expressionMusicXml);
+        ScoreTies.bindSource(renderer.Sheet, sourceMusicXml);
+        window.ScoreExpression?.bindSource?.(renderer.Sheet, sourceMusicXml);
         if (replacement) replacement.install(resetSession);
         else renderScoreAndRefreshGeometry();
         HandAssignment.deactivate();
@@ -1936,14 +1937,9 @@ function getFuturePreviewDepth() {
 function isRenderableAttackNote(note) {
     if (!note || (note.isRest && note.isRest())) return false;
 
-    const isInvisibleCue =
-        note.Notehead === 'none' ||
-        note.PrintObject === false ||
-        note.isCueNote === true;
+    if (isPlaybackOnlyNote(note)) return false;
 
-    if (isInvisibleCue) return false;
-
-    const tie = note.NoteTie;
+    const tie = ScoreTies.get(note);
     const isTieContinuation = !!(tie && tie.StartNote && tie.StartNote !== note);
     if (isTieContinuation) return false;
 
@@ -1958,11 +1954,12 @@ function describeEntryCollectionForLedDebug(entries, measureIndex = null, timest
     const notes = [];
     entries.forEach(entry => {
         (entry.Notes || []).forEach(note => {
+            const tie = note && ScoreTies.get(note);
             notes.push({
                 staffId: getResolvedStaffAssignmentIdFromNote(note),
                 midi: note?.halfTone != null ? note.halfTone + 12 : null,
                 isRest: !!(note?.isRest && note.isRest()),
-                isTieContinuation: !!(note?.NoteTie && note.NoteTie.StartNote && note.NoteTie.StartNote !== note)
+                isTieContinuation: !!(tie?.StartNote && tie.StartNote !== note)
             });
         });
     });
@@ -2005,7 +2002,8 @@ function makeLedPreviewEntrySignature(entries) {
             const staffId = Number(note?.ParentStaff?.id) || 0;
             const midi = note?.halfTone != null ? note.halfTone + 12 : 'rest';
             const length = note?.Length?.RealValue ?? 'na';
-            const tieState = (note?.NoteTie && note.NoteTie.StartNote && note.NoteTie.StartNote !== note) ? 'tiecont' : 'attack';
+            const tie = note && ScoreTies.get(note);
+            const tieState = tie?.StartNote && tie.StartNote !== note ? 'tiecont' : 'attack';
             const restFlag = (note?.isRest && note.isRest()) ? 'rest' : 'note';
             parts.push(`${staffId}:${midi}:${length}:${tieState}:${restFlag}`);
         });
@@ -4619,11 +4617,12 @@ function playbackLoop(startScoreClock = false) {
 
         if (routeToLocalAudio || routeToMidiOut) {
                 if (!n.isRest()) {
-                    const isTieContinuation = n.NoteTie && n.NoteTie.StartNote !== n;
+                    const tie = ScoreTies.get(n);
+                    const isTieContinuation = tie && tie.StartNote !== n;
                     if (!isTieContinuation) {
                         const m = n.halfTone + 12;
 
-                        const combinedLength = (n.NoteTie && n.NoteTie.StartNote === n)
+                        const combinedLength = (tie && tie.StartNote === n)
                             ? getCombinedTieLength(n)
                             : n.Length.RealValue;
 

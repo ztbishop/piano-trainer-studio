@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Hidden notes and ties between voices
+
+Practice skips playback-only pitches, including notes with an explicitly hidden notehead. The trainer follows confirmed ties between voices on the same staff and still grades the new pitches in a mixed chord. The fullscreen button has a thin outline and a translucent center. [Verification](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties)
+
 ## December 13, 2026 — Compact PDF feedback markers
 
 The horizontal guide and graded results center on saved or matched notes. Tied continuations move a blue marker without adding graded targets. The fullscreen icon is easier to see over the music and keeps its transparent background. [Playback comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties)

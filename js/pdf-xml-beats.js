@@ -45,7 +45,7 @@ export function readXmlBeats(bars,pageWidth) {
       const midi=(octave+1)*12+[0,2,4,5,7,9,11][letter]+alter;
       // A playback voice can spell out a rolled chord in several hidden notes.
       // Keep their timing and pitches separate from the printed columns.
-      if (el.getAttribute('print-object')==='no') {
+      if (el.getAttribute('print-object')==='no' || el.querySelector('notehead')?.textContent.trim()==='none') {
         if (continuation) continue;
         if (!hidden.has(time)) hidden.set(time,new Set());
         hidden.get(time).add(midi).add(midi+transpose);

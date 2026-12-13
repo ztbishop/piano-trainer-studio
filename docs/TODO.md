@@ -4,6 +4,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Exclude hidden attacks and recognize explicit ties between voices.** [Chrome checks](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties) covered mixed chords, *Clair de Lune* measures 26 and 61, Wait, Follow and Realtime. The [fullscreen check](../tests/fullscreen-practice-browser.cjs) covers the restored outline and translucent center.
+- [ ] **Consider optional ornaments.** In a Chrome test with simulated MIDI, Wait required the written grace notes. Playing a trill's neighbor and returning to the main pitch after Wait advanced counted two errors. Consider tolerating written grace notes and the indicated trill pitches near their main note while preserving the next required attack. This is a recommendation pending a grading decision.
+
 - [x] **Separate adjacent PDF results and align both guides on ties.** [Chrome comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties) confirmed that the old saved markers covered tie continuations without adding misses. Checked red and green results and improved fullscreen icon visibility.
 - [x] **Follow automatic PDF matches and tied notes with the vertical cursor.** [Chrome checks](DEVELOPMENT.md#automatic-vertical-pdf-cursor) cover saved and automatic positions, ties without new attacks, pauses and rests.
 - [x] **Align PDF marker actions and keep unavailable menu labels readable in dark mode.** [Menu regression](../tests/menu-appearance-browser.cjs) covers the toolbar, nested menus, library actions and the PDF layout from 320 to 1440 px.

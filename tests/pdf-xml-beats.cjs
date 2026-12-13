@@ -40,7 +40,8 @@ module.exports=async function checkXmlBeats(page){
     const ties=tieSpots(marks).map(p=>[p.start,Math.round(1000*(box.x+box.w*p.x))]);
     // A hidden voice shares one printed onset and adds a playback-only one.
     const hidden=note(0).replace('default-x="0"','print-object="no"');
-    const rolled=layout(part.replace('<note><rest/><duration>2</duration></note>',hidden)
+    const headless=note(0,'<notehead>none</notehead>');
+    const rolled=layout(part.replace('<note><rest/><duration>2</duration></note>',headless)
       .replace('<forward><duration>2</duration></forward>'+note(94),hidden+hidden)).beats[0];
     const {scorePositions}=await import('/js/pdf-score-positions.js');
     const keys=attacks.map(a=>a.start*1e8);

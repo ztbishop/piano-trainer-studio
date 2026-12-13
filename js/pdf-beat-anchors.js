@@ -89,7 +89,7 @@ export function measureOpening(measure, isAttack) {
       const attacks = notes.filter(isAttack);
       if (attacks.length) sounding.push(i);
       if (attacks.some(n => n.Length?.RealValue > 0 && n.Length.RealValue < 0.5)) filled.push(i);
-      if (notes.some(n => n.PrintObject !== false && n.Notehead !== 'none' && !n.isRest())) printedNote = true;
+      if (notes.some(n => !hasHiddenNotehead(n) && !n.isRest())) printedNote = true;
     }
     if (sounding.length) {
       const fraction = column.Timestamp.RealValue / measure.Duration.RealValue;

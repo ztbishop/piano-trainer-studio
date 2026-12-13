@@ -12,7 +12,7 @@ import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
-import {onlyTiedNotes, printedSources} from './pdf-written-beats.js';
+import {printedColumnKind, printedSources} from './pdf-written-beats.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 
 export function measureBox(page, a, b) {
@@ -303,7 +303,9 @@ function initPdfCompanion() {
     const end = Math.min(1, start + beats / 4 / measure.Duration.RealValue);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) return;
     // A tie-only column moves both guides without opening a graded event.
-    if (onlyTiedNotes(measure,timestamp)) {
+    const column = printedColumnKind(measure, timestamp);
+    if (column === 'hidden') return;
+    if (column === 'tie') {
       const adjacent = prior && Math.abs(prior.nextTime - timestamp)<1e-7;
       tieLine = reader.tieCursor(number,start,end,adjacent ? prior.node : null);
       if (tieLine) {
