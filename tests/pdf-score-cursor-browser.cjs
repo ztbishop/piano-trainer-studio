@@ -98,7 +98,7 @@ async function main() {
       const r = mark.getBoundingClientRect(), box = mark.parentElement.getBoundingClientRect();
       if (line.content==='none' || line.display==='none' || parseFloat(line.width)<=0 ||
           line.backgroundColor==='rgba(0, 0, 0, 0)' || r.height<box.height*.8) return null;
-      return (r.left-box.left)/box.width;
+      return (r.left+parseFloat(line.left)-box.left)/box.width;
     });
     assert(Math.abs(column-x)<.01,'Wait for Me paints the vertical line at the saved chord');
     assert.equal(analyses,0);

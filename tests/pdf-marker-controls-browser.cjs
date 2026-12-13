@@ -247,7 +247,12 @@ async function main() {
     assert.equal(cursorStyle[0],'rgba(77, 174, 234, 0.4)');
     assert.match(cursorStyle[1],/linear-gradient/);
     await menu();
-    const bounds = () => p.locator('.active-event[data-printed-position]').boundingBox();
+    const center = async locator => {
+      const r = await locator.boundingBox();
+      assert(r.width>0 && r.width<30,'One compact mark per printed chord');
+      return r.x+r.width/2;
+    };
+    const bounds = () => center(p.locator('.active-event[data-printed-position]'));
     const first = await bounds();
     const combinations = [[true,true],[false,true],[false,false],[true,false]];
     async function setMarkers(box, notes) {
@@ -270,7 +275,7 @@ async function main() {
     for (const [box,notes] of combinations) {
       await setMarkers(box,notes);
       assert.deepEqual(await activeMarkers(),{box,line:box,cursor:notes});
-      if (notes) assert.equal((await bounds()).x,first.x);
+      if (box || notes) assert(Math.abs(await center(p.locator('.pdf-beat-mark.active-event'))-first)<.1);
     }
     // Grade a clean beat and a beat with a wrong input. Toggle the same stored result
     // through all four combinations, including the separate paused mistake overlay.
@@ -289,12 +294,14 @@ async function main() {
       for (const [box,notes] of combinations) {
         await setMarkers(box,notes);
         assert.equal(await result.isVisible(),box);
+        if (box) assert(Math.abs(await center(result)-first)<.1);
       }
       if (wrong) {
         await p.locator('#btn-play').click();
         for (const [box,notes] of combinations) {
           await setMarkers(box,notes);
           assert.equal(await result.isVisible(),box);
+          if (box) assert(Math.abs(await center(result)-first)<.1);
         }
       }
       assert.deepEqual(await p.evaluate(()=>({...AppState.score})),grade);
@@ -330,7 +337,7 @@ async function main() {
     const frame = p.locator('.pdf-note-frame.current');
     assert.equal(await frame.evaluate(el=>getComputedStyle(el).borderLeftWidth),'0px');
     assert.equal(await frame.locator('.active-event').evaluate(el=>getComputedStyle(el,'::before').display),'none');
-    assert(Math.abs((await bounds()).x-first.x)<1);
+    assert(Math.abs(await bounds()-first)<1);
     await p.locator('#btn-reset').click();
     const exported = await p.evaluate(()=>ScoreLibrary.exportBackup());
     await p.close();
@@ -351,7 +358,7 @@ async function main() {
     assert(redrawn.boxes['1']);
     assert.deepEqual(redrawn.noteAnchors,notesOnly.noteAnchors);
     await play();
-    assert(Math.abs((await bounds()).x-first.x)<1);
+    assert(Math.abs(await bounds()-first)<1);
     await p.locator('#btn-reset').click();
     await clear('notes');
     assert.deepEqual((await snapshot()).noteAnchors,{});

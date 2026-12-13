@@ -149,9 +149,10 @@ async function main() {
       const begin=CompanionPDF.beginBeat;
       CompanionPDF.beginBeat=(m,t,len)=>{
         begin(m,t,len);
-        const mark=document.querySelector('.pdf-beat-mark.active-event');if(!mark)return;
+        const mark=document.querySelector('.pdf-beat-mark.active-event:not(.pdf-tie-cursor)');if(!mark)return;
         const box=mark.parentElement,page=mark.closest('.pdf-reading-page').getBoundingClientRect();
-        measured.push({bar:Number(box.dataset.measure)-1,x:(mark.getBoundingClientRect().left-page.left)*1024/page.width});
+        const rect=mark.getBoundingClientRect();
+        measured.push({bar:Number(box.dataset.measure)-1,x:(rect.left+rect.width/2-page.left)*1024/page.width});
       };
       updateTempo('percent',200);
     });

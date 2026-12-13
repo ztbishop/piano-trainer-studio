@@ -38,7 +38,8 @@ async function main() {
     const position=()=>cursor.evaluate(mark=>{
       const rect=mark.getBoundingClientRect(), box=mark.parentElement.getBoundingClientRect();
       const paint=getComputedStyle(mark,'::after');
-      return {x:rect.left, column:(rect.left-box.left)/box.width, measure:mark.parentElement.dataset.measure,
+      const x=rect.left+parseFloat(paint.left);
+      return {x, column:(x-box.left)/box.width, measure:mark.parentElement.dataset.measure,
         inside:rect.top>=box.top && rect.bottom<=box.bottom && rect.height>box.height*.8,
         visible:paint.content!=='none' && parseFloat(paint.width)>0 && paint.backgroundColor!=='rgba(0, 0, 0, 0)'};
     });
@@ -52,7 +53,7 @@ async function main() {
     });
     await page.waitForFunction(x=>{
       const next=document.querySelector('.pdf-box.current .active-event[data-printed-position]');
-      return next && next.getBoundingClientRect().left>x+1;
+      return next && next.getBoundingClientRect().left+parseFloat(getComputedStyle(next,'::after').left)>x+1;
     },first.x);
     const second=await position();
     assert(second.inside && second.visible && first.measure===second.measure);

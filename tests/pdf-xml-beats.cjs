@@ -5,7 +5,7 @@ module.exports=async function checkXmlBeats(page){
   const result=await page.evaluate(async()=>{
     const {parseScanLayout}=await import('/js/pdf-scan-hints.js');
     const {xmlBeatStrips,printedTiePositions}=await import('/js/pdf-xml-beats.js');
-    const {adjustedBeatStrip}=await import('/js/pdf-beat-placement.js');
+    const {noteheadWidth}=await import('/js/pdf-beat-placement.js');
     const note=(x,extra='')=>'<note default-x="'+x+'">'+extra+
       '<pitch><step>C</step><octave>4</octave></pitch><duration>2</duration></note>';
     const part='<part id="P1"><measure width="400"><attributes><divisions>2</divisions></attributes>'+
@@ -87,10 +87,9 @@ module.exports=async function checkXmlBeats(page){
       wrongAccidental:placed(marks,60),
       wrongHeight:placed(marks.map((g,i)=>i<2 ? g : {...g,y:g.y+.025})),
       estimated:[...estimate.rows[0].estimated],
-      centers:strips.map(s=>{
-        const {start,end}=adjustedBeatStrip(0,s);
-        return Math.round(1000*(box.x+box.w*(start+end)/2));
-      }),
+      headWidths:[noteheadWidth({...box,y:.32,h:.16},page,bar)*box.w*1000,
+        noteheadWidth(box,null,bar)*bar.width,noteheadWidth(box)*box.w*1000].map(w=>+w.toFixed(1)),
+      centers:strips.map(({start,end})=>Math.round(1000*(box.x+box.w*(start+end)/2))),
       ordered:strips.every((s,i)=>!i||s.start>=strips[i-1].end),
       multi:layout(part+part).beats,
       ambiguous:xmlBeatStrips(box,glyphs.slice(1),attacks,bar),
@@ -105,6 +104,6 @@ module.exports=async function checkXmlBeats(page){
     hidden:[[0,60]],reopened:[true,true,true,'saved'],
     clefChange:[true,true,true,false],wrongAccidental:null,wrongHeight:null,
     original:{t:50000000,x:.23,candidates:[.4]},enabled:false,
-    centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
+    headWidths:[12.5,12.5,10],centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
     wrongRow:null,wrongTime:null,wrongWidth:null,imageOnly:null});
 };

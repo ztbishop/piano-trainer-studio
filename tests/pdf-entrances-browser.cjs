@@ -124,7 +124,7 @@ async function main(){
         entrances.push({m:Number(box.dataset.measure),t:t-m.AbsoluteTimestamp.RealValue,shift,
           kind:active[0].dataset.printedPosition,
           cursor:(rect.x+parseFloat(cursor.left)-paper.x)*1440/paper.width,
-          count:active.length,x:(rect.x-paper.x)*1440/paper.width,
+          count:active.length,x:(rect.x-paper.x)*1440/paper.width,width:rect.width*1440/paper.width,
           center:(rect.x+rect.width/2-paper.x)*1440/paper.width});
       };
       updateTempo('percent',200);
@@ -140,6 +140,8 @@ async function main(){
     assert(Math.abs(second.center-231)<5,JSON.stringify(second));
     assert.equal(second.kind,'automatic');
     assert(Math.abs(second.cursor-231)<5,JSON.stringify(second));
+    assert(events.filter(e=>e.kind).every(e=>e.width<25 && Math.abs(e.center-e.cursor)<.1),
+      'Matched horizontal guides stay compact and centered on the vertical line');
     assert(second.shift<.1,'The active measure border must not move a matched strip');
     console.log('Bass-first measure, second strip center',second.center.toFixed(1));
     for(const {m,first} of openings){
@@ -147,9 +149,8 @@ async function main(){
       const offsets=[0,.125,.25,.375,.5,.625,.75,.875];
       const expected=m===1?offsets.slice(1).concat(offsets.slice(1)):m===5?offsets.filter(t=>t!==.125):offsets;
       assert.deepEqual(row.map(e=>e.t),expected);
-      // The ordinary interval starts at the note. On the unevenly spaced
-      // bass-first line the whole measure uses strips centered on noteheads.
-      const position = e => m===5 ? e.center : e.x;
+      // A timed fallback starts near the opening. Matched strips center on it.
+      const position = e => e.kind ? e.center : e.x;
       for(const entry of row.filter(e=>e.t===expected[0]))assert(Math.abs(position(entry)-first)<6,JSON.stringify(entry));
       console.log('Measure',m,'first strip',position(row[0]).toFixed(1),'expected',first,'attacks',row.length);
     }
@@ -160,7 +161,10 @@ async function main(){
       const m=osmd.Sheet.SourceMeasures[4], step=m.Duration.RealValue/32;
       const t=m.AbsoluteTimestamp.RealValue + .25*m.Duration.RealValue;
       const note={isRest:()=>false}, tied={...note,NoteTie:{StartNote:note}};
-      const cursor=()=>document.querySelector('.pdf-tie-cursor')?.getBoundingClientRect().left;
+      const cursor=()=>{
+        const rect=document.querySelector('.pdf-tie-cursor[data-printed-position]')?.getBoundingClientRect();
+        return rect && rect.left+rect.width/2;
+      };
       function play(i,...notes) {
         const column={Timestamp:{RealValue:t+i*step-m.AbsoluteTimestamp.RealValue},
           StaffEntries:notes.map(n=>({VoiceEntries:[{Notes:[n]}]}))};
@@ -178,6 +182,14 @@ async function main(){
         return x;
       }
       const x=attack(), first=play(1,tied), second=play(2,tied);
+      const toggle=document.querySelector('#pdf-show-notes');
+      toggle.click();
+      const horizontal=document.querySelector('.pdf-tie-cursor');
+      const r=horizontal.getBoundingClientRect();
+      const single=document.querySelectorAll('.pdf-beat-mark.active-event').length===1;
+      const neutral=getComputedStyle(horizontal).backgroundColor==='rgba(15, 75, 155, 0.23)';
+      const aligned=cursor()==null && Math.abs(r.left+r.width/2-x)<.1;
+      toggle.click();
       const mixed=play(3,tied,note);
       attack();
       const rest=play(1,{isRest:()=>true});
@@ -187,9 +199,9 @@ async function main(){
       attack();
       play(1,tied);
       CompanionPDF.cancelBeat();
-      return [Math.abs(first-x)<.1,Math.abs(second-x)<.1,mixed,rest,afterRest,gap,cursor()];
+      return [single,neutral,aligned,Math.abs(first-x)<.1,Math.abs(second-x)<.1,mixed,rest,afterRest,gap,cursor()];
     });
-    assert.deepEqual(hold,[true,true,undefined,undefined,undefined,undefined,undefined]);
+    assert.deepEqual(hold,[true,true,true,true,true,undefined,undefined,undefined,undefined,undefined]);
   }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

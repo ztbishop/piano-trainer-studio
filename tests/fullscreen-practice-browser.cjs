@@ -45,6 +45,11 @@ async function checkProfile(browser, device) {
             name: 'fullscreen-practice.musicxml', mimeType: 'application/xml', buffer: Buffer.from(score)
         });
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads);
+        const idle = await enter.evaluate(button=>{
+            const css = getComputedStyle(button);
+            return [Number(css.opacity),css.backgroundColor];
+        });
+        assert.deepEqual(idle,[.75,'rgba(0, 0, 0, 0)']);
         await activate(enter);
         await exit.waitFor();
         assert.equal(await native(), !touch);

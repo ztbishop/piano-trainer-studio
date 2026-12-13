@@ -144,26 +144,19 @@ export function locateBeatStrips(page, box, attacks, staffCount=1) {
       for (let x=Math.round(last+gap*2);x<right-gap;x++) if (pixels[y*width+x]<140) return null;
     }
   }
-  // Use one layout for the entire measure. Mixing a shifted narrow strip
-  // with a wide unadjusted neighbor can send the guide backwards. Solve for
-  // the range of insets where all heads fit their original timing intervals
-  // (within half a staff space). The time projection is t + inset * (1-t).
-  const tolerance=gap*.5/(right-left);
-  let minInset=-Infinity, maxInset=Infinity;
-  for (const [i,{x}] of path.entries()) {
-    const center=(x-left)/(right-left);
-    const start=attacks[i].start, end=attacks[i+1]?.start ?? 1;
-    if (end<1) minInset=Math.max(minInset,(center-tolerance-end)/(1-end));
-    maxInset=Math.min(maxInset,(center+tolerance-start)/(1-start));
-  }
   return path.map(({x},i)=>{
     const lo=i ? (x+path[i-1].x)/2 : left, hi=i+1<path.length ? (x+path[i+1].x)/2 : right;
     const radius=Math.min(gap*.9,x-lo,hi-x);
-    return {start:(x-radius-left)/(right-left),end:(x+radius-left)/(right-left),minInset,maxInset};
+    return {start:(x-radius-left)/(right-left),end:(x+radius-left)/(right-left)};
   });
 }
 
-export function adjustedBeatStrip(inset, match) {
-  if (!match || (match.minInset!=null && inset>=match.minInset && inset<=match.maxInset)) return null;
-  return {start:match.start,end:match.end};
+// A printed head is roughly 1.25 staff spaces wide. Keep the width
+// relative to the box so it follows the PDF at any zoom.
+export function noteheadWidth(box, page, bar) {
+  const staff=page?.staves.find(s=>s.lines===5 && s.top>=box.y*page.height-1 &&
+    s.bottom<=(box.y+box.h)*page.height+1 && s.left<(box.x+box.w)*page.width && s.right>box.x*page.width);
+  if (staff) return 1.25*staff.gap/(page.width*box.w);
+  if (bar?.width>0) return 12.5/bar.width;
+  return .01/box.w;
 }

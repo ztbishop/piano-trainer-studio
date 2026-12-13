@@ -358,11 +358,19 @@ Separately cleared two marks in the vertical cursor editor, filled them by click
 
 On December 13, 2026, the same *Clair de Lune* MXL and PDF were opened in isolated Chrome profiles. After accepting the 72 boxes, checking **Precise note cursor** required no setup, saved positions or Audiveris. At 1440 × 910 and 390 × 844, driving the reader at the written starts put the vertical line within two PDF points of all 773 printed attacks, both alone and with the horizontal guide. The reference used the [independent glyph comparison](#pitch-and-timing-checks-for-pdf-cursors). Realtime and simulated Wait input also exercised the opening two attacks and all four visibility combinations.
 
-In live Realtime playback at 200% through measure 17, the old cursor disappeared at all eight tie-only columns. After the fix, all eight were within 0.32 PDF points of their printed heads with zero expected attacks. All 97 new attacks, including chords with simultaneous ties, were within 0.38 points. Rests stayed clear. The same checks passed with saved positions and the horizontal guide hidden. The horizontal guide can still show a timed interval during a tie. Its center can differ from the vertical line.
+In live Realtime playback at 200% through measure 17, the old cursor disappeared at all eight tie-only columns. After the fix, all eight were within 0.32 PDF points of their printed heads with zero expected attacks. All 97 new attacks, including chords with simultaneous ties, were within 0.38 points. Rests stayed clear. The same checks passed with saved positions and the horizontal guide hidden.
 
 Wait for Me and Follow Me advanced past the two tie-only events in measures 1–2 with simulated input. With saved positions, boxes cleared and feedback off, both ties held the previous line until the next attack. Reset removed the line.
 
 Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for automatic placement, consecutive holds, mixed voices, rests and cancellation, and [the marker checks](../tests/pdf-marker-controls-browser.cjs) for saved gaps and reopening a checkbox-only preference. Physical MIDI, touch devices and tied notes across structural jumps need separate checks.
+
+### Horizontal PDF feedback and ties
+
+On December 13, 2026, Chrome played measures 1–17 of *Clair de Lune* at 200% with no input. Before and after the change, 276 expected pitches at 97 starts produced 276 misses and 97 red markers. Neither the eight tie-only columns nor rests added a miss. Previously, saved positions stretched adjacent red markers across all eight tied columns. The timed blue strip could miss the center of a tied head by up to 34.78 PDF points.
+
+With automatic positions, saved positions and the horizontal guide alone, all 97 red markers were within 0.38 PDF points of a printed head. All eight blue continuations were within 0.32 points and stayed clear of the red markers. Widths were 6.19–6.32 PDF points in this edition. Simulated correct input through measure 2 scored 14/14 with seven green markers and no marks left on the two continuations.
+
+Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for centered raster matches and neutral tie holds and [marker controls](../tests/pdf-marker-controls-browser.cjs) for the four display combinations and compact red and green results. [Fullscreen practice](../tests/fullscreen-practice-browser.cjs) checks the transparent target and resting icon opacity.
 
 ### Pitch and timing checks for PDF cursors
 

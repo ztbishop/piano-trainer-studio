@@ -302,14 +302,16 @@ function initPdfCompanion() {
     const start = (timestamp - measure.AbsoluteTimestamp.RealValue) / measure.Duration.RealValue;
     const end = Math.min(1, start + beats / 4 / measure.Duration.RealValue);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) return;
-    if (cursorMode(number) && onlyTiedNotes(measure,timestamp)) {
+    // A tie-only column moves both guides without opening a graded event.
+    if (onlyTiedNotes(measure,timestamp)) {
       const adjacent = prior && Math.abs(prior.nextTime - timestamp)<1e-7;
-      tieLine = reader.tieCursor(number,start,adjacent ? prior.node : null);
+      tieLine = reader.tieCursor(number,start,end,adjacent ? prior.node : null);
       if (tieLine) {
         previousCursor = {node:tieLine,nextTime:timestamp+beats/4};
         if (!view.hidden && autoScroll.checked && tieLine.parentElement.dataset.measure===String(number))
           reader.followBeat(tieLine);
       }
+      return;
     }
     if (!openings.has(measure)) openings.set(measure,measureOpening(measure,isRenderableAttackNote));
     const opening = openings.get(measure);
@@ -321,7 +323,10 @@ function initPdfCompanion() {
       const index = guide.points.findIndex(p => p.t === key);
       if (index < 0 && guide.enabled !== false) return; // No new attack on this written beat (e.g. a tie).
       const x = guide.points[index]?.x;
-      if (x != null) spot = {x, end:guide.points[index+1]?.x ?? Math.min(1,x+end-start)};
+      if (x != null) {
+        const left = guide.points[index-1]?.x, right = guide.points[index+1]?.x;
+        spot = {x,limit:Math.min(left==null ? 1 : x-left, right==null ? 1 : right-x)};
+      }
     }
     // A hidden playback voice can continue a printed chord. Don't draw
     // time-based strips in empty space for those extra onsets.
@@ -338,7 +343,7 @@ function initPdfCompanion() {
       }
     }
     beat = {number, start, end, opening, spot, node, wrong:false};
-    if (!tieLine) previousCursor = {node,nextTime:timestamp+beats/4};
+    previousCursor = {node,nextTime:timestamp+beats/4};
     updateBeatColor();
     if (!view.hidden && autoScroll.checked) reader.followBeat(node);
   }
@@ -1121,7 +1126,6 @@ function initPdfCompanion() {
   };
   showNotes.onchange = () => {
     showAutomaticNotes = showNotes.checked;
-    if (!showAutomaticNotes) clearCursor();
     for (const box of Object.values(reviewBoxes())) {
       if (box.highlights) box.highlights.enabled = showNotes.checked;
     }

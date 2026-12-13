@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Separate adjacent PDF results and align both guides on ties.** [Chrome comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties) confirmed that the old saved markers covered tie continuations without adding misses. Checked red and green results and improved fullscreen icon visibility.
 - [x] **Follow automatic PDF matches and tied notes with the vertical cursor.** [Chrome checks](DEVELOPMENT.md#automatic-vertical-pdf-cursor) cover saved and automatic positions, ties without new attacks, pauses and rests.
 - [x] **Align PDF marker actions and keep unavailable menu labels readable in dark mode.** [Menu regression](../tests/menu-appearance-browser.cjs) covers the toolbar, nested menus, library actions and the PDF layout from 320 to 1440 px.
 - [ ] **Verify on hardware.** Check the automatic cursor on a touch tablet with a MIDI piano, including a tie at a page break or repeat. Browser checks used simulated input.

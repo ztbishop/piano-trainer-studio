@@ -1333,7 +1333,7 @@ fieldset {
     line-height: 1;
     font-weight: 700;
     border: 1px solid transparent;
-    opacity: .55;
+    opacity: .75;
     text-shadow: 0 0 2px white;
     touch-action: manipulation;
     transition: opacity 140ms ease, transform 140ms ease;
@@ -5669,25 +5669,16 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     height: 14px;
     background: rgb(var(--pdf-event-color, 15 75 155) / 23%);
 }
-.pdf-tie-cursor {
-    position: absolute;
-    inset-block: 0;
-    pointer-events: none;
-}
-.pdf-tie-cursor::after,
 .pdf-beat-mark.active-event[data-printed-position]::after {
     content: '';
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0 auto 0 50%;
     width: 8px;
     transform: translateX(-50%);
     /* Match the notation cursor's resting blue and alpha, feathered over the printed ink. */
     background: rgb(var(--pdf-event-color, 77 174 234) / 40%);
     -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
     mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
-}
-.pdf-beat-mark.active-event[data-printed-position="automatic"]::after {
-    left: var(--pdf-cursor-offset);
 }
 #pdf-pages .pdf-boxes button.pdf-box {
     pointer-events: auto; border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0;

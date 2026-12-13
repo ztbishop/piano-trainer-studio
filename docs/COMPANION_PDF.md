@@ -137,7 +137,9 @@ The whole-score scan and numbering checks were ported from Guitar Trainer Studio
 
 Library attachment storage, reference cleanup and portable backups were adapted from Guitar Trainer Studio under the project AGPL. [Guitar Trainer commit 3a7752b](https://github.com/ztbishop/guitar-trainer-studio/commit/3a7752b)
 
-With **Measure box and beat line** enabled, the PDF shows a 14-pixel translucent blue guide above the current event during playback. **Practice → Visual Feedback → Highlight correct / incorrect notes (on staff)** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
+With **Measure box and beat line** enabled, the PDF shows a short translucent blue marker above the current note or chord. Its center follows the same saved or matched position as the vertical cursor, even when that cursor is off. The marker is 14 pixels high and about one printed notehead wide. It narrows in tight passages.
+
+When only tied notes continue, the blue marker follows the verified continuation or holds the previous position. There is no new note to play and no separate red or green result for the tie. A new attack in either hand at the same time still counts. **Practice → Visual Feedback → Highlight correct / incorrect notes (on staff)** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
 
 In PDF and Side by side, completed strips stay above the current and previous measure in playback order. Pause or finish to see only the red strips from the attempt. A mistake on an earlier repeat pass still appears if you later play the same beat cleanly. Multiple mistakes at the same printed interval share one strip. A wrong key you already played appears if you pause mid-chord. Pausing does not grade the notes you still had to play.
 
@@ -145,7 +147,7 @@ Resume to return to the two-measure window. A loop restart clears the loop range
 
 ### Beat guide trial and Guitar Trainer handoff
 
-For a single-part MusicXML or MXL file with printed note positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. On image-only scores a wider timed strip can already cover a matched head. The vertical cursor uses the head itself, which can be off-center in that strip.
+For a single-part MusicXML or MXL file with printed note positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. Image-only scores can use the same centered strips when the reader recognizes printed noteheads.
 
 The [Audiveris handoff for Guitar Trainer](AUDIVERIS_GUITAR_HANDOFF.md) covers PDF-to-score conversion, optional printed-note highlights, the review editor, implementation commits and the existing guitar workflows to check before porting.
 
@@ -153,6 +155,6 @@ At a system opening, the guide can start over the first sounding note in either 
 
 On a music-font PDF, the reader looks for a clef, a standalone notehead and later notes. A grouped run can confirm the later notes, as in Arirang measure 11. On an image-only page, it checks for filled noteheads on a pair of five-line staves and uses the digital score to determine which staff plays first. Indistinct photographs, ambiguous entrances and unsupported symbols use the full-box guide.
 
-The digital score sets the timing. When the reader finds an opening notehead, it distributes the remaining time between that notehead and the right barline. For uneven spacing, the reader checks the digital score against notehead shapes inside the box. It follows written pitches and clefs on one or two five-line staves and skips six-line tablature. Where a reliable match falls outside the normal strip, the guide adjusts automatically. Uncertain matches and conflicting repeat visits keep the time-based guide. This works locally without Audiveris or additional setup. Saved positions take priority when the precise cursor is on. See the [four opening examples and photographed Bach comparison](diagnostics/PDF_BEAT_POSITION_STUDY.md).
+The digital score sets the timing. The reader checks written pitches and clefs on one or two five-line staves and skips six-line tablature. Saved positions take priority. For uncertain matches and conflicting repeat visits, the horizontal guide can still show a wider timed interval. When the reader finds an opening notehead, it distributes the remaining time between that notehead and the right barline. This works locally without Audiveris or additional setup. See the [four opening examples and photographed Bach comparison](diagnostics/PDF_BEAT_POSITION_STUDY.md).
 
 For an alphaTab trial after piano acceptance, use Guitar Trainer’s playback visit to resolve the printed box, then express the beat’s start, end and measure duration in the same tick coordinate system. Reuse Guitar Trainer’s live wrong-input state and finalize each segment from its grading outcome. Keep completed marks for review and clear the relevant marks on loop restart. Check pause, seek, repeats, wrong-key release and a correction in Wait mode.

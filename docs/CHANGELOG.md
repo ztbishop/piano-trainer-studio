@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Compact PDF feedback markers
+
+The horizontal guide and graded results center on saved or matched notes. Tied continuations move a blue marker without adding graded targets. The fullscreen icon is easier to see over the music and keeps its transparent background. [Playback comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties)
+
 ## December 13, 2026 — Automatic vertical PDF cursor and menu readability
 
 Checking **Precise note cursor** uses the matches in marked measures. Saved corrections and gaps take priority. The cursor follows verified tie continuations or holds the previous position without adding practice targets. [Validation](DEVELOPMENT.md#automatic-vertical-pdf-cursor)

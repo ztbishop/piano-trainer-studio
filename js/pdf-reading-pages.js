@@ -4,7 +4,7 @@ import {beatInset, readBeatGlyphs, rasterBeatRows, rasterInset} from './pdf-beat
 import {rasterStaves, readPdfRaster} from './pdf-measure-detection.js';
 import {printedBeats} from './pdf-written-beats.js';
 import {printedTiePositions} from './pdf-xml-beats.js';
-import {adjustedBeatStrip} from './pdf-beat-placement.js';
+import {noteheadWidth} from './pdf-beat-placement.js';
 import {timeKey} from './pdf-audiveris.js';
 
 export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady, cursorMode, sourceFor, xmlBar) {
@@ -12,9 +12,9 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   const targets = new Map();
   const noteTargets = new Map();
   const evidence = new WeakMap(), marks = new WeakMap();
-  function setBeatInset(el, box, p, spots = null, ties = []) {
+  function setBeatInset(el, box, p, spots = null, ties = [], headWidth = noteheadWidth(box)) {
     const inset = beatInset(box, p.beatGlyphs || []);
-    evidence.set(el, {box, inset, afterRest:beatInset(box,p.beatGlyphs || [],true), rows:p.rows,spots,ties});
+    evidence.set(el, {box, inset, afterRest:beatInset(box,p.beatGlyphs || [],true), rows:p.rows,spots,ties,headWidth});
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
     for (const mark of el.querySelectorAll('.pdf-beat-mark')) layoutMark(mark);
   }
@@ -42,7 +42,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
         const source = sourceFor?.(Number(el.dataset.measure));
         const bar = xmlBar?.(source);
         const spots = printedBeats(raster, box, source, glyphs, bar);
-        setBeatInset(el, box, p, spots, printedTiePositions(box,glyphs,bar,raster));
+        setBeatInset(el, box, p, spots, printedTiePositions(box,glyphs,bar,raster),noteheadWidth(box,raster,bar));
       }
     }).catch(() => { /* The ordinary estimate remains available. */ })
       .finally(() => { if (current()) anchorsReady(); });
@@ -130,7 +130,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       el.onclick = () => onJump(number);
       p.layer.append(el);
       p.beatBoxes.set(el, box);
-      if (p.beatGlyphs?.length || p.rows) setBeatInset(el, box, p);
+      setBeatInset(el, box, p);
       if (p.near) prepareBeatAnchors(p);
       targets.set(number, el);
     }
@@ -138,6 +138,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       const number = Number(key), el = makeBox(box, false);
       el.classList.add('pdf-note-frame');
       el.dataset.measure = key;
+      evidence.set(el,{headWidth:noteheadWidth(box)});
       pages[box.page-1].layer.append(el);
       noteTargets.set(number, el);
       if (!targets.has(number)) {
@@ -227,23 +228,35 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   }
   function layoutMark(mark) {
     const dataForMark = marks.get(mark);
-    const {number,start,end,opening,spot} = dataForMark;
-    dataForMark.position = null;
+    const {number,start,end,opening,spot,tie} = dataForMark;
     const mode = cursorMode(number);
-    const printed = spot && mode==='saved';
-    const target = (printed && noteTargets.get(number)) || targets.get(number);
-    if (!target) return;
-    if (mark.parentElement !== target) target.append(mark);
-    if (printed) {
-      dataForMark.position = {target,x:spot.x};
-      mark.dataset.printedPosition = '';
-      placePrintedMark(mark,spot.x,spot.end-spot.x);
-      return;
+    const box = targets.get(number);
+    if (!box) return;
+    const data = evidence.get(box);
+    const match = data?.spots?.get(timeKey(start));
+    // The horizontal location is independent of the cursor checkbox.
+    // A saved gap still suppresses the vertical cursor for that attack.
+    let position;
+    if (tie) {
+      const head = data?.ties?.find(point=>Math.abs(point.start-start)<.001);
+      position = head ? {target:box,x:head.x} : tie.held;
+    } else if (spot) {
+      position = {target:noteTargets.get(number) || box,...spot};
+    } else if (match) {
+      position = {target:box,x:(match.start+match.end)/2,limit:match.end-match.start};
     }
+    dataForMark.position = position;
+    const target = position?.target || box;
+    if (mark.parentElement !== target) target.append(mark);
     delete mark.dataset.printedPosition;
-    const data = evidence.get(mark.parentElement);
+    if (position) {
+      if (mode && (tie || spot || mode==='automatic')) mark.dataset.printedPosition = tie ? 'tie' : mode;
+      const width = Math.min(evidence.get(target).headWidth, .8*(position.limit ?? 1));
+      return placePrintedMark(mark,position.x-width/2,width);
+    }
+    // With no trusted location only the timed horizontal guide is available.
     let inset = 0;
-    if (data && !opening?.priorPrintedNote) {
+    if (data?.box && !opening?.priorPrintedNote) {
       inset = data.rows ? rasterInset(data.box, data.rows, opening)
         : (opening?.fraction > 0 ? data.afterRest : data.inset);
     }
@@ -253,45 +266,22 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     const scale = (1-inset)/(1-origin);
     const left = inset+(start-origin)*scale;
     const width = (end-start)*scale;
-    const match = data?.spots?.get(timeKey(start));
-    const aligned = adjustedBeatStrip(1-scale, match);
-    // A timed interval can already cover a raster match. Keep its full
-    // width and place the cursor at the actual head inside that interval.
-    // With no notehead match only the horizontal timing guide is available.
-    if (mode==='automatic' && match) {
-      dataForMark.position = {target,x:(match.start+match.end)/2};
-      const offset = aligned ? .5 : ((match.start+match.end)/2-left)/width;
-      mark.dataset.printedPosition = 'automatic';
-      mark.style.setProperty('--pdf-cursor-offset',100*offset+'%');
-      if (!aligned) return placePrintedMark(mark,left,width);
-    }
-    if (aligned) return placePrintedMark(mark,aligned.start,aligned.end-aligned.start);
     mark.style.left = 100*left+'%';
     mark.style.width = 100*width+'%';
   }
-  // This line is separate from the feedback strip. It has no grading,
-  // hit target or editor entry. Only carry a displayed cursor across a tie.
-  function tieCursor(number, start, previous) {
-    const target = targets.get(number);
-    const head = evidence.get(target)?.ties.find(point=>Math.abs(point.start-start)<.001);
-    const position = head ? {target,x:head.x} : marks.get(previous)?.position;
-    if (!position?.target.isConnected) return;
-    const line = document.createElement('span');
-    line.className = 'pdf-tie-cursor';
-    line.setAttribute('aria-hidden','true');
-    placePrintedMark(line,position.x,0);
-    marks.set(line,{position});
-    position.target.append(line);
-    return line;
+  // Reuse the previous position only, never its feedback or event history.
+  function tieCursor(number, start, end, previous) {
+    return addBeatMark(number,start,end,null,null,{held:marks.get(previous)?.position});
   }
-  function addBeatMark(number, start, end, opening, spot) {
+  function addBeatMark(number, start, end, opening, spot, tie) {
     const target = targets.get(number);
     if (!target) return;
     const mark = document.createElement('span');
     mark.className = 'pdf-beat-mark active-event';
+    if (tie) mark.classList.add('pdf-tie-cursor');
     mark.setAttribute('aria-hidden', 'true');
     target.append(mark);
-    marks.set(mark,{number,start,end,opening,spot});
+    marks.set(mark,{number,start,end,opening,spot,tie});
     layoutMark(mark);
     return mark;
   }
