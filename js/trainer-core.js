@@ -1229,6 +1229,8 @@ async function getCanonicalMusicXmlForTranspose(rawData, { fileName = 'Untitled 
 }
 
 function getOsmdLoadPayload(rawData, fileType = 'xml', fileName = 'Untitled Score') {
+    if (typeof rawData === 'string') return combineOpeningGrandStaffClefs(rawData);
+
     const resolvedType = String(fileType || getScoreFileTypeFromName(fileName || '') || 'xml').toLowerCase();
     if (resolvedType !== 'mxl') return rawData;
 
@@ -1268,8 +1270,37 @@ function getOsmdLoadPayload(rawData, fileType = 'xml', fileName = 'Untitled Scor
     return rawData;
 }
 
+function combineOpeningGrandStaffClefs(xml) {
+    if (!/<staves\s*>\s*2\s*<\/staves\s*>/.test(xml)) return xml;
+    const document = new DOMParser().parseFromString(xml, 'application/xml');
+    const attributeOrder = ['divisions', 'key', 'time', 'staves'];
+    let changed = false;
+    for (const measure of document.querySelectorAll('score-partwise > part > measure:first-of-type')) {
+        const opening = [];
+        for (const child of measure.children) {
+            if (child.localName === 'attributes') opening.push(child);
+            else if (opening.length || ['note', 'backup', 'forward'].includes(child.localName)) break;
+        }
+        if (opening.length < 2 || opening.some(block => block.hasAttributes())) continue;
+        const attributes = opening.flatMap(block => Array.from(block.children));
+        if (attributes.find(child => child.localName === 'staves')?.textContent.trim() !== '2') continue;
+        const clefs = attributes.filter(child => child.localName === 'clef');
+        if (clefs.length !== 2 || clefs[0].parentElement === clefs[1].parentElement) continue;
+        const upper = clefs.find(clef => clef.getAttribute('number') === '1');
+        const lower = clefs.find(clef => clef.getAttribute('number') === '2');
+        if (!upper || !lower) continue;
+        const settings = attributes.filter(child => child.localName !== 'clef');
+        const names = settings.map(child => child.localName);
+        if (names.some(name => !attributeOrder.includes(name)) || new Set(names).size !== names.length) continue;
 
-
+        // OSMD initializes numbered clefs in staff order. Keep the opening instructions together.
+        settings.sort((a, b) => attributeOrder.indexOf(a.localName) - attributeOrder.indexOf(b.localName));
+        opening[0].append(...settings, upper, lower);
+        for (const block of opening.slice(1)) block.remove();
+        changed = true;
+    }
+    return changed ? new XMLSerializer().serializeToString(document) : xml;
+}
 
 // Count preparation as well as rendering. Reads, conversion and library lookup can
 // all yield while the notation pane still looks empty.
@@ -1299,13 +1330,13 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             fileType: resolvedOriginalFileType
         });
 
-        // Read expression timing from the current source, never converter-normalized/original pre-transpose XML.
-        let expressionMusicXml = typeof osmdSourceRawData === 'string' ? osmdSourceRawData : null;
+        const osmdLoadPayload = getOsmdLoadPayload(osmdSourceRawData, fileType, fileName);
+        // Read expression timing from the current render source, including after transposition.
+        let expressionMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
         if (!expressionMusicXml && String(fileType).toLowerCase() === 'mxl') {
             try { expressionMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
             catch (_) { /* Parsed OSMD expression metadata remains the fallback. */ }
         }
-        const osmdLoadPayload = getOsmdLoadPayload(osmdSourceRawData, fileType, fileName);
         await osmd.load(osmdLoadPayload);
         // OSMD resets zoom on load. Restore the display scale before the first engraving.
         osmd.zoom = AppState.zoom;

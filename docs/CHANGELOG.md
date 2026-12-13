@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Opening grand-staff clefs
+
+Plain MusicXML with numbered opening clefs in separate attribute blocks now displays the clefs on their intended staves. The original source stays available for the library, hand assignments and transpose. Thanks to Nikolay Sergeev for the fix and regression test. [Original contribution](https://github.com/Nikolay-Sergeev/piano-trainer-studio/commit/8f11f15)
+
 ## December 12, 2026 — Faster startup and large libraries
 
 The app loads scripts in parallel while preserving their order. Playing a virtual key on the start screen can use one piano sample. Opening a score reuses that recording. Large score lists show 50 matches per page, with search and selection across pages.
