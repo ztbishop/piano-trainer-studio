@@ -106,7 +106,15 @@ async function main(){
         const active=document.querySelectorAll('.pdf-beat-mark.active-event');
         if(!active.length)return;
         const rect=active[0].getBoundingClientRect(),paper=active[0].closest('.pdf-reading-page').getBoundingClientRect();
-        entrances.push({m:Number(active[0].parentElement.dataset.measure),t:t-m.AbsoluteTimestamp.RealValue,
+        const box=active[0].parentElement;
+        let shift;
+        if(box.dataset.measure==='5' && box.classList.contains('current')){
+          box.classList.remove('current');
+          const other=active[0].getBoundingClientRect();
+          box.classList.add('current');
+          shift=Math.abs(rect.left-other.left)+Math.abs(rect.right-other.right);
+        }
+        entrances.push({m:Number(box.dataset.measure),t:t-m.AbsoluteTimestamp.RealValue,shift,
           count:active.length,x:(rect.x-paper.x)*1440/paper.width,
           center:(rect.x+rect.width/2-paper.x)*1440/paper.width});
       };
@@ -121,6 +129,7 @@ async function main(){
     // This checks the final reader output, including the actual staff pair.
     const second=events.find(e=>e.m===5 && e.t===.25);
     assert(Math.abs(second.center-231)<5,JSON.stringify(second));
+    assert(second.shift<.1,'The active measure border must not move a matched strip');
     console.log('Bass-first measure, second strip center',second.center.toFixed(1));
     for(const {m,first} of openings){
       const row=events.filter(e=>e.m===m);

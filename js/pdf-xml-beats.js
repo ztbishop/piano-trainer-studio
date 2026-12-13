@@ -8,7 +8,7 @@ export function readXmlBeats(bars,pageWidth) {
   return bars.map(bar=>{
     const width=Number(bar.getAttribute('width'));
     let cursor=0, onset=0, duration=0, usable=true;
-    const columns=new Map();
+    const columns=new Map(), hidden=new Map();
     for(const el of bar.children) {
       const type=el.localName;
       if(type==='attributes') {
@@ -36,19 +36,26 @@ export function readXmlBeats(bars,pageWidth) {
         cursor+=length;
       }
       duration=Math.max(duration,cursor);
-      if(type==='forward' || el.getAttribute('print-object')==='no' || !el.querySelector('pitch') ||
+      if(type==='forward' || !el.querySelector('pitch') ||
           el.querySelector('cue,tie[type="stop"],tied[type="stop"]')) continue;
-      if(!el.hasAttribute('default-x')) {usable=false;continue;}
-      // MusicXML tenths locate the left edge. A standard head is about
-      // twelve tenths wide. Keep the leading head of a staggered chord.
-      const x=Number(el.getAttribute('default-x'))+6;
       const time=Math.round(onset*1e8)/1e8;
-      if(!(x>0 && x<width)) {usable=false;continue;}
-      const staff=Number(el.querySelector('staff')?.textContent || 1)-1;
       const letter='CDEFGAB'.indexOf(el.querySelector('pitch > step')?.textContent);
       const octave=Number(el.querySelector('pitch > octave')?.textContent);
       const alter=Number(el.querySelector('pitch > alter')?.textContent || 0);
       const midi=(octave+1)*12+[0,2,4,5,7,9,11][letter]+alter;
+      // A playback voice can spell out a rolled chord in several hidden notes.
+      // Keep their timing and pitches separate from the printed columns.
+      if (el.getAttribute('print-object')==='no') {
+        if (!hidden.has(time)) hidden.set(time,new Set());
+        hidden.get(time).add(midi).add(midi+transpose);
+        continue;
+      }
+      if(!el.hasAttribute('default-x')) {usable=false;continue;}
+      // MusicXML tenths locate the left edge. A standard head is about
+      // twelve tenths wide. Keep the leading head of a staggered chord.
+      const x=Number(el.getAttribute('default-x'))+6;
+      if(!(x>0 && x<width)) {usable=false;continue;}
+      const staff=Number(el.querySelector('staff')?.textContent || 1)-1;
       const pitch=octave*7+letter;
       const y=el.hasAttribute('default-y') ? Number(el.getAttribute('default-y')) : null;
       if (!columns.has(time)) columns.set(time,{x,notes:[]});
@@ -58,7 +65,9 @@ export function readXmlBeats(bars,pageWidth) {
     }
     if(!usable || !(duration>0) || !columns.size || columns.size>64) return null;
     const points=Array.from(columns,([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
-    return {width,pageWidth,points};
+    const playbackOnly=Array.from(hidden,([time,pitches])=>({start:time/duration,pitches}))
+      .filter(h=>!points.some(p=>Math.abs(p.start-h.start)<.001));
+    return {width,pageWidth,points,playbackOnly};
   });
 }
 

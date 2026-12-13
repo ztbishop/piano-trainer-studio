@@ -65,7 +65,7 @@ export function mountPdfEditor(view) {
                   <button type="button" data-field="missing">Next missing</button>
                 </div>
                 <div class="pdf-review-gaps">
-                  <label title="Go to the next missing position after clicking the PDF or choosing Use suggestion."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
+                  <label title="Click a missing note in the PDF or choose Use suggestion. Moving an existing mark keeps it selected."><input type="checkbox" data-field="auto-next-missing"> Auto-advance after filling a gap</label>
                   <label><input type="checkbox" data-field="auto-suggest"> Show suggestions automatically</label>
                 </div>
                 <figure class="pdf-review-reference">
@@ -81,6 +81,7 @@ export function mountPdfEditor(view) {
               <p data-field="status" role="status"></p>
             </div>
             <div class="pdf-review-actions">
+              <div data-field="placed" role="status" hidden></div>
               <div data-field="warning" role="alert" hidden></div>
               <label><input type="checkbox" data-field="enabled"> Show the precise note cursor during practice</label>
               <button type="button" data-field="save">Save positions</button>

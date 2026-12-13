@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Check the automatic PDF beat line without cursor setup.** [Chrome results](DEVELOPMENT.md#automatic-pdf-beat-line) cover the active border at four widths, hidden notes in measure 26, manual corrections and reopening saved positions.
+
 - [x] **Check cursor matches by pitch and timing and recover omitted Audiveris measures.** [Clair de Lune results and limits](DEVELOPMENT.md#pitch-and-timing-checks-for-pdf-cursors) include both setup paths and the effect of the final PDF check.
 
 - [x] **Place vertical cursor marks from MusicXML or manually without Audiveris.** [Browser checks and remaining hardware checks](DEVELOPMENT.md#vertical-cursor-without-audiveris) cover review, partial saves, playback and the limits of automatic matches.
@@ -79,7 +81,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 - [x] **Review a whole PDF scan at once.** Numbered boxes appear across all printed pages before saving. A single acceptance saves the draft, including optional page corrections. [Workflow](COMPANION_PDF.md#correct-the-printed-boxes)
 
-- [x] **Forget markings for one score/PDF pair.** The PDF menu clears the active pair’s boxes and repeat overrides and reopens the marking editor. [Workflow](COMPANION_PDF.md) · [Regression checks](DEVELOPMENT.md#companion-pdf-checks)
+- [x] **Reset all PDF markings for one score/PDF pair.** The PDF menu clears the active pair’s boxes, note positions and repeat overrides and reopens the marking editor. [Workflow](COMPANION_PDF.md) · [Regression checks](DEVELOPMENT.md#companion-pdf-checks)
 - [x] **Full-height companion PDF reader.** The view switch stays beside Scores. Page navigation, marking and repeat-visit selection are in Scores → PDF. [Reader workflow](COMPANION_PDF.md) · [Desktop and phone layout checks](DEVELOPMENT.md#companion-pdf-checks)
 - [x] **Companion PDF with digital score.** Local MuseScore PDF/MIDI and MusicXML regression covers paired staves, a resting hand, editable boxes, range and single-visit corrections, an unmapped passage, second-pass seeking, loops and Wait grading. [Acceptance procedure](DEVELOPMENT.md#companion-pdf-checks)
 - [ ] **Owner acceptance.** Try a publisher's piano part with printed first and second endings and an imperfect scan. Check touch editing on iPad and play with physical MIDI. Review the extra suggested box in the three-measure Guitar Pro smoke fixture. [Observed results](DEVELOPMENT.md#companion-pdf-checks)

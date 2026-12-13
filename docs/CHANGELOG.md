@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Automatic PDF beat line and note corrections
+
+The automatic guide accounts for the current measure border and skips hidden playback notes. The PDF menu explains when the beat line runs and distinguishes a full reset from clearing boxes. The note editor confirms each accepted click above the save button. A rescan keeps manual positions even where the matcher returns no position. [Clair de Lune checks](DEVELOPMENT.md#automatic-pdf-beat-line)
+
 ## December 13, 2026 — Check printed cursor positions against the expected notes
 
 The PDF matcher uses pitches, chords, timing and printed clefs. Audiveris imports can now recover omitted measures when the matching score and page layout agree. [Comparison on Clair de Lune](DEVELOPMENT.md#pitch-and-timing-checks-for-pdf-cursors)

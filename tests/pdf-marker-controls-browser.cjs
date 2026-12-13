@@ -177,9 +177,11 @@ async function main() {
       await field('clear').click();
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'2','placing the missing point advances to the next measure');
+      assert.match(await field('placed').innerText(),/Marked measure 1, attack 1\. 1 left\./);
       await expectPitches(['D4']);
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'2','the last correction stays selected');
+      assert.match(await field('placed').innerText(),/Marked measure 2, attack 1\. All placed\./);
       assert(await field('missing').isDisabled());
       await field('cancel').click();
       assert.deepEqual(await snapshot(),initial,'cancel discards the entire correction pass');

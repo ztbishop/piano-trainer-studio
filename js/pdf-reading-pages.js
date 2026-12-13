@@ -217,6 +217,12 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
         target?.querySelectorAll('.pdf-beat-mark:not(.active-event)').forEach(mark => mark.remove());
     }
   }
+  // Printed coordinates use the full box. Absolute percentages alone shrink
+  // toward its center when the current measure gains a border.
+  function placePrintedMark(mark, left, span) {
+    mark.style.left = 'calc('+100*left+'% + var(--pdf-box-border, 0px) * '+(2*left-1)+')';
+    mark.style.width = 'calc('+100*span+'% + var(--pdf-box-border, 0px) * '+(2*span)+')';
+  }
   function layoutMark(mark) {
     const {number,start,end,opening,spot} = marks.get(mark);
     const printed = spot && useNotes(number);
@@ -225,10 +231,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     if (mark.parentElement !== target) target.append(mark);
     if (printed) {
       mark.dataset.printedPosition = '';
-      // Positions use the outer box. Its highlighted border reduces the CSS containing block.
-      const span = spot.end-spot.x;
-      mark.style.left = 'calc('+100*spot.x+'% + var(--pdf-box-border, 0px) * '+(2*spot.x-1)+')';
-      mark.style.width = 'calc('+100*span+'% + var(--pdf-box-border, 0px) * '+(2*span)+')';
+      placePrintedMark(mark,spot.x,spot.end-spot.x);
       return;
     }
     delete mark.dataset.printedPosition;
@@ -246,8 +249,9 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     const width = (end-start)*scale;
     const match = data?.spots?.get(timeKey(start));
     const aligned = adjustedBeatStrip(1-scale, match);
-    mark.style.left = 100*(aligned ? aligned.start : left)+'%';
-    mark.style.width = 100*(aligned ? aligned.end-aligned.start : width)+'%';
+    if (aligned) return placePrintedMark(mark,aligned.start,aligned.end-aligned.start);
+    mark.style.left = 100*left+'%';
+    mark.style.width = 100*width+'%';
   }
   function addBeatMark(number, start, end, opening, spot) {
     const target = targets.get(number);

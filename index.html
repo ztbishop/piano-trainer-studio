@@ -221,12 +221,13 @@
                                 <input type="file" id="pdf-score-file" accept=".pdf,application/pdf" hidden>
                                 <fieldset id="pdf-marker-controls" hidden>
                                     <legend>Practice markers</legend>
-                                    <label><input id="pdf-show-boxes" type="checkbox"> Measure box and beat line</label>
-                                    <button id="pdf-clear-boxes" type="button">Clear boxes…</button>
+                                    <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box and beat line</label>
+                                    <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
+                                    <small id="pdf-beat-help">The beat line runs automatically in marked measures.</small>
                                     <label><input id="pdf-show-notes" type="checkbox"> Precise note cursor</label>
                                     <button id="pdf-resume-positions" type="button" aria-haspopup="dialog">Set up note cursor…</button>
                                 </fieldset>
-                                <button type="button" id="pdf-forget" hidden>Forget markings…</button>
+                                <button type="button" id="pdf-forget" hidden title="Clear boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
                             </div>
                         </details>
                         <details class="scores-tools" name="scores-tools">

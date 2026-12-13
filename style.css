@@ -5568,7 +5568,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-reading-controls select { min-width: 0; max-width: 70%; }
 #pdf-marker-controls { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .35rem; margin: 0; min-width: 0; }
 #pdf-marker-controls[hidden] { display: none; }
-#pdf-resume-positions { grid-column: 1 / -1; }
+#pdf-beat-help, #pdf-resume-positions { grid-column: 1 / -1; }
 #pdf-cursor-setup {
     max-width: min(26rem, 92vw); max-height: 92dvh; box-sizing: border-box;
     padding: 1.1rem; border: 1px solid #87929c; border-radius: .6rem;
@@ -5708,6 +5708,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     border-top: 1px solid #abb4bd; padding-top: .6rem; margin-top: .6rem;
 }
 #pdf-highlight-review .pdf-review-actions label { margin-right: auto; }
+#pdf-highlight-review [data-field="placed"] { flex-basis: 100%; font-size: .9rem; font-weight: 600; }
 #pdf-highlight-review [data-field="warning"] {
     box-sizing: border-box; flex-basis: 100%; border-radius: .3rem; padding: .35rem .5rem;
     background: #fff1cf; color: #683608; font-size: .9rem; font-weight: 600;

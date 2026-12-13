@@ -78,6 +78,7 @@ async function main() {
     const originalStatus = await field('status').textContent();
     await field('picture').click({position:{x:5,y:30}});
     assert.match(await field('warning').innerText(),/Measure 1 .*attack 2 after attack 1/);
+    assert(await field('placed').isHidden());
     for (const x of [.25,.7,.91]) {
       await moveSlider(x);
       assert.match(await field('warning').innerText(),x===.25?/after attack 1/:/before attack 3/);

@@ -318,7 +318,7 @@ Run `node tests/oversized-pdf-browser.cjs <six-page-Arirang.pdf>` with the deskt
 
 Windows Chrome opened one movement spanning all six pages and credited the opening input. This export contained 142 measure elements, compared with 145 in the separate digital score. The converter flagged uncertain rhythms that still need musical review. A mixed-size PDF with a large second page also selected 160 DPI, and an older launcher showed restart guidance before submission.
 
-Run `node tests/pdf-first-score-browser.cjs <photograph.pdf>` with Chrome, the loopback launcher and installed Audiveris. The Träumerei page opens from an empty trainer. The check selects the first of two movements on a phone-sized viewport, saves 25 proposed boxes, grades the opening C in Wait for Me and reopens the MXL with its PDF. After **Forget markings**, the saved score supplies the scan even with the converter unavailable. The check also covers cancellation and the single-movement shortcut. Mac execution, physical MIDI and full musical proofreading remain separate checks.
+Run `node tests/pdf-first-score-browser.cjs <photograph.pdf>` with Chrome, the loopback launcher and installed Audiveris. The Träumerei page opens from an empty trainer. The check selects the first of two movements on a phone-sized viewport, saves 25 proposed boxes, grades the opening C in Wait for Me and reopens the MXL with its PDF. After **Reset all PDF markings**, the saved score supplies the scan even with the converter unavailable. The check also covers cancellation and the single-movement shortcut. Mac execution, physical MIDI and full musical proofreading remain separate checks.
 
 Run `node tests/audiveris-endings-browser.cjs <essentials.pdf> <raw.mxl> <corrected-endings.mxl>` for the two-page *Some Day My Prince Will Come* notation-plus-TAB edition. The first half replays the 5.11 export that misread endings and skipped written bars 5–28. The second half runs the installed converter against the score with corrected endings. It checks the two-page map, movement within a bar, the repeat order and library backup import. These score files are local fixtures.
 
@@ -337,6 +337,21 @@ Run `node tests/audiveris-result-browser.cjs` to replay live page progress and u
 On Windows with Audiveris 5.11, a live two-page Arirang conversion reported the current page, recognition stage and completed-page percentage. The full export produced 145 reviewable boxes on eight pages. Against the corresponding OMR staff lines, every new box covered the upper notation and excluded the lower TAB. The largest horizontal boundary difference was 1.47 pixels at a page width of 820 pixels. The importer placed 1,038 of 1,316 attack positions. Individual note alignments were not independently proofread.
 
 Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking, ambiguous staff evidence, written pitches on both staves, conflicting repeat sources and the actual second strip in the bass-first measure. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
+
+### Automatic PDF beat line
+
+On December 13, 2026, isolated Chrome profiles opened the six-page *Clair de Lune* PDF with the matching MXL, ran **Find boxes in score → Use score boxes** and left the precise cursor unset. No Audiveris analysis or saved positions were used. After each page scan, compare the center of the rendered strip in PDF coordinates with [the printed attack reference](#pitch-and-timing-checks-for-pdf-cursors). Count one start per note or chord within two PDF points of any participating notehead center.
+
+| Viewport width | Before (`e656b9b`) | After |
+| --- | ---: | ---: |
+| 1440 px | 773/773 | 773/773 |
+| 720 px | 772/773 | 773/773 |
+| 600 px | 772/773 | 773/773 |
+| 390 px | 569/773 | 773/773 |
+
+The old strips still covered the heads, but the active box border shifted their centers toward the middle of the measure. Full Realtime playback at 200% and 1440 px also passed 773/773, with a maximum error of 1.11 PDF points. The six hidden playback notes in measure 26 produced no additional strips. Rests, tied continuations and grace notes are outside the printed attack count.
+
+Separately cleared two marks in the vertical cursor editor, filled them by clicking, confirmed automatic selection across measures and reopened the saved positions. Run `tests/pdf-entrances-browser.cjs`, `tests/pdf-marker-controls-browser.cjs` and `tests/pdf-highlight-review-browser.cjs` for repeatable checks without the private files. Other editions, physical tablets and MIDI hardware remain separate checks.
 
 ### Pitch and timing checks for PDF cursors
 
@@ -433,7 +448,7 @@ The library PDF regression also runs `tests/pdf-excerpts.cjs` using the annotate
 
 After the scan, the browser regression checks the numbered draft on both pages, scrolls to the second page before saving, and verifies the numbering on both pages after a first-page correction. One acceptance returns to the full-height reader. A separate Chrome check with the Arirang Fantasy MIDI and eight-page TAB PDF started the scan from page eight, previewed 145 boxes and accepted them in one action in an isolated profile.
 
-The library PDF browser regression exercises **Forget markings** on a MIDI/PDF pair opened from disk, checks cancellation, reloads the blank editor, and rescans. With two saved arrangements sharing one PDF, it resets one from notation view and verifies the other arrangement’s saved and cached markings and the shared PDF survive.
+The library PDF browser regression exercises **Reset all PDF markings** on a MIDI/PDF pair opened from disk, checks cancellation, reloads the blank editor, and rescans. With two saved arrangements sharing one PDF, it resets one from notation view and verifies the other arrangement’s saved and cached markings and the shared PDF survive.
 
 The menu regression checks that the PDF viewport fills the score pane at 1160 and 390 CSS pixels, opens page two from Scores → PDF, marks the page in view and returns to reading. It also exercises repeat-visit selection through the menu and full-height reading after whole-score acceptance.
 

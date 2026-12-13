@@ -290,15 +290,19 @@ function initPdfCompanion() {
     if (!openings.has(measure)) openings.set(measure,measureOpening(measure,isRenderableAttackNote));
     const opening = openings.get(measure);
     if (opening && !opening.priorPrintedNote && start + 1e-8 < opening.fraction) return;
+    const key = timeKey(start);
     let spot;
     const guide = noteGuide(number);
     if (guide && guide.source === visits[currentVisit].measure) {
-      const key = timeKey(start);
       const index = guide.points.findIndex(p => p.t === key);
       if (index < 0 && guide.enabled !== false) return; // No new attack on this written beat (e.g. a tie).
       const x = guide.points[index]?.x;
       if (x != null) spot = {x, end:guide.points[index+1]?.x ?? Math.min(1,x+end-start)};
     }
+    // A hidden playback voice can continue a printed chord. Don't draw
+    // time-based strips in empty space for those extra onsets.
+    const xml = scanLayout?.beats?.[visits[currentVisit].measure-1];
+    if (!spot && xml?.playbackOnly.some(h=>timeKey(h.start)===key)) return;
     const node = reader.addBeatMark(number, start, end, opening, spot);
     if (!node) return;
     // A repeated printed beat has room for one strip. Its earlier mistake stays in review.

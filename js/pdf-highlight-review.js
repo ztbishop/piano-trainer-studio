@@ -7,8 +7,10 @@ export function highlightReview(dialog) {
   const status = get('status'), next = get('missing');
   const warning = get('warning'), slider = get('slider');
   const content = dialog.querySelector('.pdf-review-scroll');
+  const placed = get('placed');
   function warn(message) {
     warning.textContent = message;
+    placed.hidden = true;
     warning.hidden = false;
   }
   const autoSuggest = get('auto-suggest');
@@ -22,6 +24,7 @@ export function highlightReview(dialog) {
   }
   function stopRender() { renderId++; task?.cancel(); task = null; }
   function update(selected = Math.max(0,attack.selectedIndex)) {
+    placed.hidden = true;
     warning.hidden = true;
     const row = draft.rows[bar.selectedIndex];
     const points = row.points;
@@ -50,7 +53,7 @@ export function highlightReview(dialog) {
     const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
     status.textContent = notice + (empty ? 'Place at least one note to save. You can fill the rest later.' : missing
       ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' in this measure). You can save now. The vertical cursor skips unplaced notes. The horizontal guide appears in boxed measures when “Measure box and beat line” is on.'
-      : 'Every attack has a position. Check the marks before saving.');
+      : 'No missing positions. Check the marks before saving.');
     next.disabled = !missing;
     const options = suggestedPositions(points, attack.selectedIndex);
     if (autoSuggest.checked && preview === null && options.length) preview = 0;
@@ -101,7 +104,7 @@ export function highlightReview(dialog) {
       if (id===renderId) picture.disabled=false;
     } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
   }
-  function place(x, advanceIfMissing = false) {
+  function place(x, clicked = false) {
     const row = draft.rows[bar.selectedIndex];
     const index = attack.selectedIndex, point = row.points[index];
     if (x!==null) {
@@ -122,10 +125,15 @@ export function highlightReview(dialog) {
     if (filledGap) draft.missing--;
     point.x=x;
     if (row.estimated?.delete(point.t)) bar.selectedOptions[0].text=barLabel(row);
-    if (advanceIfMissing && filledGap && draft.missing) selectNextMissing();
+    if (clicked && get('auto-next-missing').checked && filledGap && draft.missing) selectNextMissing();
     else update();
+    if (clicked) {
+      placed.textContent = 'Marked measure '+draft.label(row.number)+', attack '+(index+1)+'. '+
+        (draft.missing ? draft.missing+' left.' : 'All placed.');
+      placed.hidden = false;
+    }
   }
-  const placeOnClick = x => place(x, get('auto-next-missing').checked);
+  const placeOnClick = x => place(x, true);
   picture.onclick = e => {
     if (!e.detail) return;
     const bounds = picture.getBoundingClientRect();

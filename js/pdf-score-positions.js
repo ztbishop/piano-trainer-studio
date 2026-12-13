@@ -68,7 +68,7 @@ export async function scorePositions({pdf,boxes,beats,describe,check}) {
     const estimated=new Set();
     for (const [i,point] of points.entries()) {
       if (point.x===null) continue;
-      if (strips?.[i].estimated && saved?.points[i].x==null) estimated.add(point.t);
+      if (strips?.[i]?.estimated && saved?.points[i].x==null) estimated.add(point.t);
       placed++;
     }
     estimates+=estimated.size;

@@ -33,8 +33,28 @@ module.exports=async function checkXmlBeats(page){
     const placed=(marks,pitch=61)=>xmlBeatStrips({...box,y:.32,h:.16},marks,
       [...attacks,{start:.875}].map(a=>({...a,pitches:new Set([pitch])})),pitched,page);
     const checked=placed(marks);
+    // A hidden voice shares one printed onset and adds a playback-only one.
+    const hidden=note(0).replace('default-x="0"','print-object="no"');
+    const rolled=layout(part.replace('<note><rest/><duration>2</duration></note>',hidden)
+      .replace('<forward><duration>2</duration></forward>'+note(94),hidden+hidden)).beats[0];
     const {scorePositions}=await import('/js/pdf-score-positions.js');
     const keys=attacks.map(a=>a.start*1e8);
+    // Retain an older manual position even if the pitch matcher now returns
+    // a null strip there. The other three positions are still matchable.
+    const rendered={getPage:async()=>({
+      getViewport:()=>({rotation:0,width:1000,height:400,convertToViewportPoint:(x,y)=>[x,y]}),
+      getTextContent:async()=>({items:marks.map(g=>({str:g.text,width:10,transform:[1,0,0,1,g.x*1000-5,g.y*400]}))}),
+      render:({canvasContext:c})=>{
+        c.fillStyle='white';c.fillRect(0,0,1000,400);
+        c.fillStyle='black';
+        for(let y=140;y<=180;y+=10)c.fillRect(100,y,400,1);
+        return {promise:Promise.resolve()};
+      }
+    })};
+    const withExtra=[...keys,87500000];
+    const reopened=await scorePositions({pdf:rendered,boxes:{1:{...box,page:1,y:.32,h:.16}},
+      beats:[pitched],check(){},describe:source=>({source,keys:withExtra,
+        saved:{source,points:withExtra.map((t,i)=>({t,x:i===3 ? .95 : null}))}})});
     const saved={source:2,enabled:false,points:keys.map((t,i)=>({t,x:i===1 ? .23 : null,candidates:[.4]}))};
     const boxes={1:{...box,page:1},2:{...box,page:1},3:{...box,page:2},4:{...box,page:1}};
     let reads=0;
@@ -55,6 +75,8 @@ module.exports=async function checkXmlBeats(page){
     rows[1].points[1].candidates.push(.7);
     return {
       draft,reads,original:saved.points[1],enabled:rows[1].enabled,
+      hidden:rolled.playbackOnly.map(h=>[h.start,...h.pitches]),
+      reopened:reopened.rows[0].points.map(p=>p.x===.95?'saved':p.x!==null),
       clefChange:checked.map(Boolean),
       wrongAccidental:placed(marks,60),
       wrongHeight:placed(marks.map((g,i)=>i<2 ? g : {...g,y:g.y+.025})),
@@ -73,6 +95,7 @@ module.exports=async function checkXmlBeats(page){
     };
   });
   assert.deepEqual(result,{draft:[[202,274,400],[null,180,400],[null,null,null]],reads:3,estimated:[87500000],
+    hidden:[[0,60]],reopened:[true,true,true,'saved'],
     clefChange:[true,true,true,false],wrongAccidental:null,wrongHeight:null,
     original:{t:50000000,x:.23,candidates:[.4]},enabled:false,
     centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
