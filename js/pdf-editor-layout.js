@@ -18,6 +18,8 @@ export function mountPdfEditor(view) {
               </select></label>
               <label id="pdf-replace-label" hidden><input id="pdf-replace" type="checkbox"> Replace saved boxes on this page</label>
               <button id="pdf-use-score" type="button" hidden>Use score boxes</button>
+              <button id="pdf-show-change" type="button" hidden>Show change</button>
+              <button id="pdf-toggle-corrections" type="button" hidden>Show original</button>
               <button id="pdf-show-issue" type="button" hidden>Show issue</button>
               <button id="pdf-correct-page" type="button" hidden>Correct this page</button>
               <button id="pdf-use" type="button">Use page boxes</button><button id="pdf-cancel" type="button">Cancel</button></span></span>

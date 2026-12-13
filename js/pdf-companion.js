@@ -3,6 +3,7 @@
 import {sourceMeasureLabels, scoreVisits, visitIndex, mapVisitRange} from './pdf-visits.js';
 import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './pdf-box-review.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
+import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
@@ -195,6 +196,7 @@ function initPdfCompanion() {
     analysis.start(attachedFile,importForCurrentMeasure(),{pdfDocument:pdf});
   };
   const pagesRoot=byId('pages');
+  const renderCorrections=scanReviewControls({byId,pagesRoot,scroll,goPage,refresh:describeReview});
   let beat, reviewingBeats = false;
   const recentVisits = [];
   const openings = new WeakMap();
@@ -545,6 +547,7 @@ function initPdfCompanion() {
     }
     scanVersion++; proposals=null; scoreReview=null; selection=null;
     showIssue.hidden=true;
+    renderCorrections(null);
     markScanIssue(pagesRoot,null);
     pagesRoot.querySelectorAll('.pdf-scan-area').forEach(el=>el.remove());
     find.disabled=findPage.disabled=false;replace.checked=false;
@@ -564,6 +567,7 @@ function initPdfCompanion() {
       scoreReview.hint = hint;
       showIssue.hidden = !hint;
       markScanIssue(pagesRoot,hint);
+      const changes=renderCorrections(scoreReview,!proposals,printedMeasure);
       const warning = [hint?.message,plan.error].filter(Boolean).join(' ');
       const count = pages.reduce((sum, group) => sum + group.length, 0);
       useScore.disabled = !!plan.error || (!!scoreReview.groups && !count);
@@ -577,7 +581,7 @@ function initPdfCompanion() {
         const notice = emptyAreas?.length ? 'No boxes in selected areas ' + emptyAreas.join(', ') + '. ' : '';
         const summary = scoreReview.groups ? count + ' measure boxes in the selected areas. ' + notice :
           plan.preview.reduce((sum, entries) => sum + entries.size, 0) + ' measure boxes across ' + pdf.numPages + ' pages. ';
-        message(summary + (warning || 'Scroll to review, then choose ' + useScore.textContent + '.'));
+        message(summary + changes + (warning || 'Scroll to review, then choose ' + useScore.textContent + '.'));
       }
     } else {
       const result = addScoreBoxes(boxes, Number(measure.value), proposals, measure.length, printedMeasure);
@@ -631,7 +635,7 @@ function initPdfCompanion() {
         if (selection) {
           review.groups = groups;
           review.selectionStart = Number(measure.value);
-        }
+        } else prepareScanReview(review,scanLayout,protectedBoxes);
         endReview();
         goPage(firstPage);
         scoreReview = review;

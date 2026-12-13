@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Review automatic measure corrections
+
+[Find boxes in score](COMPANION_PDF.md#correct-the-printed-boxes) uses matching MusicXML widths to propose joins and splits. Review the green marks, compare the original scan and save the displayed draft with **Use score boxes**. [Regression results](DEVELOPMENT.md#automatic-measure-boxes)
+
 ## December 13, 2026 — Locate PDF scan errors
 
 When the MusicXML includes matching print layout, [Show issue](COMPANION_PDF.md#correct-the-printed-boxes) jumps to the first likely extra or missing divider. The orange guide updates as you correct the draft. [Regression results](DEVELOPMENT.md#automatic-measure-boxes)

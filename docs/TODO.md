@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Preview MusicXML corrections before saving.** [Browser checks](DEVELOPMENT.md#automatic-measure-boxes) covered automatic joins and splits, switching drafts, editing, cancellation and reopening. Review other editions against the printed page.
+
 - [x] **Locate the first extra or missing PDF divider.** [Browser checks](DEVELOPMENT.md#automatic-measure-boxes) verified the MusicXML hint for measure 20 and the missing barline before 32, plus the row fallback. [Correction guide](COMPANION_PDF.md#correct-the-printed-boxes)
 
 - [x] **Extra PDF measure boxes.** Reproduced 91 suggestions for 72 measures in *Clair de Lune*. [Chrome and scanner checks](DEVELOPMENT.md#automatic-measure-boxes) verified the corrected rows, saved boxes and navigation. Faint barlines and other editions still need review during marking.

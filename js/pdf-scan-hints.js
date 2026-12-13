@@ -1,5 +1,5 @@
-// Advisory only. Compare the written layout with the draft in print order.
-// Playback repeats, saved assignments and the user's numbering stay independent.
+// Compare the written layout with the scan in print order. Only the initial
+// draft can receive corrections. Numbering, saving and playback stay separate.
 export function parseScanLayout(xml,writtenCount) {
   if(!xml || !writtenCount) return null;
   const root=typeof xml==='string' ? new DOMParser().parseFromString(xml,'application/xml').documentElement : xml;
@@ -38,45 +38,57 @@ function groupRows(boxes) {
 
 // Match in order so an extra divider doesn't shift every later comparison.
 // Require the other boundaries to agree before suggesting a precise location.
-function firstDifference(row,boxes,pageWidth) {
+function compareRow(row,boxes,pageWidth) {
   const {widths,first}=row;
   if(!widths.every(w=>Number.isFinite(w) && w>0)) return null;
   const total=widths.reduce((a,b)=>a+b,0);
   const right=boxes.at(-1).x+boxes.at(-1).w;
   let left=boxes[0].x;
   // Boxes may include the brace. MusicXML widths start at the opening bar.
+  let scaled=false;
   if(pageWidth>0) {
     const origin=right-total/pageWidth;
     if(Math.abs(origin-left)>.04) return null;
-    if(origin>=0 && Math.abs(origin-left)<.02) left=origin;
+    scaled=origin>=0 && Math.abs(origin-left)<.02;
+    if(scaled) left=origin;
   }
   const span=right-left;
-  if(!(span>0)) return null;
+  if(!(span>0) || !Number.isFinite(total)) return null;
   const edges=[left];
   for(const width of widths) edges.push(edges.at(-1)+span*width/total);
   const near=(x,i)=>Math.abs(x-edges[i])<=Math.min(span*.025,
     (edges[i]-edges[i-1])*.3,(edges[i+1]-edges[i])*.3);
   const extra=boxes.length>widths.length;
-  let i=1,j=1,issue=null;
+  const changes=[], dividers=[boxes[0].x];
+  let i=1,j=1,matched=0;
+  // Require closer agreement for a correction than for an advisory marker.
+  let reliable=!(pageWidth>0) || scaled;
   while(i<widths.length || j<boxes.length) {
     const x=boxes[j]?.x;
     if(j<boxes.length && Math.abs(boxes[j-1].x+boxes[j-1].w-x)>.003) return null;
     // A false stroke very close to a real one must not steal its match.
     const nextCloser=extra && boxes[j+1] && Math.abs(boxes[j+1].x-edges[i])<Math.abs(x-edges[i]);
     if(i<widths.length && j<boxes.length && near(x,i) && !nextCloser) {
+      const distance=Math.abs(x-edges[i]);
+      if(distance>span*.012 || (extra && [boxes[j-1],boxes[j+1]].some(b=>
+          b && Math.abs(b.x-edges[i])<=distance+.003))) reliable=false;
+      dividers.push(x);
+      matched++;
       i++; j++;
     } else if(extra && j<boxes.length && x<edges[i]) {
-      issue??={kind:'extra',at:x,number:first+i-1};
+      changes.push({kind:'extra',at:x,number:first+i-1});
       j++;
     } else if(!extra && i<widths.length && (j===boxes.length || edges[i]<x)) {
-      issue??={kind:'missing',at:edges[i],number:first+i};
+      changes.push({kind:'missing',at:edges[i],number:first+i});
+      dividers.push(edges[i]);
       i++;
     } else return null;
   }
-  return issue;
+  dividers.push(right);
+  return {changes,dividers,matched,reliable};
 }
 
-export function findScanHint(layout,pages,label=String) {
+function alignPages(layout,pages) {
   if(!layout) return null;
   const rows=pages.map(groupRows);
   let expected=layout.pages;
@@ -90,6 +102,47 @@ export function findScanHint(layout,pages,label=String) {
       return layout.pages[0].slice(start,offset);
     });
   }
+  return {rows,expected};
+}
+
+// Keep all confirmed PDF edges. Only remove surplus dividers or insert
+// missing ones when every edge of the smaller set has a unique match.
+export function proposeScanCorrections(layout,pages,protectedBoxes={}) {
+  const aligned=alignPages(layout,pages);
+  if(!aligned) return null;
+  const {rows,expected}=aligned;
+  const protectedPages=new Set(Object.values(protectedBoxes).map(box=>box.page));
+  const changes=[];
+  const corrected=rows.map((group,p)=>{
+    if(protectedPages.has(p+1) || group.length!==expected[p].length) return pages[p];
+    const matches=group.map((boxes,r)=>compareRow(expected[p][r],boxes,layout.pageWidth));
+    // Without any matching barline on the page, offer guidance only.
+    if(!matches.some(m=>m?.reliable && m.matched)) return pages[p];
+    return group.flatMap((boxes,r)=>{
+      const match=matches[r], base=boxes[0];
+      // A lone box has no internal reference. At most infer a single
+      // divider from its widths and the corroborating rows on this page.
+      if(!match?.reliable || !match.changes.length || (!match.matched && match.changes.length>1) ||
+          boxes.some(b=>b.y!==base.y || b.h!==base.h) ||
+          match.dividers.some((x,i)=>i && x-match.dividers[i-1]<.005)) return boxes;
+      const fixed=match.dividers.slice(1).map((right,i)=>{
+        const x=match.dividers[i];
+        return {...base,x,w:right-x};
+      });
+      for(const change of match.changes) {
+        const box=fixed[change.number-expected[p][r].first];
+        changes.push({...change,page:p+1,row:r+1,box});
+      }
+      return fixed;
+    });
+  });
+  return changes.length ? {original:pages,corrected,changes} : null;
+}
+
+export function findScanHint(layout,pages,label=String) {
+  const aligned=alignPages(layout,pages);
+  if(!aligned) return null;
+  const {rows,expected}=aligned;
   for(const [p,group] of rows.entries()) {
     const page=p+1, systems=expected[p];
     if(group.length!==systems.length) {
@@ -105,7 +158,7 @@ export function findScanHint(layout,pages,label=String) {
       if(count===boxes.length) continue;
       const prefix='Page '+page+', row '+(r+1)+' · ';
       const {x,y,h}=boxes[0], w=boxes.at(-1).x+boxes.at(-1).w-x;
-      const difference=firstDifference(row,boxes,layout.pageWidth);
+      const difference=compareRow(row,boxes,layout.pageWidth)?.changes[0];
       if(!difference) {
         const range=label(row.first)+(count===1?'':'–'+label(row.first+count-1));
         return {page,kind:'row',x,y,w,h,message:prefix+'Check for '+(boxes.length>count?'extra':'missing')+
@@ -136,8 +189,7 @@ export function markScanIssue(pagesRoot,hint) {
   page.append(marker);
 }
 
-export function revealScanIssue(pagesRoot,scroll) {
-  const marker=pagesRoot.querySelector('.pdf-scan-issue');
+export function revealScanIssue(pagesRoot,scroll,marker=pagesRoot.querySelector('.pdf-scan-issue')) {
   if(!marker) return;
   const rect=marker.getBoundingClientRect(), frame=scroll.getBoundingClientRect();
   // Keep the chosen page at the top of the reader even for a first-row issue.
