@@ -408,7 +408,7 @@ function initPdfCompanion() {
     showBoxes.disabled = byId('clear-boxes').disabled = !Object.keys(boxes).length;
     showNotes.disabled = showBoxes.disabled && !guides.length;
     byId('clear-notes').disabled = !guides.length;
-    byId('resume-positions').textContent = guides.length ? 'Edit note positions…' : 'Set up note cursor…';
+    byId('resume-positions').textContent = guides.length ? 'Edit note positions…' : 'Adjust note positions…';
     byId('edit-positions').hidden = byId('clear-notes').hidden = !guides.length;
     byId('reuse').hidden = !scanXml;
     showNotes.checked = (!showBoxes.disabled && showAutomaticNotes) || guides.some(box=>box.highlights.enabled !== false);

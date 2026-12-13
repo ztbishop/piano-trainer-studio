@@ -79,6 +79,10 @@ Settings shows the running version and **Download latest release**. There is no 
 - **Wait for Me** — waits for correct notes before continuing
 - **Follow Me** — play one hand while the app follows with the other
 
+You may play or skip written grace notes. For a trill, play the main note once. You can alternate with its indicated neighbor without penalty during the trill. Wait for Me allows a brief finish after advancing. If the next chord needs that same pitch, it counts toward the chord. Ordinary notes, including fast passages in MIDI files, still count when the file has no ornament marking.
+
+To shade the current measure behind the beat cursor, enable **Practice → Visual Feedback → Highlight current measure**. This setting starts off, stays saved across scores and controls the digital notation. The PDF guides have separate switches under **Scores → PDF**.
+
 Some scores use hidden notes to play a rolled chord. You only need to play the printed notes. When a tie continues into another voice on the same staff, play just the new notes in that chord. The trainer can follow the tie when the score clearly identifies both ends.
 
 *Tip: Start with Wait for Me to learn notes, then try Follow Me to practice with timing.*
@@ -125,7 +129,7 @@ With Audiveris installed, **Piano Trainer - Desktop** can turn a printed PDF int
 The launcher adjusts the scan resolution for unusually large printed pages and attaches the original PDF. If the trainer asks for an updated launcher, close the running **Piano Trainer - Desktop**, start it again from the updated project, and refresh the browser tab.
 
 1. Start the desktop launcher. Choose **Scores → Open File** and pick your PDF, or drop it into the empty notation pane. Choose **Create practice score** to let Audiveris attempt recognition. **Scores → PDF → Create practice score from PDF…** also starts a scan. If you already have a matching digital score open, **Attach to current score** uses the PDF as your printed page.
-2. Select a movement if prompted. Piano Trainer attaches the original PDF and uses the same scan to propose measure boxes and positions for its moving note guide. Choose **Save positions** to use them or **Cancel** to practice without them. To return to the review, choose **Scores → PDF → Set up note cursor… → Use existing scan**.
+2. Select a movement if prompted. Piano Trainer attaches the original PDF and uses the same scan to propose measure boxes and positions for its moving note guide. Choose **Save positions** to use them or **Cancel** to practice without them. To return to the review, choose **Scores → PDF → Adjust note positions… → Use existing scan**.
 3. Play slowly and compare the recognized score with the print using **View → Side by side**. Check both hands, rhythms, ties and repeat endings. A warning that playback skips measures means those bars have no visit in the digital score. Correct its repeats or open a trusted score for grading. Choose **Scores → Save to Library** to keep the score, PDF and saved highlights together. [Companion PDF guide](docs/COMPANION_PDF.md)
 
 Recognition mistakes matter because the generated score supplies the expected notes and timing. A missed note can change what the trainer asks you to play. A misread ending can skip printed bars. Correcting a PDF highlight only moves the visual guide. If you have a matching digital score you trust, open that score first and attach the PDF through **Scores → PDF → Attach PDF**.
@@ -142,12 +146,12 @@ On the public website or with Live Server, open the PDF in standalone Audiveris,
 
 ### Optional desktop PDF analysis
 
-For a vertical cursor, [mark measures](docs/COMPANION_PDF.md#place-notes-without-audiveris) and check **Scores → PDF → Precise note cursor**. Use **Set up note cursor…** for corrections or optional Audiveris analysis. Your open digital score supplies the timing, expected notes and grading.
+For a vertical cursor, [mark measures](docs/COMPANION_PDF.md#place-notes-without-audiveris) and check **Scores → PDF → Precise note cursor**. Use **Adjust note positions…** for corrections or optional Audiveris analysis. Your open digital score supplies the timing, expected notes and grading.
 
 1. Install Node.js as described above so you can run Piano Trainer’s desktop launcher.
 2. Install the **Audiveris desktop app**. On Windows, run the official Windows installer and keep its default location. On Mac, choose the disk image for Apple silicon or Intel, drag Audiveris to **Applications**, and open it once to complete first-run setup. The desktop package includes the batch command and Java runtime. [Official installers](https://github.com/Audiveris/audiveris/releases) · [Audiveris installation guide](https://audiveris.github.io/audiveris/_pages/tutorials/install/binaries/)
 3. Start **Piano Trainer - Desktop** from the Windows or Mac Launchers folder. Use the local address it opens on that computer. If Live Server already occupies that port, stop Live Server before starting the desktop launcher.
-4. Open your digital score, attach the matching PDF, then choose **Scores → PDF → Set up note cursor… → Analyze PDF with Audiveris**. For a shorter excerpt, select its starting printed measure and page first. Keep the launcher open during analysis. If Audiveris finds multiple movements, choose the one matching your score.
+4. Open your digital score, attach the matching PDF, then choose **Scores → PDF → Adjust note positions… → Analyze PDF with Audiveris**. For a shorter excerpt, select its starting printed measure and page first. Keep the launcher open during analysis. If Audiveris finds multiple movements, choose the one matching your score.
 5. Choose **Next missing** to jump to a gap. Compare the note or chord on the **Digital score** grand staff with the PDF, then click its printed position. With **Auto-advance after filling a gap** checked, clicking the PDF or choosing **Use suggestion** to fill a gap selects the next missing position. Turn on **Show suggestions automatically** to preview a dashed line at each gap with a candidate. After **Save positions**, return through **Scores → PDF → Edit note positions… → Review saved positions** to correct a spot without scanning again. Under **Scores → PDF → Practice markers**, you can show, hide or clear each marker set. **Save to Library** keeps both sets and your display choices.
 
 For a custom installation, set the environment variable `PIANO_TRAINER_AUDIVERIS` to the full path of the Audiveris executable, then restart the launcher. The usual Windows path is `C:\Program Files\Audiveris\Audiveris.exe`. The website, Live Server and Wi-Fi launcher support **Import Audiveris MXL…** with an MXL you export separately. [Companion PDF guide](docs/COMPANION_PDF.md)

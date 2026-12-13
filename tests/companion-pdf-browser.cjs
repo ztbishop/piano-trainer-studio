@@ -147,6 +147,9 @@ async function main() {
         await scanFromPageTwo();
         assert.deepEqual(await previewNumbers(), [[1,2],[3,4]]);
         await el('pdf-use-score').click();
+        assert.equal(await el('pdf-resume-positions').textContent(), 'Adjust note positions…');
+        assert.equal(await page.locator('.pdf-boxes .current').evaluate(b => getComputedStyle(b).backgroundColor),
+            'rgba(61, 164, 226, 0.14)');
         console.log('MIDI import and PDF box geometry', await page.evaluate(() => ({
             measures: osmd.Sheet.SourceMeasures.length, visits: document.querySelector('#pdf-from').length,
             boxes: [...document.querySelectorAll('.pdf-boxes .pdf-box')].map(b => [b.style.left,b.style.top,b.style.width,b.style.height])

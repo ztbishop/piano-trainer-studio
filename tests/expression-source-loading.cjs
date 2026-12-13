@@ -62,6 +62,8 @@ function fixture(options = {}) {
         initSongUI() { events.push('init-ui'); }, restoreScoreLoop() {}, handleAutoScroll() {},
         updatePracticeSummary() { events.push('practice-summary'); }
     });
+    vm.runInContext(fs.readFileSync('js/score-ties.js', 'utf8'), context);
+    vm.runInContext(fs.readFileSync('js/score-ornaments.js', 'utf8'), context);
     vm.runInContext(section('function getScoreFileTypeFromName(', 'function readScoreFile(')
         + section('function cloneScoreRawData(', 'function readUint16LE(')
         + section('function getOsmdLoadPayload(', 'async function loadScoreIntoApp(')

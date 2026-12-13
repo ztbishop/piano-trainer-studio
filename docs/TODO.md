@@ -5,7 +5,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 ## Confirmed problems and limitations
 
 - [x] **Exclude hidden attacks and recognize explicit ties between voices.** [Chrome checks](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties) covered mixed chords, *Clair de Lune* measures 26 and 61, Wait, Follow and Realtime. The [fullscreen check](../tests/fullscreen-practice-browser.cjs) covers the restored outline and translucent center.
-- [ ] **Consider optional ornaments.** In a Chrome test with simulated MIDI, Wait required the written grace notes. Playing a trill's neighbor and returning to the main pitch after Wait advanced counted two errors. Consider tolerating written grace notes and the indicated trill pitches near their main note while preserving the next required attack. This is a recommendation pending a grading decision.
+- [x] **Optional grace notes, trill alternations and digital measure shading.** [Chrome checks](DEVELOPMENT.md#optional-ornaments-and-measure-shading) cover all modes, the Wait transition and the separate notation and PDF controls.
+- [ ] Verify ornament timing with a physical MIDI keyboard, including fast trills and an adjacent chord sharing the upper pitch.
+- [ ] Review overlapping title credits above the first system in narrow digital views of *Clair de Lune*. Seen in Chrome at 390 px and in a split pane. The measure shading uses the existing measure bounds. No engraving changes were made.
 
 - [x] **Separate adjacent PDF results and align both guides on ties.** [Chrome comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties) confirmed that the old saved markers covered tie continuations without adding misses. Checked red and green results and improved fullscreen icon visibility.
 - [x] **Follow automatic PDF matches and tied notes with the vertical cursor.** [Chrome checks](DEVELOPMENT.md#automatic-vertical-pdf-cursor) cover saved and automatic positions, ties without new attacks, pauses and rests.

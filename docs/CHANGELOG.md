@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Optional ornaments and measure shading
+
+Play or skip grace notes and trill alternations. The trill's main pitch still counts. Practice can shade the current digital measure independently from the cursor. PDF measure boxes have a lighter fill, and **Adjust note positions…** opens optional corrections. [Verification](DEVELOPMENT.md#optional-ornaments-and-measure-shading)
+
 ## December 13, 2026 — Hidden notes and ties between voices
 
 Practice skips playback-only pitches, including notes with an explicitly hidden notehead. The trainer follows confirmed ties between voices on the same staff and still grades the new pitches in a mixed chord. The fullscreen button has a thin outline and a translucent center. [Verification](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties)

@@ -80,6 +80,7 @@
                 'js/gpx-pickup.js',
                 'js/midi-import.js',
                 'js/score-ties.js',
+                'js/score-ornaments.js',
                 'js/feedback-engine.js',
                 'js/feedback-debug.js',
                 'js/trainer-timing.js',
@@ -225,7 +226,7 @@
                                     <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box and beat line</label>
                                     <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
                                     <label title="Follow matched notes in marked measures. Saved positions take priority."><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-beat-help"> Precise note cursor</label>
-                                    <button id="pdf-resume-positions" type="button" aria-haspopup="dialog">Set up note cursor…</button>
+                                    <button id="pdf-resume-positions" type="button" aria-haspopup="dialog">Adjust note positions…</button>
                                     <small id="pdf-beat-help">Both guides work automatically in marked measures. The cursor skips unmatched notes.</small>
                                 </fieldset>
                                 <button type="button" id="pdf-forget" hidden title="Clear boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
@@ -815,6 +816,7 @@
                 <div class="practice-section-title">Visual Feedback</div>
 
                 <div class="practice-feedback-list">
+                    <label class="inline-row-flex" title="Shade the current measure in digital notation. PDF markers are separate."><input type="checkbox" id="check-measure-highlight"> Highlight current measure</label>
                     <label class="inline-row-flex"><input type="checkbox" id="check-feedback" checked> Highlight correct / incorrect notes (on staff)</label>
                     <label class="inline-row-flex"><input type="checkbox" id="check-correct-highlight"> Highlight correct-note feedback (keyboard)</label>
                     <label class="inline-row-flex"><input type="checkbox" id="check-future-preview" checked> Highlight future notes (keyboard)</label>

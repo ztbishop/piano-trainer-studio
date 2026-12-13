@@ -51,6 +51,12 @@ The iPad Wi-Fi launcher starts only the app server. It does not start a WLED hel
 
 ## Checks available today
 
+### Optional ornaments and measure shading
+
+December 13, 2026, isolated Chrome with simulated MIDI. [Ornaments](../tests/ornaments-browser.cjs) exercises Wait, Follow and Realtime at 90 BPM, bunched graces, simultaneity, accidental and key changes to the trill neighbor, wrong notes, loop restart and a required next pitch. [Measure shading](../tests/measure-highlight-browser.cjs) checks opt-in, held chords, navigation, repeat visits, resizing, zoom and persistence. [Companion PDF](../tests/companion-pdf-browser.cjs) checks the lighter 14% fill and the unchanged 23% feedback marks.
+
+In *Clair de Lune* at 48 BPM with both hands, a separate Wait run in split view compared each chord with pitch onsets read directly from the source XML. Both runs reached the end with 1,491 correct pitches and no errors across 773 groups in 72 measures, once omitting and once playing the E♭ grace in measure 18. The tinted measure followed all 773 groups. Checked the 13% digital fill at 1440 px and the small-screen control at 390 px. This does not measure notehead detection accuracy. Physical keyboard, LED, tablet and audible checks remain pending.
+
 ### Welcome, replacement and catalog checks
 
 December 12, 2026, disposable Chrome profiles with muted audio and no physical MIDI devices.

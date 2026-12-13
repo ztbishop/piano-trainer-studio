@@ -5643,7 +5643,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     border-left: 2px dashed #9a3412; transform: translateX(-1px);
 }
 .pdf-box { position: absolute; box-sizing: border-box; border: 2px dashed #2563a8; color: #123653; font: bold .8rem sans-serif; }
-.pdf-box.current { border: 2px solid #1474bb; background: rgb(61 164 226 / 23%); }
+.pdf-box.current { border: 2px solid #1474bb; background: rgb(61 164 226 / 14%); }
 .pdf-beat-mark {
     position: absolute;
     pointer-events: none;
@@ -5685,7 +5685,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     box-shadow: none; background: transparent !important;
 }
 #pdf-pages .pdf-boxes button.outside-loop { background: rgb(65 71 79 / 22%) !important; }
-#pdf-pages .pdf-boxes button.current { border: 2px solid #1474bb; background: rgb(61 164 226 / 23%) !important; }
+#pdf-pages .pdf-boxes button.current { border: 2px solid #1474bb; background: rgb(61 164 226 / 14%) !important; }
 .pdf-boxes button:hover, .pdf-boxes button:focus-visible { outline: 2px solid #2563a8; outline-offset: -2px; }
 #pdf-boxes .pdf-barline {
     position: absolute; pointer-events: auto; touch-action: none; cursor: ew-resize;

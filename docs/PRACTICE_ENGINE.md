@@ -66,13 +66,14 @@ Wait's UI says score playback is unavailable and disables accompaniment routing 
 
 ## Matching and scoring
 
-`buildExpectedNotesFromEntries()` uses hand roles and enabled practice hands. It excludes rests, tie continuations, hidden/non-rendered cue/ornamental notes, and notes outside the configured player range. Out-of-range targets are tracked separately rather than blocking a smaller keyboard.
+`buildExpectedNotesFromEntries()` uses hand roles and enabled practice hands. It excludes rests, tie continuations, hidden notes, cues, written grace notes, and notes outside the configured player range. Out-of-range targets are tracked separately rather than blocking a smaller keyboard.
 
 Playable groups retain the existing `staffId|handRole|midi` identity: one attack/credit or missed-note penalty per group. Each group now retains every available per-note cached anchor in `anchors`; its original primary `anchor` still controls matching proximity. Correct, early-carried and missed feedback paints each distinct position once, including side-shifted unison voices; overlapping glyphs do not stack opacity. Different staves/roles remain separate. Playback scheduling and visual sustain merging are unchanged.
 
 `findExpectedMatchForMidi()` chooses an unhit matching pitch; if multiple candidates exist, rendered anchor proximity to cursor X breaks ties. A key attack can:
 
 - Hit a required note: add correct credit, draw its anchored feedback, and mark it hit.
+- Play an optional grace or alternate on a marked trill. A required pitch always takes precedence. Optional attacks still reach live monitoring but add no credit, error, held-note evidence or PDF result. Wait and Follow accept the written grace pitches with their principal. Realtime also allows the lead-in from 120 ms before to 180 ms after the group opens, subject to the active group. For a trill the main note is required once. The helper honors an explicit half or whole step, otherwise using the upper accidental or key signature. The neighbor permits a return to the main pitch. Wait allows a finish on the next group for up to the shorter of the note duration and one second, ending when the next target is hit. Ordinary MIDI runs and plain text instructions supply no ornament metadata.
 - Match an already satisfied/sustained note: suppress a false wrong result without adding fresh credit.
 - Reserve a future note: defer credit until its target event is built.
 - Match none of those: count a wrong attack and show wrong feedback.

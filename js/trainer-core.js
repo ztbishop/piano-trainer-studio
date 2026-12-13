@@ -103,6 +103,7 @@ function setFollowPracticeHand(hand) {
 function applyPersistedTrainerAndSettingsPreferences() {
     AppState.mode = appLocalStorage.getItem(TRAINER_MODE_STORAGE_KEY) || 'realtime';
     AppState.feedbackEnabled = getStoredBool(TRAINER_FEEDBACK_STORAGE_KEY, true);
+    AppState.measureHighlightEnabled = getStoredBool(TRAINER_MEASURE_HIGHLIGHT_STORAGE_KEY, false);
     AppState.futurePreviewEnabled = getStoredBool(TRAINER_FUTURE_PREVIEW_STORAGE_KEY, true);
     AppState.futurePreviewDepth = 1;
     AppState.correctHighlightEnabled = getStoredBool(TRAINER_CORRECT_HIGHLIGHT_STORAGE_KEY, true);
@@ -142,6 +143,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
 
     const feedbackCheckbox = document.getElementById('check-feedback');
     if (feedbackCheckbox) feedbackCheckbox.checked = AppState.feedbackEnabled;
+    document.getElementById('check-measure-highlight').checked = AppState.measureHighlightEnabled;
 
     const futurePreviewCheckbox = document.getElementById('check-future-preview');
     if (futurePreviewCheckbox) futurePreviewCheckbox.checked = AppState.futurePreviewEnabled;
@@ -256,6 +258,9 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     AppState.feedbackEnabled = true;
     const feedbackCheckbox = document.getElementById('check-feedback');
     if (feedbackCheckbox) feedbackCheckbox.checked = true;
+    AppState.measureHighlightEnabled = false;
+    document.getElementById('check-measure-highlight').checked = false;
+    GeometryEngine.renderMeasureHighlight();
 
     AppState.futurePreviewEnabled = true;
     const futurePreviewCheckbox = document.getElementById('check-future-preview');
@@ -1397,7 +1402,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         });
 
         const osmdLoadPayload = getOsmdLoadPayload(osmdSourceRawData, fileType, fileName);
-        // Use the current source for expression timing and cross-voice ties, including after transposition.
+        // Use the current source for expression timing, ornaments and ties, including after transposition.
         let sourceMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
         if (!sourceMusicXml && String(fileType).toLowerCase() === 'mxl') {
             try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
@@ -1407,6 +1412,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         // OSMD resets zoom on load. Restore the display scale before the first engraving.
         renderer.zoom = AppState.zoom;
         ScoreTies.bindSource(renderer.Sheet, sourceMusicXml);
+        ScoreOrnaments.bindSource(renderer.Sheet, sourceMusicXml);
         window.ScoreExpression?.bindSource?.(renderer.Sheet, sourceMusicXml);
         if (replacement) replacement.install(resetSession);
         else renderScoreAndRefreshGeometry();
@@ -2374,6 +2380,10 @@ function renderVirtualKeyboard(currentEntries = null, currentMeasureIdx = null, 
     });
 
     AppState.pressedKeys.forEach(midi => {
+        // A held ornament is neutral. Leave the existing target or preview
+        // visible if its pitch becomes required on the next beat.
+        const owners = liveInputNotes.get(midi);
+        if (owners && Array.from(owners.values()).every(press => press.ornament)) return;
         const previewState = previewStateMap.get(midi) || null;
         if (
             AppState.heldCorrectNotes.has(midi) &&
@@ -2883,6 +2893,13 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                 return;
             }
             const expectedMatch = findExpectedMatchForMidi(midi);
+            // A real target always wins. An optional ornament must not reserve
+            // an attack that happens to have the same pitch on a later beat.
+            if (!expectedMatch && ScoreOrnaments.match(midi)) {
+                press.ornament = true;
+                renderVirtualKeyboard();
+                return;
+            }
             const sustainMatch = !expectedMatch ? findSatisfiedOrSustainedMatchForMidi(midi) : null;
             const repeatCarryReservation = (!expectedMatch && sustainMatch?.source === 'already-hit')
                 ? tryReserveSingleHandEarlyGrace(midi)
@@ -2947,6 +2964,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
 
             if (isCorrect) {
                 expectedMatch.hit = true;
+                ScoreOrnaments.hit(expectedMatch);
                 if (AppState.mode === 'wait' || AppState.mode === 'follow') {
                     checkWaitModeAdvance(followAttackTime);
                 }
@@ -3224,6 +3242,12 @@ document.getElementById('check-keyboard').addEventListener('change', (e) => {
     }
     positionLedCalibrationPanel();
     window.dispatchEvent(new Event('resize')); 
+});
+
+document.getElementById('check-measure-highlight').addEventListener('change', (e) => {
+    AppState.measureHighlightEnabled = e.target.checked;
+    setStoredBool(TRAINER_MEASURE_HIGHLIGHT_STORAGE_KEY, AppState.measureHighlightEnabled);
+    GeometryEngine.renderMeasureHighlight();
 });
 
 document.getElementById('check-feedback').addEventListener('change', (e) => {
@@ -4577,6 +4601,7 @@ function playbackLoop(startScoreClock = false) {
         updateTempo('percent', Math.round(AppState.speedPercent * 100));
     }
 
+    const previousContext = AppState.currentExpectedContext;
     AppState.currentExpectedContext = {
         measureIndex: currentMeasureIdx,
         timestamp: currentTimestamp,
@@ -4594,6 +4619,7 @@ function playbackLoop(startScoreClock = false) {
             drawExpectedNoteFeedback(note, true, currentMeasureIdx);
         }
     }
+    ScoreOrnaments.open(entries, previousContext);
     renderVirtualKeyboard(entries, currentMeasureIdx, currentTimestamp);
 
     // Startup display work can take longer than a short pickup. Start its

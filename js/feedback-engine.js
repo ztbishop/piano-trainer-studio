@@ -72,6 +72,7 @@ function refreshRenderedGeometry(width, afterLayout) {
     refreshExpectedNoteAnchors();
     afterLayout?.();
     renderFeedbackOverlay();
+    GeometryEngine.renderMeasureHighlight(AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex);
     GeometryEngine.renderLooper();
     if (window.FeedbackDebug?.renderStickyDebug) {
         window.FeedbackDebug.renderStickyDebug();
@@ -129,11 +130,15 @@ const GeometryEngine = {
     noteAnchorCache: new WeakMap(),
     anchorSources: new WeakMap(),
     measureBoxCache: new Map(),
+    displayedMeasure: null,
+    measureHighlight: null,
     liveFeedbackNodes: new Map(),
 
     invalidate() {
         this.noteAnchorCache = new WeakMap();
         this.measureBoxCache.clear();
+        this.measureHighlight?.remove();
+        this.measureHighlight = null;
         this.clearSvgFeedback();
         this.clearSvgLooper();
         try { window.FeedbackDebug?.clearNoteheadComparisons?.(); } catch (e) {}
@@ -643,6 +648,31 @@ const GeometryEngine = {
         return box;
     },
 
+    // Remember the visible bar even when the tint is off. During Wait the
+    // playback iterator can already point at the following bar.
+    renderMeasureHighlight(index = this.displayedMeasure) {
+        if (index === this.displayedMeasure && this.measureHighlight && AppState.measureHighlightEnabled) return;
+        this.displayedMeasure = index;
+        const box = AppState.measureHighlightEnabled && Number.isInteger(index) && this.getMeasureBox(index);
+        if (!box) {
+            this.measureHighlight?.remove();
+            this.measureHighlight = null;
+            return;
+        }
+        if (!this.measureHighlight) {
+            const svg = this.getSvg();
+            if (!svg) return;
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.id = 'pt-measure-highlight';
+            rect.setAttribute('pointer-events', 'none');
+            rect.setAttribute('aria-hidden', 'true');
+            rect.setAttribute('fill', 'rgb(61 164 226 / 13%)');
+            svg.prepend(rect);
+            this.measureHighlight = rect;
+        }
+        for (const key of ['x', 'y', 'width', 'height']) this.measureHighlight.setAttribute(key, box[key]);
+    },
+
     drawFeedbackMarker(anchor, isCorrect, group = this.getFeedbackGroup()) {
         if (!AppState.feedbackEnabled || !anchor) return;
         if (!group) return;
@@ -735,6 +765,10 @@ function enforceLooperBounds(followStart = false) {
 // ==========================================
 function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf) {
     const iterator = osmd.cursor?.Iterator;
+    // Seeks, resets and loop count-ins can move the cursor outside playback.
+    if (!AppState.isPlaying || !AppState.currentExpectedContext || AppState.currentExpectedContext.loopBoundary) {
+        GeometryEngine.renderMeasureHighlight(iterator?.CurrentMeasureIndex);
+    }
     if (window.CompanionPDF?.position(iterator, revealPdf)) return;
     scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred);
 }
@@ -999,6 +1033,7 @@ function renderFeedbackOverlay({ newBeat = false, iterator } = {}) {
     const measureWindow = AppState.feedbackMeasureWindow;
     if (iterator) {
         const measure = iterator.CurrentMeasureIndex;
+        GeometryEngine.renderMeasureHighlight(measure);
         const time = iterator.CurrentEnrolledTimestamp?.RealValue;
         // A one-bar repeat starts another visit at the same printed measure.
         if (!measureWindow || measureWindow.measure !== measure || (iterator.JumpOccurred && measureWindow.visitStart !== time)) {
@@ -1248,8 +1283,12 @@ function hasHiddenNotehead(note) {
         (head?.Shape != null && head.Shape === globalThis.opensheetmusicdisplay?.NoteHeadShape?.NONE);
 }
 
-function isPlaybackOnlyNote(note) {
+function isHiddenOrCueNote(note) {
     return hasHiddenNotehead(note) || note.IsCueNote === true || note.isCueNote === true;
+}
+
+function isPlaybackOnlyNote(note) {
+    return note.IsGraceNote === true || isHiddenOrCueNote(note);
 }
 
 function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimestamp = null) {
