@@ -58,7 +58,7 @@ function fixture(options = {}) {
             deactivate() { events.push('assignment-deactivate'); },
             async initialize(xml, raw) { assignments.push({ xml, raw }); events.push('assignment-init'); }
         },
-        initSongUI() { events.push('init-ui'); }, handleAutoScroll() {},
+        initSongUI() { events.push('init-ui'); }, restoreScoreLoop() {}, handleAutoScroll() {},
         updatePracticeSummary() { events.push('practice-summary'); }
     });
     vm.runInContext(section('function getScoreFileTypeFromName(', 'function readScoreFile(')

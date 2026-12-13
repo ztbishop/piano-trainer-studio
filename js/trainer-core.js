@@ -1346,8 +1346,9 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         initSongUI();
         await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData);
 
+        osmd.cursor?.reset();
+        restoreScoreLoop();
         if (osmd.cursor) {
-            osmd.cursor.reset();
             osmd.cursor.show();
             osmd.cursor.update();
             handleAutoScroll();
@@ -1609,18 +1610,10 @@ function initSongUI() {
     rebuildMeasureTimingCache();
 
     const totalMeasures = osmd.GraphicSheet.MeasureList.length;
-    document.getElementById('slider-loop-max').max = totalMeasures;
-    document.getElementById('slider-loop-min').max = totalMeasures;
-    document.getElementById('slider-loop-min').value = 1;
-    document.getElementById('slider-loop-max').value = totalMeasures;
-    document.getElementById('val-loop-min').min = 1;
-    document.getElementById('val-loop-min').max = totalMeasures;
-    document.getElementById('val-loop-max').min = 1;
-    document.getElementById('val-loop-max').max = totalMeasures;
-    document.getElementById('val-loop-max').value = totalMeasures;
-    document.getElementById('val-loop-min').value = 1;
-    AppState.looper.min = 1;
-    AppState.looper.max = totalMeasures;
+    for (const control of [loopMinSlider, loopMaxSlider, loopMinInput, loopMaxInput]) {
+        control.min = 1;
+        control.max = totalMeasures;
+    }
     
     if (osmd.Sheet.SourceMeasures.length > 0 && osmd.Sheet.SourceMeasures[0].TempoInBPM) {
         AppState.baseBpm = osmd.Sheet.SourceMeasures[0].TempoInBPM;
@@ -1652,7 +1645,6 @@ function initSongUI() {
     AppState.score.correct = 0;
     AppState.score.wrong = 0;
     updateScoreDisplay();
-    renderLooper(); 
 }
 
 // feedback-engine.js owns feedback-note anchor resolution, expected-note matching,
@@ -4147,10 +4139,44 @@ const loopMinDecreaseBtn = document.getElementById('btn-loop-min-decrease');
 const loopMinIncreaseBtn = document.getElementById('btn-loop-min-increase');
 const loopMaxDecreaseBtn = document.getElementById('btn-loop-max-decrease');
 const loopMaxIncreaseBtn = document.getElementById('btn-loop-max-increase');
+const looperCheckbox = document.getElementById('check-looper');
+let scoreLoopStorageKey = null;
+
+function setLooperRange(min, max) {
+    loopMinSlider.value = min;
+    loopMaxSlider.value = max;
+    loopMinInput.value = min;
+    loopMaxInput.value = max;
+    AppState.looper.min = min;
+    AppState.looper.max = max;
+}
+
+function restoreScoreLoop() {
+    const identity = HandAssignment.scoreIdentity();
+    scoreLoopStorageKey = identity && `pt_scoreLoop_v1_${identity.slice(-32)}`;
+    let saved;
+    try {
+        if (scoreLoopStorageKey) saved = JSON.parse(appLocalStorage.getItem(scoreLoopStorageKey));
+    } catch {
+        // Fall back to the full range for corrupt or missing data.
+    }
+    const total = Number(loopMaxSlider.max);
+    const { enabled, min, max } = isValidScoreLoop(saved) ? saved : { enabled: false, min: 1, max: total };
+    looperCheckbox.checked = AppState.looper.enabled = enabled;
+    setLooperRange(Math.min(min, total), Math.min(max, total));
+    renderLooper();
+    enforceLooperBounds();
+    syncLooperDependentUi();
+}
+
+function rememberScoreLoop() {
+    if (scoreLoopStorageKey && hasPlayableScore && !activeScoreLoads) {
+        appLocalStorage.setItem(scoreLoopStorageKey, JSON.stringify(AppState.looper));
+    }
+}
 
 function syncLooperDependentUi() {
     window.SpeedTrainer.sync();
-    const looperCheckbox = document.getElementById('check-looper');
     const loopCountInCheckbox = document.getElementById('check-loop-countin');
     const loopCountInRow = document.getElementById('looper-countin-row');
     const loopEnabled = !!looperCheckbox?.checked;
@@ -4166,10 +4192,12 @@ function syncLooperDependentUi() {
     }
 }
 
-document.getElementById('check-looper').addEventListener('change', () => {
+looperCheckbox.addEventListener('change', () => {
+    AppState.looper.enabled = looperCheckbox.checked;
     renderLooper();
     enforceLooperBounds();
     syncLooperDependentUi();
+    rememberScoreLoop();
 });
 
 const loopCountInCheckbox = document.getElementById('check-loop-countin');
@@ -4250,12 +4278,7 @@ function syncLooper(source, changedId) {
 
     const previousStart = AppState.looper.min;
     const changed = minVal !== previousStart || maxVal !== AppState.looper.max;
-    loopMinSlider.value = minVal;
-    loopMaxSlider.value = maxVal;
-    loopMinInput.value = minVal;
-    loopMaxInput.value = maxVal;
-    AppState.looper.min = minVal;
-    AppState.looper.max = maxVal;
+    setLooperRange(minVal, maxVal);
 
     if (!changed) return;
     AppState.pausedLoopHits = null;
@@ -4267,6 +4290,7 @@ function syncLooper(source, changedId) {
             osmd.cursor?.Iterator?.CurrentMeasureIndex === previousStart - 1;
         enforceLooperBounds(followStart);
     }
+    rememberScoreLoop();
 }
 
 function stepLooperValue(target, delta) {

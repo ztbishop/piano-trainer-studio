@@ -3,6 +3,7 @@ function runSettingsBackupValidationChecks(api) {
     let count = 0;
     const check = (ok, label) => { if (!ok) throw new Error(label); count++; api.report?.(label); };
     const assignmentKey = 'pt_handAssignment_v1_' + 'a'.repeat(32);
+    const loopKey = 'pt_scoreLoop_v1_' + 'a'.repeat(32);
     const assignment = {mode:'voice',staff:{1:'right',2:'left'},voice:{'["P1","1"]':'accompaniment'},playAccompaniment:false};
     const values = {
         pt_notationLayout: 'single-line', pt_noteSpacing: 'spacious', pt_keyboardSize: 'large',
@@ -13,13 +14,15 @@ function runSettingsBackupValidationChecks(api) {
         pt_ledCount:100,pt_ledMasterBrightness:25,pt_ledFuture1Pct:0,pt_ledFuture2Pct:100,
         pt_trainerPianoVolume:80,pt_trainerMidiOutVolume:65,pt_metronomeVolume:25,pt_trainerMidiInBoost:100,pt_trainerZoom:105,
         pt_pdfZoom:185,pt_savedMidiInChannel:0,pt_savedMidiOutChannel:1,pt_savedMidiLightsChannel:16,pt_futurePreviewDepth:2,
-        pt_ledCalibration:JSON.stringify({21:-40,108:40}),[assignmentKey]:JSON.stringify(assignment)
+        pt_ledCalibration:JSON.stringify({21:-40,108:40}),[assignmentKey]:JSON.stringify(assignment),
+        [loopKey]:JSON.stringify({enabled:false,min:2,max:8})
     };
     for (const key of api.keys) if (!(key in values)) values[key] = false;
     const validated = api.validate({version:1,settings:values});
     check(api.keys.every(key=>key in validated),'Every supported preference has a validation rule');
     check(validated.pt_feedbackEnabled==='false' && validated.pt_trainerZoom==='105','Legacy boolean/number primitives become storage strings');
     check(JSON.parse(validated[assignmentKey]).voice['["P1","1"]']==='accompaniment','Hand assignment identity and roles preserved');
+    check(validated[loopKey]===values[loopKey],'Disabled loop retains its score-local range');
     check(JSON.parse(validated.pt_ledCalibration)['21']===-40,'Calibration boundaries preserved');
     for (const payload of [values,{settings:values},{version:1,exportedAt:'old metadata',appVersion:'1.2.5',settings:values}]) {
         api.import(payload);
@@ -29,6 +32,7 @@ function runSettingsBackupValidationChecks(api) {
     const otherAssignment='pt_handAssignment_v1_'+'b'.repeat(32);api.set(otherAssignment,JSON.stringify({staff:{1:'left'}}));
     api.import({settings:{pt_appearance:'dark',unknownOldKey:{ignored:true},pt_trainerZoom:null}});
     check(api.get('unrelated')==='keep'&&api.get('pt_starterLibraryImported_v1')==='true'&&api.get(otherAssignment)!==null,'Unrelated, starter and absent assignment keys preserved');
+    check(api.get(loopKey)===values[loopKey],'Older backups preserve absent score-local loops');
     check(api.get('unknownOldKey')===null && api.get('pt_trainerZoom')===null,'Unknown keys ignored; legacy null/omitted globals keep replace semantics');
     api.import({version:1,settings:values});
     const backup=api.export();api.import(backup);
@@ -52,6 +56,8 @@ function runSettingsBackupValidationChecks(api) {
         {settings:{[assignmentKey]:JSON.stringify({voice:{bad:'right'}})}},
         {settings:{[assignmentKey]:JSON.stringify({staff:{1:'melody'}})}},
         {settings:{[assignmentKey]:JSON.stringify({playAccompaniment:'false'})}},
+        {settings:{[loopKey]:'{"enabled":true,"min":8,"max":2}'}},
+        {settings:{[loopKey]:'{"enabled":"false","min":2,"max":8}'}},
         {version:1,settings:{pt_appearance:'light',pt_trainerZoom:'invalid'}}];
     for(const payload of bad){
         const before=api.snapshot();let error;

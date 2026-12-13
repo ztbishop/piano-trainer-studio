@@ -188,8 +188,10 @@ async function main() {
         await el('mode-realtime').check(); await enable(); await load(fixture);
         await page.waitForFunction(()=>document.querySelector('#training-summary').textContent==='Speed Trainer');
         await loopMenu();
+        assert.equal(await el('check-looper').isChecked(),false, 'A different score starts with Loop disabled');
         assert.equal(await el('slider-loop-min').inputValue(),'1');
         assert.equal(await el('slider-loop-max').inputValue(),await el('val-loop-max').inputValue());
+        await el('check-looper').check();
         await el('val-loop-max').fill('2'); await el('val-loop-max').press('Tab');
         await enable();
         await el('btn-scores').click();
@@ -209,8 +211,20 @@ async function main() {
         assert.equal(await page.evaluate(()=>osmd.cursor.Iterator.CurrentMeasureIndex),0);
         await el('check-looper').uncheck();
         assert.equal(await grayPdf.count(),0);
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await load(fixture); await loopMenu();
+        assert.equal(await el('check-looper').isChecked(),false);
+        assert.equal(await el('val-loop-max').inputValue(),'2', 'Disabling Loop preserves the range');
+        await load(score); await loopMenu();
+        assert.equal(await el('check-looper').isChecked(),true);
+        assert.equal(await el('val-loop-min').inputValue(),'3');
+        assert.equal(await el('val-loop-max').inputValue(),'4');
+        assert.equal(await page.evaluate(()=>osmd.cursor.Iterator.CurrentMeasureIndex),2);
+        assert.equal(await shaded(),2);
+        assert.equal(await summary.textContent(),'Speed Trainer');
         assert.deepEqual(errors,[]);
-        console.log('Transport, partial pass, reset, availability and responsive menu checks passed.');
+        console.log('Transport, partial pass, reset, availability, saved loops and responsive menu checks passed.');
     } catch(error) {
         console.error(await page.evaluate(()=>({status:document.querySelector('#training-status')?.textContent,
             tail:window.trace?.slice(-12), errors:document.querySelector('#training-action')?.disabled})),errors);

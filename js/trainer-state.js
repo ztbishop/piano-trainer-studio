@@ -363,6 +363,13 @@ function clearSavedPreferences() {
     appLocalStorage.replace({}, [...RESETTABLE_PREFERENCE_KEYS, FIRST_RUN_INIT_STORAGE_KEY]);
 }
 
+const SCORE_LOOP_PREFERENCE_KEY = /^pt_scoreLoop_v1_[a-f0-9]{32}$/;
+
+function isValidScoreLoop(value) {
+    return typeof value?.enabled === 'boolean' && Number.isSafeInteger(value.min) && value.min >= 1 &&
+        Number.isSafeInteger(value.max) && value.max >= value.min;
+}
+
 function buildSettingsBackupPayload() {
     appLocalStorage.requireStorage();
     const settings = {};
@@ -371,7 +378,11 @@ function buildSettingsBackupPayload() {
         if (value !== null) settings[key] = value;
     });
 
-    appLocalStorage.keys().filter(key => /^pt_handAssignment_v1_[a-f0-9]{32}$/.test(key)).forEach(key => { settings[key] = appLocalStorage.getItem(key); });
+    for (const key of appLocalStorage.keys()) {
+        if (/^pt_handAssignment_v1_[a-f0-9]{32}$/.test(key) || SCORE_LOOP_PREFERENCE_KEY.test(key)) {
+            settings[key] = appLocalStorage.getItem(key);
+        }
+    }
 
     appLocalStorage.requireStorage();
     return {
@@ -509,6 +520,13 @@ function validateSettingsBackupPayload(payload) {
             assignment[field] = roles;
         }
         normalized[key] = JSON.stringify(assignment);
+    }
+    for (const key of Object.keys(raw).filter(key => SCORE_LOOP_PREFERENCE_KEY.test(key))) {
+        if (raw[key] === null) continue;
+        const saved = jsonObject(raw[key], key);
+        if (!isValidScoreLoop(saved)) invalid(key, 'expected a loop switch and ordered positive measure bounds');
+        const { enabled, min, max } = saved;
+        normalized[key] = JSON.stringify({ enabled, min, max });
     }
     if (!Object.keys(normalized).length) throw new Error('No supported settings found in backup. Nothing was imported.');
     return normalized;

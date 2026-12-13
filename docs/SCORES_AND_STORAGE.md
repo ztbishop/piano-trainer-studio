@@ -17,7 +17,7 @@ Accepted extension does not guarantee conversion compatibility. Converted MIDI d
 
 For GP6 `.gpx` files, `js/gpx-pickup.js` reads the opening anacrusis flag and measures the longest written voice across parts before webmscore takes ownership of the file buffer. The importer trims converter padding to that length and numbers the implicit opening measure 0. If the source rhythm cannot be established, or trimming would remove a sounding note, the importer uses the ordinary conversion. A library entry stores the resulting MusicXML. Correcting an older conversion requires the original GPX.
 
-`loadScoreIntoApp()` stops old playback, resets speed to 100% unless preserving transpose state, clones original/render sources, obtains canonical and current expression XML, loads OSMD, binds expression metadata, renders, initializes score UI and assignments, resets the cursor, invalidates preview, and updates current-score metadata. Loop bounds are reset to the loaded score's range. A library open also updates its recent-open timestamp.
+`loadScoreIntoApp()` stops old playback, resets speed to 100% unless preserving transpose state, clones original/render sources, obtains canonical and current expression XML, loads OSMD, binds expression metadata, renders, initializes score UI and assignments, resets the cursor, invalidates preview, and updates current-score metadata. It restores [saved score loops](#saved-score-loops) after initializing the score identity. A library open also updates its recent-open timestamp.
 
 Canonical MXL XML preparation for assignment/transpose reads ZIP entries and container metadata, supports stored/deflated entries through `DecompressionStream`, and falls back to converter export if needed. This fallback supports assignment/transposition only; ordinary OSMD rendering still uses original MXL. If canonical XML cannot be obtained, ordinary rendering may work while voice metadata/transpose are limited. See the review for empty-source assignment identity risk.
 
@@ -64,7 +64,7 @@ Song menus download saved MusicXML or MXL. Folder exports include the selected f
 | Backup | Format | Restore behavior |
 | --- | --- | --- |
 | Score library | Version 1 for score-only exports. Version 2 adds per-score PDF descriptors and a `pdfs` array with one base64 payload per referenced hash. | Both versions use the identity-aware merge preview. Matched scores receive missing PDFs and preserve existing attachments. |
-| Settings | `{version: 1, exportedAt, appVersion, settings}`; supported localStorage values plus fingerprinted hand assignments | Snapshots affected keys, writes supported entries and removes omitted resettable preferences, sets the first-run marker, and reloads only on success. Attempts rollback on failure; Web Storage cannot guarantee atomicity if access is revoked during rollback. Existing unrelated/assignment entries not explicitly cleared can remain. |
+| Settings | `{version: 1, exportedAt, appVersion, settings}`; supported localStorage values, hand assignments and saved score loops | Snapshots affected keys, writes supported entries and removes omitted resettable preferences, sets the first-run marker, and reloads only on success. Attempts rollback on failure. Web Storage cannot guarantee atomicity if access is revoked during rollback. Existing score-specific entries absent from the backup remain. |
 | LED calibration | Dedicated calibration JSON export/import in `led.js` | Applies calibration separately from songs; inspect calibration validation when changing its format. |
 
 Both a library backup and settings backup are needed for a fuller move to a new browser/origin. Neither is a backup of source code, releases, or external analytics. Library backups validate version, unique IDs, folder references, metadata and text/binary payload structure before any write. Unsupported versions or malformed records reject the entire import. Settings backup validation follows the separate rules below.
@@ -76,6 +76,12 @@ Both a library backup and settings backup are needed for a fuller move to a new 
 Global values are checked against the supported enums, integer control ranges and boolean/text types. Older string values and numeric/boolean primitives are accepted for their appropriate settings; they normalize to storage strings. Legacy null entries count as absent. Unknown/obsolete keys are ignored and never written. LED calibration must be JSON object text mapping MIDI notes 0–127 to integer offsets -40–40. Fingerprinted hand assignments must be JSON object text with supported staff/voice modes, roles, positive staff IDs, paired part/voice identities and a boolean accompaniment flag when present. Optional assignment fields remain supported for older data. Invalid known content is not silently clamped or partially imported.
 
 Successful import retains the established replacement policy: resettable global preferences missing from the backup are removed, while unrelated keys, starter markers and hand assignments absent from the backup remain. Scores/folders are never accessed by settings import. Validation errors cause zero writes; storage failures during commit use the existing snapshot/rollback path, with an explicit warning if rollback itself fails. File read/parse failures do not import or reload. Export keeps version 1 and preserves stored values; it is not a repair operation for malformed saved preferences. See [isolated validation checks](DEVELOPMENT.md#settings-backup-validation-checks).
+
+### Saved score loops
+
+The app remembers the Loop switch and measure range for each original score. Turning Loop off keeps the selected measures. Reopening a score with Loop enabled moves the cursor to the saved start. A score without a saved loop opens with Loop off and the full range selected.
+
+Saved loops use the same content fingerprint as hand assignments, so renames and temporary transposition keep the same loop. Identical copies also share a loop. Settings backups include the enabled flag and ordered positive bounds. An older backup or Reset Settings leaves existing score-local loops in place.
 
 ### Library merge identity and preview
 

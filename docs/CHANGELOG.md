@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Remember each score's loop
+
+Reopening a score restores its Loop switch and measure range. Turn Loop off to keep the range without repeating it. Settings backups include saved loops. Thanks to Nikolay Sergeev for the original implementation. [Original contribution](https://github.com/Nikolay-Sergeev/piano-trainer-studio/commit/a205782)
+
 ## December 12, 2026 — Opening grand-staff clefs
 
 Plain MusicXML with numbered opening clefs in separate attribute blocks now displays the clefs on their intended staves. The original source stays available for the library, hand assignments and transpose. Thanks to Nikolay Sergeev for the fix and regression test. [Original contribution](https://github.com/Nikolay-Sergeev/piano-trainer-studio/commit/8f11f15)
