@@ -60,15 +60,10 @@ async function main() {
         } else {
             await el('pdf-find').click();
             await el('pdf-use-score').waitFor();
-            if (score === study + '.musicxml' && await el('pdf-use-score').isDisabled()) {
-                // The time signature can produce an extra boundary before the first note.
-                await el('pdf-correct-page').click();
-                await el('pdf-action').selectOption('join');
-                const first = el('pdf-boxes').locator('.pdf-box').first();
-                await first.scrollIntoViewIfNeeded();
-                const box = await first.boundingBox();
-                await page.mouse.click(box.x+box.width/2, box.y+box.height/2);
-                await el('pdf-use').click();
+            if (score === study + '.musicxml') {
+                const counts = await page.locator('.pdf-reading-page').evaluateAll(pages =>
+                    pages.map(p => p.querySelectorAll('.pdf-boxes .pdf-box').length));
+                assert.deepEqual(counts, [1,2], 'The opening time signature must stay inside measure one');
             }
             assert(await el('pdf-use-score').isEnabled(), await el('pdf-status').innerText());
             await el('pdf-use-score').click();

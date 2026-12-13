@@ -79,6 +79,8 @@ For the included study, the PDF shows four measures and the MIDI plays six. The 
 
 Choose **Mark measures → Find boxes in score** from any page. The scan starts at page one and previews numbered boxes across the entire PDF. Scroll freely or use **Page** to jump. When the boxes look right, choose **Use score boxes** once to save the whole score.
 
+On a grand staff the scanner checks whether a barline joins the staves or appears as a separate straight line on each. This helps it ignore aligned note stems and time signatures. An opening repeat and a key change printed after the final double bar can stay inside the surrounding measure. Check the first number on each line, especially on faint or closely cropped pages. If numbering runs past the score, the warning identifies the page where the numbers run out. The extra box may be on an earlier page.
+
 To fix a spot, navigate to it and choose **Correct this page**. Draw, split, join or remove a box, then choose **Review whole score** to see the result. Later pages renumber automatically unless you explicitly set their **First measure**. You can revisit pages in any order. **Cancel** discards the entire scan draft.
 
 A rescan keeps hand-drawn boxes, adjusted dividers and boxes from older saved mappings. The editor flags a number claimed by two pages or numbering past the last written digital measure and blocks saving until you resolve it. Repeat and ending assignments survive a rescan.

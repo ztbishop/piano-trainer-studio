@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Automatic PDF measure boxes
+
+[Find boxes in score](COMPANION_PDF.md#correct-the-printed-boxes) better distinguishes barlines from aligned notes, opening repeats and trailing key changes. It can pair staves when the left brace is missing. [Regression results](DEVELOPMENT.md#automatic-measure-boxes)
+
 ## December 12, 2026 — PDF beat line and note cursor
 
 The [horizontal beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) can adjust uneven spacing from the digital score and five-line notation. A separate optional note cursor dialog collects Audiveris setup, import, scan reuse, edits and clearing. Desktop Chrome checks cover the reader and cursor workflow. Physical piano and tablet testing remain open.

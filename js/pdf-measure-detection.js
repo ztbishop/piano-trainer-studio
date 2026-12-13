@@ -100,6 +100,48 @@ function cleanBar(pixels,width,height,staff,left,right,previousBar) {
   return crossing && samples>0 && mostFrequent>=samples*.78;
 }
 
+function connectsStaves(pixels,width,upper,lower,x) {
+  let ink=0;
+  for(let y=upper.bottom;y<=lower.top;y++) if(pixels[y*width+x]<220) ink++;
+  return ink>=(lower.top-upper.bottom+1)*.88;
+}
+
+function linkedStaves(pixels,width,upper,lower,pairedOnly) {
+  // A piano selection already requires both staves. Otherwise, if the left
+  // brace is missing, require two separate bars reaching through both staves.
+  let first;
+  for(const x of upper.columns) {
+    if(!connectsStaves(pixels,width,upper,lower,x)) continue;
+    if(pairedOnly || x<upper.left+upper.gap*2) return true;
+    if(!lower.columns.some(b=>Math.abs(b-x)<=upper.gap*.55)) continue;
+    first??=x;
+    if(x-first>upper.gap*1.35) return true;
+  }
+  return false;
+}
+
+function pairedBar(pixels,width,height,upper,lower,members,previousBar) {
+  const aligned=(x,b)=>Math.abs(b-x)<=upper.gap*.55;
+  const matches=members.filter(x=>lower.columns.some(b=>aligned(x,b)));
+  // Notation and TAB commonly print separate strokes, sometimes touching digits.
+  if(lower.lines===6) return matches[0];
+
+  // Simultaneous notes can put two stems in the same column. Prefer a stroke
+  // spanning the gap. For separated bars, check both ends for stems or digits.
+  const connected=matches.filter(x=>connectsStaves(pixels,width,upper,lower,x));
+  if(connected.length) {
+    // A courtesy key signature can extend the staff past its final double bar.
+    // Keep a short last measure when there is another closing stroke.
+    const last=connected.at(-1);
+    if(connected.length===2 && upper.right-last<=upper.gap*8 &&
+        upper.right<width-1 && upper.columns.at(-1)===last &&
+        aligned(last,lower.columns.at(-1))) return undefined;
+    return connected[0];
+  }
+  return matches.find(x=>cleanBar(pixels,width,height,upper,x,x,previousBar) &&
+    lower.columns.some(b=>aligned(x,b) && cleanBar(pixels,width,height,lower,b,b,previousBar)));
+}
+
 // MuseScore places a forward repeat after the clefs and meter. Its heavy
 // and light strokes and two dots open measure one, inside its printed box.
 function hasOpeningRepeatDots(pixels, width, staff, stroke) {
@@ -120,14 +162,7 @@ export function detectMeasureBoxes(pixels, width, height, page, pageWidth = widt
     let lower=upper;
     if (next && upper.lines===5 && Math.abs(upper.left-next.left)<upper.gap*3 &&
         next.top-upper.bottom<upper.gap*15) {
-      // A cropped passage may start after the brace. An interior connecting bar
-      // can also identify the two staves within that rectangle.
-      const linked=upper.columns.some(x=>(pairedOnly || x<upper.left+upper.gap*2) && (() => {
-        let ink=0;
-        for(let y=upper.bottom;y<=next.top;y++) if(pixels[y*width+x]<220) ink++;
-        return ink>=(next.top-upper.bottom+1)*.88;
-      })());
-      if (next.lines===6 || linked) {lower=next;i++;}
+      if (next.lines===6 || linkedStaves(pixels,width,upper,next,pairedOnly)) {lower=next;i++;}
     }
     if (pairedOnly && lower === upper) continue;
     const gap=upper.gap;
@@ -141,13 +176,13 @@ export function detectMeasureBoxes(pixels, width, height, page, pageWidth = widt
     for(const stroke of strokes) {
       if(stroke.left-upper.left<=gap*1.4 || upper.right-stroke.right<=gap*3.8 ||
           (stroke.right>stroke.left && stroke.left-upper.left<gap*9)) continue;
-      if (!inner.length && lower !== upper && hasOpeningRepeatDots(pixels,width,upper,stroke) &&
-          hasOpeningRepeatDots(pixels,width,lower,stroke)) continue;
+      if (!inner.length && upper.lines===5 && hasOpeningRepeatDots(pixels,width,upper,stroke) &&
+          (lower===upper || hasOpeningRepeatDots(pixels,width,lower,stroke))) continue;
       // A nearby stem can sit next to the actual barline in a beamed passage.
       const members=upper.columns.filter(x=>x>=stroke.left && x<=stroke.right);
       const previousBar=inner.at(-1)??upper.left;
-      const bar=members.find(x=>lower===upper ? cleanBar(pixels,width,height,upper,x,x,previousBar)
-        : lower.columns.some(b=>Math.abs(b-x)<=gap*.55));
+      const bar=lower===upper ? members.find(x=>cleanBar(pixels,width,height,upper,x,x,previousBar))
+        : pairedBar(pixels,width,height,upper,lower,members,previousBar);
       if(bar!==undefined) inner.push(bar);
       else if(lower===upper && stroke.right>stroke.left && cleanBar(pixels,width,height,upper,stroke.left,stroke.right,previousBar)) inner.push(stroke.left);
     }

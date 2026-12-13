@@ -383,6 +383,14 @@ These are browser animation-frame intervals for the same loop. Piano Trainer has
 
 The companion, library PDF, Speed Trainer and split-practice Chrome regressions passed. The real-score resize, clef and notehead diagnostics completed 173, 716 and 175 checks respectively. The notehead comparison recorded two differences above one SVG unit between its diagnostic positions and production anchors. The split-view tests used injected key events. Physical piano, LED and iPad acceptance remain open.
 
+### Automatic measure boxes
+
+Run `node --test tests/pdf-measure-detection.mjs` for aligned stems, separated and partially broken bars, cropped systems, independent rows, repeat dots, courtesy key changes, short closing measures and notation with TAB. In Chrome, `tests/pdf-entrances-browser.cjs` requires four boxes on each of four rows before the manual placement test. `tests/split-practice-browser.cjs` requires one box on the opening page and two on the next. Those two PDFs previously produced 19 and 4 boxes respectively.
+
+On December 13, 2026, the six-page MuseScore *Clair de Lune* PDF produced 91 boxes before the change. Seventeen aligned note columns and two key changes after double bars accounted for the excess. The revised Chrome scan matched the MXL on all 29 rows, with **17, 13, 10, 10, 11, 11** measures per page. All 43 interior dividers fell within 2.5 pixels of the positions derived from the written widths at a 1440-pixel scan width. Accepted the draft at phone width, reopened both files and sought measures 18, 36, 42, 72 and 1. The comparison used local files. The app does not assume matching print layouts or force a count.
+
+Cropping off the left brace on the first row of page 2 previously yielded separate boxes for the two staves. The revised scan found the three printed measures. On an image-only page of *Arirang Fantasy* with notation and TAB, all 23 box coordinates matched the previous detector.
+
 ### Reader and library checks
 
 The library PDF regression opens the compressed pickup-label study, scans both pages and checks labels **0**, **1**, **7a**, **7a** in the editor, numbered preview and repeat selector. It maps a visit to the second **7a**, reopens the library entry, compares the saved numeric boxes and visits, and seeks to the second pass of the pickup. It also checks the repeat selector at phone width.

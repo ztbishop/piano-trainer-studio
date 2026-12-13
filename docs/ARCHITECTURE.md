@@ -23,6 +23,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 ## Current modules
 
 - `js/pdf-companion.js` owns PDF attachment, editing and box highlights. `js/pdf-view-layout.js` controls the two viewports and commits divider changes on release. `js/pdf-reading-pages.js` follows mapped measures and oversized beats using the rendered PDF geometry. `js/pdf-visits.js` walks a separate OSMD iterator to index visits. Deliberate seeks step the live cursor through the trainer core. PDF.js loads on attachment. [Reader, mapping and upstream sources](COMPANION_PDF.md)
+- `js/pdf-measure-detection.js` proposes boxes from the printed staves and barlines, independently of the digital measure count. Two distinct connecting bars can establish a pair when the left brace is missing. Selected piano excerpts still require both staves. `js/pdf-box-review.js` checks proposed numbers against the written score and protected boxes before acceptance. [Scanner checks](DEVELOPMENT.md#automatic-measure-boxes)
 - `js/pdf-highlight-review.js` edits a draft of the printed positions. Its grand staff in `js/pdf-reference-staff.js` draws the selected digital pitches from the loaded score. The review derives these pitches again when reopened.
 
 - `js/storage.js` = guarded preference/session storage, session fallback and settings batch rollback; loads before state. IndexedDB scores never fall back to memory.

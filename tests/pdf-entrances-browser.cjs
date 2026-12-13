@@ -52,6 +52,19 @@ async function main(){
       bass:{start:0,notes:[{staff:1,step:4}]},repeat:1,collision:null});
     await el('pdf-file').setInputFiles(path.join(__dirname,'fixtures','piano-entrances.pdf'));
     await el('pdf-map').waitFor({state:'visible'});
+    await el('pdf-find').click();
+    await el('pdf-use-score').waitFor();
+    assert(await el('pdf-use-score').isEnabled(),await el('pdf-status').innerText());
+    const scan=await page.locator('.pdf-boxes .pdf-box').evaluateAll(boxes=>boxes.map(box=>({
+      m:Number(box.textContent), x:parseFloat(box.style.left)*14.4, y:box.style.top
+    })));
+    assert.equal(scan.length,16);
+    for(const {m,x} of openings){
+      const row=scan.filter(box=>box.y===scan[m-1].y);
+      assert.deepEqual(row.map(box=>box.m),[m,m+1,m+2,m+3]);
+      assert(Math.abs(row[0].x-x)<2);
+    }
+    await el('pdf-cancel').click();
     for(const box of openings){
       await el('pdf-measure').selectOption(String(box.m));
       const sheet=el('pdf-sheet');
