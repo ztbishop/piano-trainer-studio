@@ -4365,6 +4365,8 @@ function syncLooper(source, changedId) {
         enforceLooperBounds(followStart);
     }
     rememberScoreLoop();
+    // Holding a stepper can commit several changes before the next click.
+    globalThis.PracticeUI?.sync();
 }
 
 function stepLooperValue(target, delta) {

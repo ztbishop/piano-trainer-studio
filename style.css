@@ -5491,7 +5491,7 @@ input[type="range"] {
 #options-overlay #fs-about-updates { order: 2; }
 #options-overlay #settings-advanced { order: 3; }
 @media (min-width: 1061px) {
-    #btn-more-tempo, #btn-more-loop { display: none; }
+    #btn-more-tempo, #btn-more-loop, #session-loop { display: none; }
 }
 
 .scores-folder-dialog { padding: 0; border: 0; background: transparent; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); }
@@ -5740,8 +5740,12 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 :root[data-appearance=dark] #toolbar-midi[data-status=ready]::before { background:#51ddb0; }
 :root[data-appearance=dark] #toolbar-midi[data-status=active]::before { background:#83ffbc; }
 @media (max-width:940px) { #toolbar-midi { font-size:10px; gap:3px; } }
-.tempo-readout { font-variant-numeric:tabular-nums; font-weight:500; pointer-events:none; }
-.tempo-readout:empty, #static-menu #btn-keyboard-toggle { display:none; }
+.loop-range { font-variant-numeric:tabular-nums; font-weight:500; pointer-events:none; }
+.loop-range:empty, #static-menu #btn-keyboard-toggle { display:none; }
+/* Leave room for four-digit measure numbers beside the PDF controls. */
+@media (min-width:1200px) and (max-width:1250px) {
+    #static-menu .menu-center button { padding-inline:9px; }
+}
 @media (orientation:landscape) and (max-height:540px) and (min-width:480px) {
     #static-menu #btn-keyboard-toggle { display:inline-flex; width:86px; padding-inline:5px; }
     #static-menu .menu-center button { padding-inline:6px; }
@@ -5756,6 +5760,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 }
 #static-menu #practice-status[hidden] { display:none; }
 #session-detail { font-size:12px; font-weight:400; }
+#session-loop { color:#b9ffe4; font-weight:700; }
 #live-score { color:#b9ffe4; }
 #practice-review {
     box-sizing:border-box; inset:var(--toolbar-panel-top,72px) 12px auto auto; margin:0;
@@ -5800,13 +5805,16 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     #static-menu .menu-center button { padding-inline:3px; font-size:12px; }
     #static-menu #btn-play { width:62px; }
     #static-menu:has(#pdf-toggle:not([hidden])) :is(.menu-left, .menu-right) button { padding-inline:3px; font-size:12px; }
-    #static-menu:has(#pdf-toggle:not([hidden])) #practice-status { min-width:90px; }
+    #static-menu:has(#pdf-toggle:not([hidden])) .menu-right #practice-status {
+        min-width:90px; padding-inline:1px; letter-spacing:normal;
+    }
 }
 @media (orientation:landscape) and (max-height:540px) and (min-width:801px) and (max-width:1199px) {
     #static-menu, #static-menu:has(#pdf-toggle:not([hidden])) { padding-inline:5px; column-gap:5px; }
     #static-menu .menu-separator { display:none; }
     #static-menu :is(.menu-left, .menu-right, .menu-center) button { padding-inline:5px; gap:4px; font-size:13px; }
-    #static-menu #practice-status { width:110px; padding-inline:3px; }
+    #static-menu #practice-status { width:110px; padding-inline:1px; letter-spacing:normal; }
+    #static-menu #practice-status #session-detail { font-size:11px; }
     #static-menu #btn-play { width:70px; }
     #static-menu #btn-keyboard-toggle { width:78px; }
 }

@@ -4,9 +4,9 @@
     const status = byId('practice-status');
     const review = byId('practice-review');
     const retry = byId('retry-practice');
-    const summary = byId('session-detail');
+    const summary = byId('session-summary');
     const grade = byId('live-score');
-    const tempoLabels = document.querySelectorAll('.tempo-readout');
+    const loopRanges = document.querySelectorAll('.loop-range');
 
     function updateResults() {
         const {correct, wrong} = AppState.score;
@@ -17,10 +17,11 @@
 
     function sync() {
         const {mode, practice, looper, score, isPlaying, speedPercent, baseBpm} = AppState;
-        const tempo = hasPlayableScore ? Math.round(baseBpm * speedPercent) + ' BPM' : '';
-        for (const label of tempoLabels) {
-            if (label.textContent !== tempo) label.textContent = tempo;
+        const loop = hasPlayableScore && looper.enabled ? `${looper.min}–${looper.max}` : '';
+        for (const range of loopRanges) {
+            if (range.textContent !== loop) range.textContent = loop;
         }
+        byId('session-loop').hidden = !loop;
         status.hidden = !hasPlayableScore;
         byId('btn-play').setAttribute('aria-busy', String(playbackStartPending && !isPlaying));
         if (status.hidden) {
@@ -29,16 +30,14 @@
         }
         const hand = practice.left && practice.right ? 'Both' : practice.left ? 'Left' : practice.right ? 'Right' : 'Listen';
         const label = mode === 'follow' ? 'Follow' : mode === 'wait' ? 'Wait' : 'Realtime';
-        const loop = byId('check-looper').checked ? `${looper.min}–${looper.max}` : '';
+        const tempo = Math.round(baseBpm * speedPercent) + ' BPM';
         const setup = [label, hand, tempo, Math.round(speedPercent * 100) + '% speed'];
         if (loop) setup.push('Loop ' + loop);
         byId('session-mode').textContent = label;
         byId('review-setup').textContent = setup.join(' · ');
         status.title = setup.join(' · ') + ' — View practice results';
         const results = score.correct + score.wrong > 0;
-        summary.textContent = !isPlaying && results
-            ? `✓ ${score.correct}  × ${score.wrong}  ▾`
-            : `${hand} · ${loop ? '↻ ' + loop : tempo} ▾`;
+        summary.textContent = `${hand} · ${tempo}`;
         retry.disabled = isPlaying || playbackStartPending || !results;
         retry.textContent = loop ? 'Retry loop' : 'Retry score';
         byId('review-hint').textContent = isPlaying ? 'Pause to retry.' : results

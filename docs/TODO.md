@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Practice toolbar.** Removed the duplicate BPM on Tempo, retained hands and BPM on pause, and moved the range to Loop. The compact status shows ↻ while looping. [Practice UI checks](../tests/practice-ui-browser.cjs) passed in Chrome. Checked toolbar height and overlap with and without the PDF controls at 17 widths from 320 to 1428 px. Physical iPad verification remains open.
+
 - [x] **Welcome screen and practice safeguards.** The lowest controls used to fall below the visible area at 1024 × 680. Short screens now adapt recent shortcuts. Fixed failed replacements losing the session, silent omissions of unsaved PDF changes from backups, repeated loop resets while dragging and whole-library reads during browsing. [Browser and migration checks](DEVELOPMENT.md#welcome-replacement-and-catalog-checks)
 
 - [x] **December practice audit.** Chrome reproduced and then verified fixes for ambiguous PDF saves, MXL identity after transpose, final-loop pause, draft loop edits, virtual contacts and unloaded controls. Added direct start actions, recents, results and retry, keyboard navigation, responsive controls, on-demand samples and deferred Scores work. [Regression cases and measurements](DEVELOPMENT.md#practice-and-library-audit-checks)

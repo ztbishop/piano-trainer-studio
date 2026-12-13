@@ -144,8 +144,8 @@
 
             <div class="menu-group toolbar-popup-launchers">
                 <button id="btn-practice">🎹 Practice ▾</button>
-                <button id="btn-tempo" class="collapse-to-more">♪ Tempo <span class="tempo-readout"></span> ▾</button>
-                <button id="btn-looper" class="collapse-to-more">🔁 Loop ▾</button>
+                <button id="btn-tempo" class="collapse-to-more">♪ Tempo ▾</button>
+                <button id="btn-looper" class="collapse-to-more">🔁 Loop <span class="loop-range"></span> ▾</button>
                 <button type="button" id="btn-keyboard-toggle" aria-controls="virtual-keyboard-container">Hide keys</button>
                 <button id="btn-more">⋯ More ▾</button>
             </div>
@@ -153,9 +153,9 @@
         </div>
 
         <div class="menu-right">
-            <button type="button" id="practice-status" class="score-display" aria-label="Practice status and results" aria-describedby="session-detail live-score" popovertarget="practice-review" hidden>
+            <button type="button" id="practice-status" class="score-display" aria-label="Practice status and results" aria-describedby="review-setup live-score" popovertarget="practice-review" hidden>
                 <span><span id="session-mode"></span> · <strong id="live-score">—</strong></span>
-                <span id="session-detail"></span>
+                <span id="session-detail"><span id="session-summary"></span><span id="session-loop" aria-hidden="true" hidden> ↻</span> ▾</span>
             </button>
             <button id="btn-options"><span>⚙ Settings</span><span id="toolbar-midi" data-status="offline">MIDI offline</span></button>
         </div>
@@ -521,8 +521,8 @@
         <fieldset id="fs-more-popup">
             <legend>⋯ More</legend>
             <div class="more-popup-grid">
-                <button type="button" id="btn-more-tempo">♪ Tempo <span class="tempo-readout"></span></button>
-                <button type="button" id="btn-more-loop">🔁 Loop</button>
+                <button type="button" id="btn-more-tempo">♪ Tempo</button>
+                <button type="button" id="btn-more-loop">🔁 Loop <span class="loop-range"></span></button>
                 <button type="button" id="btn-more-audio">🎚 Audio / Routing</button>
                 <button type="button" id="btn-more-display">🖥 Display</button>
                 <button type="button" id="btn-more-transpose">↕ Transpose</button>

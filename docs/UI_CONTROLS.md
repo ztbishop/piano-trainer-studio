@@ -36,11 +36,13 @@ Dragging a loop handle previews the measure numbers. Releasing it applies the ne
 
 The Scores drawer groups Open File, save actions, PDF and Library tools. **Manage scores** and **Manage folders** operate on their respective lists. An attached PDF can be saved with a library score or as a copy. When the destination is ambiguous, the player chooses a saved entry. Replacing a saved PDF requires confirmation. See [score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity).
 
-The status button beside Settings opens **Practice results** with mode, hands, tempo, speed, active loop, accuracy and note counts. It reads the trainer’s current attempt. Once notes have been graded, pause or finish to enable **Retry score** or **Retry loop**. Retry clears the previous results and restarts at the score or loop start. See [loop range and resume](PRACTICE_ENGINE.md#loop-range-and-resume).
+The status button beside Settings shows mode and accuracy above hands and effective BPM, including while looping or paused. **Loop** shows the committed measure range while enabled. When Loop moves into **More**, a small ↻ beside BPM indicates an active loop and **More → Loop** shows the range.
+
+Open **Practice results** from the status button to see speed, loop range and note counts for the current attempt. Once notes have been graded, pause or finish to enable **Retry score** or **Retry loop**. Retry clears the previous results and restarts at the score or loop start. See [loop range and resume](PRACTICE_ENGINE.md#loop-range-and-resume).
 
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 
-In landscape windows at least 480 px wide and up to 540 px tall, **Hide keys** and **Show keys** operate the same saved Virtual Keyboard setting. **Tempo** displays the effective BPM on the toolbar or inside More once the score is ready. Slider previews leave the displayed tempo unchanged until committed.
+In landscape windows at least 480 px wide and up to 540 px tall, **Hide keys** and **Show keys** operate the same saved Virtual Keyboard setting. **Tempo** opens the BPM and speed controls. Slider previews leave the status tempo unchanged until committed.
 
 **More → Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 
