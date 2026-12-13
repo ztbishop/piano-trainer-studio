@@ -9,6 +9,7 @@ import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
+import {offerScorePositions} from './pdf-score-positions.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {printedSources} from './pdf-written-beats.js';
@@ -93,7 +94,7 @@ function initPdfCompanion() {
     });
   }
   let pageAspects = [];
-  function reviewHighlights(rows, {saved = false, startMeasure} = {}) {
+  function reviewHighlights(rows, {saved = false, startMeasure, summary} = {}) {
     const version = generation, revision = editRevision, score = osmd.Sheet;
     const libraryId = boundScoreId, marking = editing;
     function checkDraft() {
@@ -104,7 +105,7 @@ function initPdfCompanion() {
     }
     const played = new Set(visits.map(v=>v.measure));
     for (const row of rows) {
-      row.referenceNotes = attackReferenceNotes(osmd.Sheet.SourceMeasures[row.source-1]);
+      row.referenceNotes ??= attackReferenceNotes(osmd.Sheet.SourceMeasures[row.source-1]);
       row.labels = new Map([...row.referenceNotes].map(([t,notes])=>[t,notes.map(n=>n.name).join(' ')]));
       row.skipped = !played.has(row.source);
     }
@@ -129,7 +130,7 @@ function initPdfCompanion() {
       noteAnchors = nextAnchors;
       rememberBoxes();
       finishMarking();
-    },startMeasure);
+    },startMeasure,summary);
   }
   function editSavedPositions() {
     const rows = Object.entries(reviewBoxes()).filter(([,b])=>b.highlights).map(([n,box]) =>
@@ -140,6 +141,26 @@ function initPdfCompanion() {
     if (!pdf || (editing && (selection || scoreReview || proposals || find.disabled))) return;
     hideToolbarPanels(true);
     pausePlaybackFromToolbar();
+    const writtenOrder=mapping.every((printed,i)=>printed===visits[i].measure);
+    offerScorePositions(setup,{
+      boxes:reviewBoxes(),beats:writtenOrder ? scanLayout?.beats : null,
+      prepare(){
+        const version=generation, revision=editRevision, marking=editing, score=osmd.Sheet;
+        return {pdf,valid:()=>version===generation && revision===editRevision && marking===editing && score===osmd.Sheet,
+          describe(number,box){
+            const source=writtenOrder ? number : sourceFor(number);
+            const bar=score.SourceMeasures[source-1];
+            if (!bar) return null;
+            const referenceNotes=attackReferenceNotes(bar);
+            return {source,keys:[...referenceNotes.keys()],referenceNotes,saved:box.highlights};
+          }};
+      },
+      review({rows,summary}){
+        if (!showNotes.disabled && !showNotes.checked) for (const row of rows) row.enabled=false;
+        setup.close();
+        reviewHighlights(rows,{saved:true,summary,startMeasure:editing ? Number(measure.value) : mapping[currentVisit]});
+      }
+    });
     setup.showModal();
   };
   byId('close-setup').onclick = () => setup.close();
@@ -1069,7 +1090,7 @@ function initPdfCompanion() {
   };
   function clearMarkers(kind) {
     const clearingBoxes = kind === 'boxes';
-    const prompt = clearingBoxes ? 'Clear all measure boxes' : 'Clear all saved Audiveris note positions';
+    const prompt = clearingBoxes ? 'Clear all measure boxes' : 'Clear all saved note positions';
     if (!attachedFile || !window.confirm(prompt+' for “'+AppState.currentScoreTitle+'” with “'+attachedFile.name+'”?')) return;
     pausePlaybackFromToolbar();
     endReview();
@@ -1092,7 +1113,7 @@ function initPdfCompanion() {
     if (!attachedFile) return;
     const libraryNote = boundScoreId && boundScoreId === AppState.currentScoreLibraryId
       ? ' This also resets the markings on this library entry.' : '';
-    if (!window.confirm('Forget all measure boxes, Audiveris note positions and custom repeat mappings for “' +
+    if (!window.confirm('Forget all measure boxes, note positions and custom repeat mappings for “' +
         AppState.currentScoreTitle + '” with “' + attachedFile.name + '”?' + libraryNote +
         ' The PDF will stay attached.')) return;
     hideToolbarPanels(true);

@@ -48,7 +48,7 @@ export function xmlBeatStrips(box,glyphs,attacks,bar) {
   const unit=span/width, right=box.x+box.w;
   const heads=glyphs.filter(g=>/^[\uE0A2-\uE0A4]$/u.test(g.text) &&
     g.x>box.x && g.x<right && g.y>=box.y && g.y<=box.y+box.h);
-  const centers=[];
+  const centers=[], estimated=[];
   let confirmed=0;
   for(const [i,{start,x}] of points.entries()) {
     if(!(Math.abs(attacks[i].start-start)<.001)) return null;
@@ -59,6 +59,7 @@ export function xmlBeatStrips(box,glyphs,attacks,bar) {
       if(delta<distance) {best=head.x;distance=delta;}
     }
     if(best!=null) confirmed++;
+    estimated.push(best==null);
     const center=(best ?? predicted)-box.x;
     if(center<=0 || center>=box.w || (i && center-centers[i-1]<8*unit)) return null;
     centers.push(center);
@@ -68,6 +69,6 @@ export function xmlBeatStrips(box,glyphs,attacks,bar) {
     const radius=Math.min(9*unit,center,box.w-center,
       i ? (center-centers[i-1])/2 : Infinity,
       i+1<centers.length ? (centers[i+1]-center)/2 : Infinity);
-    return {start:(center-radius)/box.w,end:(center+radius)/box.w};
+    return {start:(center-radius)/box.w,end:(center+radius)/box.w,estimated:estimated[i]};
   });
 }

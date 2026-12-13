@@ -26,13 +26,15 @@ export function mountPdfEditor(view) {
           </div>
           <dialog id="pdf-cursor-setup" aria-labelledby="pdf-cursor-title">
             <h2 id="pdf-cursor-title">Precise note cursor</h2>
-            <p>Add an optional vertical line that follows each printed note or chord. The measure box and beat line work without Audiveris.</p>
+            <p id="pdf-cursor-help"></p>
             <button id="pdf-edit-positions" type="button" hidden>Review saved positions</button>
+            <button id="pdf-from-score" type="button">Place notes from score…</button>
             <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
             <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
             <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
             <input id="pdf-position-file" type="file" accept=".mxl" hidden>
             <button id="pdf-clear-notes" type="button" hidden>Clear saved positions…</button>
+            <p id="pdf-cursor-status" role="status" hidden></p>
             <button id="pdf-close-setup" type="button">Close</button>
           </dialog>
           <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">
@@ -51,7 +53,7 @@ export function mountPdfEditor(view) {
             <div class="pdf-review-scroll">
               <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Edit note positions</h2>
               <p data-field="skipped" hidden></p>
-              <p>Find the selected note or chord in the PDF, then click its printed position. Blue lines mark other attacks.</p>
+              <p><span data-field="summary"></span>Click the printed note or chord to set the cursor. Blue lines mark other attacks.</p>
               <div class="pdf-review-selection">
                 <div class="pdf-review-measures">
                   <label>Measure <select data-field="bar"></select></label>

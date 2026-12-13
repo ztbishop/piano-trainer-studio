@@ -16,12 +16,17 @@ export function highlightReview(dialog) {
   const referenceStaff = get('reference-staff');
   let draft, renderId = 0, task;
   let preview = null, displayedNotes = null;
+  function barLabel(row) {
+    return draft.label(row.number)+(row.skipped?' · skipped in playback':'')+(row.needsReview?' · check':'')+
+      (row.estimated?.size?' · estimated':'');
+  }
   function stopRender() { renderId++; task?.cancel(); task = null; }
   function update(selected = Math.max(0,attack.selectedIndex)) {
     warning.hidden = true;
     const row = draft.rows[bar.selectedIndex];
     const points = row.points;
-    attack.replaceChildren(...points.map((p,i)=>new Option([i+1,row.labels.get(p.t),p.x===null?'missing':''].filter(Boolean).join(' · '),i)));
+    attack.replaceChildren(...points.map((p,i)=>new Option([i+1,row.labels.get(p.t),
+      p.x===null?'missing':row.estimated?.has(p.t)?'estimated':''].filter(Boolean).join(' · '),i)));
     attack.selectedIndex = Math.min(selected,points.length-1);
     const notes = row.referenceNotes.get(points[attack.selectedIndex]?.t);
     if (notes!==displayedNotes) {
@@ -40,8 +45,10 @@ export function highlightReview(dialog) {
     nextBar.disabled = bar.selectedIndex===draft.rows.length-1;
     const missingHere = points.filter(p=>p.x===null).length;
     const missing = draft.missing;
+    const empty = draft.fromScore && missing===draft.total;
+    get('save').disabled=empty;
     const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
-    status.textContent = notice + (missing
+    status.textContent = notice + (empty ? 'Place at least one note to save. You can fill the rest later.' : missing
       ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' in this measure). You can save now. The vertical cursor skips unplaced notes. The horizontal guide appears in boxed measures when “Measure box and beat line” is on.'
       : 'Every attack has a position. Check the marks before saving.');
     next.disabled = !missing;
@@ -114,6 +121,7 @@ export function highlightReview(dialog) {
     if (x===null && point.x!==null) draft.missing++;
     if (filledGap) draft.missing--;
     point.x=x;
+    if (row.estimated?.delete(point.t)) bar.selectedOptions[0].text=barLabel(row);
     if (advanceIfMissing && filledGap && draft.missing) selectNextMissing();
     else update();
   }
@@ -190,12 +198,15 @@ export function highlightReview(dialog) {
     }
   };
   dialog.onclose = () => { stopRender(); draft=null; };
-  return (rows,pdf,label,save,startMeasure) => {
-    preview=null; draft={rows,pdf,label,save,missing:rows.reduce((sum,r)=>sum+r.points.filter(p=>p.x===null).length,0)};
+  return (rows,pdf,label,save,startMeasure,summary) => {
+    get('summary').textContent=summary ? summary+' ' : '';
+    preview=null; draft={rows,pdf,label,save,fromScore:!!summary,total:rows.reduce((sum,r)=>sum+r.points.length,0),
+      missing:rows.reduce((sum,r)=>sum+r.points.filter(p=>p.x===null).length,0)};
     const skipped=rows.filter(row=>row.skipped).length;
     get('skipped').hidden=!skipped;
     get('skipped').textContent=skipped ? 'Playback skips '+skipped+' of the measures in this review. Check the repeats and endings in your digital score. You can still save the PDF highlights.' : '';
-    bar.replaceChildren(...rows.map(r=>new Option(label(r.number)+(r.skipped?' · skipped in playback':'')+(r.needsReview?' · check':''),r.number)));
+    autoSuggest.closest('label').hidden=!rows.some(r=>r.points.some(p=>p.candidates?.length));
+    bar.replaceChildren(...rows.map(r=>new Option(barLabel(r),r.number)));
     if (rows.some(row=>row.number===startMeasure)) bar.value=String(startMeasure);
     const enabled = get('enabled');
     enabled.checked = rows.some(row => row.enabled!==false);

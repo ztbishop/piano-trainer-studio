@@ -21,7 +21,29 @@ module.exports=async function checkXmlBeats(page){
     const box={x:.085,w:.415,y:.1,h:.2};
     const glyphs=[.202,.274,.4].map(x=>({x,y:.15,text:'\uE0A4'}));
     const strips=xmlBeatStrips(box,glyphs,attacks,bar);
+    const {scorePositions}=await import('/js/pdf-score-positions.js');
+    const keys=attacks.map(a=>a.start*1e8);
+    const saved={source:2,enabled:false,points:keys.map((t,i)=>({t,x:i===1 ? .23 : null,candidates:[.4]}))};
+    const boxes={1:{...box,page:1},2:{...box,page:1},3:{...box,page:2},4:{...box,page:1}};
+    let reads=0;
+    const pdf={getPage:async n=>{
+      reads++;
+      if(n===2)throw Error('No usable text');
+      return {getViewport:()=>({rotation:0,width:1000,height:1000,convertToViewportPoint:(x,y)=>[x,y]}),
+        getTextContent:async()=>({items:glyphs.map(g=>({str:g.text,width:10,transform:[1,0,0,1,g.x*1000-5,150]}))})};
+    }};
+    const {rows}=await scorePositions({pdf,boxes,beats:[bar,bar,bar],check(){},
+      describe:source=>({source,keys,saved:source===1||source===3 ? null : saved})});
+    const draft=rows.map(r=>r.points.map(p=>p.x===null ? null : Math.round(1000*(box.x+box.w*p.x))));
+    const extended={...bar,points:[...bar.points,{start:.875,x:350}]};
+    const estimate=await scorePositions({pdf,boxes:{1:boxes[1]},beats:[extended],check(){},
+      describe:source=>({source,keys:[...keys,87500000]})});
+    // New marks cannot cross an old one. Even its suggestions are private.
+    rows[1].points[1].x=.6;
+    rows[1].points[1].candidates.push(.7);
     return {
+      draft,reads,original:saved.points[1],enabled:rows[1].enabled,
+      estimated:[...estimate.rows[0].estimated],
       centers:strips.map(s=>{
         const {start,end}=adjustedBeatStrip(0,s);
         return Math.round(1000*(box.x+box.w*(start+end)/2));
@@ -35,6 +57,8 @@ module.exports=async function checkXmlBeats(page){
       imageOnly:xmlBeatStrips(box,null,attacks,bar)
     };
   });
-  assert.deepEqual(result,{centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
+  assert.deepEqual(result,{draft:[[202,274,400],[null,180,400],[null,null,null]],reads:3,estimated:[87500000],
+    original:{t:50000000,x:.23,candidates:[.4]},enabled:false,
+    centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
     wrongRow:null,wrongTime:null,wrongWidth:null,imageOnly:null});
 };

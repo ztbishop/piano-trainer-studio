@@ -106,7 +106,7 @@ function match(notes, groups) {
 
 // Adapted from Guitar Trainer Studio 515b65e (AGPL-3.0). Saved marks outrank
 // new recognition on either side, including across several unresolved attacks.
-function restoreReviewedPositions(points, saved) {
+export function restoreReviewedPositions(points, saved) {
   const previous = new Map(saved.filter(p=>p.x!==null).map(p=>[p.t,p.x]));
   let right = Infinity;
   for (let i=points.length-1; i>=0; i--) {

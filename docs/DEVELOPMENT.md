@@ -338,6 +338,12 @@ On Windows with Audiveris 5.11, a live two-page Arirang conversion reported the 
 
 Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking, ambiguous staff evidence, written pitches on both staves, conflicting repeat sources and the actual second strip in the bass-first measure. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
 
+### Vertical cursor without Audiveris
+
+Run `node tests/pdf-score-cursor-browser.cjs` with Playwright, Chrome and the local app server for manual placement, a partial save, reopen, cancellation and the Wait for Me cursor. The shared cases in `tests/pdf-xml-beats.cjs` run with `node tests/pdf-entrances-browser.cjs` and check estimates, unreadable pages, old marks and conflicting positions.
+
+With *Clair de Lune* in isolated Chrome sessions at 1440 and 390 pixels, both trainers proposed 621 positions in 60 of 72 measures. Of those, 564 aligned directly with PDF notehead centers and 57 used MusicXML spacing. Checked cancellation, phone correction, save, reopen and Realtime cursor movement through the first three attacks. This was a coordinate check, without individual proofreading, a live Audiveris comparison, physical tablet or MIDI hardware. Piano left 152 of 773 attacks open.
+
 ### MusicXML beat placement
 
 The browser regression in `tests/pdf-xml-beats.cjs` checks chords, a second voice, a leading rest, ties, a brace and rejection of conflicting layouts. In local Chrome tests with *Clair de Lune*, the MusicXML comparison matched 60 of 72 measures. The first sounding strip was within one pixel of the printed head at a 1440-pixel page width. Other measures retained the existing guide. Individual notes were not all proofread. Also split and rejoined a box and checked transparent fullscreen entry and exit at 1366 and 390 pixels. Physical tablet and MIDI checks remain open. Run the checks with `node tests/pdf-entrances-browser.cjs`.

@@ -5580,7 +5580,8 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     border: 1px solid #87929c; border-radius: .4rem;
 }
 #pdf-cursor-setup button:not([hidden]):first-of-type,
-#pdf-cursor-setup #pdf-edit-positions[hidden] + button { background: #185d97; color: #fff; }
+#pdf-cursor-setup #pdf-edit-positions[hidden] + button:enabled,
+#pdf-cursor-setup #pdf-from-score:disabled + button { background: #185d97; color: #fff; }
 #pdf-cursor-setup #pdf-close-setup { margin-top: 1rem; }
 #pdf-marker-controls label { display: flex; align-items: center; gap: .3rem; }
 .scores-tools-list:has(#pdf-marker-controls:not([hidden])) {
@@ -5730,6 +5731,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 .pdf-review-attack { grid-area: attack; min-width: 0; }
 .pdf-review-gaps { grid-area: gaps; }
 #pdf-highlight-review .pdf-review-selection label { min-width: 0; max-width: 100%; }
+#pdf-highlight-review .pdf-review-gaps label[hidden] { display: none; }
 #pdf-highlight-review .pdf-review-selection select { min-width: 0; }
 .pdf-review-reference {
     grid-area: reference; align-self: center; margin: 0; padding: .4rem .5rem;

@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Vertical note cursor without Audiveris
+
+After marking measures, [use MusicXML positions or place notes by hand](COMPANION_PDF.md#place-notes-without-audiveris). The review flags estimated positions, keeps saved marks and lets you save with gaps.
+
 ## December 13, 2026 — PDF beat placement and fullscreen
 
 The [horizontal beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) can use printed MusicXML positions without Audiveris. The fullscreen button keeps its touch area with a transparent background and a dimmer icon while idle.

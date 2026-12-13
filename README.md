@@ -140,7 +140,7 @@ On the public website or with Live Server, open the PDF in standalone Audiveris,
 
 ### Optional desktop PDF analysis
 
-Use this optional tool if you want a vertical cursor over individual printed notes or chords. The normal measure box and horizontal beat line work without Audiveris. Piano Trainer can ask Audiveris to read the PDF on your computer. Your open digital score supplies the timing, expected notes and grading.
+For a vertical cursor without Audiveris, [mark measures and place notes from the score or by hand](docs/COMPANION_PDF.md#place-notes-without-audiveris). You can also have Audiveris read the PDF on your computer. Your open digital score supplies the timing, expected notes and grading.
 
 1. Install Node.js as described above so you can run Piano Trainer’s desktop launcher.
 2. Install the **Audiveris desktop app**. On Windows, run the official Windows installer and keep its default location. On Mac, choose the disk image for Apple silicon or Intel, drag Audiveris to **Applications**, and open it once to complete first-run setup. The desktop package includes the batch command and Java runtime. [Official installers](https://github.com/Audiveris/audiveris/releases) · [Audiveris installation guide](https://audiveris.github.io/audiveris/_pages/tutorials/install/binaries/)
