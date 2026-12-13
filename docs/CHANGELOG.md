@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Set a loop from practice results
+
+Choose a [suggested measure or range](UI_CONTROLS.md#menu-organization-and-status) to save a loop and cue it for practice. Playback waits for **Play**.
+
 ## December 12, 2026 — Practice history and measure suggestions
 
 Practice results separate wrong and missed notes, suggest measures to review and link to [Practice history](UI_CONTROLS.md#practice-history). The last 50 completed MIDI attempts stay in the browser, including individual loop passes in all three modes.

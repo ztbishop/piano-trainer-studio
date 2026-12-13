@@ -5785,6 +5785,10 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #practice-review dl { display:flex; justify-content:space-between; text-align:center; gap:4px; }
 #practice-review dt { font-size:.84rem; }
 #practice-review dd { margin:0; font-weight:700; font-size:1.25rem; }
+#review-measures:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:.91rem; font-weight:600; }
+#review-loop-options { display:flex; flex-wrap:wrap; gap:6px; }
+#review-loop-options button { min-width:40px; min-height:40px; padding-inline:10px; border:1px solid #8497ab; }
+#review-loop-options button:disabled { cursor:default; opacity:.6; }
 .review-actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; margin-top:16px; }
 .review-actions button { border:1px solid #a8b9c9; padding-inline:clamp(6px,3vw,12px); }
 #piano-loading { position:fixed; z-index:400; top:var(--toolbar-panel-top,72px); left:50%; transform:translateX(-50%); background:#233a52; color:white; padding:8px 14px; border-radius:8px; font-size:.9rem; pointer-events:none; }

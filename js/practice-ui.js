@@ -56,6 +56,22 @@
         history.querySelector('summary').focus();
     });
 
+    const suggestions = byId('review-measures');
+    const options = byId('review-loop-options');
+    function loopButton(min, max = min) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = min === max ? String(min) : `${min}–${max}`;
+        button.title = min === max ? `Loop measure ${min}` : `Loop measures ${min} through ${max}`;
+        button.setAttribute('aria-label', button.title);
+        button.addEventListener('click', () => {
+            if (!setReviewLoop(min, max)) return;
+            review.hidePopover();
+            byId('btn-play').focus({preventScroll:true});
+        });
+        return button;
+    }
+
     function updateResults() {
         const {correct, wrong} = AppState.score;
         byId('review-correct').textContent = correct;
@@ -63,14 +79,15 @@
         byId('review-missed').textContent = PracticeHistory.missed;
         byId('review-accuracy').textContent = grade.textContent;
         const measures = correct || wrong > PracticeHistory.missed ? PracticeHistory.reviewMeasures() : [];
-        const advice = byId('review-measures');
-        advice.hidden = !measures.length;
-        if (measures.length) {
-            const last = measures.pop();
-            advice.textContent = measures.length
-                ? `Review measures ${measures.join(', ')} and ${last}.`
-                : `Review measure ${last}.`;
+        suggestions.hidden = !measures.length;
+        const key = measures.join(',');
+        if (options.dataset.measures !== key) {
+            options.dataset.measures = key;
+            const buttons = measures.map(measure => loopButton(measure));
+            if (measures.length > 1) buttons.push(loopButton(measures[0], measures.at(-1)));
+            options.replaceChildren(...buttons);
         }
+        for (const button of options.children) button.disabled = AppState.isPlaying || playbackStartPending;
     }
 
     function sync() {
@@ -98,10 +115,11 @@
         summary.textContent = `${hand} · ${tempo}`;
         retry.disabled = isPlaying || playbackStartPending || !results;
         retry.textContent = loop ? 'Retry loop' : 'Retry score';
-        byId('review-hint').textContent = isPlaying ? 'Pause to retry.' : results
-            ? 'Retry starts a fresh attempt and clears these results.'
-            : 'Your accuracy will appear after the first graded note.';
         updateResults();
+        byId('review-hint').textContent = isPlaying ? 'Pause to set a loop or retry.' : !results
+            ? 'Your accuracy will appear after the first graded note.'
+            : suggestions.hidden ? 'Retry starts a fresh attempt and clears these results.'
+            : 'Choose a loop to start a fresh attempt, then press Play.';
     }
 
     function scoreChanged() {

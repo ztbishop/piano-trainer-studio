@@ -42,6 +42,8 @@ Open **Practice results** from the status button to see speed, loop range and no
 
 After a graded key press, results suggest up to three measures with the most wrong or missed notes. Repeated visits count toward the same measure. Ties favor earlier measures. The numbers match the Loop controls. A timestamped MIDI attack that recovers a miss also removes it from the suggestions. Separating wrong and missed notes leaves accuracy unchanged.
 
+Pause or finish, then choose a number under **Loop to review** to practice that single measure. With several suggestions, the range button includes every measure from the first suggestion through the last. For example, **4–8** includes measures 5, 6 and 7 as well. Choosing a button replaces the score's saved loop, clears the current attempt and cues the first selected measure. Completed history stays intact. Press **Play** when ready.
+
 ### Practice history
 
 Choose **History** in results or expand **Practice → Practice history**. The scrollable list shows the newest attempt first, with local date and time, score, mode, hands, speed at completion, loop range if active, accuracy and note counts.

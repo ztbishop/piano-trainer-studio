@@ -4232,6 +4232,21 @@ function setLooperRange(min, max) {
     AppState.looper.max = max;
 }
 
+function setReviewLoop(min, max) {
+    if (!hasPlayableScore || activeScoreLoads || AppState.isPlaying || playbackStartPending ||
+        !isValidScoreLoop({enabled:true, min, max}) || max > osmd.Sheet.SourceMeasures.length) return false;
+
+    // Commit both endpoints together, then use Reset to start a clean, paused pass.
+    looperCheckbox.checked = AppState.looper.enabled = true;
+    setLooperRange(min, max);
+    renderLooper();
+    syncLooperDependentUi();
+    rememberScoreLoop();
+    resetPlaybackToLoopStart(true);
+    updatePracticeSummary();
+    return true;
+}
+
 function restoreScoreLoop() {
     const identity = HandAssignment.scoreIdentity();
     scoreLoopStorageKey = identity && `pt_scoreLoop_v1_${identity.slice(-32)}`;

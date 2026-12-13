@@ -62,15 +62,35 @@ async function main() {
             loop:'',accuracy:0,correct:0,wrong:1,missed:3});
         await page.setViewportSize({width:320,height:640});
         await click('practice-status');
-        assert.equal(await el('review-measures').innerText(), 'Review measures 1 and 2.');
+        const loopOptions = page.locator('#review-loop-options button');
+        assert.deepEqual(await loopOptions.allTextContents(), ['1','2','1–2']);
         assert.equal(await el('review-missed').innerText(), '3');
         if (process.env.PT_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_SCREENSHOTS,'results.png')});
         assert(await el('practice-review').evaluate(e=>e.scrollWidth<=e.clientWidth));
-        await click('retry-practice');
-        await ready(0);
+        await page.getByRole('button',{name:'Loop measures 1 through 2'}).click();
+        const checkLoop = async (min,max) => {
+            assert(!await el('practice-review').isVisible());
+            assert(await el('check-looper').isChecked());
+            assert(await el('check-loop-countin').isEnabled());
+            assert.equal(await el('val-loop-min').inputValue(),String(min));
+            assert.equal(await el('val-loop-max').inputValue(),String(max));
+            assert.equal(await el('slider-loop-min').inputValue(),String(min));
+            assert.equal(await el('slider-loop-max').inputValue(),String(max));
+            assert.deepEqual(await page.evaluate(() => [
+                AppState.isPlaying, osmd.cursor.Iterator.CurrentMeasureIndex, AppState.score,
+                JSON.parse(localStorage.getItem(scoreLoopStorageKey)), document.activeElement.id,
+                !!document.querySelector('#pt-looper-group > *')
+            ]), [false,min-1,{correct:0,wrong:0},{enabled:true,min,max},'btn-play',true]);
+            assert.match(await el('practice-summary').textContent(),new RegExp('Loop '+min+'–'+max));
+        };
+        await checkLoop(1,2);
+        assert.deepEqual(await saved(),[first]);
+        await play();
         await hit(60);
         await click('btn-reset');
         await page.setViewportSize({width:1280,height:820});
+        await click('btn-looper');
+        await el('check-looper').uncheck();
         await click('btn-practice');
         assert.equal(await page.locator('#history-list li').count(),0);
         await el('mode-wait').check();
@@ -81,10 +101,26 @@ async function main() {
         assert.deepEqual(await saved(),[first]);
         await click('btn-play');
         await ready(1);
+        await hit(72);
+        await click('practice-status');
+        assert(await loopOptions.last().isDisabled());
+        await page.keyboard.press('Escape');
         await hit(62);
         await finished(2);
         const [wait] = await saved();
-        assert.deepEqual([wait.mode,wait.hands,wait.accuracy,wait.wrong,wait.missed],['wait','Right',50,1,0]);
+        assert.deepEqual([wait.mode,wait.hands,wait.accuracy,wait.wrong,wait.missed],['wait','Right',33,2,0]);
+        await click('practice-status');
+        await page.getByRole('button',{name:'Loop measure 2',exact:true}).press('Enter');
+        await checkLoop(2,2);
+        await click('btn-play');
+        await ready(1);
+        await hit(72);
+        await click('btn-play');
+        await click('practice-status');
+        assert.deepEqual(await loopOptions.allTextContents(),['2']);
+        await loopOptions.first().click();
+        await checkLoop(2,2);
+        assert.deepEqual(await saved(),[wait,first]);
 
         await click('btn-reset');
         await click('btn-practice');
@@ -93,6 +129,8 @@ async function main() {
         await click('btn-looper');
         await el('check-looper').check();
         await el('check-loop-countin').uncheck();
+        await el('val-loop-min').fill('1');
+        await el('val-loop-min').press('Tab');
         await el('val-loop-max').fill('1');
         await el('val-loop-max').press('Tab');
         await play();

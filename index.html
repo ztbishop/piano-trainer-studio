@@ -171,7 +171,10 @@
             <div><dt>Wrong</dt><dd id="review-wrong">0</dd></div>
             <div><dt>Missed</dt><dd id="review-missed">0</dd></div>
         </dl>
-        <p id="review-measures" hidden></p>
+        <div id="review-measures" role="group" aria-labelledby="review-loop-label" hidden>
+            <span id="review-loop-label">Loop to review</span>
+            <div id="review-loop-options"></div>
+        </div>
         <p id="review-hint">Pause to retry.</p>
         <div class="review-actions">
             <button type="button" id="retry-practice">Retry</button>
