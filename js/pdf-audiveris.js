@@ -1,5 +1,7 @@
 // Read printed geometry from an Audiveris sidecar. The open OSMD score owns time and pitch.
 import {referencePitch} from './pdf-reference-staff.js';
+import {match} from './pdf-column-match.js';
+import {recoverOmissions, projectColumns, refineColumns} from './pdf-omr-layout.js';
 
 const value = (el, selector) => Number(el?.querySelector(selector)?.textContent ?? NaN);
 export const timeKey = fraction => Math.round(fraction * 1e8);
@@ -65,44 +67,6 @@ function printedColumns(bar, width, pageFraction, divisions, tabStaff) {
   return {divisions, groups};
 }
 
-function match(notes, groups) {
-  const xs = groups.map(g => (g[Math.floor((g.length-1)/2)].x + g[Math.floor(g.length/2)].x)/2);
-  const indices = notes.map((n,i) => {
-    if (notes.length === groups.length) return i;
-    const scores = groups.map(g => new Set(g.filter(p => Math.abs(p.t-n.t)<1e-7 && n.pitches.has(p.midi)).map(p=>p.midi)).size);
-    const best = Math.max(0,...scores), k = scores.indexOf(best);
-    return best && scores.lastIndexOf(best) === k ? k : -1;
-  });
-  const points = notes.map((n,i) => {
-    const k = indices[i];
-    const ordered = k >= 0 && indices.every((v,j) => v < 0 || j === i || (j < i ? v < k : v > k));
-    const point = {t:n.key, x:ordered ? xs[k] : null};
-    if (!ordered) {
-      // Keep printed columns sharing a pitch, even when OCR misread their rhythm.
-      point.candidates = groups.map((group,j) => ({
-        x:xs[j], overlap:new Set(group.filter(p => n.pitches.has(p.midi)).map(p => p.midi)).size
-      })).filter(c => c.overlap).sort((a,b) => b.overlap-a.overlap ||
-        Math.abs(a.x-n.key/1e8)-Math.abs(b.x-n.key/1e8)).map(c => c.x);
-    }
-    return point;
-  });
-  // OCR can place a column correctly while misreading every pitch. Offer nearby
-  // printed columns for visual review, within half the local note spacing.
-  for (const [i,p] of points.entries()) {
-    if (p.x !== null) continue;
-    const before = points.slice(0,i).findLast(n => n.x !== null) || {t:0,x:0};
-    const after = points.slice(i+1).find(n => n.x !== null) || {t:1e8,x:1};
-    const scale = (after.x-before.x)/(after.t-before.t);
-    const estimate = before.x+(p.t-before.t)*scale;
-    const leftStep = p.t-(points[i-1]?.t ?? 0);
-    const rightStep = (points[i+1]?.t ?? 1e8)-p.t;
-    const nearby = xs.filter(x => x > before.x && x < after.x &&
-      x >= estimate-leftStep*scale/2 && x <= estimate+rightStep*scale/2);
-    nearby.sort((a,b) => Math.abs(a-estimate)-Math.abs(b-estimate));
-    p.candidates = [...new Set([...p.candidates,...nearby])];
-  }
-  return points;
-}
 
 // Adapted from Guitar Trainer Studio 515b65e (AGPL-3.0). Saved marks outrank
 // new recognition on either side, including across several unresolved attacks.
@@ -169,9 +133,12 @@ function notationLayout(doc) {
   return {bars,hasTab:!!(lowerLayout || tabStaff),tabStaff,singleStaff};
 }
 
-export async function importPositions(xml, {boxes, score, first, firstPage, pages, sourceFor, readTabSystems}) {
+export async function importPositions(xml, {boxes, guide, score, first, firstPage, pages, sourceFor, readTabSystems}) {
   const doc = new DOMParser().parseFromString(xml,'application/xml');
-  const {bars,hasTab,tabStaff,singleStaff} = notationLayout(doc);
+  const {bars:original,hasTab,tabStaff,singleStaff} = notationLayout(doc);
+  const recoveredBars=!hasTab && await recoverOmissions(original,boxes,first,score.length,guide);
+  const bars=recoveredBars?.bars ?? original;
+  if (recoveredBars) boxes=recoveredBars.boxes;
   if (bars.length === score.length) {
     first = 1;
     firstPage = boxes[1]?.page ?? 1;
@@ -192,7 +159,7 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
   }
   let systemIndex = -1, tabSystems;
   for (const [i,bar] of bars.entries()) {
-    const number = first+i, print = bar.querySelector('print');
+    const number = first+i, print = bar?.querySelector('print');
     if (i && print?.getAttribute('new-page')==='yes') { page++; systemIndex=-1; tabSystems=undefined; }
     if (print?.querySelector('system-layout')) {
       systemIndex++;
@@ -201,8 +168,8 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
       top = Number.isFinite(firstY) ? firstY : bottom + value(print,'system-distance');
       bottom = top + (singleStaff ? 40 : 80 + value(print,'staff-distance'));
     }
-    const width = Number(bar.getAttribute('width'));
-    if (!(width>0)) throw Error('This export is missing a printed measure width.');
+    const width = bar ? Number(bar.getAttribute('width')) : 0;
+    if (bar && !(width>0)) throw Error('This export is missing a printed measure width.');
     let box = boxes[number];
     if (!box) {
       const aspect = pages[page-1];
@@ -222,20 +189,26 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
     left += width;
     const source = sourceFor(number);
     if (!source) throw Error('Check Map repeats and endings. Each imported printed measure needs one corresponding written measure.');
-    const result = printedColumns(bar,width,box.w,divisions,tabStaff);
+    const result = bar ? printedColumns(bar,width,box.w,divisions,tabStaff) : {divisions,groups:[]};
+    projectColumns(result.groups,box,left-width,width,pw,{
+      afterGap:i>0 && !bars[i-1] && !print?.querySelector('system-layout'),
+      endSystem:i===bars.length-1 || !!bars[i+1]?.querySelector('print > system-layout')
+    });
     divisions = result.divisions;
     const notes = attacks(score[source-1]);
     const points = match(notes,result.groups);
+    const estimated=await refineColumns(guide,box,source,notes,points,restoreReviewedPositions);
     const saved = box.highlights;
     if (saved?.source === source) {
       restoreReviewedPositions(points,saved.points);
+      if (estimated) for (const p of saved.points) if (p.x!=null) estimated.delete(p.t);
     }
     const needsReview = result.groups.length !== notes.length || notes.some((note,k) => {
       const group = result.groups[k];
       return group.some(p=>Math.abs(p.t-note.t)>1e-7 || !note.pitches.has(p.midi)) ||
         new Set(group.map(p=>p.midi)).size !== note.pitches.size;
     });
-    if (points.length) rows.push({number,box,source,points,needsReview,enabled:saved?.enabled});
+    if (points.length) rows.push({number,estimated,box,source,points,needsReview,enabled:saved?.enabled});
   }
   if (!rows.length) throw Error('There are no sounding notes in this selection.');
   return rows;

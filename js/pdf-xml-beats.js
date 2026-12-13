@@ -1,21 +1,35 @@
+import {matchPrintedPitches} from './pdf-pitch-match.js';
+
 // Read only printed positions from the original part. The player still owns
 // the clock and decides which attacks are active on each visit.
 export function readXmlBeats(bars,pageWidth) {
-  let divisions=1;
+  let divisions=1, transpose=0;
+  const clefs=new Map();
   return bars.map(bar=>{
     const width=Number(bar.getAttribute('width'));
-    let cursor=0, onset=0, duration=0;
+    let cursor=0, onset=0, duration=0, usable=true;
     const columns=new Map();
     for(const el of bar.children) {
       const type=el.localName;
       if(type==='attributes') {
         divisions=Number(el.querySelector('divisions')?.textContent) || divisions;
+        const change=el.querySelector('transpose');
+        if (change) transpose=Number(change.querySelector('chromatic')?.textContent || 0)+
+          12*Number(change.querySelector('octave-change')?.textContent || 0);
+        for (const clef of el.querySelectorAll('clef')) {
+          const staff=Number(clef.getAttribute('number') || 1)-1;
+          const sign=clef.querySelector('sign')?.textContent;
+          const line=Number(clef.querySelector('line')?.textContent);
+          const octave=Number(clef.querySelector('clef-octave-change')?.textContent || 0);
+          // Diatonic number of the bottom line, with C4 = 28.
+          clefs.set(staff,({G:32,C:28,F:24})[sign]-2*(line-1)+7*octave);
+        }
         continue;
       }
       if(type!=='note' && type!=='backup' && type!=='forward') continue;
       if(el.querySelector('grace')) continue;
       const length=Number(el.querySelector('duration')?.textContent)/divisions;
-      if(!(length>0)) return null;
+      if(!(length>0)) {usable=false;continue;}
       if(type==='backup') {cursor-=length;continue;}
       if(!el.querySelector('chord')) {
         onset=cursor;
@@ -24,28 +38,43 @@ export function readXmlBeats(bars,pageWidth) {
       duration=Math.max(duration,cursor);
       if(type==='forward' || el.getAttribute('print-object')==='no' || !el.querySelector('pitch') ||
           el.querySelector('cue,tie[type="stop"],tied[type="stop"]')) continue;
-      if(!el.hasAttribute('default-x')) return null;
+      if(!el.hasAttribute('default-x')) {usable=false;continue;}
       // MusicXML tenths locate the left edge. A standard head is about
       // twelve tenths wide. Keep the leading head of a staggered chord.
       const x=Number(el.getAttribute('default-x'))+6;
       const time=Math.round(onset*1e8)/1e8;
-      if(!(x>0 && x<width)) return null;
-      columns.set(time,Math.min(columns.get(time) ?? Infinity,x));
+      if(!(x>0 && x<width)) {usable=false;continue;}
+      const staff=Number(el.querySelector('staff')?.textContent || 1)-1;
+      const letter='CDEFGAB'.indexOf(el.querySelector('pitch > step')?.textContent);
+      const octave=Number(el.querySelector('pitch > octave')?.textContent);
+      const alter=Number(el.querySelector('pitch > alter')?.textContent || 0);
+      const midi=(octave+1)*12+[0,2,4,5,7,9,11][letter]+alter;
+      const pitch=octave*7+letter;
+      const y=el.hasAttribute('default-y') ? Number(el.getAttribute('default-y')) : null;
+      if (!columns.has(time)) columns.set(time,{x,notes:[]});
+      const column=columns.get(time);
+      column.x=Math.min(column.x,x);
+      column.notes.push({x,staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff)});
     }
-    if(!(duration>0) || columns.size<2 || columns.size>64) return null;
-    const points=Array.from(columns,([time,x])=>({start:time/duration,x})).sort((a,b)=>a.start-b.start);
+    if(!usable || !(duration>0) || !columns.size || columns.size>64) return null;
+    const points=Array.from(columns,([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
     return {width,pageWidth,points};
   });
 }
 
 // Require the same rhythm and independent evidence from the PDF. A PDF
 // text run may contain several heads with no individual coordinates.
-export function xmlBeatStrips(box,glyphs,attacks,bar) {
-  if(!bar || !glyphs?.length || attacks?.length!==bar.points.length) return null;
+export function xmlBeatStrips(box,glyphs,attacks,bar,raster) {
+  if(!bar || !attacks?.length) return null;
   const {width,pageWidth,points}=bar;
   const span=pageWidth>0 ? width/pageWidth : box.w;
   if(!(span>0) || Math.abs(span-box.w)>Math.min(.02,box.w*.1)) return null;
   const unit=span/width, right=box.x+box.w;
+  if (raster && points.every(p=>p.notes?.length)) {
+    const matches=matchPrintedPitches(box,bar,attacks,unit,glyphs ?? [],raster);
+    if (matches!==undefined) return matches;
+  }
+  if(!glyphs?.length || attacks.length!==points.length) return null;
   const heads=glyphs.filter(g=>/^[\uE0A2-\uE0A4]$/u.test(g.text) &&
     g.x>box.x && g.x<right && g.y>=box.y && g.y<=box.y+box.h);
   const centers=[], estimated=[];

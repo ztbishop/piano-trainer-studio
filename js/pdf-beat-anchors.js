@@ -1,6 +1,6 @@
 // SMuFL code points for common printed noteheads, clefs and rests.
 const notehead = /^[\uE0A2-\uE0A4]$/u;
-const noteheadRun = /^[\uE0A2-\uE0A4](?: +[\uE0A2-\uE0A4])+$/u;
+const noteheadRun = /^[\uE0A2-\uE0A4](?: *[\uE0A2-\uE0A4])+$/u;
 const clef = /^[\uE050\uE05C\uE062]$/u;
 const rest = /^[\uE4E3-\uE4EB]$/u;
 
@@ -15,10 +15,10 @@ export async function readBeatGlyphs(page, viewport) {
     if (!grouped && !notehead.test(text) && !clef.test(text) && !rest.test(text)) continue;
     const [, skewY, skewX, , left, baseline] = item.transform;
     if (skewX || skewY || !(item.width > 0)) continue;
-    // A PDF text run gives one origin and one total width. Use it only
-    // as evidence of later notes, since individual centers are unavailable.
+    // The outside edges of a run are known. Interior spacing is not.
     const [x, y] = viewport.convertToViewportPoint(grouped ? left : left + item.width / 2, baseline);
-    glyphs.push({x: x / viewport.width, y: y / viewport.height, text, grouped});
+    const end=grouped && item.str===text ? viewport.convertToViewportPoint(left+item.width,baseline)[0] : null;
+    glyphs.push({x:x/viewport.width,y:y/viewport.height,text,grouped,...(end!=null && {end:end/viewport.width})});
   }
   return glyphs.sort((a, b) => a.x - b.x);
 }

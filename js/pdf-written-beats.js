@@ -55,6 +55,6 @@ export function printedBeats(page, box, source, glyphs, bar) {
   const written = source && writtenAttacks(source);
   if (!written) return null;
   const {attacks,staffCount} = written;
-  const spots = xmlBeatStrips(box,glyphs,attacks,bar) ?? locateBeatStrips(page,box,attacks,staffCount);
+  const spots = xmlBeatStrips(box,glyphs,attacks,bar,page) ?? locateBeatStrips(page,box,attacks,staffCount);
   return spots && new Map(attacks.map(({start},i) => [timeKey(start),spots[i]]));
 }

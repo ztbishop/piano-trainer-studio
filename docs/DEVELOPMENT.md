@@ -338,6 +338,22 @@ On Windows with Audiveris 5.11, a live two-page Arirang conversion reported the 
 
 Run `node tests/pdf-entrances-browser.cjs` with Chrome, Playwright and the local app server. The four-system image-only piano study checks a leading rest on both repeat visits, a bass-first entrance, a simultaneous chord and faster notes over a held bass. It also checks full-box seeking, ambiguous staff evidence, written pitches on both staves, conflicting repeat sources and the actual second strip in the bass-first measure. The [Bach position study](diagnostics/PDF_BEAT_POSITION_STUDY.md) records the separate standalone Audiveris experiment and its per-attack measurements.
 
+### Pitch and timing checks for PDF cursors
+
+Run `node --test tests/pdf-column-match.mjs` and `node tests/pdf-entrances-browser.cjs` for chord order, repeated pitches, omissions, changed clefs, accidentals, unseen playback events and projection across a brace.
+
+Tested the same six-page *Clair de Lune* PDF, matching MXL and a fresh local Audiveris 5.11.0 export before and after the change. The baseline used the previous committed code in an isolated Chrome profile. For each of 773 printed note or chord starts, the check compared the draft x coordinate to the nearest participating notehead center at that written time, within two PDF points. The reference paired the original MusicXML notes with individual PDF glyphs extracted separately from the app. Chords count once. This checks placement on one edition, not transcription or grading accuracy.
+
+| Positions within tolerance | Before | After |
+| --- | ---: | ---: |
+| Place notes from score | 621 | 773 |
+| Import Audiveris with marked boxes | 143 | 773 |
+| Import Audiveris without boxes | No review | 773 |
+
+The export omitted measures 30 and 31. The old importer shifted the remaining music and ended at 70. The improved importer with the final score/PDF position check disabled for diagnosis placed 519 within tolerance and left 254 printed gaps. Normal review placed all 773 within 1.12 PDF points with two estimates from the score alone and one with Audiveris. Audiveris still produced 69 measure warnings about differences in pitches or timing. Guitar also has six unprinted playback events in measure 26, which stayed blank.
+
+Checked cancel, save, reopen, Realtime movement through the first three attacks and both orders of combining saved marks. Physical MIDI, tablet, D.C. al Coda playback and other editions were not part of this comparison.
+
 ### Vertical cursor without Audiveris
 
 Run `node tests/pdf-score-cursor-browser.cjs` with Playwright, Chrome and the local app server for manual placement, a partial save, reopen, cancellation and the Wait for Me cursor. The shared cases in `tests/pdf-xml-beats.cjs` run with `node tests/pdf-entrances-browser.cjs` and check estimates, unreadable pages, old marks and conflicting positions.

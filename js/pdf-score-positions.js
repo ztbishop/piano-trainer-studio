@@ -1,11 +1,46 @@
 import {readBeatGlyphs} from './pdf-beat-anchors.js';
 import {xmlBeatStrips} from './pdf-xml-beats.js';
 import {restoreReviewedPositions} from './pdf-audiveris.js';
+import {detectPdfPage, readPdfRaster, rasterStaves} from './pdf-measure-detection.js';
+
+export function scorePrint(pdf,layout,check) {
+  if (!layout?.beats) return;
+  return {layout,read:printReader(pdf,layout.beats,check),async detect(number) {
+    if (number>pdf.numPages) return [];
+    const boxes=await detectPdfPage(await pdf.getPage(number),number);
+    check();
+    return boxes;
+  }};
+}
+
+// Keep only one page of grayscale pixels. A missing text layer can still
+// have readable noteheads, and a failed render must leave review available.
+function printReader(pdf,beats,check) {
+  let number, glyphs, raster;
+  return async (box,source,attacks)=>{
+    const bar=beats?.[source-1];
+    if (!bar) return null;
+    if (number!==box.page) {
+      number=box.page;
+      glyphs=raster=undefined;
+      const page=await pdf.getPage(number).catch(()=>null);
+      if (page) {
+        try {glyphs=await readBeatGlyphs(page,page.getViewport({scale:1}));} catch {}
+        check();
+        if (page.render) raster=await readPdfRaster(page,(pixels,width,height)=>({
+          pixels,width,height,staves:rasterStaves(pixels,width,height)
+        })).catch(()=>null);
+      }
+      check();
+    }
+    return xmlBeatStrips(box,glyphs,attacks,bar,raster);
+  };
+}
 
 // Only the active player's written attacks define cursor stops. Printed
 // MusicXML spacing can supply x coordinates, never add or remove a stop.
 export async function scorePositions({pdf,boxes,beats,describe,check}) {
-  const rows=[], pages=new Map();
+  const rows=[], read=printReader(pdf,beats,check);
   let kept=0, placed=0, estimates=0, skipped=0;
   for (const [id,box] of Object.entries(boxes)) {
     const number=Number(id), info=describe(number,box);
@@ -16,20 +51,9 @@ export async function scorePositions({pdf,boxes,beats,describe,check}) {
       continue;
     }
     if (!keys.length) continue;
-    const bar=beats?.[source-1];
-    let strips;
-    if (bar && (!saved || saved.points.some(p=>p.x===null))) {
-      if (!pages.has(box.page)) {
-        let glyphs;
-        try {
-          const page=await pdf.getPage(box.page);
-          glyphs=await readBeatGlyphs(page,page.getViewport({scale:1}));
-        } catch { /* A page without usable text can still be marked by hand. */ }
-        check();
-        pages.set(box.page,glyphs);
-      }
-      strips=xmlBeatStrips(box,pages.get(box.page),keys.map(t=>({start:t/1e8})),bar);
-    }
+    const strips=saved?.points.every(p=>p.x!==null) ? null : await read(box,source,keys.map((t,i)=>({
+      start:t/1e8,pitches:info.pitches?.[i] ?? new Set(referenceNotes?.get(t)?.map(n=>n.midi))
+    })));
     const points=keys.map((t,i)=>{
       const strip=strips?.[i], candidates=saved?.points[i].candidates;
       return {t,x:strip ? (strip.start+strip.end)/2 : null,...(candidates && {candidates:[...candidates]})};

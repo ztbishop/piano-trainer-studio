@@ -9,7 +9,7 @@ import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
-import {offerScorePositions} from './pdf-score-positions.js';
+import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {printedSources} from './pdf-written-beats.js';
@@ -186,6 +186,7 @@ function initPdfCompanion() {
       // A misread ending can omit written bars from every playback visit.
       const writtenOrder = mapping.every((printed,i)=>printed===visits[i].measure);
       const rows = await importPositions(xml,{boxes:reviewBoxes(),score:osmd.Sheet.SourceMeasures,first,firstPage,
+        guide:writtenOrder && !scanSource ? scorePrint(pdf,scanLayout,checkSelection) : null,
         pages:pageAspects,sourceFor:number=>writtenOrder ? number : sourceFor(number),readTabSystems:async number => {
           checkSelection();
           if (!pageAspects[number-1]) return [];

@@ -172,9 +172,12 @@ async function main() {
 
     const imported = await page.evaluate(async box=>{
       const {importPositions} = await import('./js/pdf-audiveris.js');
-      const notes = [10,20,30,40,50,60,70].map(x=>
-        '<note default-x="'+(x-6)+'"><pitch><step>D</step><octave>5</octave></pitch><duration>1</duration></note>');
-      const xml = '<score-partwise><part><measure width="100">'+notes.join('')+'</measure></part></score-partwise>';
+      // The entrance fixture has an eighth rest, then seven octave chords.
+      const notes = [...'DEFGFED'].map((step,i)=>[5,3].map(octave=>
+        '<note default-x="'+(i*10+4)+'">'+(octave===3?'<chord/>':'')+
+        '<pitch><step>'+step+'</step><octave>'+octave+'</octave></pitch><duration>1</duration></note>').join(''));
+      const xml = '<score-partwise><part><measure width="100"><attributes><divisions>2</divisions></attributes>'+
+        '<note><rest/><duration>1</duration></note>'+notes.join('')+'</measure></part></score-partwise>';
       const points = [null,null,.2,null,.65,null,null].map((x,i)=>({t:(i+1)*12500000,x}));
       const [row] = await importPositions(xml,{boxes:{1:{...box,highlights:{source:1,points}}},
         score:osmd.Sheet.SourceMeasures,first:1,firstPage:1,sourceFor:n=>n});

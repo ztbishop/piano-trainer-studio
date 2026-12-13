@@ -21,6 +21,18 @@ module.exports=async function checkXmlBeats(page){
     const box={x:.085,w:.415,y:.1,h:.2};
     const glyphs=[.202,.274,.4].map(x=>({x,y:.15,text:'\uE0A4'}));
     const strips=xmlBeatStrips(box,glyphs,attacks,bar);
+    // The digital file uses treble throughout. The print switches to bass
+    // after the first note. C4 moves from below to above the staff.
+    const clef='<clef><sign>G</sign><line>2</line></clef>';
+    const pitched=layout(part.replace('</attributes>',clef+'</attributes>')
+      .replaceAll('<step>C</step>','<step>C</step><alter>1</alter>')).beats[0];
+    const staff={top:140,bottom:180,lines:5,gap:10,left:100,right:500};
+    const page={width:1000,height:400,pixels:new Uint8Array(400000).fill(255),staves:[staff]};
+    const marks=[{x:.12,y:170/400,text:'\uE050'},{x:.24,y:150/400,text:'\uE062'},
+      ...glyphs.map((g,i)=>({...g,y:(i?130:190)/400}))];
+    const placed=(marks,pitch=61)=>xmlBeatStrips({...box,y:.32,h:.16},marks,
+      [...attacks,{start:.875}].map(a=>({...a,pitches:new Set([pitch])})),pitched,page);
+    const checked=placed(marks);
     const {scorePositions}=await import('/js/pdf-score-positions.js');
     const keys=attacks.map(a=>a.start*1e8);
     const saved={source:2,enabled:false,points:keys.map((t,i)=>({t,x:i===1 ? .23 : null,candidates:[.4]}))};
@@ -43,6 +55,9 @@ module.exports=async function checkXmlBeats(page){
     rows[1].points[1].candidates.push(.7);
     return {
       draft,reads,original:saved.points[1],enabled:rows[1].enabled,
+      clefChange:checked.map(Boolean),
+      wrongAccidental:placed(marks,60),
+      wrongHeight:placed(marks.map((g,i)=>i<2 ? g : {...g,y:g.y+.025})),
       estimated:[...estimate.rows[0].estimated],
       centers:strips.map(s=>{
         const {start,end}=adjustedBeatStrip(0,s);
@@ -58,6 +73,7 @@ module.exports=async function checkXmlBeats(page){
     };
   });
   assert.deepEqual(result,{draft:[[202,274,400],[null,180,400],[null,null,null]],reads:3,estimated:[87500000],
+    clefChange:[true,true,true,false],wrongAccidental:null,wrongHeight:null,
     original:{t:50000000,x:.23,candidates:[.4]},enabled:false,
     centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
     wrongRow:null,wrongTime:null,wrongWidth:null,imageOnly:null});

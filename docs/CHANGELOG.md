@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Check printed cursor positions against the expected notes
+
+The PDF matcher uses pitches, chords, timing and printed clefs. Audiveris imports can now recover omitted measures when the matching score and page layout agree. [Comparison on Clair de Lune](DEVELOPMENT.md#pitch-and-timing-checks-for-pdf-cursors)
+
 ## December 13, 2026 — Vertical note cursor without Audiveris
 
 After marking measures, [use MusicXML positions or place notes by hand](COMPANION_PDF.md#place-notes-without-audiveris). The review flags estimated positions, keeps saved marks and lets you save with gaps.

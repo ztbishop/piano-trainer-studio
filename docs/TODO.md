@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Check cursor matches by pitch and timing and recover omitted Audiveris measures.** [Clair de Lune results and limits](DEVELOPMENT.md#pitch-and-timing-checks-for-pdf-cursors) include both setup paths and the effect of the final PDF check.
+
 - [x] **Place vertical cursor marks from MusicXML or manually without Audiveris.** [Browser checks and remaining hardware checks](DEVELOPMENT.md#vertical-cursor-without-audiveris) cover review, partial saves, playback and the limits of automatic matches.
 
 - [x] **Use printed MusicXML positions for the beat line and keep music visible under fullscreen.** [Chrome checks](DEVELOPMENT.md#musicxml-beat-placement) also verified the existing split and join tools.
