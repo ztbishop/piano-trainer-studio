@@ -731,15 +731,40 @@ function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf) {
     scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred);
 }
 
+let lastFullscreenSystem;
+
+function fullscreenSystemTop(area, paneRect, measureIndex, top, bottom, force) {
+    if (!document.body.classList.contains('app-fullscreen-active')) {
+        lastFullscreenSystem = null;
+        return top;
+    }
+
+    const system = osmd.GraphicSheet?.MeasureList?.[measureIndex]?.[0]?.ParentStaffLine?.ParentMusicSystem;
+    const changedSystem = system !== lastFullscreenSystem;
+    lastFullscreenSystem = system;
+    // Let the player pan within the current system while both staves remain visible.
+    if (!system || (!changedSystem && !force && top >= 0 && bottom <= area.clientHeight)) return top;
+
+    const frame = GeometryEngine.getSvg()?.getScreenCTM();
+    if (!frame) return top;
+    // The engraved system bounds include section text above the cursor's staves.
+    const box = system.PositionAndShape;
+    const systemY = (box.AbsolutePosition.y + box.BorderMarginTop) * GeometryEngine.unitsToPx;
+    const engravedTop = Math.min(top, frame.f + systemY * frame.d - paneRect.top - area.clientTop);
+    return bottom - engravedTop <= area.clientHeight ? engravedTop : top;
+}
+
 // OSMD's displayed cursor spans the staves of the current row.
-function revealNotationRow(area, paneRect, cursorRect) {
+function revealNotationRow(area, paneRect, cursorRect, measureIndex, force) {
     const height = area.clientHeight;
-    const top = cursorRect.top - paneRect.top - area.clientTop;
-    const bottom = top + cursorRect.height;
+    const staffTop = cursorRect.top - paneRect.top - area.clientTop;
+    const bottom = staffTop + cursorRect.height;
+    const top = fullscreenSystemTop(area, paneRect, measureIndex, staffTop, bottom, force);
     if (top >= 0 && bottom <= height) return;
     // Keep the player's chosen staff in view when the whole row cannot fit.
     if (cursorRect.height > height && top < height && bottom > 0) return;
-    const headroom = Math.min(height * 0.1, Math.max(0, height - cursorRect.height));
+    const margin = staffTop >= 0 && bottom <= height ? 12 : height * 0.1;
+    const headroom = Math.min(margin, Math.max(0, height - (bottom - top)));
     area.scrollTop += top - headroom;
 }
 
@@ -752,6 +777,7 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
     if (!osmd.cursor || !osmd.cursor.cursorElement) return;
 
     const musicArea = document.getElementById('music-area');
+    if (musicArea.inert) return;
     if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) {
         const box = GeometryEngine.getMeasureBox(measureIndex);
         if (!box || (!force && box === lastSingleLineBox)) return;
@@ -770,14 +796,15 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
             musicArea.scrollLeft += left - margin;
         }
         if (AppState.authoredSystemsActive) {
-            revealNotationRow(musicArea, pane, osmd.cursor.cursorElement.getBoundingClientRect());
+            revealNotationRow(musicArea, pane, osmd.cursor.cursorElement.getBoundingClientRect(), measureIndex, force);
             return;
         }
         // Score credits can put the whole staff below a short landscape pane.
         // Leave a manually chosen staff visible when the system is taller than the pane.
-        const top = frame.f + box.y * frame.d - pane.top - musicArea.clientTop;
-        const height = box.height * frame.d;
-        const bottom = top + height;
+        const staffTop = frame.f + box.y * frame.d - pane.top - musicArea.clientTop;
+        const bottom = staffTop + box.height * frame.d;
+        const top = fullscreenSystemTop(musicArea, pane, measureIndex, staffTop, bottom, force);
+        const height = bottom - top;
         if ((top > 1 && bottom > musicArea.clientHeight + 1) || bottom <= 0 ||
             (height <= musicArea.clientHeight && top < -1)) {
             musicArea.scrollTop += top;
@@ -794,7 +821,7 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
         musicArea.scrollLeft += left - Math.min(20, musicArea.clientWidth / 10);
     }
 
-    revealNotationRow(musicArea, musicAreaRect, cursorRect);
+    revealNotationRow(musicArea, musicAreaRect, cursorRect, measureIndex, force);
 }
 
 function getGraphicalNote(logicalNote, mIdx, staffIdx) {

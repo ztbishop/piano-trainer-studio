@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 12, 2026 — Fullscreen practice on iPad and MIDIWeb
+
+iPad, iPhone and MIDIWeb use the app's fullscreen view, with extra room above the toolbar in MIDIWeb. Fullscreen Auto Scroll reveals engraved section headings when they fit above the staves. Companion PDF View options stay in place when tapped or hovered. Thanks to Nikolay Sergeev for these improvements. [Browser checks](DEVELOPMENT.md#fork-contribution-checks)
+
 ## December 12, 2026 — Remember each score's loop
 
 Reopening a score restores its Loop switch and measure range. Turn Loop off to keep the range without repeating it. Settings backups include saved loops. Thanks to Nikolay Sergeev for the original implementation. [Original contribution](https://github.com/Nikolay-Sergeev/piano-trainer-studio/commit/a205782)

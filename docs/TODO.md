@@ -89,6 +89,8 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 
 ### Acceptance of implemented changes
 
+- [ ] **MIDIWeb fullscreen on a physical iPad.** Try the notation fullscreen button and Full Screen on Play in both orientations with physical MIDI. Check that the browser controls leave Play, Reset, Practice and View tappable. The [browser checks](DEVELOPMENT.md#fork-contribution-checks) use simulated device profiles.
+
 - [ ] **Practice audit device checks.** On an actual touchscreen and iPad, play overlapping chords, lift in either order, retap and try large keys in landscape. Check the first audible note from a cold load and release while sounds load. Verify MIDI lights and WLED go dark after pause/reset on a held chord. [Simulated checks](DEVELOPMENT.md#practice-and-library-audit-checks)
 
 Each item consolidates checks previously repeated under several updates. Prior passing checks remain valid for their recorded scope; these are the remaining cases, not instructions to rerun everything after every update.

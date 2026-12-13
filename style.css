@@ -5450,6 +5450,8 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-view [hidden], #pdf-toggle[hidden], #pdf-forget[hidden] { display: none !important; }
 #pdf-view-menu { position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid #8695a3; border-radius: 8px; background: var(--bg-color); }
 #pdf-view-menu:popover-open { display: grid; gap: 2px; }
+/* Hover must not move a View option away from a tap at its edge. */
+#static-menu #pdf-view-menu button:hover { transform: none; }
 #pdf-view-menu button[aria-pressed="true"] { background: #c5dff3; color: #173a55; }
 .pdf-zoom-control { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .25rem; font-size: .85rem; }
 .pdf-zoom-control input { width: 9rem; max-width: 45%; min-width: 0; }
@@ -5708,4 +5710,9 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     #static-menu #practice-status { width:110px; padding-inline:3px; }
     #static-menu #btn-play { width:70px; }
     #static-menu #btn-keyboard-toggle { width:78px; }
+}
+
+/* Keep the practice controls below MIDIWeb's own fullscreen overlay. */
+body.app-fullscreen-midiweb :is(#static-menu, #static-menu:has(#pdf-toggle:not([hidden]))) {
+    padding-top: max(64px, env(safe-area-inset-top, 0px), env(fullscreen-inset-top, 0px));
 }

@@ -3354,13 +3354,8 @@ function getFullscreenElement() {
     return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
 
-function getFullscreenTargetElement() {
-    return document.documentElement;
-}
-
-function canUseNativeFullscreen() {
-    const target = getFullscreenTargetElement();
-    return !!(target?.requestFullscreen || target?.webkitRequestFullscreen || document.exitFullscreen || document.webkitExitFullscreen);
+function isMidiWebBrowser() {
+    return !!window.midiweb || /MIDIWeb/i.test(navigator.userAgent);
 }
 
 function isFullscreenActive() {
@@ -3369,8 +3364,10 @@ function isFullscreenActive() {
 
 function syncFullscreenUi() {
     const fullscreenActive = isFullscreenActive();
+    const layoutChanged = fullscreenActive !== document.body.classList.contains('app-fullscreen-active');
     const fullscreenLabel = fullscreenActive ? 'Exit full screen' : 'Enter full screen';
     document.body.classList.toggle('app-fullscreen-active', fullscreenActive);
+    document.body.classList.toggle('app-fullscreen-midiweb', fullscreenActive && isMidiWebBrowser());
     if (scoreFullscreenButton) {
         scoreFullscreenButton.classList.toggle('is-active', fullscreenActive);
         scoreFullscreenButton.textContent = fullscreenActive ? '🗗' : '⛶';
@@ -3379,16 +3376,22 @@ function syncFullscreenUi() {
         scoreFullscreenButton.title = fullscreenLabel;
         scoreFullscreenButton.dataset.tooltip = fullscreenLabel;
     }
+    if (layoutChanged && fullscreenActive && AppState.isPlaying) handleAutoScroll(false, true);
 }
 
 async function requestAppFullscreen() {
     hideToolbarPanels();
-    const target = getFullscreenTargetElement();
+    const target = document.documentElement;
+    // iPadOS desktop-site mode reports a Mac. MIDIWeb has its own fullscreen UI.
+    const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     try {
-        if (target?.requestFullscreen) {
+        if (isAppleMobile || isMidiWebBrowser()) {
+            AppState.pseudoFullscreenActive = true;
+        } else if (target.requestFullscreen) {
             await target.requestFullscreen();
             AppState.pseudoFullscreenActive = false;
-        } else if (target?.webkitRequestFullscreen) {
+        } else if (target.webkitRequestFullscreen) {
             target.webkitRequestFullscreen();
             AppState.pseudoFullscreenActive = false;
         } else {
@@ -3505,7 +3508,7 @@ async function startPlaybackFromToolbar() {
 
         doCountInAndStart(() => {
             osmd.cursor.show();
-            handleAutoScroll();
+            handleAutoScroll(false, isFullscreenActive());
             Tone.Transport.bpm.value = AppState.baseBpm * AppState.speedPercent;
             Tone.Transport.start();
             if (AppState.mode === 'wait' && document.getElementById('check-metronome')?.checked) {

@@ -82,6 +82,12 @@ After navigation or reload in browser tests, await `page.evaluate(() => window._
 
 In a local Chrome comparison with `29dfc1a`, each version ran twice in a fresh page, alternating which ran first. Playwright delayed the version response by 400 ms and each JS and CSS response by 55 ms. With external requests blocked, the practice UI and companion PDF were ready after 2,210–2,275 ms before and 905–906 ms after. A first held C4 requested one recording instead of 30. The muted Web Audio piano bus crossed amplitude 0.001 after 65–74 ms from pointer down, previously 332–414 ms. These are small controlled samples. They exclude hardware and speaker latency and do not predict public hosting performance.
 
+### Fork contribution checks
+
+- [Opening clefs](../tests/opening-clefs-browser.cjs) loads a grand-staff MusicXML file with separate opening attributes in reverse staff order. It checks the two opening clefs, an authored change in the next measure and preservation of the source text. [Transpose Reset](../tests/transpose-reset-browser.cjs) and [score drops](../tests/score-file-drop-browser.cjs) check original MXL rendering.
+- [Speed Trainer](../tests/speed-trainer-browser.cjs) checks both loop count-in settings, unsaved and saved scores, reopening at a saved loop entrance, and retaining a disabled loop's bounds after reload. [Settings backup](../tests/settings-backup.cjs) covers older backups, round trips and rejection of invalid loop bounds.
+- [Fullscreen practice](../tests/fullscreen-practice-browser.cjs) uses native fullscreen in desktop Chrome and simulates an iPad reporting a desktop identity, the MIDIWeb bridge and the MIDIWeb user agent. It checks both fullscreen entry points, toolbar clearance in three viewport sizes, an authored heading revealed on Play, Wait input, Reset and the View menu hit target. Physical iPad, MIDIWeb and MIDI input still need device acceptance.
+
 ### Other focused checks
 
 There is no unified application test runner or CI test workflow. Run the standalone scripts below for the affected areas.

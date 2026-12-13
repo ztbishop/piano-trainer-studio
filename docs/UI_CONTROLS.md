@@ -49,3 +49,9 @@ LED Setup places WLED colors between Brightness and Calibration. Expand **Custom
 Opening a toolbar panel by keyboard moves focus to its first visible enabled control. Escape dismisses the panel and restores focus to the launcher, or to **More** for a panel opened from that menu. An open dialog, popover or nested Scores menu handles Escape first. Loop boundary fields commit on Enter or blur and cancel on Escape.
 
 Validate desktop and phone menus, disclosures, summary updates after mode, hand and loop changes, and keyboard dismissal of dialogs. The [library drawer browser checks](../tests/library-drawer-browser.cjs) cover recent-score opening, scoped search, selection focus, responsive layout and PDF replacement.
+
+## Fullscreen practice
+
+The score's fullscreen button and **Full Screen on Play** use the app's fullscreen layout on iPad, iPhone and in MIDIWeb. In MIDIWeb the toolbar sits below the browser's top controls. Desktop browsers use native fullscreen when available.
+
+With Auto Scroll on, fullscreen practice reveals the current system's heading on Play and when following to a new system if the heading and staves fit together. When space is tight, the staves take priority.
