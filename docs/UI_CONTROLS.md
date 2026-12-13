@@ -42,11 +42,17 @@ Open **Practice results** from the status button to see speed, loop range and no
 
 After a graded key press, results suggest up to three measures with the most wrong or missed notes. Repeated visits count toward the same measure. Ties favor earlier measures. The numbers match the Loop controls. A timestamped MIDI attack that recovers a miss also removes it from the suggestions. Separating wrong and missed notes leaves accuracy unchanged.
 
-Pause or finish, then choose a number under **Loop to review** to practice that single measure. With several suggestions, the range button includes every measure from the first suggestion through the last. For example, **4–8** includes measures 5, 6 and 7 as well. Choosing a button replaces the score's saved loop, clears the current attempt and cues the first selected measure. Completed history stays intact. Press **Play** when ready.
+Pause or finish, then choose a number under **Loop to review** to practice that single measure. With several suggestions, the range button includes every measure from the first suggestion through the last. For example, **4–8** includes measures 5, 6 and 7 as well.
+
+Choosing a suggestion from results or history clears the current attempt, cues the first measure and focuses **Play**. The loop is temporary. Mode, hands and current speed stay in place. An active Speed Trainer run ends to keep that speed. Press **Play** when ready.
+
+You can adjust the range or try several suggestions. In **Loop** (or **More → Loop**), **Return to previous loop** restores the range and on/off state from before your first suggestion. **Save this loop** makes the current selection permanent and resumes normal automatic saving. Loading another score discards a temporary selection.
 
 ### Practice history
 
 Choose **History** in results or expand **Practice → Practice history**. The scrollable list shows the newest attempt first, with local date and time, score, mode, hands, speed at completion, loop range if active, accuracy and note counts.
+
+For saved suggestions, open the same score and choose the hands shown in the entry. Identical titles alone cannot enable a review. The buttons stay disabled during playback and when a measure falls outside the loaded score. Older entries without recorded suggestions remain summaries.
 
 Start at the score or loop entrance and finish with at least one graded MIDI attack. Realtime, Wait for Me and Follow Me all count, including 0% attempts and consecutive identical loop passes. Pausing and resuming create no extra entries. Listening, automatic misses alone, virtual keys alone, interrupted runs and partial starts are excluded. After jumping or changing mode, practice hands or loop range during an attempt, use Reset for a fresh attempt or finish the next full loop.
 

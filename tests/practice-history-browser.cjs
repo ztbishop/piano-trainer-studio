@@ -58,8 +58,10 @@ async function main() {
         await finished(1);
         const [first] = await saved();
         assert(first.at && first.title);
+        const identity = await page.evaluate(()=>HandAssignment.scoreIdentity());
         assert.deepEqual({...first, at:0, title:''}, {at:0,title:'',mode:'realtime',hands:'Both',speed:150,
-            loop:'',accuracy:0,correct:0,wrong:1,missed:3});
+            loop:'',accuracy:0,correct:0,wrong:1,missed:3,identity,measures:[1,2],attemptId:first.attemptId});
+        const persisted = () => page.evaluate(()=>JSON.parse(localStorage.getItem(scoreLoopStorageKey)));
         await page.setViewportSize({width:320,height:640});
         await click('practice-status');
         const loopOptions = page.locator('#review-loop-options button');
@@ -78,18 +80,21 @@ async function main() {
             assert.equal(await el('slider-loop-max').inputValue(),String(max));
             assert.deepEqual(await page.evaluate(() => [
                 AppState.isPlaying, osmd.cursor.Iterator.CurrentMeasureIndex, AppState.score,
-                JSON.parse(localStorage.getItem(scoreLoopStorageKey)), document.activeElement.id,
+                AppState.looper, document.activeElement.id,
                 !!document.querySelector('#pt-looper-group > *')
             ]), [false,min-1,{correct:0,wrong:0},{enabled:true,min,max},'btn-play',true]);
             assert.match(await el('practice-summary').textContent(),new RegExp('Loop '+min+'–'+max));
         };
         await checkLoop(1,2);
+        assert.equal(await persisted(),null);
         assert.deepEqual(await saved(),[first]);
         await play();
         await hit(60);
         await click('btn-reset');
         await page.setViewportSize({width:1280,height:820});
         await click('btn-looper');
+        await click('save-review-loop');
+        assert.deepEqual(await persisted(),{enabled:true,min:1,max:2});
         await el('check-looper').uncheck();
         await click('btn-practice');
         assert.equal(await page.locator('#history-list li').count(),0);
@@ -121,6 +126,19 @@ async function main() {
         await loopOptions.first().click();
         await checkLoop(2,2);
         assert.deepEqual(await saved(),[wait,first]);
+        await click('practice-status');
+        await click('review-history');
+        const historyRows = page.locator('#history-list li');
+        assert(await historyRows.last().locator('button').first().isDisabled());
+        assert.match(await historyRows.last().innerText(),/both hands/);
+        await historyRows.first().getByRole('button',{name:'Loop measure 1',exact:true}).press('Enter');
+        await checkLoop(1,1);
+        await click('btn-looper');
+        await el('val-loop-max').fill('2');
+        await el('val-loop-max').press('Tab');
+        assert.deepEqual(await persisted(),{enabled:false,min:1,max:2});
+        await click('return-review-loop');
+        assert.deepEqual(await page.evaluate(()=>AppState.looper),{enabled:false,min:1,max:2});
 
         await click('btn-reset');
         await click('btn-practice');
@@ -141,13 +159,14 @@ async function main() {
         }
         await click('btn-play');
         const [a,b] = await saved();
-        assert.deepEqual({...a,at:0},{...b,at:0});
+        assert.notEqual(a.attemptId,b.attemptId);
+        assert.deepEqual({...a,at:0,attemptId:null},{...b,at:0,attemptId:null});
         assert.deepEqual([a.mode,a.hands,a.loop,a.accuracy],['follow','Left','1–1',100]);
         await page.evaluate(() => { for (let i=0;i<10;i++) PracticeUI.sync(); });
         assert.equal((await saved()).length,4);
         await click('practice-status');
         await click('review-history');
-        await page.locator('#history-list li').first().waitFor();
+        await historyRows.nth(3).waitFor();
         assert.equal(await page.locator('#history-list li').count(),4);
         assert.match(await page.locator('#history-list li').first().innerText(),/Follow · Left .*Loop 1–1/);
         await page.keyboard.press('Escape');
@@ -165,7 +184,7 @@ async function main() {
             }
             await click('btn-play');
             const [last,prev] = await saved();
-            assert.deepEqual({...last,at:0},{...prev,at:0});
+            assert.deepEqual({...last,at:0,attemptId:null},{...prev,at:0,attemptId:null});
             assert.equal(last.mode,mode);
             assert.equal(last.correct,1);
         }
@@ -177,6 +196,11 @@ async function main() {
         assert.deepEqual(await saved(),all);
         await el('file-input').setInputFiles({name:'Study.musicxml',mimeType:'application/xml',buffer:Buffer.from(score)});
         await page.waitForFunction(() => !document.querySelector('#btn-play').disabled);
+        await click('practice-status');
+        await click('review-history');
+        await historyRows.last().getByRole('button',{name:'Loop measure 2',exact:true}).waitFor();
+        assert(await historyRows.last().locator('button').first().isEnabled());
+        await page.keyboard.press('Escape');
         await play();
         await hit(72);
         await click('btn-play');

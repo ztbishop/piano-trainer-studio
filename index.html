@@ -87,6 +87,7 @@
                 'js/score-expression.js',
                 'js/speed-trainer.js',
                 'js/practice-history.js',
+                'js/practice-transfer.js',
                 'js/trainer-core.js',
                 'js/numeric-controls.js',
                 'js/appearance.js',
@@ -173,7 +174,7 @@
         </dl>
         <div id="review-measures" role="group" aria-labelledby="review-loop-label" hidden>
             <span id="review-loop-label">Loop to review</span>
-            <div id="review-loop-options"></div>
+            <div id="review-loop-options" class="review-loop-options"></div>
         </div>
         <p id="review-hint">Pause to retry.</p>
         <div class="review-actions">
@@ -234,6 +235,7 @@
                             <div class="scores-tools-list">
                                 <button type="button" id="btn-scores-export-library">Backup Library</button>
                                 <button type="button" id="btn-scores-import-library">Import Library (Merge)</button>
+                                <small class="practice-backup-note">Library backups include saved loops and personal practice history. Folder exports include only that folder’s saved loops, without history.</small>
                             </div>
                         </details>
                     </div>
@@ -304,7 +306,7 @@
                     <ul>
                         <li>Your score library is stored in your browser. Back it up if it matters to you. If storage is unavailable, Open File and demos still work; preference changes are session-only. Restore browser storage access and retry or reload. Do not clear site data.</li>
                         <li>Search title or filename within the selected folder. Song menus download saved MusicXML/MXL; folder menus export a JSON backup.</li>
-                        <li>Use <strong>Scores → Library tools → Backup Library</strong> to back up your song library. Restore a folder or library with Import Library (Merge).</li>
+                        <li><strong>Scores → Library tools → Backup Library</strong> includes saved loops and the last 50 practice attempts. Folder exports include their saved loops without personal history. Import Library (Merge) keeps local loops and merges distinct attempts.</li>
                         <li>Display offers Light, Soft Light and Dark appearance. Settings shows your version and a link to download releases.</li>
                         <li>Use <strong>Settings → Backup All Settings</strong> to save trainer preferences, connections, and LED calibration.</li>
                     </ul>
@@ -854,6 +856,12 @@
     <div id="looper-popup" class="toolbar-popup popup-surface hidden">
         <fieldset id="fs-looper">
             <legend>Looper</legend>
+            <div id="review-loop-actions" hidden>
+                <strong>Temporary review loop</strong>
+                <button type="button" id="save-review-loop">Save this loop</button>
+                <button type="button" id="return-review-loop">Return to previous loop</button>
+                <span role="status" id="review-loop-message"></span>
+            </div>
             <div class="loop-top-row">
                 <label id="looper-enable-row" class="looper-option-row"><input type="checkbox" id="check-looper"> Enable Loop</label>
             </div>

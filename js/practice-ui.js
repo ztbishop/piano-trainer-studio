@@ -11,9 +11,35 @@
     const list = byId('history-list');
     const modes = {realtime:'Realtime', wait:'Wait', follow:'Follow'};
     let dates;
+    let historyControls = [];
+
+    function selectedHands() {
+        const {left, right} = AppState.practice;
+        return left && right ? 'Both' : left ? 'Left' : right ? 'Right' : 'Listen';
+    }
+
+    function reviewBlocker(row) {
+        if (!hasPlayableScore || row.identity !== HandAssignment.scoreIdentity()) return 'Open the matching score to review.';
+        if (row.hands !== selectedHands()) return 'Choose ' + ({Both:'both hands',Left:'the left hand',Right:'the right hand'})[row.hands] + ' in Practice.';
+        if (row.measures.some(m => m < 1 || m > osmd.Sheet.SourceMeasures.length)) return 'Measures unavailable for this score.';
+        if (AppState.isPlaying || playbackStartPending) return 'Pause to review.';
+        return '';
+    }
+
+    function syncHistoryControls() {
+        if (!history.open) return;
+        for (const {row, group, reason} of historyControls) {
+            const message = reviewBlocker(row);
+            if (message === reason.textContent && reason.hidden === !message) continue;
+            reason.textContent = message;
+            reason.hidden = !message;
+            for (const button of group.children) button.disabled = !!message;
+        }
+    }
 
     function historyChanged(rows) {
         if (!history.open) return;
+        historyControls = [];
         rows ??= PracticeHistory.recent();
         dates ??= new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'});
         list.replaceChildren(...rows.map(row => {
@@ -28,8 +54,19 @@
                 row.loop && 'Loop ' + row.loop].filter(Boolean).join(' · ');
             counts.textContent = `${row.correct} correct · ${row.wrong} wrong · ${row.missed} missed`;
             item.append(title, result, setup, counts);
+            if (row.measures?.length) {
+                const group = document.createElement('div');
+                group.className = 'review-loop-options';
+                group.setAttribute('role','group');
+                group.setAttribute('aria-label','Loop to review');
+                group.append(...loopButtons(row.measures, row));
+                const reason = document.createElement('span');
+                item.append(group, reason);
+                historyControls.push({row, group, reason});
+            }
             return item;
         }));
+        syncHistoryControls();
         list.hidden = byId('history-clear').hidden = !rows.length;
         byId('history-empty').hidden = !!rows.length;
         byId('history-storage').textContent = PracticeHistory.temporary
@@ -58,15 +95,22 @@
 
     const suggestions = byId('review-measures');
     const options = byId('review-loop-options');
-    function loopButton(min, max = min) {
+    function loopButtons(measures, row) {
+        const buttons = measures.map(m => loopButton(m, m, row));
+        if (measures.length > 1) buttons.push(loopButton(measures[0], measures.at(-1), row));
+        return buttons;
+    }
+
+    function loopButton(min, max, row) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = min === max ? String(min) : `${min}–${max}`;
         button.title = min === max ? `Loop measure ${min}` : `Loop measures ${min} through ${max}`;
         button.setAttribute('aria-label', button.title);
         button.addEventListener('click', () => {
+            if (row && reviewBlocker(row)) return syncHistoryControls();
             if (!setReviewLoop(min, max)) return;
-            review.hidePopover();
+            if (review.matches(':popover-open')) review.hidePopover();
             byId('btn-play').focus({preventScroll:true});
         });
         return button;
@@ -83,15 +127,14 @@
         const key = measures.join(',');
         if (options.dataset.measures !== key) {
             options.dataset.measures = key;
-            const buttons = measures.map(measure => loopButton(measure));
-            if (measures.length > 1) buttons.push(loopButton(measures[0], measures.at(-1)));
-            options.replaceChildren(...buttons);
+            options.replaceChildren(...loopButtons(measures));
         }
         for (const button of options.children) button.disabled = AppState.isPlaying || playbackStartPending;
     }
 
     function sync() {
-        const {mode, practice, looper, score, isPlaying, speedPercent, baseBpm} = AppState;
+        const {mode, looper, score, isPlaying, speedPercent, baseBpm} = AppState;
+        syncHistoryControls();
         const loop = hasPlayableScore && looper.enabled ? `${looper.min}–${looper.max}` : '';
         for (const range of loopRanges) {
             if (range.textContent !== loop) range.textContent = loop;
@@ -103,7 +146,7 @@
             if (review.matches(':popover-open')) review.hidePopover();
             return;
         }
-        const hand = practice.left && practice.right ? 'Both' : practice.left ? 'Left' : practice.right ? 'Right' : 'Listen';
+        const hand = selectedHands();
         const label = modes[mode];
         const tempo = Math.round(baseBpm * speedPercent) + ' BPM';
         const setup = [label, hand, tempo, Math.round(speedPercent * 100) + '% speed'];
@@ -119,7 +162,7 @@
         byId('review-hint').textContent = isPlaying ? 'Pause to set a loop or retry.' : !results
             ? 'Your accuracy will appear after the first graded note.'
             : suggestions.hidden ? 'Retry starts a fresh attempt and clears these results.'
-            : 'Choose a loop to start a fresh attempt, then press Play.';
+            : 'Choose a temporary loop, then press Play. Save or return in Loop.';
     }
 
     function scoreChanged() {

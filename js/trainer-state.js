@@ -365,6 +365,10 @@ function clearSavedPreferences() {
 
 const SCORE_LOOP_PREFERENCE_KEY = /^pt_scoreLoop_v1_[a-f0-9]{32}$/;
 
+function scoreLoopKey(identity) {
+    return /^pt_handAssignment_v1_[a-f0-9]{32}$/.test(identity) ? 'pt_scoreLoop_v1_' + identity.slice(-32) : null;
+}
+
 function isValidScoreLoop(value) {
     return typeof value?.enabled === 'boolean' && Number.isSafeInteger(value.min) && value.min >= 1 &&
         Number.isSafeInteger(value.max) && value.max >= value.min;

@@ -64,7 +64,7 @@ Song menus download saved MusicXML or MXL. Folder exports include the selected f
 
 ## Practice history
 
-The newest 50 [completed MIDI attempts](UI_CONTROLS.md#practice-history) across all scores share the localStorage key `pts.practiceHistory.v1` on this browser origin. Each entry contains a title and summary. Raw MIDI, score files and measure diagnostics stay out of this list. Library edits, recent scores, saved loops and both backup formats are independent of history.
+The newest 50 [completed MIDI attempts](UI_CONTROLS.md#practice-history) across all scores share the localStorage key `pts.practiceHistory.v1` on this browser origin. New summaries include the original score fingerprint when available, practiced hands and up to three final review measure numbers after grading corrections. The recorder assigns an attempt UUID when the browser supports it. No raw notes, MIDI events, recordings or score files are stored in history. Clearing history leaves the library, recent scores and saved loops intact.
 
 Malformed entries are ignored. If access is denied or a write fails, new results stay in this tab's memory until reload or close. The section warns when changes are temporary. If deletion is blocked, earlier saved entries can reappear when storage is accessible again.
 
@@ -78,6 +78,14 @@ Malformed entries are ignored. If access is denied or a write fails, new results
 
 Both a library backup and settings backup are needed for a fuller move to a new browser/origin. Neither is a backup of source code, releases, or external analytics. Library backups validate version, unique IDs, folder references, metadata and text/binary payload structure before any write. Unsupported versions or malformed records reject the entire import. Settings backup validation follows the separate rules below.
 
+### Practice data in library transfers
+
+Both library versions support an optional `practice` section. A full backup includes persisted loops for the exported music and up to 50 personal summaries across all scores, including completed attempts pending a deferred write. This can include titles from outside the library. Folder exports contain only saved loops for the folder's music and omit all history. Settings backup still includes saved loops independently.
+
+On import, Piano computes the original score identity from each referenced score's source, including extracted MXL XML when available. It checks the supplied identity and validates loop bounds before deriving the local preference key. Copies sharing a fingerprint share one loop. An existing local preference wins, even when disabled. Newly restored loops take effect when reopening the score.
+
+The merge preview counts additions and skipped records. After the score transaction succeeds, the importer checks local data again, adds missing loops and merges validated summaries by exact equality, keeping the newest 50. Different attempt IDs or timestamps preserve identical performances. History refreshes immediately. Malformed optional records are skipped. If storage fails, the report distinguishes unavailable loops and session-only history. A successful library import stands. Backups without practice data leave existing practice data alone.
+
 ### Settings backup validation and compatibility
 
 `validateSettingsBackupPayload()` is pure: it validates the entire payload before the importer touches either preference store. Supported inputs are the exported numeric `version: 1` wrapper, an older unversioned `{settings: {...}}` wrapper, and an older flat settings map. An explicit unsupported/non-numeric version, malformed wrapper, empty/unknown-only payload or malformed supported value rejects the whole import. Informational export/app-version metadata does not control compatibility. A library backup is not a settings backup.
@@ -89,6 +97,8 @@ Successful import retains the established replacement policy: resettable global 
 ### Saved score loops
 
 The app remembers the Loop switch and measure range for each original score. Turning Loop off keeps the selected measures. Reopening a score with Loop enabled moves the cursor to the saved start. A score without a saved loop opens with Loop off and the full range selected.
+
+While trying a [review loop](UI_CONTROLS.md#menu-organization-and-status), range edits and switch changes remain temporary until **Save this loop**. Both backup types read the persisted preference. The range recorded in a completed attempt describes that performance and never sets a saved loop on restore.
 
 Saved loops use the same content fingerprint as hand assignments, so renames and temporary transposition keep the same loop. Identical copies also share a loop. Settings backups include the enabled flag and ordered positive bounds. An older backup or Reset Settings leaves existing score-local loops in place.
 

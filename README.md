@@ -132,9 +132,9 @@ On the public website or with Live Server, open the PDF in standalone Audiveris,
 
 ### 5. Start practicing
 - Choose your mode and hands in **Practice**. Click a measure to set the starting point, then press **Play**. Play and Reset become available once the score is ready.
-- Select the mode and accuracy beside **Settings** to see **Practice results**, including note counts and up to three measures to review. Pause or finish, then choose a measure or range under **Loop to review** to set up a fresh loop. Press **Play** when ready.
+- Select the mode and accuracy beside **Settings** to see **Practice results**, including note counts and up to three measures to review. Pause or finish, then choose a measure or range under **Loop to review**. This cues a temporary loop. Press **Play** when ready. In **Loop**, choose **Save this loop** or **Return to previous loop**.
 - Choose **Retry score** or **Retry loop** to restart and clear the current results. **Play** after a pause resumes the attempt.
-- Choose **History** in results or expand **Practice → Practice history** to compare your last 50 completed MIDI attempts across scores. Each completed loop pass counts separately. [What gets saved](docs/UI_CONTROLS.md#practice-history)
+- Choose **History** in results or expand **Practice → Practice history** to compare your last 50 completed MIDI attempts across scores. Each completed loop pass counts separately. Open the matching score and select the same hands to try a saved review suggestion. [What gets saved](docs/UI_CONTROLS.md#practice-history)
 
 <a id="optional-desktop-pdf-analysis"></a>
 
@@ -315,7 +315,8 @@ If browser storage is unavailable, the app warns you and keeps preference change
 - **Measure alignment edits save automatically** once the PDF is saved with the library score. You can draw or remove a box, move a barline, or change a repeat assignment and return to practice. **Find boxes in score** previews numbered boxes on every page. Scroll through the PDF, optionally choose **Correct this page**, then save the entire scan with **Use score boxes**.
 - **Add File(s)** uses the selected folder (Unfiled from All Scores or Demo Scores), shows progress, skips exact saved duplicates, and reports individual failures while continuing the batch.
 - **Import Library (Merge)** previews what will be added or recognized. Repeat imports skip known identical entries; intentional copies and changed versions are preserved. Possible duplicates from older backups stay separate by default, unless you choose **Use existing entry**. Cancel makes no changes.
-- Library and folder backups include attached PDFs and their score-specific markings.
+- Full library backups include attached PDFs, markings, saved loops for the included scores and your last 50 personal practice summaries across all scores. Folder exports include their scores’ PDFs, markings and saved loops without personal history.
+- Import keeps your existing loops, including disabled ranges, and merges the newest 50 distinct attempts. If browser storage cannot save practice data, check the import message. Your successfully imported scores remain available. [Transfer details](docs/SCORES_AND_STORAGE.md#practice-data-in-library-transfers)
 - **Manage scores** lets you move or delete selected songs. **Manage folders** deletes selected folders and their contents after confirmation. Use **⋯** beside a single item to rename it.
 - **Demo Scores** stays at the bottom of the folder list and is separate from All Scores and backups. Save a demo to your library to make an editable copy. Existing starter copies are kept.
 - **Search title or filename** filters the selected folder, including embedded MusicXML work/movement titles when readable.

@@ -424,16 +424,19 @@ const ScoreLibrary = {
         return ids.length;
     },
 
-    async exportBackup(folderId = null) {
+    async exportBackup(folderId = null, warn = console.warn) {
         const {folders, scores, pdfs = []} = await this.readMergeSnapshot(true, folderId);
         folders.sort((a,b) => String(a.name || '').localeCompare(String(b.name || '')));
         scores.sort((a,b) => String(a.title || '').localeCompare(String(b.title || '')));
+        const selected = scores.filter(score => !folderId || score.folderId === folderId);
+        const practice = await globalThis.PracticeTransfer?.collect(selected, !!folderId, warn);
         return {
             version: pdfs.length ? 2 : 1,
+            ...(practice && {practice}),
             ...(pdfs.length ? {pdfs:pdfs.map(({hash, bytes}) => ({hash, data:LibraryPDF.encode(bytes)}))} : {}),
             exportedAt: new Date().toISOString(),
             folders: folders.filter(folder => !folderId || folder.id === folderId).map(folder => ({ ...folder })),
-            scores: scores.filter(score => !folderId || score.folderId === folderId).map(score => ({
+            scores: selected.map(score => ({
                 ...score,
                 rawData: serializeScoreRawData(score.rawData)
             }))
@@ -504,8 +507,10 @@ const ScoreLibrary = {
 
     async prepareBackupMerge(payload) {
         const incoming = this.validateBackup(payload);
+        const practice = payload.practice === undefined ? null :
+            await globalThis.PracticeTransfer?.prepare(payload.practice, incoming.scores);
         const snapshot = await this.readMergeSnapshot();
-        return { incoming, snapshot, snapshotKey: this.mergeSnapshotKey(snapshot) };
+        return { incoming, practice, snapshot, snapshotKey: this.mergeSnapshotKey(snapshot) };
     },
 
     planBackupMerge(prepared, choices = {}) {
@@ -623,7 +628,12 @@ const ScoreLibrary = {
                 for (const key of ['folders', 'scores']) stores[key].getAll().onsuccess = event => { current[key] = event.target.result; commit(); };
             });
         } catch (error) { throw failure || error; }
-        return { added: plan.added, skipped: plan.skipped, foldersAdded: plan.foldersAdded, foldersReused: plan.foldersReused };
+        const result = { added: plan.added, skipped: plan.skipped, foldersAdded: plan.foldersAdded, foldersReused: plan.foldersReused };
+        if (prepared.practice) {
+            try { result.practice = PracticeTransfer.merge(prepared.practice, true); }
+            catch { result.practice = 'Library saved. Some practice data could not be restored.'; }
+        }
+        return result;
     },
 
     async importBackup(payload) {

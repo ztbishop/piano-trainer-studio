@@ -1,8 +1,12 @@
 # Change history and future update records
 
+## December 12, 2026 — Review past attempts and transfer practice data
+
+[Review loops](UI_CONTROLS.md#practice-history) in results and new history entries are temporary until explicitly saved. Return restores the previous range and switch. [Full library backups](SCORES_AND_STORAGE.md#practice-data-in-library-transfers) include practice summaries and saved loops. Folder exports carry only their scores’ saved loops alongside the music and PDFs.
+
 ## December 12, 2026 — Set a loop from practice results
 
-Choose a [suggested measure or range](UI_CONTROLS.md#menu-organization-and-status) to save a loop and cue it for practice. Playback waits for **Play**.
+Choose a [suggested measure or range](UI_CONTROLS.md#menu-organization-and-status) to cue it for practice. Playback waits for **Play**.
 
 ## December 12, 2026 — Practice history and measure suggestions
 

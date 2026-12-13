@@ -4,7 +4,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
-- [x] **Loop from practice results.** [Chrome history checks](../tests/practice-history-browser.cjs) verified a range, keyboard selection of a single measure, paused loop setup, saved range, shading, cursor, Play focus and completed history. Inspected light and dark layouts including 320 px. Physical iPad acceptance remains open.
+- [x] **Temporary review loops from results and history.** [Chrome history checks](../tests/practice-history-browser.cjs) covered graded attempts, range and single-measure selection, multiple suggestions, Save, Return, disabled ranges and focus. [Transfer checks](../tests/practice-transfer-browser.cjs) covered matching scores and hands, Speed Trainer and phone layout. Physical iPad and MIDIWeb acceptance remain open.
+
+- [x] **Practice data in library transfers.** [Fresh-profile checks](../tests/practice-transfer-browser.cjs) verified full and folder scope, preserving local loops, repeated imports, pending history, older files, malformed optional data, transaction failure, blocked storage and quota. [Recorder checks](../tests/practice-history.cjs) covered the 50-entry limit and exact duplicates.
 
 - [x] **Practice history and measure suggestions.** Added [history and review](UI_CONTROLS.md#practice-history). [Recorder tests](../tests/practice-history.cjs), [Chrome history checks](../tests/practice-history-browser.cjs) and [delayed MIDI recovery](../tests/realtime-midi-stall-browser.cjs) passed. Physical MIDI and iPad/MIDIWeb acceptance remains open.
 
@@ -27,8 +29,6 @@ The short-hairpin boundary defect is now fixed for valid source XML, with the fo
 The previously reproduced runtime defects FIX-001–FIX-007 have implementations and recorded regression results. Their remaining device/score acceptance is consolidated below; they are not outstanding unfixed bugs. This does not establish that the app has no other defects.
 
 ## Things still to test or investigate
-
-- [ ] **Recommendation for full-library backups.** Consider optional practice history and saved loops, preserving local loop edits and merging up to 50 distinct attempts on restore. Keep personal history out of shared folder exports. [Current backup behavior](SCORES_AND_STORAGE.md#backups-and-restore-semantics)
 
 - Check the [PDF beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
   - Four scanned grand-staff openings now pass in Chrome, including bass first and a repeated leading rest. Check additional editions and physical playing feel. [Study and regression](diagnostics/PDF_BEAT_POSITION_STUDY.md)

@@ -66,7 +66,22 @@ window.PracticeHistory = (() => {
             !count(speed) || !speed || !validLoop(loop) ||
             ![correct, wrong, missed, accuracy].every(count) || !(correct + wrong) ||
             accuracy !== practiceAccuracy({correct, wrong:wrong + missed})) return null;
-        return {at, title, mode, hands, speed, loop, accuracy, correct, wrong, missed};
+        const result = {at, title, mode, hands, speed, loop, accuracy, correct, wrong, missed};
+        const {identity, measures, attemptId} = row;
+        if (attemptId !== undefined) {
+            if (typeof attemptId !== 'string' || !/^[a-f0-9-]{36}$/.test(attemptId)) return null;
+            result.attemptId = attemptId;
+        }
+        if (identity !== undefined) {
+            if (typeof identity !== 'string' || !/^pt_handAssignment_v1_[a-f0-9]{32}$/.test(identity)) return null;
+            result.identity = identity;
+        }
+        if (measures !== undefined) {
+            if (!identity || !Array.isArray(measures) || measures.length > 3 || measures.length > wrong + missed ||
+                !measures.every((m,i) => count(m) && m > (measures[i-1] || 0))) return null;
+            result.measures = measures;
+        }
+        return result;
     }
 
     function read() {
@@ -80,10 +95,9 @@ window.PracticeHistory = (() => {
         return rows;
     }
 
-    function flush() {
-        if (!pending.length) return;
+    function save(next) {
         clearTimeout(timer);
-        rows = pending.concat(read()).slice(0, limit);
+        rows = next;
         pending = [];
         if (!temporary) {
             try { localStorage.setItem(key, JSON.stringify(rows)); }
@@ -92,14 +106,47 @@ window.PracticeHistory = (() => {
         window.PracticeUI?.historyChanged(rows);
     }
 
+    function recent() {
+        return pending.concat(read()).slice(0, limit);
+    }
+
+    function flush() {
+        if (pending.length) save(recent());
+    }
+
+    // Preview and commit use the same rules. Re-read at commit to keep intervening attempts.
+    function merge(incoming, commit = false) {
+        if (!Array.isArray(incoming)) return {added:0, skipped:1, temporary};
+        const existing = recent();
+        const seen = new Set();
+        const merged = [];
+        let skipped = 0;
+        for (const [i,row] of existing.concat(incoming).entries()) {
+            const clean = validated(row);
+            if (!clean) { skipped++; continue; }
+            const signature = JSON.stringify(clean);
+            if (seen.has(signature)) continue;
+            seen.add(signature);
+            merged.push({row:clean, local:i < existing.length});
+        }
+        const latest = merged.sort((a,b) => b.row.at - a.row.at).slice(0, limit);
+        const added = latest.filter(entry => !entry.local).length;
+        if (commit && added) save(latest.map(entry => entry.row));
+        return {added, skipped, temporary};
+    }
+
     function finish() {
         if (!eligible) return;
         eligible = false; // Settle once, even if the final group remains visible.
         const {score, practice, mode, looper, speedPercent, currentScoreTitle, currentScoreFileName} = AppState;
         if (!gradedMidi || !(practice.left || practice.right) || !(score.correct + score.wrong)) return;
         const title = String(currentScoreTitle || currentScoreFileName || '').trim().slice(0, 160);
+        const identity = window.HandAssignment?.scoreIdentity();
+        const attemptId = window.crypto?.randomUUID?.();
         pending.unshift({
             at:Date.now(), title:title || 'Untitled score', mode,
+            ...(attemptId && {attemptId}),
+            ...(identity && {identity, measures:reviewMeasures()}),
             hands:practice.left && practice.right ? 'Both' : practice.left ? 'Left' : 'Right',
             speed:Math.round(speedPercent * 100),
             loop:looper.enabled ? looper.min + '–' + looper.max : '',
@@ -120,7 +167,7 @@ window.PracticeHistory = (() => {
     window.addEventListener('pagehide', flush);
     return {
         reset, begin, interrupt, input, misses, reviewMeasures, finish, clear,
-        recent: () => pending.concat(read()).slice(0, limit),
+        recent, merge,
         get missed() { return missed; },
         get temporary() { return temporary; }
     };

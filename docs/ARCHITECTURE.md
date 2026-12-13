@@ -33,6 +33,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/toolbar-ui.js` = toolbar/menu shell
 - `js/practice-ui.js` presents recent entries, virtual key sizing, practice status and results. Retry reuses the trainer's Reset and Play controls. The core owns readiness, grading and transport.
 - `js/practice-history.js` observes graded attacks, misses and recovered misses in memory. Core signals completion before a loop speed change or natural stop. The recorder defers [history storage](SCORES_AND_STORAGE.md#practice-history) until after transport handoff and flushes pending entries on page hide. Practice UI builds the list only when expanded.
+- `js/practice-transfer.js` prepares and merges [optional practice data](SCORES_AND_STORAGE.md#practice-data-in-library-transfers). HandAssignment computes source fingerprints independently of the live sheet. ScoreLibrary commits the IndexedDB merge before requesting preference writes. Results and history share the core's temporary review loop and save/return controls.
 - `js/appearance.js` = persisted Light/Soft Light/Dark selection; CSS paint changes only, without rerendering notation.
 - `js/numeric-controls.js` = presentation-only coarse numeric buttons; existing modules retain setting application. See [Menu controls](UI_CONTROLS.md).
 - `js/scores-ui.js` = score browser UI shell

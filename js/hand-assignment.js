@@ -25,6 +25,18 @@ window.HandAssignment = (() => {
         return null;
     }
 
+    function validScoreXml(xml, doc) {
+        return typeof xml === 'string' && !!xml.trim() && !doc.querySelector('parsererror')
+            && ['score-partwise', 'score-timewise'].includes(doc.documentElement?.localName);
+    }
+
+    // Derive transfer identities without touching the loaded sheet or its assignments.
+    async function sourceIdentity(score) {
+        const xml = await getCanonicalMusicXmlForTranspose(score.rawData, score);
+        const doc = xml && new DOMParser().parseFromString(xml, 'application/xml');
+        return assignmentStorageKey(validScoreXml(xml, doc) ? xml : null, score.rawData);
+    }
+
     async function initialize(xml, rawSource = null) {
         state = null;
         storageKey = null;
@@ -33,8 +45,7 @@ window.HandAssignment = (() => {
         voices = [];
         noteVoices = new WeakMap();
         const doc = new DOMParser().parseFromString(xml || '', 'application/xml');
-        const hasXml = typeof xml === 'string' && !!xml.trim() && !doc.querySelector('parsererror')
-            && ['score-partwise', 'score-timewise'].includes(doc.documentElement?.localName);
+        const hasXml = validScoreXml(xml, doc);
         const parts = Array.from(doc.querySelectorAll('score-partwise > part'));
         const instruments = osmd.Sheet.Instruments || [];
         const partMetadata = [];
@@ -251,7 +262,7 @@ window.HandAssignment = (() => {
         render();
     }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
-        scoreIdentity: () => storageKey,
+        scoreIdentity: () => storageKey, sourceIdentity,
         playAccompaniment: () => state?.playAccompaniment !== false,
         snapshot: () => JSON.parse(JSON.stringify({ state, voices, staffInfo })) };
 })();

@@ -428,6 +428,7 @@ fieldset label {
     box-shadow: 0 5px 14px rgb(0 0 0 / 14%);
 }
 .scores-tools-list button { text-align: start; min-height: 44px; }
+.practice-backup-note { max-width:min(230px,60vw); white-space:normal; line-height:1.4; padding:5px; }
 .scores-action-toolbar button:disabled {
     opacity: .55;
     cursor: default;
@@ -5786,9 +5787,14 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #practice-review dt { font-size:.84rem; }
 #practice-review dd { margin:0; font-weight:700; font-size:1.25rem; }
 #review-measures:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:.91rem; font-weight:600; }
-#review-loop-options { display:flex; flex-wrap:wrap; gap:6px; }
-#review-loop-options button { min-width:40px; min-height:40px; padding-inline:10px; border:1px solid #8497ab; }
-#review-loop-options button:disabled { cursor:default; opacity:.6; }
+.review-loop-options, #review-loop-actions:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.review-loop-options button { min-width:40px; min-height:40px; padding-inline:10px; border:1px solid #8497ab; }
+.review-loop-options button:disabled { cursor:default; opacity:.6; }
+#history-list .review-loop-options { grid-column:1/-1; margin-top:4px; }
+#history-list .review-loop-options::before { content:'Loop to review'; font-weight:600; margin-right:6px; }
+#review-loop-actions { margin-bottom:10px; font-size:.9rem; }
+#review-loop-actions strong, #review-loop-message:not(:empty) { width:100%; }
+#review-loop-actions button { min-height:40px; }
 .review-actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; margin-top:16px; }
 .review-actions button { border:1px solid #a8b9c9; padding-inline:clamp(6px,3vw,12px); }
 #piano-loading { position:fixed; z-index:400; top:var(--toolbar-panel-top,72px); left:50%; transform:translateX(-50%); background:#233a52; color:white; padding:8px 14px; border-radius:8px; font-size:.9rem; pointer-events:none; }

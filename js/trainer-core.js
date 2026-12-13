@@ -4218,6 +4218,15 @@ const loopMaxDecreaseBtn = document.getElementById('btn-loop-max-decrease');
 const loopMaxIncreaseBtn = document.getElementById('btn-loop-max-increase');
 const looperCheckbox = document.getElementById('check-looper');
 let scoreLoopStorageKey = null;
+let previousReviewLoop = null;
+const reviewLoopActions = document.getElementById('review-loop-actions');
+const reviewLoopMessage = document.getElementById('review-loop-message');
+
+function endReviewLoop() {
+    previousReviewLoop = null;
+    reviewLoopActions.hidden = true;
+    reviewLoopMessage.textContent = '';
+}
 
 function showLooperRange(min, max) {
     loopMinSlider.value = min;
@@ -4236,20 +4245,49 @@ function setReviewLoop(min, max) {
     if (!hasPlayableScore || activeScoreLoads || AppState.isPlaying || playbackStartPending ||
         !isValidScoreLoop({enabled:true, min, max}) || max > osmd.Sheet.SourceMeasures.length) return false;
 
-    // Commit both endpoints together, then use Reset to start a clean, paused pass.
-    looperCheckbox.checked = AppState.looper.enabled = true;
-    setLooperRange(min, max);
-    renderLooper();
-    syncLooperDependentUi();
-    rememberScoreLoop();
-    resetPlaybackToLoopStart(true);
-    updatePracticeSummary();
+    previousReviewLoop ??= {...AppState.looper};
+    reviewLoopActions.hidden = false;
+    reviewLoopMessage.textContent = '';
+    cueReviewRange({enabled:true, min, max});
     return true;
 }
 
+function cueReviewRange({enabled, min, max}) {
+    // Resetting an active training run would overwrite the current speed.
+    if (window.SpeedTrainer.active) window.SpeedTrainer.end();
+    looperCheckbox.checked = AppState.looper.enabled = enabled;
+    setLooperRange(min, max);
+    renderLooper();
+    syncLooperDependentUi();
+    resetPlaybackToLoopStart(true);
+    updatePracticeSummary();
+}
+
+document.getElementById('save-review-loop').addEventListener('click', () => {
+    if (!previousReviewLoop || !hasPlayableScore || activeScoreLoads) return;
+    try {
+        if (!scoreLoopStorageKey) throw new Error('No score identity');
+        appLocalStorage.replace({[scoreLoopStorageKey]: JSON.stringify(AppState.looper)});
+    } catch {
+        reviewLoopMessage.textContent = 'Could not save. This loop is still temporary.';
+        return;
+    }
+    endReviewLoop();
+    looperCheckbox.focus();
+});
+
+document.getElementById('return-review-loop').addEventListener('click', () => {
+    if (!previousReviewLoop || !hasPlayableScore || activeScoreLoads) return;
+    const previous = previousReviewLoop;
+    endReviewLoop();
+    cueReviewRange(previous);
+    playPauseButton.focus({preventScroll:true});
+});
+
 function restoreScoreLoop() {
+    endReviewLoop();
     const identity = HandAssignment.scoreIdentity();
-    scoreLoopStorageKey = identity && `pt_scoreLoop_v1_${identity.slice(-32)}`;
+    scoreLoopStorageKey = scoreLoopKey(identity);
     let saved;
     try {
         if (scoreLoopStorageKey) saved = JSON.parse(appLocalStorage.getItem(scoreLoopStorageKey));
@@ -4266,7 +4304,7 @@ function restoreScoreLoop() {
 }
 
 function rememberScoreLoop() {
-    if (scoreLoopStorageKey && hasPlayableScore && !activeScoreLoads) {
+    if (!previousReviewLoop && scoreLoopStorageKey && hasPlayableScore && !activeScoreLoads) {
         appLocalStorage.setItem(scoreLoopStorageKey, JSON.stringify(AppState.looper));
     }
 }

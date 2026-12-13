@@ -617,7 +617,8 @@ function createFolderListRow(option, { activeFolderId = '__all__', folders = [],
         const action = await showFolderRowActionMenu(folder);
         if (action === 'export') {
             try {
-                downloadLibraryData(JSON.stringify(await ScoreLibrary.exportBackup(folder.id), null, 2), folder.name + '.json', 'application/json');
+                const payload = await ScoreLibrary.exportBackup(folder.id, message => setLibraryStatus(message, 'error'));
+                downloadLibraryData(JSON.stringify(payload, null, 2), folder.name + '.json', 'application/json');
             } catch (error) { window.alert(error.message || 'Could not export folder.'); }
             return;
         }
@@ -1408,7 +1409,7 @@ async function exportScoreLibraryBackup() {
         if (await window.CompanionPDF?.hasUnsavedPdf() && !window.confirm(
             'This backup will omit unsaved PDF changes. Cancel and choose Save to Library to include them. Back up saved items only?'
         )) return;
-        const payload = await ScoreLibrary.exportBackup();
+        const payload = await ScoreLibrary.exportBackup(null, message => setLibraryStatus(message, 'error'));
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1460,6 +1461,7 @@ function previewLibraryMerge(prepared) {
             confirm.disabled = false;
             summary.textContent = `Scores to add: ${plan.added} · Already represented: ${plan.skipped} · Possible duplicates: ${plan.uncertain}. Folders reused: ${plan.foldersReused} · New folders: ${plan.foldersAdded}.`;
             if (plan.pdfsAdded) summary.textContent += ` PDF attachments to restore: ${plan.pdfsAdded}.`;
+            if (prepared.practice) summary.textContent += ' ' + PracticeTransfer.merge(prepared.practice);
             rows.replaceChildren();
             for (const row of plan.folderRows) {
                 if (row.suggestion) addChoice(`merge-folder-${row.incoming.id}`, `Folder: ${row.incoming.name}`, [['reuse', `Use existing folder: ${row.suggestion.name}`], ['separate', 'Keep as a separate folder']], choices.folders[row.incoming.id] || 'reuse', value => { choices.folders[row.incoming.id] = value; choices.scores = Object.create(null); });
@@ -1494,7 +1496,7 @@ async function importScoreLibraryBackupFile(file) {
         setFolderLibraryManageMode(false);
         AppState.scoreLibraryView = 'folders';
         await refreshScoresDrawer();
-        setLibraryStatus(`Backup merged: ${result.added} scores added, ${result.skipped} already represented; ${result.foldersAdded} new folders, ${result.foldersReused} reused. Existing scores kept.`);
+        setLibraryStatus(`Backup merged: ${result.added} scores added, ${result.skipped} already represented. ${result.foldersAdded} new folders, ${result.foldersReused} reused. Existing scores kept. ${result.practice || ''}`);
     });
     if (document.activeElement === document.body) document.getElementById('scores-library-tools')?.focus();
 }
