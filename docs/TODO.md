@@ -4,6 +4,10 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Follow automatic PDF matches and tied notes with the vertical cursor.** [Chrome checks](DEVELOPMENT.md#automatic-vertical-pdf-cursor) cover saved and automatic positions, ties without new attacks, pauses and rests.
+- [x] **Align PDF marker actions and keep unavailable menu labels readable in dark mode.** [Menu regression](../tests/menu-appearance-browser.cjs) covers the toolbar, nested menus, library actions and the PDF layout from 320 to 1440 px.
+- [ ] **Verify on hardware.** Check the automatic cursor on a touch tablet with a MIDI piano, including a tie at a page break or repeat. Browser checks used simulated input.
+
 - [x] **Check the automatic PDF beat line without cursor setup.** [Chrome results](DEVELOPMENT.md#automatic-pdf-beat-line) cover the active border at four widths, hidden notes in measure 26, manual corrections and reopening saved positions.
 
 - [x] **Check cursor matches by pitch and timing and recover omitted Audiveris measures.** [Clair de Lune results and limits](DEVELOPMENT.md#pitch-and-timing-checks-for-pdf-cursors) include both setup paths and the effect of the final PDF check.

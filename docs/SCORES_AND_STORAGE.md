@@ -43,7 +43,7 @@ The `pianoTrainerLibrary` database upgrades in place to schema version 3. The fi
 | --- | --- | --- |
 | `folders` | `id`, `name`, `createdAt`, `updatedAt` | `by_name` |
 | `catalog` | ID, title, folder, filename/type, updated and last-opened dates, source comparison key | `by_lastOpenedAt` |
-| `scores` | Score identity, title, folder, filename/type, raw data, timestamps and optional `pdf` descriptor (hash, filename, page count, measure boxes, Audiveris positions, marker visibility and visit mapping) | `by_folderId`, `by_lastOpenedAt`, `by_title`, `pdfHash` |
+| `scores` | Score identity, title, folder, filename/type, raw data, timestamps and optional `pdf` descriptor (hash, filename, page count, measure boxes, saved note positions, marker visibility including optional `showAutomaticNotes` and visit mapping) | `by_folderId`, `by_lastOpenedAt`, `by_title`, `pdfHash` |
 | `pdfs` | Content hash and original PDF bytes | Primary key `hash` |
 
 The library checks byte equality when reusing a hash. Replacing a PDF or deleting scores checks remaining references in the same write transaction. Mapping edits check the attachment hash and update the score and catalog together. **Backup Library** waits for pending marking saves and warns if unsaved PDF changes would be omitted. Cancel and use **Save to Library** to include them.

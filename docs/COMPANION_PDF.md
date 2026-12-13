@@ -34,7 +34,9 @@ Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn
 
 ### Place notes without Audiveris
 
-First mark the measures you want to practice. **Measure box and beat line** works automatically in those measures during playback. For the optional vertical cursor, open **Scores → PDF → Set up note cursor…** (or **Edit note positions…** if you already saved marks).
+Mark the measures you want to practice, then check **Scores → PDF → Practice markers → Precise note cursor**. The vertical cursor uses the same automatic matches as **Measure box and beat line**. Either guide works on its own. If the reader can only estimate timing, the horizontal guide continues and the vertical cursor skips the unmatched note.
+
+For corrections, open **Set up note cursor…** (or **Edit note positions…** if you already saved marks). Saved positions take priority for the entire measure, including gaps you left open. Other marked measures still use automatic matches.
 
 - Choose **Place notes from score…** for a matching single-part MusicXML or MXL. The editor uses pitch, timing, printed clefs and notehead locations. The small reference staff shows the expected notes and may look different from your PDF. Check positions labeled **estimated** before saving. These labels apply only to the current draft.
 - If the score has no usable spacing, choose **Place notes manually…**. You can also mark image-only pages by hand. Select a measure and attack, then click the note or chord in the preview. **Next missing** finds a gap.
@@ -46,11 +48,11 @@ Neither option runs Audiveris. If you have no boxes yet, Audiveris can propose b
 
 When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Map repeats and endings**.
 
-Under **Scores → PDF → Practice markers**, **Measure box and beat line** shows the current measure, the horizontal beat line and any graded feedback strips. **Precise note cursor** shows a vertical cursor at the saved printed note or chord. Choose either, both, or neither. Turning a marker off keeps its saved data and practice still counts toward your score. **Clear boxes…** removes the measure rectangles. **Edit note positions… → Clear saved positions…** removes all saved note positions for this score and PDF. Each command asks for confirmation and keeps the other markers and the repeat assignments.
+Under **Scores → PDF → Practice markers**, turning a guide off keeps its saved data and practice still counts toward your score. **Clear boxes…** removes the measure rectangles and stops automatic matching in them. Saved positions can still display without boxes. **Edit note positions… → Clear saved positions…** removes the saved note positions and turns off the cursor. Check it again to use automatic matches in the remaining boxes. Each command asks for confirmation and keeps repeat assignments.
 
 **Save to Library** stores both sets of markers, including hidden markers and their display choices, with the score and PDF. Library backups carry them to another browser. Changes to an open library entry are also saved there.
 
-During practice, a narrow translucent vertical band crosses the printed staff at each saved note or chord position. A chord gets one band through the notes played together. Individual noteheads keep their printed color.
+During practice, a narrow translucent vertical band crosses the staff at each matched note or chord. When only tied notes continue, the cursor follows the continuation if the printed notehead can be confirmed. Otherwise it stays at the last visible position during the tie. A new attack in either hand takes priority. Tied continuations need no extra marks or keystrokes.
 
 **Create practice score from PDF** attaches the original PDF and opens a highlight review from the same scan. **Save positions** accepts the measure boxes and positions together. **Cancel** discards the draft. Choose **Use existing scan** under **Set up note cursor…** or **Edit note positions…** to review it again, including after library reopen. During playback the PDF shows a measure box and a vertical strip at the current note or chord. Notes sounding together share the strip.
 
@@ -143,7 +145,7 @@ Resume to return to the two-measure window. A loop restart clears the loop range
 
 ### Beat guide trial and Guitar Trainer handoff
 
-For a single-part MusicXML or MXL file with printed note positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. This happens automatically after you mark the measures. You can keep using saved positions for the optional vertical cursor.
+For a single-part MusicXML or MXL file with printed note positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. On image-only scores a wider timed strip can already cover a matched head. The vertical cursor uses the head itself, which can be off-center in that strip.
 
 The [Audiveris handoff for Guitar Trainer](AUDIVERIS_GUITAR_HANDOFF.md) covers PDF-to-score conversion, optional printed-note highlights, the review editor, implementation commits and the existing guitar workflows to check before porting.
 

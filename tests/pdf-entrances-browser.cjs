@@ -96,6 +96,12 @@ async function main(){
       assert.equal(await page.evaluate(()=>osmd.cursor.Iterator.CurrentMeasureIndex),m-1);
     }
     await openPdfMenu(page);
+    const notes=el('pdf-show-notes');
+    assert(await notes.isEnabled() && !await notes.isChecked());
+    const snapshot=()=>page.evaluate(()=>CompanionPDF.attachment().pdf);
+    const before=await snapshot();
+    await notes.check();
+    assert.deepEqual(await snapshot(),{...before,showAutomaticNotes:true},'No setup or generated saved points');
     await el('pdf-visit').selectOption('0');
     await el('btn-practice').click();await el('mode-realtime').check();await el('btn-practice').click();
     await page.evaluate(()=>{
@@ -114,7 +120,10 @@ async function main(){
           box.classList.add('current');
           shift=Math.abs(rect.left-other.left)+Math.abs(rect.right-other.right);
         }
+        const cursor=getComputedStyle(active[0],'::after');
         entrances.push({m:Number(box.dataset.measure),t:t-m.AbsoluteTimestamp.RealValue,shift,
+          kind:active[0].dataset.printedPosition,
+          cursor:(rect.x+parseFloat(cursor.left)-paper.x)*1440/paper.width,
           count:active.length,x:(rect.x-paper.x)*1440/paper.width,
           center:(rect.x+rect.width/2-paper.x)*1440/paper.width});
       };
@@ -129,6 +138,8 @@ async function main(){
     // This checks the final reader output, including the actual staff pair.
     const second=events.find(e=>e.m===5 && e.t===.25);
     assert(Math.abs(second.center-231)<5,JSON.stringify(second));
+    assert.equal(second.kind,'automatic');
+    assert(Math.abs(second.cursor-231)<5,JSON.stringify(second));
     assert(second.shift<.1,'The active measure border must not move a matched strip');
     console.log('Bass-first measure, second strip center',second.center.toFixed(1));
     for(const {m,first} of openings){
@@ -142,6 +153,43 @@ async function main(){
       for(const entry of row.filter(e=>e.t===expected[0]))assert(Math.abs(position(entry)-first)<6,JSON.stringify(entry));
       console.log('Measure',m,'first strip',position(row[0]).toFixed(1),'expected',first,'attacks',row.length);
     }
+    // No XML positions here. Feed two adjacent continuations between real
+    // attacks to exercise a hold with feedback off and no additional markers.
+    await page.locator('.pdf-boxes button[data-measure="5"]').click({position:{x:2,y:6}});
+    const hold = await page.evaluate(()=>{
+      const m=osmd.Sheet.SourceMeasures[4], step=m.Duration.RealValue/32;
+      const t=m.AbsoluteTimestamp.RealValue + .25*m.Duration.RealValue;
+      const note={isRest:()=>false}, tied={...note,NoteTie:{StartNote:note}};
+      const cursor=()=>document.querySelector('.pdf-tie-cursor')?.getBoundingClientRect().left;
+      function play(i,...notes) {
+        const column={Timestamp:{RealValue:t+i*step-m.AbsoluteTimestamp.RealValue},
+          StaffEntries:notes.map(n=>({VoiceEntries:[{Notes:[n]}]}))};
+        CompanionPDF.beginBeat({AbsoluteTimestamp:m.AbsoluteTimestamp,Duration:m.Duration,
+          VerticalSourceStaffEntryContainers:[column]},t+i*step,4*step);
+        const x=cursor();
+        CompanionPDF.finishBeat([]);
+        return x;
+      }
+      function attack() {
+        CompanionPDF.beginBeat(m,t,4*step);
+        const mark=document.querySelector('.pdf-beat-mark.active-event');
+        const x=mark.getBoundingClientRect().left+parseFloat(getComputedStyle(mark,'::after').left);
+        CompanionPDF.finishBeat([]);
+        return x;
+      }
+      const x=attack(), first=play(1,tied), second=play(2,tied);
+      const mixed=play(3,tied,note);
+      attack();
+      const rest=play(1,{isRest:()=>true});
+      const afterRest=play(2,tied);
+      attack();
+      const gap=play(2,tied);
+      attack();
+      play(1,tied);
+      CompanionPDF.cancelBeat();
+      return [Math.abs(first-x)<.1,Math.abs(second-x)<.1,mixed,rest,afterRest,gap,cursor()];
+    });
+    assert.deepEqual(hold,[true,true,undefined,undefined,undefined,undefined,undefined]);
   }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

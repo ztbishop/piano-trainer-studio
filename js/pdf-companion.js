@@ -12,7 +12,7 @@ import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
-import {printedSources} from './pdf-written-beats.js';
+import {onlyTiedNotes, printedSources} from './pdf-written-beats.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 
 export function measureBox(page, a, b) {
@@ -32,10 +32,17 @@ function initPdfCompanion() {
   const scrollSpace = byId('scroll-space'), autoScroll = document.getElementById('check-autoscroll');
   let pdf, documentTask, key, boxes = {}, page = 1, editing = false, mode = 'pdf', generation = 0;
   // When a box is cleared, its note positions still need their original printed coordinate frame.
-  let noteAnchors = {}, showMeasureBoxes = true;
+  let noteAnchors = {}, showMeasureBoxes = true, showAutomaticNotes = false;
   const showBoxes = byId('show-boxes'), showNotes = byId('show-notes');
   const noteGuide = number => (noteAnchors[number] || boxes[number])?.highlights;
   const reviewBoxes = () => ({...boxes,...noteAnchors});
+  const savedGuides = () => Object.values(reviewBoxes()).filter(box=>box.highlights);
+  function cursorMode(number) {
+    const guide = noteGuide(number);
+    // A saved measure owns its gaps too. Never fill them during practice.
+    if (guide) return guide.enabled === false ? null : 'saved';
+    return showAutomaticNotes ? 'automatic' : null;
+  }
   let drag, current, visits = [], mapping = [], currentVisit = 0, displayTime;
   const display = initPdfViewLayout(value => {
     mode = value;
@@ -122,12 +129,14 @@ function initPdfCompanion() {
       }
       // Keep the live reader and local cache on the last save until the
       // library transaction succeeds. A failed review can be retried or cancelled.
+      const enabled = reviewed.some(row=>row.enabled!==false);
       if (libraryId) {
-        await persistMapping({...markerData(),boxes:nextBoxes,noteAnchors:nextAnchors});
+        await persistMapping({...markerData(),boxes:nextBoxes,noteAnchors:nextAnchors,showAutomaticNotes:enabled});
         checkDraft();
       }
       boxes = nextBoxes;
       noteAnchors = nextAnchors;
+      showAutomaticNotes = enabled;
       rememberBoxes();
       finishMarking();
     },startMeasure,summary);
@@ -156,7 +165,7 @@ function initPdfCompanion() {
           }};
       },
       review({rows,summary}){
-        if (!showNotes.disabled && !showNotes.checked) for (const row of rows) row.enabled=false;
+        if (savedGuides().length && !showNotes.checked) for (const row of rows) row.enabled=false;
         setup.close();
         reviewHighlights(rows,{saved:true,summary,startMeasure:editing ? Number(measure.value) : mapping[currentVisit]});
       }
@@ -219,7 +228,7 @@ function initPdfCompanion() {
   };
   const pagesRoot=byId('pages');
   const renderCorrections=scanReviewControls({byId,pagesRoot,scroll,goPage,refresh:describeReview});
-  let beat, reviewingBeats = false;
+  let beat, previousCursor, tieLine, reviewingBeats = false;
   const recentVisits = [];
   const openings = new WeakMap();
   const mistakes = new Set();
@@ -233,7 +242,12 @@ function initPdfCompanion() {
     beatMark.classList.toggle('live-wrong', AppState.feedbackEnabled && wrongKeys.size > 0);
     beatMark.classList.toggle('live-correct', AppState.feedbackEnabled && AppState.heldCorrectNotes.size > 0);
   }
+  function clearCursor() {
+    tieLine?.remove();
+    tieLine = previousCursor = undefined;
+  }
   function cancelBeat() {
+    clearCursor();
     beat?.node.remove();
     beat = undefined;
   }
@@ -277,6 +291,7 @@ function initPdfCompanion() {
   }
   function beginBeat(measure, timestamp, beats) {
     if (!pdf || editing) return;
+    const prior = previousCursor;
     cancelBeat();
     const number = mapping[currentVisit];
     if (recentVisits.at(-1)?.index !== currentVisit) {
@@ -287,6 +302,15 @@ function initPdfCompanion() {
     const start = (timestamp - measure.AbsoluteTimestamp.RealValue) / measure.Duration.RealValue;
     const end = Math.min(1, start + beats / 4 / measure.Duration.RealValue);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) return;
+    if (cursorMode(number) && onlyTiedNotes(measure,timestamp)) {
+      const adjacent = prior && Math.abs(prior.nextTime - timestamp)<1e-7;
+      tieLine = reader.tieCursor(number,start,adjacent ? prior.node : null);
+      if (tieLine) {
+        previousCursor = {node:tieLine,nextTime:timestamp+beats/4};
+        if (!view.hidden && autoScroll.checked && tieLine.parentElement.dataset.measure===String(number))
+          reader.followBeat(tieLine);
+      }
+    }
     if (!openings.has(measure)) openings.set(measure,measureOpening(measure,isRenderableAttackNote));
     const opening = openings.get(measure);
     if (opening && !opening.priorPrintedNote && start + 1e-8 < opening.fraction) return;
@@ -314,6 +338,7 @@ function initPdfCompanion() {
       }
     }
     beat = {number, start, end, opening, spot, node, wrong:false};
+    if (!tieLine) previousCursor = {node,nextTime:timestamp+beats/4};
     updateBeatColor();
     if (!view.hidden && autoScroll.checked) reader.followBeat(node);
   }
@@ -332,7 +357,11 @@ function initPdfCompanion() {
         if (event.node) drawResult(event);
       };
       return refresh;
-    } else cancelBeat();
+    } else {
+      // Keep the last printed location until the next column is known.
+      beat.node.remove();
+      beat = undefined;
+    }
   }
   let sourceMapping, sources;
   function sourceFor(number) {
@@ -351,7 +380,7 @@ function initPdfCompanion() {
     } else {page=number;pageSelect.value=String(number);}
   },message,printedMeasure,() => {
     if (beat && !view.hidden && !editing && autoScroll.checked) reader.followBeat(beat.node);
-  },number => noteGuide(number)?.enabled !== false, sourceFor, source=>scanLayout?.beats?.[source-1]);
+  },cursorMode, sourceFor, source=>scanLayout?.beats?.[source-1]);
   function message(text) {
     const status = byId('status');
     status.textContent = text;
@@ -362,19 +391,20 @@ function initPdfCompanion() {
     attachStatus.hidden = !text;
   }
   function markerData() {
-    return {boxes, mapping, noteAnchors, showMeasureBoxes};
+    return {boxes, mapping, noteAnchors, showMeasureBoxes, showAutomaticNotes};
   }
   function updateMarkerControls() {
     byId('marker-controls').hidden = !pdf;
     pagesRoot.classList.toggle('hide-measure-boxes', !showMeasureBoxes);
-    const guides = Object.values(reviewBoxes()).filter(box=>box.highlights);
+    const guides = savedGuides();
     showBoxes.checked = showMeasureBoxes;
     showBoxes.disabled = byId('clear-boxes').disabled = !Object.keys(boxes).length;
-    showNotes.disabled = byId('clear-notes').disabled = !guides.length;
+    showNotes.disabled = showBoxes.disabled && !guides.length;
+    byId('clear-notes').disabled = !guides.length;
     byId('resume-positions').textContent = guides.length ? 'Edit note positions…' : 'Set up note cursor…';
     byId('edit-positions').hidden = byId('clear-notes').hidden = !guides.length;
     byId('reuse').hidden = !scanXml;
-    showNotes.checked = guides.some(box=>box.highlights.enabled !== false);
+    showNotes.checked = (!showBoxes.disabled && showAutomaticNotes) || guides.some(box=>box.highlights.enabled !== false);
     showNotes.indeterminate = showNotes.checked && guides.some(box=>box.highlights.enabled === false);
   }
   async function persistMapping(data) {
@@ -878,12 +908,13 @@ function initPdfCompanion() {
   }
   function reset() {
     generation++;
+    clearCursor();
     attachedFile = attachedHash = boundScoreId = null; needsRetry = false;
     scanSource = scanXml = scanLayout = undefined;
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; mode = 'pdf'; displayTime = undefined;
-    noteAnchors = {}; showMeasureBoxes = true;
+    noteAnchors = {}; showMeasureBoxes = true; showAutomaticNotes = false;
     updateMarkerControls();
     current = undefined; loopKey = undefined; currentVisit = 0;
     file.value = ''; attach.disabled = true;
@@ -937,6 +968,8 @@ function initPdfCompanion() {
       pdf = loaded; key = storageKey; boxes = saved?.boxes || {};
       noteAnchors = LibraryPDF.validBoxes(saved?.noteAnchors,loaded.numPages) ? saved.noteAnchors : {};
       showMeasureBoxes = saved?.showMeasureBoxes !== false;
+      // Older attachments expressed the cursor preference only on saved guides.
+      showAutomaticNotes = saved?.showAutomaticNotes ?? savedGuides().some(box=>box.highlights.enabled !== false);
       const sourceHash = xml && (createdFromScan || saved?.scanSource) && scoreContentFingerprint(xml,'audiveris-layout');
       scanSource = sourceHash && (createdFromScan || saved?.scanSource===sourceHash) ? sourceHash : undefined;
       scanXml = scanSource ? xml : undefined;
@@ -968,7 +1001,7 @@ function initPdfCompanion() {
       byId('first').value = String(mapping[0] ?? 1);
       displayTime = osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue;
       mode = initialView; updateAttachStatus(''); hideToolbarPanels();
-      const offerScan = createdFromScan && scanXml && showNotes.disabled;
+      const offerScan = createdFromScan && scanXml && !savedGuides().length;
       setEditing(mode === 'pdf' && (offerScan || (!Object.keys(boxes).length && showNotes.disabled)));
       currentVisit = visitIndex(visits, osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
       sync();
@@ -1087,6 +1120,8 @@ function initPdfCompanion() {
     saveBoxes();
   };
   showNotes.onchange = () => {
+    showAutomaticNotes = showNotes.checked;
+    if (!showAutomaticNotes) clearCursor();
     for (const box of Object.values(reviewBoxes())) {
       if (box.highlights) box.highlights.enabled = showNotes.checked;
     }
@@ -1105,6 +1140,7 @@ function initPdfCompanion() {
     } else {
       for (const box of Object.values(boxes)) delete box.highlights;
       noteAnchors = {};
+      showAutomaticNotes = false;
     }
     saveBoxes();
     reader.populate(boxes,boxElement,noteAnchors);
@@ -1124,7 +1160,7 @@ function initPdfCompanion() {
     hideToolbarPanels(true);
     pausePlaybackFromToolbar();
     boxes = {};
-    noteAnchors = {}; showMeasureBoxes = true;
+    noteAnchors = {}; showMeasureBoxes = true; showAutomaticNotes = false;
     mapping = visits.map(visit => visit.measure);
     saveBoxes({forgetLocal:true});
     describeRangeChoices(0, visits.length - 1);

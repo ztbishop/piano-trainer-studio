@@ -375,6 +375,15 @@ async function main() {
     await p.setViewportSize({width:1240,height:820});
     await open(title);
     assert.deepEqual(await snapshot(),boxesOnly);
+    await menu();
+    const cursor = p.locator('#pdf-show-notes');
+    assert(await cursor.isEnabled() && !await cursor.isChecked());
+    await cursor.check();
+    assert.equal(await p.evaluate(()=>CompanionPDF.hasUnsavedPdf()),false);
+    await open(title);
+    assert.deepEqual(await snapshot(),{...boxesOnly,showAutomaticNotes:true});
+    await menu();
+    assert(await cursor.isChecked());
     console.log('Verified four marker combinations, independent clears, repeat mappings, Save a copy, reopen and backup restore.');
   } finally { await browser.close(); }
 }

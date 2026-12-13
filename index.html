@@ -223,9 +223,9 @@
                                     <legend>Practice markers</legend>
                                     <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box and beat line</label>
                                     <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
-                                    <small id="pdf-beat-help">The beat line runs automatically in marked measures.</small>
-                                    <label><input id="pdf-show-notes" type="checkbox"> Precise note cursor</label>
+                                    <label title="Follow matched notes in marked measures. Saved positions take priority."><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-beat-help"> Precise note cursor</label>
                                     <button id="pdf-resume-positions" type="button" aria-haspopup="dialog">Set up note cursor…</button>
+                                    <small id="pdf-beat-help">Both guides work automatically in marked measures. The cursor skips unmatched notes.</small>
                                 </fieldset>
                                 <button type="button" id="pdf-forget" hidden title="Clear boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
                             </div>

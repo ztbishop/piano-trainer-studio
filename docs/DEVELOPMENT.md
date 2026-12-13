@@ -69,6 +69,7 @@ Use a disposable Chrome profile with the local server, Chrome and Playwright. Se
 | Script | Regression coverage |
 | --- | --- |
 | [practice-ui-browser.cjs](../tests/practice-ui-browser.cjs) | First launch, keyboard focus and Escape, all 88 key targets at 320, 390, 768 and 1280 px, deferred samples, stable transport height, grading, loop retry and saved key size |
+| [menu-appearance-browser.cjs](../tests/menu-appearance-browser.cjs) | Dark toolbar menus, library actions, PDF controls, disabled labels, Tempo in all themes and marker row alignment at 320–1440 px |
 | [practice-history.cjs](../tests/practice-history.cjs) | Isolated history recorder, 50-entry merge cap, exact duplicates, eligibility, deferred writes, repeated completions, corrected review ranking, malformed data, quota and blocked storage |
 | [practice-transfer-browser.cjs](../tests/practice-transfer-browser.cjs) | Disposable Chrome profiles, full and folder transfers, preview, pending history, score and hand mismatch, legacy rows, temporary loop protection, Speed Trainer, keyboard focus, phone layout, MXL identity, conflicts, stale transaction, quota and access denial. Uses injected grades and storage errors. |
 | [practice-history-browser.cjs](../tests/practice-history-browser.cjs) | Simulated Web MIDI, zero and partial grades, pause, single-measure and range selection from results, cursor and saved loop state, repeated loops in all modes, reload, clear confirmation, saved loop and results preservation, light and dark layouts from 320 to 1280 px. Set `PT_SCREENSHOTS` to an existing output directory for screenshots. |
@@ -352,6 +353,16 @@ On December 13, 2026, isolated Chrome profiles opened the six-page *Clair de Lun
 The old strips still covered the heads, but the active box border shifted their centers toward the middle of the measure. Full Realtime playback at 200% and 1440 px also passed 773/773, with a maximum error of 1.11 PDF points. The six hidden playback notes in measure 26 produced no additional strips. Rests, tied continuations and grace notes are outside the printed attack count.
 
 Separately cleared two marks in the vertical cursor editor, filled them by clicking, confirmed automatic selection across measures and reopened the saved positions. Run `tests/pdf-entrances-browser.cjs`, `tests/pdf-marker-controls-browser.cjs` and `tests/pdf-highlight-review-browser.cjs` for repeatable checks without the private files. Other editions, physical tablets and MIDI hardware remain separate checks.
+
+### Automatic vertical PDF cursor
+
+On December 13, 2026, the same *Clair de Lune* MXL and PDF were opened in isolated Chrome profiles. After accepting the 72 boxes, checking **Precise note cursor** required no setup, saved positions or Audiveris. At 1440 × 910 and 390 × 844, driving the reader at the written starts put the vertical line within two PDF points of all 773 printed attacks, both alone and with the horizontal guide. The reference used the [independent glyph comparison](#pitch-and-timing-checks-for-pdf-cursors). Realtime and simulated Wait input also exercised the opening two attacks and all four visibility combinations.
+
+In live Realtime playback at 200% through measure 17, the old cursor disappeared at all eight tie-only columns. After the fix, all eight were within 0.32 PDF points of their printed heads with zero expected attacks. All 97 new attacks, including chords with simultaneous ties, were within 0.38 points. Rests stayed clear. The same checks passed with saved positions and the horizontal guide hidden. The horizontal guide can still show a timed interval during a tie. Its center can differ from the vertical line.
+
+Wait for Me and Follow Me advanced past the two tie-only events in measures 1–2 with simulated input. With saved positions, boxes cleared and feedback off, both ties held the previous line until the next attack. Reset removed the line.
+
+Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for automatic placement, consecutive holds, mixed voices, rests and cancellation, and [the marker checks](../tests/pdf-marker-controls-browser.cjs) for saved gaps and reopening a checkbox-only preference. Physical MIDI, touch devices and tied notes across structural jumps need separate checks.
 
 ### Pitch and timing checks for PDF cursors
 

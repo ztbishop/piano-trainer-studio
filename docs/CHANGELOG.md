@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 13, 2026 — Automatic vertical PDF cursor and menu readability
+
+Checking **Precise note cursor** uses the matches in marked measures. Saved corrections and gaps take priority. The cursor follows verified tie continuations or holds the previous position without adding practice targets. [Validation](DEVELOPMENT.md#automatic-vertical-pdf-cursor)
+
+The PDF menu pairs each marker with its action and stacks them on narrow screens. Disabled metronome options and other muted controls stay readable in dark mode.
+
 ## December 13, 2026 — Automatic PDF beat line and note corrections
 
 The automatic guide accounts for the current measure border and skips hidden playback notes. The PDF menu explains when the beat line runs and distinguishes a full reset from clearing boxes. The note editor confirms each accepted click above the save button. A rescan keeps manual positions even where the matcher returns no position. [Clair de Lune checks](DEVELOPMENT.md#automatic-pdf-beat-line)

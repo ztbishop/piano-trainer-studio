@@ -3,6 +3,24 @@ import {locateBeatStrips} from './pdf-beat-placement.js';
 import {timeKey} from './pdf-audiveris.js';
 import {xmlBeatStrips} from './pdf-xml-beats.js';
 
+// The live iterator has already advanced by the time the PDF is updated.
+// Check the written column on both staves, regardless of practice hand.
+export function onlyTiedNotes(measure, timestamp) {
+  const local = timestamp - measure.AbsoluteTimestamp.RealValue;
+  const column = measure.VerticalSourceStaffEntryContainers?.find(c=>Math.abs(c.Timestamp.RealValue-local)<1e-7);
+  let continuation = false;
+  for (const staff of column?.StaffEntries || []) {
+    for (const voice of staff?.VoiceEntries || []) {
+      for (const note of voice.Notes) {
+        if (isRenderableAttackNote(note)) return false;
+        if (note.NoteTie?.StartNote && note.NoteTie.StartNote !== note && !note.isRest() &&
+            note.PrintObject !== false && note.Notehead !== 'none' && !note.isCueNote) continuation = true;
+      }
+    }
+  }
+  return continuation;
+}
+
 // Each box may be visited repeatedly. If different written measures share it,
 // stay with the time-based guide rather than borrowing another visit's pitches.
 export function printedSources(mapping, visits) {

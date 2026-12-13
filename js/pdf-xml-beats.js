@@ -8,7 +8,7 @@ export function readXmlBeats(bars,pageWidth) {
   return bars.map(bar=>{
     const width=Number(bar.getAttribute('width'));
     let cursor=0, onset=0, duration=0, usable=true;
-    const columns=new Map(), hidden=new Map();
+    const columns=new Map(), hidden=new Map(), continuations=new Map();
     for(const el of bar.children) {
       const type=el.localName;
       if(type==='attributes') {
@@ -36,8 +36,8 @@ export function readXmlBeats(bars,pageWidth) {
         cursor+=length;
       }
       duration=Math.max(duration,cursor);
-      if(type==='forward' || !el.querySelector('pitch') ||
-          el.querySelector('cue,tie[type="stop"],tied[type="stop"]')) continue;
+      if(type==='forward' || !el.querySelector('pitch') || el.querySelector('cue')) continue;
+      const continuation=el.querySelector('tie[type="stop"],tied[type="stop"]');
       const time=Math.round(onset*1e8)/1e8;
       const letter='CDEFGAB'.indexOf(el.querySelector('pitch > step')?.textContent);
       const octave=Number(el.querySelector('pitch > octave')?.textContent);
@@ -46,39 +46,64 @@ export function readXmlBeats(bars,pageWidth) {
       // A playback voice can spell out a rolled chord in several hidden notes.
       // Keep their timing and pitches separate from the printed columns.
       if (el.getAttribute('print-object')==='no') {
+        if (continuation) continue;
         if (!hidden.has(time)) hidden.set(time,new Set());
         hidden.get(time).add(midi).add(midi+transpose);
         continue;
       }
-      if(!el.hasAttribute('default-x')) {usable=false;continue;}
       // MusicXML tenths locate the left edge. A standard head is about
       // twelve tenths wide. Keep the leading head of a staggered chord.
       const x=Number(el.getAttribute('default-x'))+6;
-      if(!(x>0 && x<width)) {usable=false;continue;}
+      if(!el.hasAttribute('default-x') || !(x>0 && x<width)) {
+        if (!continuation) usable=false;
+        continue;
+      }
       const staff=Number(el.querySelector('staff')?.textContent || 1)-1;
       const pitch=octave*7+letter;
       const y=el.hasAttribute('default-y') ? Number(el.getAttribute('default-y')) : null;
-      if (!columns.has(time)) columns.set(time,{x,notes:[]});
-      const column=columns.get(time);
+      const group=continuation ? continuations : columns;
+      if (!group.has(time)) group.set(time,{x,notes:[]});
+      const column=group.get(time);
       column.x=Math.min(column.x,x);
       column.notes.push({x,staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff)});
     }
-    if(!usable || !(duration>0) || !columns.size || columns.size>64) return null;
+    if(!usable || !(duration>0) || (!columns.size && !continuations.size) || columns.size>64) return null;
     const points=Array.from(columns,([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
     const playbackOnly=Array.from(hidden,([time,pitches])=>({start:time/duration,pitches}))
       .filter(h=>!points.some(p=>Math.abs(p.start-h.start)<.001));
-    return {width,pageWidth,points,playbackOnly};
+    // A simultaneous fresh attack owns the cursor, even on the other staff.
+    const ties=Array.from(continuations).filter(([time])=>!columns.has(time))
+      .map(([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
+    return {width,pageWidth,points,playbackOnly,ties};
   });
+}
+
+function printUnit(box,{width,pageWidth}) {
+  const span=pageWidth>0 ? width/pageWidth : box.w;
+  if (!(span>0) || Math.abs(span-box.w)>Math.min(.02,box.w*.1)) return null;
+  return span/width;
+}
+
+// Display only. Check the printed pitch separately so a missing tie head
+// cannot affect any attack, saved marker, editor count or playback requirement.
+export function printedTiePositions(box,glyphs,bar,raster) {
+  if (!bar?.ties?.length || bar.ties.length>64 || !raster) return [];
+  const {ties}=bar, unit=printUnit(box,bar);
+  if (!unit) return [];
+  const matched=matchPrintedPitches(box,{...bar,points:ties},ties,unit,glyphs ?? [],raster);
+  const positions=[];
+  matched?.forEach((strip,i)=>{
+    if (strip && !strip.estimated) positions.push({start:ties[i].start,x:(strip.start+strip.end)/2});
+  });
+  return positions;
 }
 
 // Require the same rhythm and independent evidence from the PDF. A PDF
 // text run may contain several heads with no individual coordinates.
 export function xmlBeatStrips(box,glyphs,attacks,bar,raster) {
-  if(!bar || !attacks?.length) return null;
-  const {width,pageWidth,points}=bar;
-  const span=pageWidth>0 ? width/pageWidth : box.w;
-  if(!(span>0) || Math.abs(span-box.w)>Math.min(.02,box.w*.1)) return null;
-  const unit=span/width, right=box.x+box.w;
+  if(!bar?.points?.length || !attacks?.length) return null;
+  const {width,points}=bar, unit=printUnit(box,bar), right=box.x+box.w;
+  if (!unit) return null;
   if (raster && points.every(p=>p.notes?.length)) {
     const matches=matchPrintedPitches(box,bar,attacks,unit,glyphs ?? [],raster);
     if (matches!==undefined) return matches;

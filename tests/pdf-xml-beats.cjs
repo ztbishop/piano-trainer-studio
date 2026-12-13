@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 module.exports=async function checkXmlBeats(page){
   const result=await page.evaluate(async()=>{
     const {parseScanLayout}=await import('/js/pdf-scan-hints.js');
-    const {xmlBeatStrips}=await import('/js/pdf-xml-beats.js');
+    const {xmlBeatStrips,printedTiePositions}=await import('/js/pdf-xml-beats.js');
     const {adjustedBeatStrip}=await import('/js/pdf-beat-placement.js');
     const note=(x,extra='')=>'<note default-x="'+x+'">'+extra+
       '<pitch><step>C</step><octave>4</octave></pitch><duration>2</duration></note>';
@@ -33,6 +33,11 @@ module.exports=async function checkXmlBeats(page){
     const placed=(marks,pitch=61)=>xmlBeatStrips({...box,y:.32,h:.16},marks,
       [...attacks,{start:.875}].map(a=>({...a,pitches:new Set([pitch])})),pitched,page);
     const checked=placed(marks);
+    // The original tie overlaps a new attack. Only a tie on its own gets
+    // a separate cursor stop, and only with matching printed evidence.
+    const tied=layout(part.replace(note(168)+note(294),note(168,'<tie type="stop"/>')+note(294))).beats[0];
+    const tieSpots=glyphs=>printedTiePositions({...box,y:.32,h:.16},glyphs,tied,page);
+    const ties=tieSpots(marks).map(p=>[p.start,Math.round(1000*(box.x+box.w*p.x))]);
     // A hidden voice shares one printed onset and adds a playback-only one.
     const hidden=note(0).replace('default-x="0"','print-object="no"');
     const rolled=layout(part.replace('<note><rest/><duration>2</duration></note>',hidden)
@@ -74,6 +79,7 @@ module.exports=async function checkXmlBeats(page){
     rows[1].points[1].x=.6;
     rows[1].points[1].candidates.push(.7);
     return {
+      ties,mixed:bar.ties,missing:tieSpots(marks.filter(g=>g.x!==.274)),attacks:tied.points.map(p=>p.start),
       draft,reads,original:saved.points[1],enabled:rows[1].enabled,
       hidden:rolled.playbackOnly.map(h=>[h.start,...h.pitches]),
       reopened:reopened.rows[0].points.map(p=>p.x===.95?'saved':p.x!==null),
@@ -95,6 +101,7 @@ module.exports=async function checkXmlBeats(page){
     };
   });
   assert.deepEqual(result,{draft:[[202,274,400],[null,180,400],[null,null,null]],reads:3,estimated:[87500000],
+    ties:[[.5,274]],mixed:[],missing:[],attacks:[.25,.75],
     hidden:[[0,60]],reopened:[true,true,true,'saved'],
     clefChange:[true,true,true,false],wrongAccidental:null,wrongHeight:null,
     original:{t:50000000,x:.23,candidates:[.4]},enabled:false,
