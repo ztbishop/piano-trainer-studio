@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] Check the printed page for missing cursor positions when creating a practice score or reusing its scan. [Regression results](DEVELOPMENT.md#checking-gaps-in-generated-cursor-drafts)
+
 - [x] Import and review image pages and straighten existing PDF scans. [Chrome checks](DEVELOPMENT.md#images-and-scanned-pdfs) cover both Clair editions, Arirang, cleanup and marker storage.
 - [ ] Review the three-measure difference between the desktop transcription of the six-page Arirang scan and the matching MXL before using that transcription for grading. [Observed counts](DEVELOPMENT.md#images-and-scanned-pdfs)
 - [ ] Check real phone photos with glare and curved paper on a touch device. Current evidence covers simulated lighting, skew and perspective.

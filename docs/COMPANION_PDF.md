@@ -71,6 +71,8 @@ During practice, a narrow translucent vertical band crosses the staff at each ma
 
 **Create practice score from PDF** attaches the original PDF and opens a highlight review from the same scan. **Save positions** accepts the measure boxes and positions together. **Cancel** discards the draft. Choose **Use existing scan** under **Adjust note positions…** or **Edit note positions…** to review it again, including after library reopen. During playback the PDF shows a measure box and a vertical strip at the current note or chord. Notes sounding together share the strip.
 
+When you create a practice score or choose **Use existing scan**, the trainer looks for printed noteheads to fill gaps in the review. It keeps existing positions and leaves uncertain matches open for you to check. Review the draft before saving. A filled gap does not correct the pitch or rhythm in the transcription.
+
 If the review says playback skips a measure, the digital score’s repeat order never visits that written bar. You can still save its position. Compare the recognized endings with the print and correct the digital score if playback jumps to the wrong place.
 
 1. Open **Scores → PDF → Adjust note positions…** (or **Edit note positions…** if saved). Choose **Import Audiveris MXL…** for an existing export, or use **Analyze PDF with Audiveris** in the desktop launcher to create the export locally. Select a movement if prompted. A full-score export starts at the first written measure. For a shorter passage, select its starting page and printed measure before importing. [Desktop setup](../README.md#optional-desktop-pdf-analysis)

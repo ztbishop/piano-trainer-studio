@@ -72,3 +72,21 @@ export async function refineColumns(print,box,source,notes,points,restore) {
   restore(points,confirmed);
   return estimated;
 }
+
+// A scan cannot independently confirm its own recognition. Keep every
+// existing position and use only visible heads to fill holes in the draft.
+export function fillScanGaps(points, printed, raster, headWidth) {
+  const center = strip => strip && !strip.estimated ? (strip.start+strip.end)/2 : null;
+  let left=0;
+  for (const [i,point] of points.entries()) {
+    if (point.x!==null) { left=point.x; continue; }
+    const a=center(printed?.[i]), b=center(raster?.[i]);
+    if (a!=null && b!=null && Math.abs(a-b)>headWidth/2) continue;
+    const x=a ?? b;
+    const right=points.slice(i+1).find(p=>p.x!==null)?.x ?? 1;
+    if (x>left && x<right) {
+      point.x=x;
+      left=x;
+    }
+  }
+}

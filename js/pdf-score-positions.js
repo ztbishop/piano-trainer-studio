@@ -1,4 +1,6 @@
+import {fillScanGaps} from './pdf-omr-layout.js';
 import {readBeatGlyphs} from './pdf-beat-anchors.js';
+import {locateBeatStrips,noteheadWidth} from './pdf-beat-placement.js';
 import {xmlBeatStrips} from './pdf-xml-beats.js';
 import {restoreReviewedPositions} from './pdf-audiveris.js';
 import {detectPdfPage, readPdfRaster, rasterStaves} from './pdf-measure-detection.js';
@@ -15,13 +17,11 @@ export function scorePrint(pdf,layout,check) {
 
 // Keep only one page of grayscale pixels. A missing text layer can still
 // have readable noteheads, and a failed render must leave review available.
-function printReader(pdf,beats,check) {
+function pageReader(pdf,check) {
   let number, glyphs, raster;
-  return async (box,source,attacks)=>{
-    const bar=beats?.[source-1];
-    if (!bar) return null;
-    if (number!==box.page) {
-      number=box.page;
+  return async pageNumber=>{
+    if (number!==pageNumber) {
+      number=pageNumber;
       glyphs=raster=undefined;
       const page=await pdf.getPage(number).catch(()=>null);
       if (page) {
@@ -33,7 +33,40 @@ function printReader(pdf,beats,check) {
       }
       check();
     }
+    return {glyphs,raster};
+  };
+}
+
+function printReader(pdf,beats,check) {
+  const readPage=pageReader(pdf,check);
+  return async (box,source,attacks)=>{
+    const bar=beats?.[source-1];
+    if (!bar) return null;
+    const {glyphs,raster}=await readPage(box.page);
     return xmlBeatStrips(box,glyphs,attacks,bar,raster);
+  };
+}
+
+// Only for the original scan that created this practice score. Its measure
+// widths use the printable area. Keep that scale local to the PDF draft.
+export function scanGapReader(pdf,layout,check) {
+  if (!layout?.beats) return;
+  const readPage=pageReader(pdf,check);
+  return async (box,source,notes,points,pageWidth)=>{
+    const bar=layout.beats[source-1];
+    if (!bar?.points?.length || !(bar.width>0 && pageWidth>0) || points.length>64 ||
+        !points.some(p=>p.x===null) || bar.points.some(p=>!p.notes?.length || p.notes.length>24)) return;
+    const {glyphs,raster}=await readPage(box.page);
+    const attacks=notes.map(n=>({start:n.key/1e8,pitches:n.pitches}));
+    const printed=xmlBeatStrips(box,glyphs,attacks,{...bar,pageWidth},raster);
+    const columns=attacks.map(({start,pitches})=>{
+      const column=bar.points.find(p=>Math.abs(p.start-start)<.001);
+      const matches=column?.notes.filter(n=>pitches.has(n.midi) || pitches.has(n.sounding));
+      return {start,notes:matches?.map(n=>({staff:n.staff,step:n.pitch-n.bottom}))};
+    });
+    const staffCount=1+Math.max(0,...bar.points.flatMap(p=>p.notes.map(n=>n.staff)));
+    const matched=raster && locateBeatStrips(raster,box,columns,staffCount);
+    fillScanGaps(points,printed,matched,noteheadWidth(box,raster,bar));
   };
 }
 

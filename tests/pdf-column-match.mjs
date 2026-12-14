@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {match} from '../js/pdf-column-match.js';
-import {recoverOmissions,projectColumns} from '../js/pdf-omr-layout.js';
+import {scanGapReader} from '../js/pdf-score-positions.js';
+import {recoverOmissions,projectColumns,fillScanGaps} from '../js/pdf-omr-layout.js';
 
 const attack = (t,...pitches) => ({key:Math.round(t*1e8),t,pitches:new Set(pitches)});
 const column = (x,t,...pitches) => pitches.map(midi=>({x,t,midi}));
@@ -89,4 +90,65 @@ test('rests and excessive comparisons cannot invent marks or change the expected
   assert.deepEqual(match([],[]),[]);
   assert.deepEqual(xs(match(notes,[])),[null]);
   assert.deepEqual(xs(match(notes,Array(257).fill(column(.4,.125,67)))),[null]);
+});
+
+const strip = x=>({start:x-.01,end:x+.01});
+
+test('fill only confirmed scan gaps between existing positions',()=>{
+  const points=[.15,null,null,null,.7,null,null,.96].map((x,t)=>({t,x}));
+  points[2].candidates=[.2,.3];
+  fillScanGaps(points,
+    [strip(.12),strip(.31),strip(.25),strip(.73),strip(.62),strip(.8),strip(.95),strip(.97)],
+    [null,strip(.32),null,null,null,strip(.89),strip(.86),null],.06);
+  assert.deepEqual(xs(points),[.15,.31,null,null,.7,null,null,.96]);
+  assert.deepEqual(points[2].candidates,[.2,.3]);
+  assert.deepEqual(points.map(p=>p.t),[0,1,2,3,4,5,6,7]);
+});
+
+test('scan gaps ignore estimates, duplicates, bad coordinates and conflicting heads',()=>{
+  const points=Array.from({length:8},(_,t)=>({t,x:null}));
+  fillScanGaps(points,[strip(0),{...strip(.2),estimated:true},strip(.3),strip(.3),
+    strip(.51),null,strip(NaN),strip(1)], [null,null,null,null,strip(.6),strip(.7)],.08);
+  assert.deepEqual(xs(points),[null,null,.3,null,null,.7,null,null]);
+});
+
+test('generated scan projects within margins, keeps playback keys and reads only pages with gaps',async()=>{
+  let reads=0;
+  const pdf={async getPage(){
+    reads++;
+    return {getViewport:()=>({rotation:0,width:1000,height:800,convertToViewportPoint:(x,y)=>[x,y]}),
+      getTextContent:async()=>({items:[150,250,350].map(x=>({
+        str:'\uE0A4',width:10,transform:[1,0,0,1,x-5,200]
+      }))})};
+  }};
+  const box={page:1,x:.1,y:.1,w:.4,h:.35};
+  const bar={pageWidth:1160,width:400,duration:3,points:[0,1,2].map(i=>({
+    start:i/3,x:50+100*i,notes:[{staff:0,midi:60,pitch:28,bottom:32}]
+  }))};
+  const read=scanGapReader(pdf,{beats:[bar]},()=>{});
+  const notes=[0,1,2].map(i=>({t:i/4,key:Math.round(i/3*1e8),pitches:new Set([60])}));
+  const points=notes.map(({key},i)=>({t:key,x:[.14,.33,.64][i]}));
+  await read(box,1,notes,points,1000);
+  assert.equal(reads,0);
+  points[1].x=null;
+  await read(box,1,notes,points,1000);
+  assert.equal(reads,1);
+  assert.equal(bar.pageWidth,1160);
+  assert.deepEqual(points.map(p=>p.t),notes.map(n=>n.key));
+  assert.ok(Math.abs(points[1].x-.375)<1e-8);
+  assert.equal(points[0].x,.14);
+  assert.equal(points[2].x,.64);
+  points[1].x=null;
+  await read(box,1,notes,points,1000);
+  assert.equal(reads,1);
+});
+
+test('unreadable pages leave generated drafts intact and cancellation is respected',async()=>{
+  const pdf={async getPage(){throw Error('bad page');}};
+  const layout={beats:[{width:400,duration:1,points:[{start:0,x:50,notes:[{staff:0,midi:60}]}]}]};
+  const points=[{t:0,x:null,candidates:[.12]}], notes=[attack(0,60)];
+  const args=[{page:1,x:0,y:0,w:.4,h:.4},1,notes,points,1000];
+  await scanGapReader(pdf,layout,()=>{})(...args);
+  await assert.rejects(scanGapReader(pdf,layout,()=>{throw Error('scan closed');})(...args),/scan closed/);
+  assert.deepEqual(points,[{t:0,x:null,candidates:[.12]}]);
 });

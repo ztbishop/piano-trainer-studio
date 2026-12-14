@@ -330,6 +330,14 @@ The test covers keyboard and pointer disclosure, desktop and phone layout, parti
 
 ## Companion PDF checks
 
+### Checking gaps in generated cursor drafts
+
+Run `node --test tests/pdf-column-match.mjs` for ordering, conflicting and estimated centers, printable margins, unreadable pages and cancellation. Compare the same Audiveris export and original PDF before and after a change. Check every existing position and playback event, then cancel the first draft, reuse the scan, save and reopen offline.
+
+December 14, 2026. Chrome tests replayed Audiveris 5.11 exports. On the six-page Arirang scan, coverage rose from 1,080 to 1,089 of 1,090 positions. The unmasked eight-page edition stayed at 1,256 of 1,266. The solo Clair de Lune transcription still failed to open and the Chopin export still had inconsistent part layouts. All previous positions, prompts and playback events were unchanged. The additional markers lined up with visible noteheads on visual inspection. Counts measure draft coverage. Transcribed pitches and rhythms can still be wrong.
+
+With separately supplied MXL and PDF pairs, all 4,709 simulated events matched the baseline across solo Clair de Lune (773 starts), Chopin and both Arirang editions, including existing gaps. No physical MIDI device or audio output was tested.
+
 ### Audiveris PDF highlight import
 
 Run `node tests/pdf-highlight-review-browser.cjs` with Playwright, Chrome and the local server. It exercises the [Guitar Trainer ordering fix](https://github.com/ztbishop/guitar-trainer-studio/commit/515b65e36f9b331cb1f313d136edecaf8c9becca) on Piano’s two-hand fixture. It checks collisions across gaps, suggestions, partial saves, reloads, cancellation, stale reviews, failed library writes and reimport around corrected positions. It also checks the original grand-staff scale, preview padding and page boundaries at laptop and narrow widths. Set `PT_TEST_SCREENSHOTS` to an output directory to inspect the previews and warning footer.

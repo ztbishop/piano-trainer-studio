@@ -133,7 +133,7 @@ function notationLayout(doc) {
   return {bars,hasTab:!!(lowerLayout || tabStaff),tabStaff,singleStaff};
 }
 
-export async function importPositions(xml, {boxes, guide, score, first, firstPage, pages, sourceFor, readTabSystems}) {
+export async function importPositions(xml, {boxes, guide, fillGaps, score, first, firstPage, pages, sourceFor, readTabSystems}) {
   const doc = new DOMParser().parseFromString(xml,'application/xml');
   const {bars:original,hasTab,tabStaff,singleStaff} = notationLayout(doc);
   const recoveredBars=!hasTab && await recoverOmissions(original,boxes,first,score.length,guide);
@@ -203,6 +203,7 @@ export async function importPositions(xml, {boxes, guide, score, first, firstPag
       restoreReviewedPositions(points,saved.points);
       if (estimated) for (const p of saved.points) if (p.x!=null) estimated.delete(p.t);
     }
+    if (fillGaps) await fillGaps(box,source,notes,points,pw);
     const needsReview = result.groups.length !== notes.length || notes.some((note,k) => {
       const group = result.groups[k];
       return group.some(p=>Math.abs(p.t-note.t)>1e-7 || !note.pitches.has(p.midi)) ||
