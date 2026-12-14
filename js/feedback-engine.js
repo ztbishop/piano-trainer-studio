@@ -66,6 +66,7 @@ function engraveScore() {
 
 function refreshRenderedGeometry(width, afterLayout) {
     reuseCursorImage(osmd.cursor);
+    window.InstrumentVisibility?.prepareCursor(osmd);
     lastRenderedScoreWidth = width;
     GeometryEngine.invalidate();
     // Refresh geometry only: rebuilding targets would reset hits and consume reservations.
@@ -624,7 +625,7 @@ const GeometryEngine = {
         const key = `${measureIndex}|${staffIndex}`;
         if (this.measureBoxCache.has(key)) return this.measureBoxCache.get(key);
 
-        const measure = osmd?.GraphicSheet?.MeasureList?.[measureIndex]?.[staffIndex];
+        const measure = visibleSystemMeasure(measureIndex, staffIndex);
         if (!measure?.ParentStaffLine) return null;
 
         const sys = measure.ParentStaffLine.ParentMusicSystem;
@@ -691,6 +692,7 @@ const GeometryEngine = {
 
     drawStoredFeedbackMarker(marker, group) {
         if (!marker?.anchor) return;
+        if (osmd.Sheet?.Staves?.[marker.staffIndex]?.ParentInstrument?.Visible === false) return;
         const node = this.drawFeedbackMarker(marker.anchor, !!marker.isCorrect, group);
         if (AppState.isPlaying && node) this.liveFeedbackNodes.set(marker, node);
     },
@@ -737,6 +739,14 @@ const GeometryEngine = {
     }
 };
 
+// OSMD keeps the previous staff line on a hidden measure. Using that
+// detached line would offset measure shading, loop brackets and click targets.
+function visibleSystemMeasure(measureIndex, staffIndex = 0) {
+    const row = osmd?.GraphicSheet?.MeasureList?.[measureIndex];
+    const visible = measure => measure?.ParentStaffLine && measure.ParentStaff?.isVisible?.() !== false;
+    return visible(row?.[staffIndex]) ? row[staffIndex] : row?.find(visible);
+}
+
 function renderLooper() {
     GeometryEngine.renderLooper();
     window.CompanionPDF?.loopChanged();
@@ -781,7 +791,7 @@ function fullscreenSystemTop(area, paneRect, measureIndex, top, bottom, force) {
         return top;
     }
 
-    const system = osmd.GraphicSheet?.MeasureList?.[measureIndex]?.[0]?.ParentStaffLine?.ParentMusicSystem;
+    const system = visibleSystemMeasure(measureIndex)?.ParentStaffLine?.ParentMusicSystem;
     const changedSystem = system !== lastFullscreenSystem;
     lastFullscreenSystem = system;
     // Let the player pan within the current system while both staves remain visible.

@@ -8,6 +8,9 @@ window.HandAssignment = (() => {
     let voices = [];
     let defaults = {};
     let noteVoices = new WeakMap();
+    // A voice can cross staves. Keep one example of each possible role for
+    // the visibility controls without walking the playback iterator on changes.
+    const roleExamples = new Map();
     let storageWarning = '';
     const el = id => document.getElementById(id);
     const validRole = role => roles.includes(role);
@@ -44,6 +47,7 @@ window.HandAssignment = (() => {
         staffInfo = [];
         voices = [];
         noteVoices = new WeakMap();
+        roleExamples.clear();
         const doc = new DOMParser().parseFromString(xml || '', 'application/xml');
         const hasXml = validScoreXml(xml, doc);
         const parts = Array.from(doc.querySelectorAll('score-partwise > part'));
@@ -97,6 +101,9 @@ window.HandAssignment = (() => {
                     noteVoices.set(note, matches[0].key);
                     matches[0].available = true;
                 }
+                if (instruments.length > 1 && isRenderableAttackNote(note)) {
+                    roleExamples.set(staffId + '/' + (noteVoices.get(note) || ''), note);
+                }
             }));
             iterator.moveToNext();
         }
@@ -121,6 +128,16 @@ window.HandAssignment = (() => {
         }
         syncLegacyHands();
         render();
+    }
+
+    function practicedInstruments() {
+        const active = new Set();
+        for (const note of roleExamples.values()) {
+            if (AppState.practice[roleForNote(note)]) {
+                active.add(osmd.Sheet.Staves[getResolvedStaffAssignmentIdFromNote(note) - 1]?.ParentInstrument);
+            }
+        }
+        return active;
     }
 
     function suggestion(v) {
@@ -161,6 +178,7 @@ window.HandAssignment = (() => {
             buildExpectedNotesFromEntries(it.CurrentVoiceEntries || [], it.CurrentMeasureIndex, it.currentTimeStamp?.RealValue ?? null);
             renderVirtualKeyboard(it.CurrentVoiceEntries || [], it.CurrentMeasureIndex, it.currentTimeStamp?.RealValue ?? null);
         }
+        window.InstrumentVisibility?.sync();
         render();
     }
     function setCompact(left, right) {
@@ -262,7 +280,7 @@ window.HandAssignment = (() => {
         render();
     }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
-        scoreIdentity: () => storageKey, sourceIdentity,
+        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments,
         playAccompaniment: () => state?.playAccompaniment !== false,
         snapshot: () => JSON.parse(JSON.stringify({ state, voices, staffInfo })) };
 })();

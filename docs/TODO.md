@@ -4,6 +4,10 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Show optional instruments per score and keep every practiced instrument visible.** [Chrome checks](DEVELOPMENT.md#visible-instruments) cover assignments, saved views, cursor placement and grading continuity.
+- [ ] **Modern Guitar Pro import.** Two GP 8.1.3 examples failed in the existing converter before display selection. A duet export triggered a conversion error and a seven-track file produced no playable measures. [Earlier formats passed](DEVELOPMENT.md#visible-instruments).
+- [ ] **Directions from hidden instruments.** In the violin and piano *Clair de Lune* MXL, OSMD still displays the violin instruction and a duplicate expression above the piano-only staff. The [visibility checks](DEVELOPMENT.md#visible-instruments) found no displaced notes.
+
 - [x] **Offer just the current PDF measure for different printed arrangements.** [Chrome checks](DEVELOPMENT.md#measure-only-pdf-view) covered independent feedback visibility, saved choices and cross-score digital highlighting.
 
 - [x] **Move keyboard controls off the toolbar and measure shading to Display.** [Chrome checks](DEVELOPMENT.md#instrument-shortcuts-and-display) covered the saved choices, all 88 key targets, PDF marking and narrow split layouts with touch emulation.

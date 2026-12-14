@@ -52,6 +52,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/midi.js` = WebMIDI setup, selectors, and connection state wiring
 - `js/midi-import.js` = lazy-loaded webmscore conversion wrapper for MIDI/MuseScore/Guitar Pro imports
 - `js/hand-assignment.js` = score-specific staff/voice performance roles, suggestions, and persistence
+- `js/instrument-visibility.js` combines the saved view with the instruments required by active hands. It adapts the [notation display](RENDERING_AND_TRANSPOSE.md#instrument-visibility) without changing score data, audio or grading.
 - `js/transpose/transpose-engine.js` = MusicXML pitch/key transforms before rendering
 - `js/transpose/transpose-ui.js` = transpose controls and reload/reset coordination
 - `js/feedback-engine.js` = production feedback-note matching, anchor resolution, overlay placement and shared hidden-note checks for grading, previews and PDF positions

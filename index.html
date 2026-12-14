@@ -85,6 +85,7 @@
                 'js/feedback-debug.js',
                 'js/trainer-timing.js',
                 'js/hand-assignment.js',
+                'js/instrument-visibility.js',
                 'js/score-expression-source.js',
                 'js/score-expression.js',
                 'js/speed-trainer.js',
@@ -647,6 +648,11 @@
                     <option value="spacious">Spacious</option>
                 </select>
             </label>
+            <fieldset id="visible-instruments" hidden>
+                <legend>Visible instruments</legend>
+                <div id="instrument-choices"></div>
+                <small id="instrument-visibility-hint">Instruments you’re practicing stay visible. Change your selection in Practice → Hand assignment.</small>
+            </fieldset>
             <div class="display-popup-grid">
                 <div class="practice-row value-row display-zoom-row">
                     <label for="slider-zoom" class="practice-row-label inline-label display-zoom-label">Zoom</label>

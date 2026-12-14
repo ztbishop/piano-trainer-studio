@@ -10,6 +10,12 @@ OSMD owns MusicXML interpretation and engraving through its bundled VexFlow rend
 
 `clearFeedbackVisualStatePreserveScoring()` clears live beat marks on window resize and zoom, retaining the wrong-note review and accuracy. When the score reflows, source-backed review marks follow their original notes. Fallback marks use their recorded visit time and staff offset through the existing reflow path. Anchor refresh changes only `anchor`/`anchors` on existing targets, using their `sourceNotes`. `clearVisuals()` additionally discards the review, cancels tracked visual timers, clears holds/reservations, and updates hardware state.
 
+### Instrument visibility
+
+After hand assignment, the [instrument control](UI_CONTROLS.md#display-and-practice-controls) sets OSMD instrument visibility in source order and uses the normal geometry refresh. The original score, staff numbering and playback iterator stay intact. Measure overlays and click targets use a currently visible staff line. For a pedal crossing systems, the sheet's pedal pass looks up the visible line by its original staff identity.
+
+When only a hidden part has a new event, the cursor holds the preceding visible position in the bar or uses its first visible column. This lookup affects cursor drawing only. See [regression checks](DEVELOPMENT.md#visible-instruments).
+
 ### Notation layout
 
 In **Realtime**, **Wait for Me** and **Follow Me**, Auto Scroll keeps the current treble and bass staves in view in multi-row notation. A visible row stays in place. When either staff is clipped, the notation pane reveals both if they fit. This also applies beside a companion PDF, which follows its own printed measures.

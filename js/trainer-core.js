@@ -87,6 +87,7 @@ function syncActiveHandStateFromMode() {
     AppState.practice.right = !!settings.practice.right;
     AppState.playback.left = !!settings.playback.left;
     AppState.playback.right = !!settings.playback.right;
+    window.InstrumentVisibility?.sync();
 }
 
 function setFollowPracticeHand(hand) {
@@ -1419,6 +1420,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         HandAssignment.deactivate();
         initSongUI();
         await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData);
+        InstrumentVisibility.bind(osmd);
 
         osmd.cursor?.reset();
         restoreScoreLoop();

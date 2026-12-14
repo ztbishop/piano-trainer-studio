@@ -33,7 +33,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Hand assignment decisions
 
-`js/hand-assignment.js` assigns performance roles without changing OSMD engraving:
+`js/hand-assignment.js` assigns performance roles. The [instrument view](UI_CONTROLS.md#display-and-practice-controls) always includes active practice instruments and uses the saved selection for the others.
 
 - Roles: left hand, right hand, accompaniment, or ignore.
 - Staff mode is the default; voice mode permits hands to retain identity across staff crossings.

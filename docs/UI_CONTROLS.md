@@ -60,6 +60,10 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 ### Display and practice controls
 
+**More → Display → Visible instruments** appears for scores with multiple instruments. All start visible. Uncheck optional instruments to hide them. Each instrument marked **(practice)** stays checked and locked while any of its voices belongs to an active practice hand. A two-staff piano stays together. If no hand is active, keep at least one instrument visible.
+
+Change roles in **Practice → Hand assignment**. Assigning a hidden instrument to an active hand brings it back immediately. When it leaves practice, the saved view applies again. Showing or hiding a part leaves playback and grading unchanged.
+
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 
 **×** beside the keyboard and **Show keyboard** near the bottom of the score share the saved **More → Display → Virtual Keyboard** setting. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.

@@ -524,6 +524,12 @@ Six regular Chrome runs with audio enabled measured 248–261 ms before the hand
 
 Run `node tests/gpx-pickup-browser.cjs` against the local server for generated GP6 cases covering an ordinary first bar, rests, chords, grace notes, tuplets, independent voices, a resting part, preserved repeats and unrecognized data. To repeat the full real-file check, append the paths to the pinned GPX above and its MuseScore 4.7.6 PDF export. The script verifies the GPX hash and uses a disposable Chrome profile.
 
+### Visible instruments
+
+Run `node tests/instrument-visibility-browser.cjs` with the local server running and Playwright and Chrome available. The test adds a violin and a pedal across systems to the grand-staff fixture. It checks staff and voice assignments, Follow Me hand changes, a partially played chord in Wait, desktop and 390 px layouts, and reopening saved selections. `node tests/settings-backup.cjs` checks valid and malformed selection data.
+
+In isolated Chrome, the violin and piano arrangement of *Clair de Lune* retained all 72 measures in the supplied MXL and MIDI. Violin alone used one staff, piano alone used two, and both used three in source order. Checks covered all 808 MXL and 847 MIDI cursor steps, measure highlighting and navigation in all three layouts, and a Wait loop at measure 27 using simulated input. The selector also worked on generated Guitar Pro 3, 4 and 5 duets. Physical MIDI and tablet checks remain pending.
+
 ### Notation layout checks
 
 Run `node tests/wait-row-scroll-browser.cjs` against the local server with Chrome and Playwright. The test unrolls the four-bar grand-staff fixture into a multi-row score. A simulated Web MIDI port sends the printed pitches through the app's registered message handler. Before each row change the test positions the pane, plays the preceding bar, then leaves the new bar unplayed for 1.4 seconds. It checks the cursor and the outer VexFlow staff lines against the visible notation pane. Split runs map the repeated passage to its original two-page PDF and measure both panes independently.

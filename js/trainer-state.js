@@ -367,6 +367,13 @@ function clearSavedPreferences() {
 }
 
 const SCORE_LOOP_PREFERENCE_KEY = /^pt_scoreLoop_v1_[a-f0-9]{32}$/;
+const INSTRUMENT_VIEW_KEY = /^pt_visibleInstruments_v1_[a-f0-9]{32}$/;
+
+function validInstrumentView(saved) {
+    return Array.isArray(saved?.indices) && saved.indices.length > 0 &&
+        saved.indices.every(i => Number.isSafeInteger(i) && i >= 0) &&
+        new Set(saved.indices).size === saved.indices.length;
+}
 
 function scoreLoopKey(identity) {
     return /^pt_handAssignment_v1_[a-f0-9]{32}$/.test(identity) ? 'pt_scoreLoop_v1_' + identity.slice(-32) : null;
@@ -386,7 +393,7 @@ function buildSettingsBackupPayload() {
     });
 
     for (const key of appLocalStorage.keys()) {
-        if (/^pt_handAssignment_v1_[a-f0-9]{32}$/.test(key) || SCORE_LOOP_PREFERENCE_KEY.test(key)) {
+        if (/^pt_handAssignment_v1_[a-f0-9]{32}$/.test(key) || SCORE_LOOP_PREFERENCE_KEY.test(key) || INSTRUMENT_VIEW_KEY.test(key)) {
             settings[key] = appLocalStorage.getItem(key);
         }
     }
@@ -527,6 +534,12 @@ function validateSettingsBackupPayload(payload) {
             assignment[field] = roles;
         }
         normalized[key] = JSON.stringify(assignment);
+    }
+    for (const key of Object.keys(raw).filter(key => INSTRUMENT_VIEW_KEY.test(key))) {
+        if (raw[key] === null) continue;
+        const saved = jsonObject(raw[key], key);
+        if (!validInstrumentView(saved)) invalid(key, 'expected a nonempty selection of instrument indices');
+        normalized[key] = JSON.stringify({ indices: saved.indices });
     }
     for (const key of Object.keys(raw).filter(key => SCORE_LOOP_PREFERENCE_KEY.test(key))) {
         if (raw[key] === null) continue;

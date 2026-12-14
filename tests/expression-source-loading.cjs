@@ -54,6 +54,7 @@ function fixture(options = {}) {
             return options.extracted || '<score-partwise source="direct-mxl"/>';
         },
         renderScoreAndRefreshGeometry() { events.push('render'); },
+        InstrumentVisibility: { bind() {} },
         prepareReplacement() { return {renderer:osmd, install(reset) { reset(); events.push('render'); }}; },
         HandAssignment: {
             deactivate() { events.push('assignment-deactivate'); },
