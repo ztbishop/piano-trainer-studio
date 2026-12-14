@@ -44,11 +44,15 @@ function scoreRenderWidthChanged() {
 }
 
 function refreshExpectedNoteAnchors() {
-    for (const expected of AppState.expectedNotes) {
-        if (!expected.sourceNotes) continue;
+    function refresh(expected) {
+        if (!expected.sourceNotes) return;
         expected.anchors = [...new Set(expected.sourceNotes.map(note =>
             GeometryEngine.getNoteAnchor(note, expected.mIdx, expected.staffId - 1)).filter(Boolean))];
         expected.anchor = expected.anchors[0] || null;
+    }
+    for (const expected of AppState.expectedNotes) {
+        refresh(expected);
+        if (expected.tabCopy) refresh(expected.tabCopy);
     }
 }
 
@@ -1167,6 +1171,7 @@ function drawExpectedNoteFeedback(expected, isCorrect, measureIndex = expected.m
         painted.add(key);
         drawFeedbackNote(expected.midi, isCorrect, expected.staffId, measureIndex, anchor);
     }
+    if (expected.tabCopy) drawExpectedNoteFeedback(expected.tabCopy, isCorrect, measureIndex);
 }
 
 function getCursorSvgX() {
@@ -1397,6 +1402,14 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
         }
     }));
 
+    // The notation and its TAB copy share one hit/miss, but each still
+    // owns its original staff's source notes and feedback anchors.
+    HandAssignment.mergeTabCopies?.(mergedExpected, (note, tab) => { note.tabCopy = tab; });
+    HandAssignment.mergeTabCopies?.(mergedVisuals, (note, tab) => {
+        note.durationMs = Math.max(note.durationMs, tab.durationMs);
+        if (Number.isFinite(tab.endTimestamp)) note.endTimestamp = Math.max(note.endTimestamp, tab.endTimestamp);
+    });
+    HandAssignment.mergeTabCopies?.(mergedOutOfRange);
     AppState.expectedNotes = Array.from(mergedExpected.values());
     AppState.visualNotesToStart = Array.from(mergedVisuals.values());
     AppState.outOfRangeCurrentNotes = Array.from(mergedOutOfRange.values());

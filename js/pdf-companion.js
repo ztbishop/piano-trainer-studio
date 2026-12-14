@@ -161,7 +161,7 @@ function initPdfCompanion() {
             const bar=score.SourceMeasures[source-1];
             if (!bar) return null;
             const referenceNotes=attackReferenceNotes(bar);
-            return {source,keys:[...referenceNotes.keys()],referenceNotes,saved:box.highlights};
+            return {source,keys:[...referenceNotes.keys()],referenceNotes,span:bar.Duration.RealValue*4,saved:box.highlights};
           }};
       },
       review({rows,summary}){

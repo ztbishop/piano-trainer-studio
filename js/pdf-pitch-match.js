@@ -16,12 +16,12 @@ function printedBottom(clefs,staff,x,height) {
 
 // Sample only around the predicted note at the expected staff height.
 // This also works when PDF text extraction grouped several heads together.
-function rasterHead(page,staff,step,x,threshold=.68) {
+function rasterHead(page,staff,step,x,threshold=.68,headScale=1) {
   const {width,height}=page, {gap}=staff;
   const y=staff.bottom-step*gap/2;
   const start=Math.round(x*width-.35*gap), size=Math.ceil(.7*gap)+1;
   if (start<gap || start+size+gap>=width || y<gap || y+gap>=height) return;
-  const values=profile(page,staff,step,start,size);
+  const values=profile(page,staff,step,start,size,headScale);
   const best=Math.max(...values);
   if (best>=threshold) return (start+values.indexOf(best)+.5)/width;
 }
@@ -78,7 +78,8 @@ export function matchPrintedPitches(box,bar,attacks,unit,glyphs,page) {
             y+staff.gap>=s.top && y-staff.gap<=s.bottom)) continue;
         const near=heads.filter(g=>Math.abs(g.x-predicted)<4*unit);
         const head=near.find(g=>Math.abs(g.y*height-y)<.23*staff.gap);
-        const center=head?.x ?? (i===note.staff ? rasterHead(page,staff,step,predicted) : null);
+        const center=head?.x ?? (i===note.staff ? rasterHead(page,staff,step,predicted,
+          note.small ? .62 : .68, note.small ? .7 : 1) : null);
         if (center!=null) {
           xs.push(center);
           break;

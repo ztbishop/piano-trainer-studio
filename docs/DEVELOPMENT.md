@@ -467,6 +467,14 @@ These are browser animation-frame intervals for the same loop. Piano Trainer has
 
 The companion, library PDF, Speed Trainer and split-practice Chrome regressions passed. The real-score resize, clef and notehead diagnostics completed 173, 716 and 175 checks respectively. The notehead comparison recorded two differences above one SVG unit between its diagnostic positions and production anchors. The split-view tests used injected key events. Physical piano, LED and iPad acceptance remain open.
 
+### Notation and TAB checks
+
+December 14, 2026. In fresh Chrome sessions, load the guitar MXL and matching PDF, accept boxes and check **Precise note cursor** with no saved positions. Compare the beat line, precise cursor and simulated missed-note centers with the corresponding upper-staff noteheads on the correct page and bar. The Chopin Nocturne went from 0 to 546 of 546 precise positions. The eight-page Arirang went from 13 to 1,695 of 1,695 including repeats. **Place notes from score…** saved all 546 and 1,316 written starts without changing the mappings. The separate image-only Arirang PDF provided 1,662 positions across 1,695 starts. Its centers lack an independent reference.
+
+The note times and distinct pitches stayed unchanged. Simulated Wait input advanced on one B3 for Chopin and one D2 plus A3 for Arirang. In Arirang measure 59, OSMD still associates F♯ with an earlier attack than the print. The matching onset sequence allows the PDF guide to follow the notes. The parser's timing remains unchanged. Both *Clair de Lune* editions retained their previous placements, including violin alone, piano alone and both together.
+
+Run `node --test tests/pdf*.mjs`, then `node tests/pdf-entrances-browser.cjs` and `node tests/tab-grading-browser.cjs` with the local app running. Coverage includes conflicting fret text, short chords, alternate staff metadata, ordinary piano unisons, hand selection, cue-sized copies, Wait, Follow, Realtime and anchor refresh. Physical MIDI and LED checks remain separate.
+
 ### Three-staff beat and cursor checks
 
 In isolated Chrome, accept the 72 boxes on the eight-page *Clair de Lune* duet and check **Precise note cursor**. Leave saved positions empty. Switch hand assignments between violin, piano and both. Compare each attack time and pitch with the MusicXML and the center of the corresponding PDF notehead, allowing half its width. Count chords once. The live strip, automatic cursor and simulated missed-note marks aligned for 278/278 violin, 730/730 piano and 773/773 combined attacks. Removing the printed instrument names gave identical coordinates. This checks one aligned edition.

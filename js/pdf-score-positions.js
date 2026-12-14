@@ -52,7 +52,7 @@ export async function scorePositions({pdf,boxes,beats,describe,check}) {
     }
     if (!keys.length) continue;
     const strips=saved?.points.every(p=>p.x!==null) ? null : await read(box,source,keys.map((t,i)=>({
-      start:t/1e8,pitches:info.pitches?.[i] ?? new Set(referenceNotes?.get(t)?.map(n=>n.midi))
+      start:t/1e8,span:info.span,pitches:info.pitches?.[i] ?? new Set(referenceNotes?.get(t)?.map(n=>n.midi))
     })));
     const points=keys.map((t,i)=>{
       const strip=strips?.[i], candidates=saved?.points[i].candidates;

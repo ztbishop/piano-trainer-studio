@@ -38,6 +38,8 @@ Mark the measures you want to practice, then check **Scores → PDF → Practice
 
 For a duet with a single staff and a piano grand staff, use one box around all three staves for each measure. The matching MusicXML or MXL and PDF need the same printed order and spacing. Instrument names on the page are optional. Select either part or both in **Practice**. You can switch parts without rescanning. An accompaniment note can help locate a shared beat. An accompaniment-only attack adds no practice marker, and a tie advances the cursor without asking you to play again.
 
+For guitar music with notation above tablature, include both staves in each measure box. When the MusicXML writes the same part twice, the guide follows the upper notes. Readable fret numbers can fill gaps if the entire measure agrees in standard or Drop D tuning. This works automatically and in **Place notes from score…**. Leave both copies active to keep notes that are playable on just one staff. [Grading rules](PRACTICE_ENGINE.md#matching-and-scoring)
+
 For corrections, open **Adjust note positions…** (or **Edit note positions…** if you already saved marks). Saved positions take priority for the entire measure, including gaps you left open. Other marked measures still use automatic matches.
 
 - Choose **Place notes from score…** for a matching MusicXML or MXL with printed positions. The editor uses pitch, timing, printed clefs and notehead locations. For a three-staff duet it keeps one set of marks for the whole score across changes of practice part. The small reference staff shows the expected notes and may look different from your PDF. Check positions labeled **estimated** before saving. These labels apply only to the current draft.

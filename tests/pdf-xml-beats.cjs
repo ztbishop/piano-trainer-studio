@@ -16,6 +16,14 @@ module.exports=async function checkXmlBeats(page){
     const layout=body=>parseScanLayout('<score-partwise><defaults><page-layout><page-width>1000</page-width>'+
       '</page-layout></defaults>'+body+'</score-partwise>',1);
     const bar=layout(part).beats[0];
+    const pairedTab=(attributes,other='C')=>layout('<part id="P1"><measure width="400">'+
+      '<attributes><staves>2</staves>'+attributes+'</attributes>'+
+      note(94,'<staff>1</staff><type size="cue">quarter</type>')+
+      '<backup><duration>2</duration></backup>'+
+      note(94,'<staff>2</staff>').replace('<step>C','<step>'+other)+'</measure></part>').beats[0];
+    const tabClef='<clef number="2"><sign>TAB</sign></clef>';
+    const tuned='<staff-details number="2"><staff-lines>6</staff-lines><staff-tuning/></staff-details>';
+    const tab=pairedTab(tabClef);
     const attacks=[.25,.5,.75].map(start=>({start}));
     // Include a brace on the left. One printed center is offset by two tenths.
     const box={x:.085,w:.415,y:.1,h:.2};
@@ -123,6 +131,8 @@ module.exports=async function checkXmlBeats(page){
     rows[1].points[1].x=.6;
     rows[1].points[1].candidates.push(.7);
     return {
+      tab:[tab.tab,tab.points[0].notes.length,tab.points[0].notes[0].small,pairedTab(tuned).tab,
+        !!pairedTab('').tab,!!pairedTab(tabClef,'D').tab],
       ensemble,ties,mixed:bar.ties,missing:tieSpots(marks.filter(g=>g.x!==.274)),attacks:tied.points.map(p=>p.start),
       draft,reads,original:saved.points[1],enabled:rows[1].enabled,
       hidden:rolled.playbackOnly.map(h=>[h.start,...h.pitches]),
@@ -144,6 +154,7 @@ module.exports=async function checkXmlBeats(page){
     };
   });
   assert.deepEqual(result,{draft:[[202,274,400],[null,180,400],[null,null,null]],reads:3,estimated:[87500000],
+    tab:[true,1,true,true,false,false],
     ensemble:{staves:[[0],[1],[2]],centers:[200,274,400],held:[.25],wrongStaff:null,wrongPitch:null,
       kinds:['tie','hidden','attack','attack'],changedStaves:null,wrongIndex:null,rest:[.25,.5],
       missingStaff:null,noGeometry:null,tab:null,reordered:null,wrongWidth:null,wrongDuration:null},

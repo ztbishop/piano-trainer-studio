@@ -1999,6 +1999,7 @@ function collectRenderablePreviewNotesFromEntries(entries, previewDepthIndex) {
         });
     });
 
+    HandAssignment.mergeTabCopies?.(mergedNotes);
     return Array.from(mergedNotes.values());
 }
 

@@ -8,6 +8,7 @@ window.HandAssignment = (() => {
     let voices = [];
     let defaults = {};
     let noteVoices = new WeakMap();
+    const tabPairs = new Map();
     // A voice can cross staves. Keep one example of each possible role for
     // the visibility controls without walking the playback iterator on changes.
     const roleExamples = new Map();
@@ -33,6 +34,39 @@ window.HandAssignment = (() => {
             && ['score-partwise', 'score-timewise'].includes(doc.documentElement?.localName);
     }
 
+    // Some guitar exporters give TAB a regular G clef but mark the tuned
+    // staff as alternate. Never infer a pair from names or unisons alone.
+    function tabPartner(part, ids) {
+        const attrs = part.querySelector('measure > attributes');
+        if (!attrs || ids.length !== 2) return null;
+        const tab = ids.map((_, i) => {
+            const number = `[number="${i + 1}"]`;
+            const details = attrs.querySelector('staff-details' + number);
+            return attrs.querySelector('clef' + number + ' > sign')?.textContent.trim() === 'TAB' ||
+                (details?.querySelector('staff-type')?.textContent.trim() === 'alternate' &&
+                !!details.querySelector('staff-tuning'));
+        });
+        if (tab[0] === tab[1]) return null;
+        return tab[0] ? ids : [ids[1], ids[0]];
+    }
+
+    // Call only on playable groups for one iterator stop, after filtering
+    // by practice role, visibility, cues and ties. A lone copy still counts.
+    function mergeTabCopies(groups, combine) {
+        if (!state || !tabPairs.size || groups.size < 2) return;
+        const targets = [...groups.values()];
+        for (const [key, copy] of groups) {
+            const staff = tabPairs.get(copy.staffId);
+            if (!staff) continue;
+            const same = targets.filter(n => n.midi === copy.midi &&
+                (n.staffId === staff || n.staffId === copy.staffId));
+            const original = same.find(n => n.staffId === staff);
+            if (same.length !== 2 || !original) continue; // Ambiguous voice roles stay separate.
+            combine?.(original, copy);
+            groups.delete(key);
+        }
+    }
+
     // Derive transfer identities without touching the loaded sheet or its assignments.
     async function sourceIdentity(score) {
         const xml = await getCanonicalMusicXmlForTranspose(score.rawData, score);
@@ -47,6 +81,7 @@ window.HandAssignment = (() => {
         staffInfo = [];
         voices = [];
         noteVoices = new WeakMap();
+        tabPairs.clear();
         roleExamples.clear();
         const doc = new DOMParser().parseFromString(xml || '', 'application/xml');
         const hasXml = validScoreXml(xml, doc);
@@ -66,6 +101,10 @@ window.HandAssignment = (() => {
                 staffInfo.push({ id, name, partId, local: localIndex + 1 });
                 return id;
             });
+            if (part && part.getAttribute('id') === instrument.IdString) {
+                const pair = tabPartner(part, ids);
+                if (pair) tabPairs.set(...pair);
+            }
             const stats = new Map();
             part?.querySelectorAll('measure > note').forEach(note => {
                 if (!note.querySelector('pitch')) return;
@@ -280,7 +319,7 @@ window.HandAssignment = (() => {
         render();
     }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
-        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments,
+        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments, mergeTabCopies,
         playAccompaniment: () => state?.playAccompaniment !== false,
         snapshot: () => JSON.parse(JSON.stringify({ state, voices, staffInfo })) };
 })();

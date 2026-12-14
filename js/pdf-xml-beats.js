@@ -1,8 +1,11 @@
 import {matchPrintedPitches} from './pdf-pitch-match.js';
+import {locateBeatStrips} from './pdf-beat-placement.js';
+import {hasTabBelow,sameTabPitches,fillTabGaps} from './pdf-tab-beats.js';
 
 // Read only printed positions from the original part. The player still owns
 // the clock and decides which attacks are active on each visit.
 export function readXmlBeats(bars,pageWidth,staffOffset=null) {
+  const tabPart=staffOffset===null && hasTabBelow(bars[0]?.parentElement);
   let divisions=1, transpose=0;
   const clefs=new Map();
   return bars.map(bar=>{
@@ -53,7 +56,8 @@ export function readXmlBeats(bars,pageWidth,staffOffset=null) {
       }
       // MusicXML tenths locate the left edge. A standard head is about
       // twelve tenths wide. Keep the leading head of a staggered chord.
-      const x=Number(el.getAttribute('default-x'))+6;
+      const small=tabPart && el.querySelector('type')?.getAttribute('size')==='cue';
+      const x=Number(el.getAttribute('default-x'))+(small ? 4.2 : 6);
       if(!el.hasAttribute('default-x') || !(x>0 && x<width)) {
         if (!continuation) usable=false;
         continue;
@@ -65,7 +69,8 @@ export function readXmlBeats(bars,pageWidth,staffOffset=null) {
       if (!group.has(time)) group.set(time,{x,notes:[]});
       const column=group.get(time);
       column.x=Math.min(column.x,x);
-      column.notes.push({x,staff:(staffOffset ?? 0)+staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff)});
+      column.notes.push({x,staff:(staffOffset ?? 0)+staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff),
+        ...(small && {small:true})});
     }
     // Keep an empty part's duration so a rest can accompany the other part.
     if(!usable || !(duration>0) || (staffOffset===null && !columns.size && !continuations.size) || columns.size>64) return null;
@@ -75,7 +80,14 @@ export function readXmlBeats(bars,pageWidth,staffOffset=null) {
     // In an ensemble a simultaneous attack may belong to an inactive part.
     const ties=Array.from(continuations).filter(([time])=>staffOffset!==null || !columns.has(time))
       .map(([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
-    return {width,pageWidth,duration,points,playbackOnly,ties};
+    const tab=tabPart && points.length>0 && points.every(sameTabPitches);
+    if (tab) {
+      for (const column of [...points,...ties]) {
+        column.notes=column.notes.filter(n=>n.staff===0);
+        if (column.notes.length) column.x=Math.min(...column.notes.map(n=>n.x));
+      }
+    }
+    return {width,pageWidth,duration,points,playbackOnly,ties:tab ? ties.filter(c=>c.notes.length) : ties,...(tab && {tab})};
   });
 }
 
@@ -147,7 +159,7 @@ export function printedTiePositions(box,glyphs,bar,raster) {
 
 // Require the same rhythm and independent evidence from the PDF. A PDF
 // text run may contain several heads with no individual coordinates.
-export function xmlBeatStrips(box,glyphs,attacks,bar,raster) {
+function projectedStrips(box,glyphs,attacks,bar,raster) {
   if(!bar?.points?.length || !attacks?.length) return null;
   const {width,points}=bar, unit=printUnit(box,bar), right=box.x+box.w;
   if (!unit) return null;
@@ -182,4 +194,36 @@ export function xmlBeatStrips(box,glyphs,attacks,bar,raster) {
       i+1<centers.length ? (centers[i+1]-center)/2 : Infinity);
     return {start:(center-radius)/box.w,end:(center+radius)/box.w,estimated:estimated[i]};
   });
+}
+
+// Guitar treble reads an octave above sounding pitch, including exports
+// with a plain G clef. Preserve visibly displaced unisons in a chord.
+function guitarColumns(points,attacks) {
+  if (points.length!==attacks.length) return null;
+  const columns=[];
+  for (const [i,{start,pitches}] of attacks.entries()) {
+    const point=points[i];
+    if (Math.abs(start-point.start)>.001) return null;
+    const notes=[];
+    for (const n of point.notes) {
+      if (pitches?.size && !pitches.has(n.midi) && !pitches.has(n.sounding)) continue;
+      if (![23,30].includes(n.bottom) || ![0,-12].includes(n.sounding-n.midi)) return null;
+      const step=n.pitch-(n.sounding===n.midi ? 23 : 30);
+      if (!notes.some(other=>other.step===step && Math.abs(other.x-n.x)<9))
+        notes.push({staff:0,step,x:n.x});
+    }
+    if (!notes.length) return null;
+    columns.push({start,notes});
+  }
+  return columns;
+}
+
+export function xmlBeatStrips(box,glyphs,attacks,bar,raster) {
+  const projected=projectedStrips(box,glyphs,attacks,bar,raster);
+  if (!bar?.tab || !attacks?.length) return projected;
+  const direct=projected?.map(s=>s?.estimated ? null : s) ?? null;
+  if (!raster || direct?.every(Boolean)) return direct;
+  const columns=guitarColumns(bar.points,attacks);
+  const matched=columns && locateBeatStrips(raster,box,columns,1);
+  return fillTabGaps(raster,box,glyphs,bar,attacks,matched ?? direct);
 }

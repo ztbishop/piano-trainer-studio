@@ -75,11 +75,14 @@ export function writtenAttacks(number) {
 }
 
 export function printedBeats(page, box, source, glyphs, bar) {
-  if (bar?.staffCount===3 && source) {
+  if (source && (bar?.staffCount===3 || bar?.tab)) {
     // Cache the same score-wide anchors as the editor. Select the active
     // onsets at playback so changing hands never requires another PDF scan.
-    const references=attackReferenceNotes(osmd.Sheet?.SourceMeasures[source-1]);
-    const attacks=Array.from(references,([t,notes])=>({start:t/1e8,pitches:new Set(notes.map(n=>n.midi))}));
+    const measure=osmd.Sheet?.SourceMeasures[source-1];
+    const references=attackReferenceNotes(measure);
+    const attacks=Array.from(references,([t,notes])=>({
+      start:t/1e8,span:measure.Duration.RealValue*4,pitches:new Set(notes.map(n=>n.midi))
+    }));
     const spots=xmlBeatStrips(box,glyphs,attacks,bar,page);
     return spots && new Map([...references.keys()].map((key,i)=>[key,spots[i]]));
   }

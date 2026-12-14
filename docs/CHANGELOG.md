@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 14, 2026 — Guitar notation and tablature
+
+The automatic PDF guides and note editor can follow guitar notation above TAB. Playing a doubled note once now satisfies both copies in practice. [PDF workflow](COMPANION_PDF.md#place-notes-without-audiveris) and [validation](DEVELOPMENT.md#notation-and-tab-checks)
+
 ## December 13, 2026 — Measure-only PDF view
 
 Turn off **Beat line and feedback** and **Precise note cursor** in **Scores → PDF** to keep only the active measure highlighted. The PDF retains its positions and the trainer continues grading. [PDF controls](COMPANION_PDF.md)

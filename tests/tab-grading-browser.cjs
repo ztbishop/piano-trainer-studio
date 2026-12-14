@@ -1,0 +1,109 @@
+// Run with Playwright and the trainer served at PT_TEST_ORIGIN.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
+
+function note(staff, step, cue = false) {
+    return '<note><pitch><step>' + step + '</step><octave>4</octave></pitch><duration>1</duration>' +
+        '<voice>' + staff + '</voice><type' + (cue ? ' size="cue"' : '') + '>quarter</type>' +
+        '<staff>' + staff + '</staff></note>';
+}
+
+// The C is doubled, the E is cue-sized only on staff 1 and the ending
+// has two different simultaneous pitches. The part name carries no hints.
+function score(kind) {
+    const alt = kind === 'alternate' ? '<staff-details number="2"><staff-type>alternate</staff-type>' +
+        '<staff-lines>6</staff-lines><staff-tuning line="1"><tuning-step>E</tuning-step>' +
+        '<tuning-octave>2</tuning-octave></staff-tuning></staff-details>' : '';
+    return '<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Part</part-name>' +
+        '</score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions>' +
+        '<time><beats>3</beats><beat-type>4</beat-type></time><staves>2</staves>' +
+        '<clef number="1"><sign>G</sign><line>2</line></clef><clef number="2">' +
+        (kind === 'tab' ? '<sign>TAB</sign><line>5</line>' : '<sign>G</sign><line>2</line>') +
+        '</clef>' + alt + '</attributes>' + note(1,'C') + note(1,'E',true) + note(1,'F') +
+        '<backup><duration>3</duration></backup>' + note(2,'C') + note(2,'E') + note(2,'G') +
+        '</measure></part></score-partwise>';
+}
+
+(async () => {
+    const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
+    try {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+        await page.addInitScript(() => {
+            localStorage.setItem('pt_firstRunIntroSeen','true');
+            Object.defineProperty(navigator, 'requestMIDIAccess', {value:undefined});
+        });
+        await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
+        for (const kind of ['tab','alternate','piano']) {
+            const name = kind + '.musicxml';
+            await page.locator('#file-input').setInputFiles({name, mimeType:'application/xml', buffer:Buffer.from(score(kind))});
+            await page.waitForFunction(n => AppState.currentScoreFileName === n && !activeScoreLoads, name);
+            const notes = await page.evaluate(() => {
+                const columns = osmd.Sheet.SourceMeasures[0].VerticalSourceStaffEntryContainers;
+                const scan = () => columns.map(column => {
+                    const entries = column.StaffEntries.flatMap(staff => staff.VoiceEntries);
+                    buildExpectedNotesFromEntries(entries, 0, column.Timestamp.RealValue);
+                    refreshExpectedNoteAnchors();
+                    const pitches = list => list.map(n => n.midi).sort();
+                    const result = pitches(AppState.expectedNotes);
+                    for (const list of [AppState.visualNotesToStart, collectRenderablePreviewNotesFromEntries(entries,1)]) {
+                        if (String(pitches(list)) !== String(result)) throw Error('Preview or active visuals disagree');
+                    }
+                    return result;
+                });
+                const practice = {...AppState.practice};
+                AppState.practice.left = AppState.practice.right = true;
+                const both = scan();
+                AppState.practice.left = false;
+                const right = scan();
+                AppState.practice.right = false;
+                AppState.practice.left = true;
+                const left = scan();
+                Object.assign(AppState.practice, practice);
+                return {both, right, left};
+            });
+            assert.deepEqual(notes, {both:[kind === 'piano' ? [60,60] : [60],[64],[65,67]],
+                right:[[60],[],[65]], left:[[60],[64],[67]]}, kind);
+            if (kind !== 'alternate') continue;
+            for (const mode of ['wait','realtime','follow']) {
+                await page.locator('#btn-reset').click();
+                if (mode === 'follow') {
+                    // Both copies assigned to the practiced right hand.
+                    await page.locator('#assignment-advanced').evaluate(el => el.click());
+                    await page.locator('#assignment-details select').nth(1).evaluate(el => {
+                        el.value = 'right';
+                        el.dispatchEvent(new Event('change'));
+                    });
+                }
+                await page.locator('#mode-' + mode).evaluate(el => el.click());
+                await page.locator('#btn-play').click();
+                await page.waitForFunction(() => AppState.isPlaying && AppState.expectedNotes.length);
+                if (mode !== 'realtime') {
+                    const anchors = await page.evaluate(() => {
+                        refreshExpectedNoteAnchors();
+                        const [target] = AppState.expectedNotes;
+                        return [target.anchor?.staffIndex, target.tabCopy?.anchor?.staffIndex];
+                    });
+                    assert.deepEqual(anchors, [0,1]);
+                    for (const pitch of [60,64,65,67]) {
+                        await page.waitForFunction(m => AppState.expectedNotes.some(n => n.midi === m && !n.hit),
+                            pitch, {timeout:5000});
+                        await page.evaluate(m => {
+                            triggerVirtualKey(m,true,'midi');
+                            triggerVirtualKey(m,false,'midi');
+                        }, pitch);
+                    }
+                }
+                await page.waitForFunction(() => !AppState.isPlaying, null, {timeout:6000});
+                assert.deepEqual(await page.evaluate(() => [AppState.score.correct, AppState.score.wrong]),
+                    mode === 'realtime' ? [0,4] : [4,0]);
+            }
+        }
+        assert.deepEqual(errors, []);
+        console.log('TAB grading passed for doubled, cue-sized, one-hand, distinct and ordinary piano notes.');
+    } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

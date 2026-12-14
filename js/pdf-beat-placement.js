@@ -2,14 +2,14 @@
 // Sample a slanted oval at each possible horizontal center. Ignore horizontal
 // staff and ledger lines. Compare the core and rim with the surrounding paper
 // so both solid and hollow heads stand out more than stems or beams.
-export function profile({pixels,width}, staff, step, first, size) {
+export function profile({pixels,width}, staff, step, first, size, headScale=1) {
   const g = staff.gap, center = staff.bottom - step * g / 2;
   const samples = [[],[],[]];
   for (let y=Math.round(center-.82*g); y<=center+.82*g; y++) {
     const line = (y-staff.bottom)/g;
     if (Math.abs(line-Math.round(line)) < .115) continue;
     for (let u=Math.ceil(-.85*g); u<=.85*g; u++) {
-      const dx=u/g, dy=(y-center)/g;
+      const dx=u/(g*headScale), dy=(y-center)/(g*headScale);
       const r=(dx/.61)**2 + ((dy+.26*dx)/.46)**2;
       const group=r<.28 ? 0 : r<.88 ? 1 : r>1.48 && r<2.28 ? 2 : -1;
       if (group>=0) samples[group].push(y*width+u);
