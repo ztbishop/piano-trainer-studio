@@ -289,6 +289,7 @@ function initPdfCompanion() {
       for (const event of mistakes) if (numbers.has(event.number)) mistakes.delete(event);
     } else mistakes.clear();
   }
+  const practiced = note => AppState.practice[HandAssignment.roleForNote(note)];
   function beginBeat(measure, timestamp, beats) {
     if (!pdf || editing) return;
     const prior = previousCursor;
@@ -303,7 +304,8 @@ function initPdfCompanion() {
     const end = Math.min(1, start + beats / 4 / measure.Duration.RealValue);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) return;
     // A tie-only column moves both guides without opening a graded event.
-    const column = printedColumnKind(measure, timestamp);
+    const xml = scanLayout?.beats?.[visits[currentVisit].measure-1];
+    const column = printedColumnKind(measure, timestamp, xml?.staffCount===3 ? practiced : null);
     if (column === 'hidden') return;
     if (column === 'tie') {
       const adjacent = prior && Math.abs(prior.nextTime - timestamp)<1e-7;
@@ -332,7 +334,6 @@ function initPdfCompanion() {
     }
     // A hidden playback voice can continue a printed chord. Don't draw
     // time-based strips in empty space for those extra onsets.
-    const xml = scanLayout?.beats?.[visits[currentVisit].measure-1];
     if (!spot && xml?.playbackOnly.some(h=>timeKey(h.start)===key)) return;
     const node = reader.addBeatMark(number, start, end, opening, spot);
     if (!node) return;

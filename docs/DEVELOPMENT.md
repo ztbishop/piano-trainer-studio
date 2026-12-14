@@ -467,13 +467,17 @@ These are browser animation-frame intervals for the same loop. Piano Trainer has
 
 The companion, library PDF, Speed Trainer and split-practice Chrome regressions passed. The real-score resize, clef and notehead diagnostics completed 173, 716 and 175 checks respectively. The notehead comparison recorded two differences above one SVG unit between its diagnostic positions and production anchors. The split-view tests used injected key events. Physical piano, LED and iPad acceptance remain open.
 
+### Three-staff beat and cursor checks
+
+In isolated Chrome, accept the 72 boxes on the eight-page *Clair de Lune* duet and check **Precise note cursor**. Leave saved positions empty. Switch hand assignments between violin, piano and both. Compare each attack time and pitch with the MusicXML and the center of the corresponding PDF notehead, allowing half its width. Count chords once. The live strip, automatic cursor and simulated missed-note marks aligned for 278/278 violin, 730/730 piano and 773/773 combined attacks. Removing the printed instrument names gave identical coordinates. This checks one aligned edition.
+
+The guides followed all 40, 15 and 8 respective tie-only starts without requiring a strike. With the other instrument assigned to Accompaniment, its 461 attacks during violin silence and 36 during piano silence produced no extra targets, strips or feedback. A separate Wait check used simulated input. **Place notes from score…** suggested all 773 positions, preserved a manual edit and filled a deliberately cleared gap. [MusicXML checks](../tests/pdf-xml-beats.cjs) run under `node tests/pdf-entrances-browser.cjs` and include mismatched durations, TAB, missing staves and conflicting pitches.
+
+Against the previous version, automatic positions stayed unchanged for the six-page solo edition (773/773 starts) and a generated guitar example with notation and TAB (12/12). On real notation and TAB, the Chopin Nocturne guitar arrangement had 36 boxes and 546 timed starts with no precise cursor matches in either version. The eight-page Arirang arrangement had 145 boxes and 13 precise matches across 1,695 starts in both versions, counting repeat visits. These tests compare rendered positions and timing. Physical MIDI and tablet checks remain separate.
+
 ### Automatic measure boxes
 
 In isolated Chrome profiles the eight-page violin and piano arrangement of *Clair de Lune* went from 63 boxes to 72 across 28 systems. The page totals were 14, 11, 8, 6, 8, 9, 11 and 5. All 44 internal dividers were within one pixel of a printed piano barline on a 1440 px raster. Removing non-music text from a disposable PDF copy left every box unchanged. Against the preceding commit, the six-page solo edition and four fixture PDFs (repeat, excerpts, piano entrances and wide measure) retained identical coordinates.
-
-The three-staff cursor check used simulated attacks and the center of a corresponding PDF notehead, allowing half its width. The shipped guide uses timing estimates and has no automatic precise positions for this arrangement. Independent MusicXML and PDF checks counted 278 violin, 730 piano and 773 combined attack times, excluding tie continuations and grace notes. This is a separate limitation from measure detection.
-
-In separate browser-only trials, the active instrument supplied the target attacks and the full score supplied supporting evidence at shared times. Match by written staff order, pitch and onset, accounting for scaled staves and the right edge of a double bar. With the matching MXL, the cursor and simulated feedback centers landed within half a printed notehead of a corresponding attack at every tested start, even with the PDF labels removed. This result covers one aligned edition. The trials are outside the application and do not establish accuracy for missing, reordered or differently engraved parts.
 
 Run `node tests/pdf-corrections-browser.cjs` with the app server and Chrome to check offsetting detection errors on two rows. Verify both previews, navigation after comparison and that only acceptance changes the map. `tests/pdf-scan-hints.mjs` also covers protected pages, uncertain matches, missing widths, retained PDF coordinates and multiple corrections per row.
 

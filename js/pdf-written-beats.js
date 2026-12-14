@@ -1,11 +1,11 @@
 import {referencePitch} from './pdf-reference-staff.js';
 import {locateBeatStrips} from './pdf-beat-placement.js';
-import {timeKey} from './pdf-audiveris.js';
+import {attackReferenceNotes, timeKey} from './pdf-audiveris.js';
 import {xmlBeatStrips} from './pdf-xml-beats.js';
 
 // The live iterator has already advanced by the time the PDF is updated.
-// Check the written column on both staves, regardless of practice hand.
-export function printedColumnKind(measure, timestamp) {
+// An accompaniment attack may coincide with a tie in the practiced part.
+export function printedColumnKind(measure, timestamp, practiced) {
   const local = timestamp - measure.AbsoluteTimestamp.RealValue;
   const column = measure.VerticalSourceStaffEntryContainers?.find(c=>Math.abs(c.Timestamp.RealValue-local)<1e-7);
   let kind = 'rest';
@@ -13,6 +13,10 @@ export function printedColumnKind(measure, timestamp) {
     for (const voice of staff?.VoiceEntries || []) {
       for (const note of voice.Notes) {
         if (note.isRest()) continue;
+        if (practiced && !practiced(note)) {
+          if (kind === 'rest') kind = 'hidden';
+          continue;
+        }
         if (isRenderableAttackNote(note)) return 'attack';
         if (!isPlaybackOnlyNote(note)) kind = 'tie';
         else if (kind === 'rest') kind = 'hidden';
@@ -71,6 +75,14 @@ export function writtenAttacks(number) {
 }
 
 export function printedBeats(page, box, source, glyphs, bar) {
+  if (bar?.staffCount===3 && source) {
+    // Cache the same score-wide anchors as the editor. Select the active
+    // onsets at playback so changing hands never requires another PDF scan.
+    const references=attackReferenceNotes(osmd.Sheet?.SourceMeasures[source-1]);
+    const attacks=Array.from(references,([t,notes])=>({start:t/1e8,pitches:new Set(notes.map(n=>n.midi))}));
+    const spots=xmlBeatStrips(box,glyphs,attacks,bar,page);
+    return spots && new Map([...references.keys()].map((key,i)=>[key,spots[i]]));
+  }
   const written = source && writtenAttacks(source);
   if (!written) return null;
   const {attacks,staffCount} = written;

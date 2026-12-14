@@ -36,9 +36,11 @@ Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn
 
 Mark the measures you want to practice, then check **Scores → PDF → Practice markers → Precise note cursor**. The vertical cursor uses the same automatic matches as **Measure box** and **Beat line and feedback**. Either guide works on its own. If the reader can only estimate timing, the horizontal guide continues and the vertical cursor skips the unmatched note.
 
+For a duet with a single staff and a piano grand staff, use one box around all three staves for each measure. The matching MusicXML or MXL and PDF need the same printed order and spacing. Instrument names on the page are optional. Select either part or both in **Practice**. You can switch parts without rescanning. An accompaniment note can help locate a shared beat. An accompaniment-only attack adds no practice marker, and a tie advances the cursor without asking you to play again.
+
 For corrections, open **Adjust note positions…** (or **Edit note positions…** if you already saved marks). Saved positions take priority for the entire measure, including gaps you left open. Other marked measures still use automatic matches.
 
-- Choose **Place notes from score…** for a matching single-part MusicXML or MXL. The editor uses pitch, timing, printed clefs and notehead locations. The small reference staff shows the expected notes and may look different from your PDF. Check positions labeled **estimated** before saving. These labels apply only to the current draft.
+- Choose **Place notes from score…** for a matching MusicXML or MXL with printed positions. The editor uses pitch, timing, printed clefs and notehead locations. For a three-staff duet it keeps one set of marks for the whole score across changes of practice part. The small reference staff shows the expected notes and may look different from your PDF. Check positions labeled **estimated** before saving. These labels apply only to the current draft.
 - If the score has no usable spacing, choose **Place notes manually…**. You can also mark image-only pages by hand. Select a measure and attack, then click the note or chord in the preview. **Next missing** finds a gap.
 - **Save positions** accepts a partial draft. The cursor skips gaps. **Cancel** leaves the previous save alone. Run **Place notes from score…** again to fill gaps around saved marks, including those from Audiveris. To move a saved mark, select it and click the correct position.
 
@@ -151,7 +153,7 @@ Resume to return to the two-measure window. A loop restart clears the loop range
 
 ### Beat guide trial and Guitar Trainer handoff
 
-For a single-part MusicXML or MXL file with printed note positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. Image-only scores can use the same centered strips when the reader recognizes printed noteheads.
+For a single part or a [three-staff duet](#place-notes-without-audiveris) with MusicXML or MXL print positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. Image-only scores can use the same centered strips when the reader recognizes printed noteheads.
 
 The [Audiveris handoff for Guitar Trainer](AUDIVERIS_GUITAR_HANDOFF.md) covers PDF-to-score conversion, optional printed-note highlights, the review editor, implementation commits and the existing guitar workflows to check before porting.
 
@@ -159,6 +161,6 @@ At a system opening, the guide can start over the first sounding note in either 
 
 On a music-font PDF, the reader looks for a clef, a standalone notehead and later notes. A grouped run can confirm the later notes, as in Arirang measure 11. On an image-only page, it checks for filled noteheads on a pair of five-line staves and uses the digital score to determine which staff plays first. Indistinct photographs, ambiguous entrances and unsupported symbols use the full-box guide.
 
-The digital score sets the timing. The reader checks written pitches and clefs on one or two five-line staves and skips six-line tablature. Saved positions take priority. For uncertain matches and conflicting repeat visits, the horizontal guide can still show a wider timed interval. When the reader finds an opening notehead, it distributes the remaining time between that notehead and the right barline. This works locally without Audiveris or additional setup. See the [four opening examples and photographed Bach comparison](diagnostics/PDF_BEAT_POSITION_STUDY.md).
+The digital score sets the timing. The reader checks written pitches and clefs on five-line staves and skips six-line tablature. Saved positions take priority. For uncertain matches and conflicting repeat visits, the horizontal guide can still show a wider timed interval. When the reader finds an opening notehead, it distributes the remaining time between that notehead and the right barline. This works locally without Audiveris or additional setup. See the [four opening examples and photographed Bach comparison](diagnostics/PDF_BEAT_POSITION_STUDY.md).
 
 For an alphaTab trial after piano acceptance, use Guitar Trainer’s playback visit to resolve the printed box, then express the beat’s start, end and measure duration in the same tick coordinate system. Reuse Guitar Trainer’s live wrong-input state and finalize each segment from its grading outcome. Keep completed marks for review and clear the relevant marks on loop restart. Check pause, seek, repeats, wrong-key release and a correction in Wait mode.

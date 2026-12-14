@@ -38,6 +38,49 @@ module.exports=async function checkXmlBeats(page){
     const tied=layout(part.replace(note(168)+note(294),note(168,'<tie type="stop"/>')+note(294))).beats[0];
     const tieSpots=glyphs=>printedTiePositions({...box,y:.32,h:.16},glyphs,tied,page);
     const ties=tieSpots(marks).map(p=>[p.start,Math.round(1000*(box.x+box.w*p.x))]);
+    // No printed names. The reduced upper part holds C while the other
+    // part attacks C on its first staff, then plays on its second staff.
+    const ids='<part-list><score-part id="A"/><score-part id="B"/></part-list>';
+    const upper='<part id="A"><measure width="400"><attributes><divisions>2</divisions>'+clef+
+      '</attributes>'+note(94)+note(168,'<tie type="stop"/>')+
+      '<note><rest/><duration>4</duration></note></measure></part>';
+    const lower='<part id="B"><measure width="400"><attributes><divisions>1</divisions><staves>2</staves>'+
+      clef+clef.replace('<clef>','<clef number="2">')+'</attributes><note><rest/><duration>1</duration></note>'+
+      (note(168)+note(294,'<staff>2</staff>')).replaceAll('<duration>2','<duration>1')+
+      '<note><rest/><duration>1</duration></note></measure></part>';
+    const trio=layout(ids+upper+lower).beats[0];
+    const full={x:.09,w:.41,y:0,h:.8};
+    const raster={...page,staves:[{...staff,top:24,bottom:52,gap:7},staff,{...staff,top:240,bottom:280}]};
+    const printed=[[.2,59],[.274,59],[.274,190],[.4,290]].map(([x,y])=>({x,y:y/400,text:'\uE0A4'}));
+    const together=(heads=printed,image=raster,pitch=60)=>xmlBeatStrips(full,heads,
+      [0,.25,.5].map(start=>({start,pitches:new Set([pitch])})),trio,image);
+    const onOtherStaff=printed.map((g,i)=>i===0 ? {...g,y:190/400} : g);
+    const {printedColumnKind}=await import('/js/pdf-written-beats.js');
+    const held={isRest:()=>false,NoteTie:{StartNote:{}}}, fresh={isRest:()=>false};
+    const measure={AbsoluteTimestamp:{RealValue:1},VerticalSourceStaffEntryContainers:[
+      {Timestamp:{RealValue:.25},StaffEntries:[held,fresh].map(n=>({VoiceEntries:[{Notes:[n]}]}))},
+      {Timestamp:{RealValue:.5},StaffEntries:[null,{VoiceEntries:[{Notes:[fresh]}]}]}
+    ]};
+    const onlyUpper=n=>n===held;
+    const ensemble={
+      staves:trio.points.map(p=>p.notes.map(n=>n.staff)),
+      kinds:[printedColumnKind(measure,1.25,onlyUpper),printedColumnKind(measure,1.5,onlyUpper),
+        printedColumnKind(measure,1.25),printedColumnKind(measure,1.25,n=>n===fresh)],
+      centers:together().map(s=>Math.round(1000*(full.x+full.w*(s.start+s.end)/2))),
+      held:printedTiePositions(full,printed,trio,raster).map(p=>p.start),
+      wrongStaff:together(onOtherStaff)?.[0] ?? null,
+      wrongPitch:together(printed,raster,61),
+      missingStaff:together(printed,page),
+      noGeometry:xmlBeatStrips(full,printed,trio.points,trio),
+      tab:layout(ids+upper+lower.replace('<sign>G','<sign>TAB')).beats,
+      changedStaves:layout(ids+upper+lower.replace('</attributes>','<staves>1</staves></attributes>')).beats,
+      wrongIndex:layout(ids+upper+lower.replace('<staff>2','<staff>3')).beats,
+      rest:layout(ids+upper.replace(note(94),'<note><rest/><duration>2</duration></note>')+lower)
+        .beats[0].points.map(p=>p.start),
+      reordered:layout(ids+lower+upper).beats,
+      wrongWidth:layout(ids+upper+lower.replace('400','399')).beats,
+      wrongDuration:layout(ids+upper+lower.replace('<duration>1','<duration>2')).beats
+    };
     // A hidden voice shares one printed onset and adds a playback-only one.
     const hidden=note(0).replace('default-x="0"','print-object="no"');
     const headless=note(0,'<notehead>none</notehead>');
@@ -80,7 +123,7 @@ module.exports=async function checkXmlBeats(page){
     rows[1].points[1].x=.6;
     rows[1].points[1].candidates.push(.7);
     return {
-      ties,mixed:bar.ties,missing:tieSpots(marks.filter(g=>g.x!==.274)),attacks:tied.points.map(p=>p.start),
+      ensemble,ties,mixed:bar.ties,missing:tieSpots(marks.filter(g=>g.x!==.274)),attacks:tied.points.map(p=>p.start),
       draft,reads,original:saved.points[1],enabled:rows[1].enabled,
       hidden:rolled.playbackOnly.map(h=>[h.start,...h.pitches]),
       reopened:reopened.rows[0].points.map(p=>p.x===.95?'saved':p.x!==null),
@@ -101,6 +144,9 @@ module.exports=async function checkXmlBeats(page){
     };
   });
   assert.deepEqual(result,{draft:[[202,274,400],[null,180,400],[null,null,null]],reads:3,estimated:[87500000],
+    ensemble:{staves:[[0],[1],[2]],centers:[200,274,400],held:[.25],wrongStaff:null,wrongPitch:null,
+      kinds:['tie','hidden','attack','attack'],changedStaves:null,wrongIndex:null,rest:[.25,.5],
+      missingStaff:null,noGeometry:null,tab:null,reordered:null,wrongWidth:null,wrongDuration:null},
     ties:[[.5,274]],mixed:[],missing:[],attacks:[.25,.75],
     hidden:[[0,60]],reopened:[true,true,true,'saved'],
     clefChange:[true,true,true,false],wrongAccidental:null,wrongHeight:null,
