@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Remove the empty strip beside the virtual keyboard.** [Keyboard checks](DEVELOPMENT.md#instrument-shortcuts-and-display) cover full-width fit, touch targets near the close button and navigation in Large keys.
 - [x] **Match Guitar Trainer’s three Visible tracks options.** [Chrome checks](DEVELOPMENT.md#visible-instruments) cover the expandable Custom list, practice locks and saved views from the previous picker.
 - [x] **Show optional instruments per score and keep every practiced instrument visible.** [Chrome checks](DEVELOPMENT.md#visible-instruments) cover assignments, saved views, cursor placement and grading continuity.
 - [ ] **Modern Guitar Pro import.** Two GP 8.1.3 examples failed in the existing converter before display selection. A duet export triggered a conversion error and a seven-track file produced no playable measures. [Earlier formats passed](DEVELOPMENT.md#visible-instruments).

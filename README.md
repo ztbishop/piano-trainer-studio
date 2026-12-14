@@ -346,7 +346,7 @@ A successful import replaces global preferences; omitted globals return to defau
 - **More → Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
 - **More → Display → Visible tracks** — Choose **Practice tracks only**, **All tracks**, or **Custom**. Custom opens checkboxes for adding or hiding other instruments. Practice tracks stay visible. The app remembers the mode and Custom list for each score.
 - **More → Display → Key size** — With **Virtual Keyboard** enabled, choose **Fit all keys** or **Large keys**. Use the side arrows to reach lower or higher notes. The key count in Settings stays the same.
-- Use **×** beside the keyboard to hide it. Choose **Show keyboard** near the bottom of the score to bring it back. Both update **More → Display → Virtual Keyboard**.
+- Use **×** in the keyboard’s upper-right corner to hide it. Choose **Show keyboard** near the bottom of the score to bring it back. Both update **More → Display → Virtual Keyboard**.
 - **More → Transpose** — Choose a key or semitone shift and press **Apply**. Each change starts from the original score. The original PDF is set aside while transposed. **Reset** in the Transpose menu restores the original score and PDF. Saving a transposition keeps the shifted music as a separate score.
 
 ### Menu shortcuts

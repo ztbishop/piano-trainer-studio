@@ -2,17 +2,22 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 
+async function openTrainer(browser, options, errors) {
+    const page = await browser.newPage(options);
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+    await page.addInitScript(() => Object.defineProperty(navigator, 'requestMIDIAccess', { value:undefined }));
+    await page.goto(origin);
+    await page.evaluate(() => window.__PT_READY__);
+    return page;
+}
+
 async function main() {
     const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
     try {
-        const page = await browser.newPage({ viewport: {width:1280, height:800} });
         const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
-        await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
-        await page.addInitScript(() => Object.defineProperty(navigator, 'requestMIDIAccess', { value:undefined }));
+        const page = await openTrainer(browser, { viewport: {width:1280, height:800} }, errors);
         const el = id => page.locator('#' + id);
-        await page.goto(origin);
-        await page.evaluate(() => window.__PT_READY__);
         const samples = () => page.evaluate(() => performance.getEntriesByType('resource')
             .filter(entry => entry.name.includes('/audio/salamander/')).length);
         assert(await el('welcome-open').isVisible());
@@ -21,8 +26,13 @@ async function main() {
         await page.waitForFunction(() => document.querySelector('#practice-popup').contains(document.activeElement));
         await page.keyboard.press('Escape');
         assert(await el('btn-practice').evaluate(b => b === document.activeElement));
-        for (const width of [1280,768,390,320]) {
-            await page.setViewportSize({width, height:800});
+        for (const [width, height] of [[1440,850],[1280,800],[768,800],[844,390],[568,320],[390,800],[320,800]]) {
+            await page.setViewportSize({width, height});
+            const keys = await el('virtual-keyboard').boundingBox();
+            const close = await el('btn-hide-keyboard').boundingBox();
+            assert.equal(keys.width, width, 'Fit all keys uses the full width');
+            assert.equal(close.x + close.width, width);
+            assert(close.y <= keys.y && close.y + close.height > keys.y);
             const reachable = await page.locator('#virtual-keyboard .key').evaluateAll(keys =>
                 keys.filter(key => {
                     const r = key.getBoundingClientRect();
@@ -108,6 +118,11 @@ async function main() {
         await el('btn-more-display').click();
         await el('keyboard-size').selectOption('large');
         await page.keyboard.press('Escape');
+        const lower = await el('keys-lower').boundingBox();
+        const higher = await el('keys-higher').boundingBox();
+        const close = await hide.boundingBox();
+        assert.equal(lower.width, higher.width);
+        assert(close.y + close.height <= higher.y, 'close button leaves the right arrow clear');
         const offset = () => el('virtual-keyboard').evaluate(element => element.scrollLeft);
         const center = await offset();
         await el('keys-higher').click();
@@ -124,7 +139,20 @@ async function main() {
         await show.click();
         assert(await el('check-keyboard').isChecked() && await show.isHidden());
         assert(await el('keys-higher').isVisible());
-        console.log('Welcome, keyboard focus, 88 key targets, deferred samples, mobile controls, loop results and keyboard sizing passed.');
+        // Chrome may redirect a touch to a nearby button even when elementFromPoint returns the key.
+        const touch = await openTrainer(browser, { viewport: {width:568, height:320}, hasTouch:true }, errors);
+        await touch.evaluate(() => {
+            window.keyTaps = [];
+            document.addEventListener('pointerdown', e => window.keyTaps.push(e.target.dataset.midi), true);
+        });
+        for (const midi of [106,108]) {
+            const key = await touch.locator('.key[data-midi="' + midi + '"]').boundingBox();
+            await touch.touchscreen.tap(key.x + key.width / 2, key.y + key.height * .85);
+            assert.equal(await touch.evaluate(() => window.keyTaps.at(-1)), String(midi));
+        }
+        await touch.locator('#btn-hide-keyboard').tap();
+        await touch.locator('#btn-show-keyboard').waitFor({state:'visible'});
+        console.log('Welcome, keyboard focus, 88 key targets, touch near close, deferred samples, mobile controls, loop results and keyboard sizing passed.');
         assert.deepEqual(errors, []);
     } finally {
         await browser.close();

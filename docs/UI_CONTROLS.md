@@ -70,7 +70,7 @@ Change roles in **Practice → Hand assignment**. Assigning a hidden instrument 
 
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 
-**×** beside the keyboard and **Show keyboard** near the bottom of the score share the saved **More → Display → Virtual Keyboard** setting. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.
+**×** in the keyboard’s upper-right corner and **Show keyboard** near the bottom of the score share the saved **More → Display → Virtual Keyboard** setting. **Fit all keys** spans the full width. In **Large keys**, the close button sits above the right navigation arrow. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.
 
 **More → Display → Highlight current measure** adds shading behind the digital cursor. It starts off. The browser saves this choice across scores in local storage under `pt_measureHighlightEnabled`. Feedback under Practice and the [companion PDF markers](COMPANION_PDF.md) have separate controls.
 

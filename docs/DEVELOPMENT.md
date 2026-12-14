@@ -57,7 +57,7 @@ December 13, 2026. [Marker controls](../tests/pdf-marker-controls-browser.cjs) i
 
 ### Instrument shortcuts and Display
 
-December 13, 2026, isolated Chrome. [Practice UI](../tests/practice-ui-browser.cjs) checks the **×** and **Show keyboard** actions, keyboard focus, the Display checkbox, persistence, key size, panning and access to all 88 keys. [Measure shading](../tests/measure-highlight-browser.cjs) operates **More → Display** at desktop and phone widths and checks the saved setting during Wait and repeat visits.
+December 13, 2026, isolated Chrome. [Practice UI](../tests/practice-ui-browser.cjs) checks the **×** and **Show keyboard** actions, keyboard focus, the Display checkbox, persistence, key size, panning and access to all 88 keys. It checks full-width fit from 320 to 1440 px and taps the highest black and white keys just below the close button on an emulated 568 × 320 touch screen. [Measure shading](../tests/measure-highlight-browser.cjs) operates **More → Display** at desktop and phone widths and checks the saved setting during Wait and repeat visits.
 
 [Companion PDF](../tests/companion-pdf-browser.cjs) checks that the shortcut stays clear of PDF editing, the zoom bar and the split divider at both limits on a 320 px touch viewport. [Split practice](../tests/split-practice-browser.cjs), [menu appearance](../tests/menu-appearance-browser.cjs) and [fullscreen](../tests/fullscreen-practice-browser.cjs) also passed. Physical touch and MIDI hardware remain unchecked.
 

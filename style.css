@@ -1532,6 +1532,8 @@ body.app-fullscreen-active .score-overlay-controls {
 
 /* Virtual Keyboard */
 #virtual-keyboard-container {
+    position: relative;
+    --keyboard-control-size: 36px;
     width: 100%;
     background: #222;
     display: flex;
@@ -1546,7 +1548,7 @@ body.app-fullscreen-active .score-overlay-controls {
     position: relative;
     display: flex;
     padding: 4px 0;
-    overflow-x: auto;
+    overflow-x: hidden;
     overflow-y: hidden;
     white-space: nowrap;
     margin: 0 auto;
@@ -1568,6 +1570,12 @@ body.app-fullscreen-active .score-overlay-controls {
     -webkit-user-select: none;
     user-select: none;
 }
+/* An active style lets touch browsers target the key itself instead of
+   redirecting a nearby tap to the close button. */
+.key:active {
+    outline: 1px solid rgb(255 255 255 / 45%);
+    outline-offset: -2px;
+}
 .white {
     width: var(--white-key-width);
     border-right-width: 0;
@@ -1586,20 +1594,44 @@ body.app-fullscreen-active .score-overlay-controls {
     border-bottom-left-radius: 3px;
     border-bottom-right-radius: 3px;
 }
-#virtual-keyboard.large-keys { --white-key-width: max(40px, 100% / 52); }
-#virtual-keyboard-container button { border-radius: 0; width: 36px; padding: 0; flex: none; font-size: 1.6rem; }
+#virtual-keyboard.large-keys {
+    --white-key-width: max(40px, 100% / 52);
+    overflow-x: auto;
+}
+#virtual-keyboard-container button { border-radius: 0; width: var(--keyboard-control-size); padding: 0; flex: none; font-size: 1.6rem; }
 #virtual-keyboard-container button:disabled { opacity: .65; }
 .keyboard-end-controls { display: flex; flex-direction: column; align-items: center; }
+/* Fit mode needs no side column. Large keys keep the close button above
+   the right arrow, leaving both navigation controls outside the keybed. */
+#virtual-keyboard:not(.large-keys) + .keyboard-end-controls {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 3;
+}
 #virtual-keyboard-container #btn-hide-keyboard {
-    width: 36px;
-    height: 36px;
+    height: var(--keyboard-control-size);
+    min-height: 0;
     border-radius: 8px;
+    background: rgb(10 14 19 / 78%) !important;
+    color: white !important;
+    border: 1px solid rgb(255 255 255 / 45%) !important;
+    box-shadow: none;
     font-size: 20px;
     line-height: 1;
+    touch-action: manipulation;
+}
+#virtual-keyboard-container #btn-hide-keyboard:is(:hover, :focus-visible) {
+    background: #0a0e13 !important;
+    outline-offset: -4px;
 }
 #virtual-keyboard-container #keys-higher { flex: 1; }
 @media (pointer: coarse) {
-    #virtual-keyboard-container #btn-hide-keyboard { width: 44px; height: 44px; }
+    #virtual-keyboard-container { --keyboard-control-size: 44px; }
+}
+@media (max-height: 500px) {
+    /* Keep the ends of the short black keys playable in landscape. */
+    #virtual-keyboard-container:has(#virtual-keyboard:not(.large-keys)) { --keyboard-control-size: 32px; }
 }
 @media (max-width: 620px), (max-height: 500px) {
     #virtual-keyboard { height: clamp(65px, 17dvh, 104px); }
