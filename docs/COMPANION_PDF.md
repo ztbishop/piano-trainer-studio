@@ -1,6 +1,6 @@
 # Practice with a companion PDF
 
-If the PDF is your only copy, choose **Scores → Open File** or drop it into the empty notation pane. With Audiveris installed, the desktop launcher offers **Create practice score**. Review the recognized notes, rhythms and repeats before graded practice. If you have a matching digital score open, choose **Attach to current score**. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
+If the PDF is your only copy, choose **Scores → Open File** or drop it into the empty notation pane. With Audiveris installed, the desktop launcher offers **Create practice score (experimental)**. Review the recognized notes, rhythms and repeats before graded practice. If you have a matching digital score open, choose **Attach to current score**. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
 
 Open the digital score in **Scores**, then choose **PDF → Attach PDF or images…** and select the local printed edition. MusicXML, MXL and scores opened through the existing MIDI or Guitar Pro importer all supply the trainer's notes and timing. The PDF supplies the page you read. The virtual keyboard, hand assignments, grading and three practice modes still use the digital score.
 
@@ -69,7 +69,9 @@ Turning a guide off keeps its saved data. **Clear boxes…** removes the measure
 
 During practice, a narrow translucent vertical band crosses the staff at each matched note or chord. When only tied notes continue, the cursor follows the continuation if the printed notehead can be confirmed. Otherwise it stays at the last visible position during the tie. A new attack in either hand takes priority. Tied continuations need no extra marks or keystrokes.
 
-**Create practice score from PDF** attaches the original PDF and opens a highlight review from the same scan. **Save positions** accepts the measure boxes and positions together. **Cancel** discards the draft. Choose **Use existing scan** under **Adjust note positions…** or **Edit note positions…** to review it again, including after library reopen. During playback the PDF shows a measure box and a vertical strip at the current note or chord. Notes sounding together share the strip.
+**Create practice score (experimental)** lets you check the scan warnings and save the original Audiveris export before opening. Follow the digital score for Wait for Me and grading. Choose **View → Side by side** to compare it with the PDF. Opening the result attaches the original PDF and starts a highlight review from the same scan. **Save positions** accepts the measure boxes and positions together. **Cancel** discards the draft. Choose **Use existing scan** under **Adjust note positions…** or **Edit note positions…** to review it again, including after library reopen. During playback the PDF shows a measure box and a vertical strip at the current note or chord. Notes sounding together share the strip.
+
+If an octave marking has no end, the trainer can ignore it in the practice copy and flag the affected measures. Check the pitches there. If the scan layout fails, the trainer can use boxes detected on the original page when measure numbers, widths and page breaks agree. Skipped numbers can indicate missing music. The trainer keeps those gaps and asks you to mark boxes manually if the alignment is uncertain.
 
 When you create a practice score or choose **Use existing scan**, the trainer looks for printed noteheads to fill gaps in the review. It keeps existing positions and leaves uncertain matches open for you to check. Review the draft before saving. A filled gap does not correct the pitch or rhythm in the transcription.
 

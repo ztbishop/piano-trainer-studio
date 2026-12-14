@@ -47,11 +47,17 @@ export function mountPdfEditor(view) {
             <button type="button" data-field="alternate" hidden></button>
             <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
             <a data-field="download" hidden>Save Audiveris MXL</a>
+            <details hidden class="pdf-alternatives">
+              <summary>Other PDF converters</summary>
+              <p>Try <a href="https://pianomi.app/tools/pdf-to-musicxml/" target="_blank" rel="noopener noreferrer">Pianomi</a> for sheet music, <a href="https://musescore.org/" target="_blank" rel="noopener noreferrer">MuseScore Studio</a> for conversion and editing, or <a href="https://tabotter.com/pdf-to-guitar-pro/" target="_blank" rel="noopener noreferrer">TabOtter</a> for guitar TAB.</p>
+              <p>Some services may upload your PDF. Review the result, then open the MusicXML or Guitar Pro file here.</p>
+            </details>
             <button type="button" data-field="cancel">Cancel</button>
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
             <div class="pdf-review-scroll">
               <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Edit note positions</h2>
+              <p data-field="recognized" hidden></p>
               <p data-field="skipped" hidden></p>
               <p><span data-field="summary"></span>Click the printed note or chord to set the cursor. Blue lines mark other attacks.</p>
               <div class="pdf-review-selection">

@@ -27,7 +27,7 @@ async function main() {
     await button.click();
     await (await chooser).setFiles(pdf);
     const dialog = page.locator('#pdf-analysis');
-    const confirm = dialog.getByRole('button',{name:'Create practice score',exact:true});
+    const confirm = dialog.getByRole('button',{name:'Create practice score (experimental)',exact:true});
     await confirm.waitFor();
     assert.equal(scans,0);
     const prompt = await dialog.boundingBox();
@@ -117,7 +117,7 @@ async function main() {
     assert.deepEqual(await snapshot(),before);
     assert.equal(submissions,0);
     await page.unroute('**/desktop/audiveris');
-    // Exercise cancel and the single-movement shortcut without a second transcription.
+    // Exercise cancel and the single-movement preview without a second transcription.
     const fixture = fs.readFileSync(path.join(__dirname,'fixtures/pickup-labels.mxl')).toString('base64');
     const movement = {name:'score.mxl',data:fixture};
     let movements = [movement,movement];
@@ -125,11 +125,21 @@ async function main() {
       ? {desktop:true,installed:true} : {movements}}));
     await openPdfMenu(page);
     await page.locator('#pdf-score-file').setInputFiles(pdf);
+    await confirm.click();
     await dialog.getByRole('button',{name:'Open movement as score'}).waitFor();
     await dialog.getByRole('button',{name:'Cancel'}).click();
     assert.deepEqual(await snapshot(),before);
     movements = [movement];
     await page.locator('#pdf-score-file').setInputFiles(pdf);
+    await confirm.click();
+    await dialog.locator('[data-field=download]').waitFor();
+    assert.deepEqual(await snapshot(),before);
+    const bytes=await dialog.locator('[data-field=download]').evaluate(async a=>{
+      const content=new Uint8Array(await (await fetch(a.href)).arrayBuffer());
+      return btoa(String.fromCharCode(...content));
+    });
+    assert.equal(bytes,fixture);
+    await dialog.getByRole('button',{name:'Open practice score'}).click();
     await page.waitForFunction(name => AppState.currentScoreFileName===name && !!CompanionPDF.attachment(),
       path.parse(pdf).name+'.mxl');
     console.log('PDF alone produced two movements. Opened the first as a 25-measure MXL, graded middle C, and reopened the score with its source PDF.');

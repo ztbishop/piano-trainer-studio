@@ -5794,8 +5794,40 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-highlight-review i { position: absolute; top: 0; bottom: 0; border-left: 2px solid #1762a7; opacity: .55; pointer-events: none; }
 #pdf-highlight-review i.selected { border-color: #b03d0e; border-width: 3px; opacity: 1; }
 #pdf-highlight-review i.suggestion { border-left: 3px dashed #8b309e; opacity: 1; }
-#pdf-analysis { max-width: min(32rem, 90vw); box-sizing: border-box; }
+#pdf-analysis {
+    box-sizing: border-box; width: min(32rem, 90vw); max-height: 90dvh; overflow: auto;
+    color: #25394c; background: var(--score-paper, #fff); border: 1px solid #87929c;
+    border-radius: .65rem; padding: 1.15rem; box-shadow: 0 16px 46px rgb(10 30 50 / 20%);
+}
+#pdf-analysis::backdrop { background: rgb(20 29 42 / 45%); }
+#pdf-analysis h2 { font-size: 1.25rem; margin: 0; }
+#pdf-analysis p { margin: .7rem 0; line-height: 1.4; }
+#pdf-analysis button {
+    padding: .55rem .8rem; min-height: 40px; margin: .25rem 0;
+    border: 1px solid #a6b3bf; border-radius: .5rem; background: #fff;
+    color: #25394c; font: inherit; font-size: .93em; font-weight: 600;
+}
+#pdf-analysis button:hover:not(:disabled) { background: #edf3f8; }
+#pdf-analysis button[data-field="use"] { color: #fff; background: #155f9d; border-color: #155f9d; }
+#pdf-analysis button[data-field="use"]:hover:not(:disabled) { background: #114978; }
+#pdf-analysis button:disabled { opacity: .6; }
+#pdf-analysis [data-field="setup"] { display: block; margin: .5rem 0; }
+#pdf-analysis [hidden] { display: none; }
+#pdf-analysis label { display: block; margin: .5rem 0; }
+#pdf-analysis select { max-width: 100%; }
+:root[data-appearance='dark'] #pdf-analysis { background: #252d37; color: #e4ebf2; }
+:root[data-appearance='dark'] #pdf-analysis button[data-field="use"] { background: #155f9d !important; color: #fff !important; }
+@media (max-width: 540px) {
+    #pdf-analysis button { width: 100%; }
+}
 #pdf-analysis [role="status"] { white-space: pre-line; overflow-wrap: anywhere; }
+.pdf-alternatives { grid-column: 1 / -1; margin: .4rem 0; font-size: .93em; line-height: 1.4; }
+.pdf-alternatives summary { cursor: pointer; font-weight: 600; }
+.pdf-alternatives a { text-decoration: underline; color: inherit; }
+#pdf-analysis button, #pdf-create-score { white-space: normal; height: auto; }
+#pdf-analysis [data-field="download"]:not([hidden]) { display: inline-block; color: inherit; margin: .5rem; text-decoration: underline; }
+#pdf-highlight-review [data-field="recognized"] { font-size: .92em; border-left: .22rem solid #c68623; padding-left: .65rem; line-height: 1.4; }
+
 
 /* Reserve transport width so changing the play label never moves the score. */
 #static-menu { background:#374b60; column-gap:8px; }

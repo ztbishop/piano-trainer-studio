@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] Label practice generation experimental, flag incomplete scans and retry safe layout failures. Missing music still requires a corrected digital score. [Checks and limits](DEVELOPMENT.md#recovering-generated-practice-scores)
+
 - [x] Check the printed page for missing cursor positions when creating a practice score or reusing its scan. [Regression results](DEVELOPMENT.md#checking-gaps-in-generated-cursor-drafts)
 
 - [x] Import and review image pages and straighten existing PDF scans. [Chrome checks](DEVELOPMENT.md#images-and-scanned-pdfs) cover both Clair editions, Arirang, cleanup and marker storage.

@@ -28,6 +28,11 @@ async function main() {
             Object.defineProperty(navigator, 'requestMIDIAccess', { value: undefined });
         });
         const el = id => page.locator('#' + id);
+        let setup = null, conversions = 0;
+        await page.route('**/desktop/audiveris',route=>{
+            if (route.request().method()==='POST') conversions++;
+            return setup ? route.fulfill({json:setup}) : route.fulfill({status:404,body:'Not found'});
+        });
         async function drop(files, target = 'music-area', expectCue = false) {
             const box = await el(target).boundingBox();
             const drag = { x: box.x + box.width / 2, y: box.y + box.height / 2,
@@ -87,18 +92,24 @@ async function main() {
         await drop([study('musicxml')], 'btn-scores');
         await hint(/empty notation pane/);
         const pdfDialog = el('pdf-analysis');
-        let setup = null, conversions = 0;
-        await page.route('**/desktop/audiveris',route=>{
-            if (route.request().method()==='POST') conversions++;
-            return setup ? route.fulfill({json:setup}) : route.fulfill({status:404,body:'Not found'});
-        });
+        // The public site can still offer converters without the local launcher.
+        await el('pdf-create-score').evaluate(button=>button.click());
+        await pdfDialog.locator('.pdf-alternatives summary').click();
+        assert.equal(await pdfDialog.locator('.pdf-alternatives a:visible').count(),3);
+        assert.match(await pdfDialog.innerText(),/upload your PDF/);
+        await pdfDialog.getByRole('button',{name:'Cancel'}).click();
         for (const installed of [null,false,true]) {
             setup = installed===null ? null : {desktop:true,installed};
             await drop([study('pdf')], 'music-area', true);
             await pdfDialog.getByRole('button',{name:'Open digital score…'}).waitFor();
             assert.match(await pdfDialog.getByRole('status').textContent(),/Scores → PDF → Attach PDF/);
-            assert.equal(await pdfDialog.getByRole('button',{name:'Create practice score',exact:true}).isVisible(),installed===true);
-            if (installed===true) assert.match(await pdfDialog.getByRole('status').textContent(),/before graded practice/);
+            assert.equal(await pdfDialog.getByRole('button',{name:'Create practice score (experimental)',exact:true}).isVisible(),installed===true);
+            assert.equal(await pdfDialog.locator('.pdf-alternatives a').count(),3);
+            if (installed===true) {
+                const text=await pdfDialog.getByRole('status').textContent();
+                assert.match(text,/skip measures.*before grading/);
+                assert.match(text,/digital score.*Side by side/);
+            }
             if (installed===false) {
                 const nextFile = page.waitForEvent('filechooser');
                 await pdfDialog.getByRole('button',{name:'Open digital score…'}).click();

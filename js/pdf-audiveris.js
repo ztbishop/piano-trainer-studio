@@ -1,4 +1,5 @@
 // Read printed geometry from an Audiveris sidecar. The open OSMD score owns time and pitch.
+import {ScanLayoutError, withScanLayout} from './pdf-generated-scan.js';
 import {referencePitch} from './pdf-reference-staff.js';
 import {match} from './pdf-column-match.js';
 import {recoverOmissions, projectColumns, refineColumns} from './pdf-omr-layout.js';
@@ -133,9 +134,14 @@ function notationLayout(doc) {
   return {bars,hasTab:!!(lowerLayout || tabStaff),tabStaff,singleStaff};
 }
 
-export async function importPositions(xml, {boxes, guide, fillGaps, score, first, firstPage, pages, sourceFor, readTabSystems}) {
+export async function importPositions(xml, options) {
   const doc = new DOMParser().parseFromString(xml,'application/xml');
-  const {bars:original,hasTab,tabStaff,singleStaff} = notationLayout(doc);
+  const notation=notationLayout(doc);
+  return withScanLayout(doc,notation.bars,options,params=>readPositions(doc,notation,params));
+}
+
+async function readPositions(doc,notation,{boxes, guide, fillGaps, score, first, firstPage, pages, sourceFor, readTabSystems}) {
+  const {bars:original,hasTab,tabStaff,singleStaff} = notation;
   const recoveredBars=!hasTab && await recoverOmissions(original,boxes,first,score.length,guide);
   const bars=recoveredBars?.bars ?? original;
   if (recoveredBars) boxes=recoveredBars.boxes;
@@ -177,13 +183,13 @@ export async function importPositions(xml, {boxes, guide, fillGaps, score, first
       if (hasTab) {
         tabSystems ??= await readTabSystems(page);
         if (tabSystems.length!==systemCounts.get(page) || !tabSystems[systemIndex]) {
-          throw Error('Could not line up the notation above the TAB on page '+page+'. Use Find boxes or draw the measures on this page, then import the MXL again.');
+          throw new ScanLayoutError('Could not line up the notation above the TAB on page '+page+'. Use Find boxes or draw the measures on this page, then import the MXL again.');
         }
         ({y,end} = tabSystems[systemIndex]);
       }
       box = {page,x:left/pw,y,w:width/pw,h:end-y};
       if (!(Math.abs(aspect/(pw/ph)-1)<0.035 && box.x>=0 && box.w>0 && box.x+box.w<=1.000001 && box.h>0)) {
-        throw Error('Mark the measure boxes on this PDF first. Its page layout could not be aligned with this export.');
+        throw new ScanLayoutError('Mark the measure boxes on this PDF first. Its page layout could not be aligned with this export.');
       }
     }
     left += width;

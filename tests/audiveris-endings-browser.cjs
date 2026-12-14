@@ -28,6 +28,8 @@ async function main() {
     });
     await openPdfMenu(p);
     await p.locator('#pdf-score-file').setInputFiles(pdf);
+    await p.locator('#pdf-analysis [data-field=use]').click();
+    await p.locator('#pdf-analysis').getByRole('button',{name:'Open practice score'}).click();
     const review = p.locator('#pdf-highlight-review');
     const skipped = review.locator('[data-field=skipped]');
     await skipped.waitFor();

@@ -1,3 +1,6 @@
+import {repairScanOctaves} from './pdf-scan-octaves.js';
+import {followScore, scanRisk, scanTimingWarning} from './pdf-generated-scan.js';
+
 const endpoint = '/desktop/audiveris';
 const headers = {'X-Piano-Trainer':'audiveris'};
 
@@ -87,6 +90,7 @@ export function desktopAnalysis(dialog) {
   const progress = field('progress'), select = field('movements'), use = field('use');
   const help = field('setup'), download = field('download'), dismiss = field('cancel');
   const alternateButton = field('alternate');
+  const alternatives = dialog.querySelector('.pdf-alternatives');
   let controller, exportUrl, stopMonitoring;
   function clearDownload() {
     if (exportUrl) URL.revokeObjectURL(exportUrl);
@@ -99,7 +103,9 @@ export function desktopAnalysis(dialog) {
     controller = null;
     stopMonitoring?.();
     stopMonitoring = null;
-    use.onclick = null;
+    use.onclick = select.onchange = null;
+    alternatives.open = false;
+    alternatives.hidden = true;
     alternateButton.onclick = null;
     alternateButton.hidden = true;
     clearDownload();
@@ -112,6 +118,7 @@ export function desktopAnalysis(dialog) {
     const request = new AbortController();
     controller = request;
     dialog.querySelector('h2').textContent = 'Open PDF';
+    alternatives.hidden = false;
     select.parentElement.hidden = use.hidden = help.hidden = true;
     dismiss.textContent = 'Cancel';
     progress.textContent = 'Checking whether Audiveris is available…';
@@ -121,7 +128,7 @@ export function desktopAnalysis(dialog) {
     const available = setup?.installed === true;
     let instructions = 'PDF conversion requires Piano Trainer – Desktop with Audiveris installed on this computer.';
     if (available) {
-      instructions = 'Audiveris can try to turn “'+pdf.name+'” into a playable score. Recognition can miss notes or misread rhythms and repeats. Check the result before graded practice.';
+      instructions = '“'+pdf.name+'”\n\n'+scanRisk+' '+followScore;
       if (canAttach) instructions += ' Creating a score will replace the open score.';
     } else if (setup) instructions = 'Install Audiveris to create a practice score from this PDF.';
     const attachHint = canAttach
@@ -130,7 +137,7 @@ export function desktopAnalysis(dialog) {
         : 'To use a matching score, open a MusicXML, MXL, MIDI or Guitar Pro file first, then choose Scores → PDF → Attach PDF or images.';
     progress.textContent = instructions+'\n\n'+attachHint;
     help.hidden = available;
-    use.textContent = 'Create practice score';
+    use.textContent = 'Create practice score (experimental)';
     use.disabled = false;
     use.hidden = !available;
     use.onclick = create;
@@ -145,8 +152,8 @@ export function desktopAnalysis(dialog) {
     use.hidden = select.parentElement.hidden = help.hidden = true;
     use.disabled = select.disabled = false;
     dismiss.textContent = 'Cancel';
-    dialog.querySelector('h2').textContent = createScore ? 'Create practice score from PDF' : 'Analyze PDF with Audiveris';
-    use.textContent = createScore ? 'Open movement as score' : 'Review movement';
+    dialog.querySelector('h2').textContent = createScore ? 'Create practice score (experimental)' : 'Analyze PDF with Audiveris';
+    use.textContent = 'Review movement';
     progress.textContent = 'Checking the desktop launcher…';
     dialog.showModal();
     try {
@@ -180,34 +187,57 @@ export function desktopAnalysis(dialog) {
       async function openMovement(index) {
         clearDownload();
         use.disabled = select.disabled = true;
+        if (createScore) { use.hidden=true; use.onclick=null; }
         try {
           const bytes = Uint8Array.from(atob(result.movements[index].data), c => c.charCodeAt(0));
           const suffix = result.movements.length > 1 ? ' - Movement '+(index+1) : '';
           const name = pdf.name.replace(/\.pdf$/i,'')+suffix+'.mxl';
           const file = new File([bytes],name,{type:'application/vnd.recordare.musicxml'});
-          if (createScore) { cancel(); return open(file); }
-          progress.textContent = 'Audiveris finished. Matching the printed notes to your open score…';
+          progress.textContent = createScore ? 'Checking the recognized music…' : 'Audiveris finished. Matching the printed notes to your open score…';
           exportUrl = URL.createObjectURL(file);
           download.href = exportUrl;
           download.download = name;
+          if (createScore) {
+            download.hidden = false;
+            const xml = await extractMusicXmlFromMxl(bytes);
+            request.signal.throwIfAborted();
+            const repaired = repairScanOctaves(xml);
+            const part = new DOMParser().parseFromString(repaired.xml,'application/xml').querySelector('score-partwise > part');
+            if (!part) throw Error('No readable MusicXML part was found.');
+            // Ordinary MXL rendering keeps the exact source bytes. Only the
+            // generated working copy needs an XML file when a shift is broken.
+            const practice = repaired.warning ? new File([repaired.xml],name.replace(/\.mxl$/i,'.musicxml'),
+              {type:'application/vnd.recordare.musicxml+xml'}) : file;
+            progress.textContent = [repaired.warning,scanTimingWarning(part),'Check pitches, rhythm and repeats before grading. '+followScore]
+              .filter(Boolean).join('\n\n');
+            use.textContent = result.movements.length>1 ? 'Open movement as score' : 'Open practice score';
+            use.onclick = () => { cancel(); return open(practice); };
+            use.hidden = false;
+            return;
+          }
           await open(file, request.signal);
           if (!request.signal.aborted) cancel();
         } catch (error) {
           if (request.signal.aborted) return;
-          progress.textContent = 'Audiveris finished, but Piano Trainer could not open the highlight review. '+error.message;
+          progress.textContent = (createScore ? 'Could not prepare a practice score. ' : 'Audiveris finished, but Piano Trainer could not open the highlight review. ')+error.message;
           download.hidden = !exportUrl;
           dismiss.textContent = 'Close';
         } finally { if (controller===request) use.disabled = select.disabled = false; }
       }
       if (result.movements.length === 1) return openMovement(0);
       select.replaceChildren(...result.movements.map((m,i) => new Option((i+1)+' · '+m.name,i)));
-      progress.textContent = createScore ? 'Choose the movement you want to practice.' :
-        'Audiveris found several movements. Choose the one that matches your open score.';
+      if (createScore) {
+        select.parentElement.hidden=false;
+        select.onchange=()=>openMovement(select.selectedIndex);
+        return openMovement(0);
+      }
+      progress.textContent = 'Audiveris found several movements. Choose the one that matches your open score.';
       use.hidden = select.parentElement.hidden = false;
       use.onclick = () => openMovement(select.selectedIndex);
     } catch (error) {
       if (request.signal.aborted) return;
       progress.textContent = error.message || 'Could not contact the desktop launcher.';
+      alternatives.hidden = !createScore;
       help.hidden = false;
     }
   }

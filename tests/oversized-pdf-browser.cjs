@@ -21,7 +21,9 @@ async function main() {
     const chooser = page.waitForEvent('filechooser');
     await page.locator('#pdf-create-score').click();
     await (await chooser).setFiles(pdf);
+    await page.locator('#pdf-analysis [data-field=use]').click();
     const result = await response;
+    await page.locator('#pdf-analysis').getByRole('button',{name:'Open practice score'}).click({timeout:60000});
     const dpi = Number(result.request().headers()['x-piano-trainer-pdf-dpi']);
     assert.equal(dpi,160);
     assert.equal(result.status(),200);

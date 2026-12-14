@@ -10,6 +10,7 @@ import {readingPages} from './pdf-reading-pages.js';
 import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
+import {followScore} from './pdf-generated-scan.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {printedColumnKind, printedSources} from './pdf-written-beats.js';
@@ -103,7 +104,7 @@ function initPdfCompanion() {
       return choosePages(files, use, cleanup);
     };
   }
-  bindPicker(scorePdfPicker, createPracticeScore);
+  bindPicker(scorePdfPicker, offerPreparedPages);
   const cleanupPicker = byId('cleanup-file');
   bindPicker(cleanupPicker, offerPreparedPages, true);
   byId('cleanup').onclick = () => {
@@ -148,7 +149,10 @@ function initPdfCompanion() {
     });
   }
   let pageAspects = [];
-  function reviewHighlights(rows, {saved = false, startMeasure, summary} = {}) {
+  function reviewHighlights(rows, {saved = false, startMeasure, summary, notice} = {}) {
+    const recognized=dialog.querySelector('[data-field="recognized"]');
+    recognized.hidden=!scanSource;
+    recognized.textContent=[notice,followScore,'Moving a marker only changes the cursor.'].filter(Boolean).join(' ');
     const version = generation, revision = editRevision, score = osmd.Sheet;
     const libraryId = boundScoreId, marking = editing;
     function checkDraft() {
@@ -241,9 +245,10 @@ function initPdfCompanion() {
       checkSelection();
       // A misread ending can omit written bars from every playback visit.
       const writtenOrder = mapping.every((printed,i)=>printed===visits[i].measure);
-      const rows = await importPositions(xml,{boxes:reviewBoxes(),score:osmd.Sheet.SourceMeasures,first,firstPage,
+      const scanReview=writtenOrder && scanXml && selected===scanXml ? {pdf,check:checkSelection} : null;
+      const rows = await importPositions(xml,{scanReview,boxes:reviewBoxes(),score:osmd.Sheet.SourceMeasures,first,firstPage,
         guide:writtenOrder && !scanSource ? scorePrint(pdf,scanLayout,checkSelection) : null,
-        fillGaps:writtenOrder && scanXml && selected===scanXml ? scanGapReader(pdf,scanLayout,checkSelection) : null,
+        fillGaps:scanReview ? scanGapReader(pdf,scanLayout,checkSelection) : null,
         pages:pageAspects,sourceFor:number=>writtenOrder ? number : sourceFor(number),readTabSystems:async number => {
           checkSelection();
           if (!pageAspects[number-1]) return [];
@@ -251,7 +256,7 @@ function initPdfCompanion() {
           return readPdfRaster(await pdf.getPage(number),notationAboveTab);
         }});
       checkSelection();
-      reviewHighlights(rows);
+      reviewHighlights(rows,{notice:scanReview?.warning});
     };
   }
   async function reviewScan(selected) {
@@ -260,7 +265,7 @@ function initPdfCompanion() {
     catch (error) {
       if (version === generation) {
         if (mode === 'notation') { mode = 'pdf'; sync(); }
-        message('Could not import PDF highlights. '+error.message);
+        message('Could not import PDF highlights. '+error.message+(scanSource ? ' '+followScore : ''));
       }
     }
   }
