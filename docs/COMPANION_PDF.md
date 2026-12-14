@@ -95,6 +95,8 @@ For the included study, the PDF shows four measures and the MIDI plays six. The 
 
 Choose **Mark measures → Find boxes in score** from any page. The scan starts at page one and previews numbered boxes across the entire PDF. Scroll freely or use **Page** to jump. When the boxes look right, choose **Use score boxes** once to save the whole score.
 
+For a soloist above a piano or another group of three or more five-line staves, the scanner looks for a common opening line and aligned barlines. A single measure box can span all the instruments, even when you practice just one. Printed instrument names are optional. If the opening line is missing or unclear, check the preview for stacked boxes. You can use **Select multiple areas** to scan just the piano rows.
+
 On a grand staff the scanner checks whether a barline joins the staves or appears as a separate straight line on each. This helps it ignore aligned note stems and time signatures. An opening repeat and a key change printed after the final double bar can stay inside the surrounding measure. Check the first number on each line, especially on faint or closely cropped pages. If numbering runs past the score, the warning identifies the page where the numbers run out. The extra box may be on an earlier page.
 
 When the PDF and MusicXML or MXL layout agree, the preview automatically joins boxes divided by a stray line and splits boxes at likely missing barlines. Green marks show the changes. Choose **Show change**, then **Next change** to visit each one. **Show original** and **Show corrections** switch between drafts and remember your place. Once you change a box or set a first measure, comparison closes to protect your edits. **Use score boxes** saves the displayed draft. **Cancel** discards it.

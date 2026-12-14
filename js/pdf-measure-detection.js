@@ -153,14 +153,63 @@ function hasOpeningRepeatDots(pixels, width, staff, stroke) {
   return false;
 }
 
+// Follow one opening stroke through the whole system. Nearby rows with
+// matching margins alone are not evidence that they play together.
+function ensembleSystem(pixels,width,staves,start) {
+  const first=staves[start];
+  if(first.lines!==5 || start+2>=staves.length) return null;
+  const opening=first.columns.find(x=>x-first.left<first.gap*2 &&
+    connectsStaves(pixels,width,first,staves[start+1],x));
+  if(opening==null) return null;
+  const group=[first];
+  for(let j=start+1;j<staves.length;j++) {
+    const staff=staves[j];
+    if(staff.lines!==5 || Math.abs(staff.left-opening)>staff.gap*2 ||
+        Math.abs(staff.right-first.right)>staff.gap*2 ||
+        !staff.columns.some(x=>Math.abs(x-opening)<=1) ||
+        !connectsStaves(pixels,width,group.at(-1),staff,opening)) break;
+    group.push(staff);
+  }
+  if(group.length<3) return null;
+  // Do not take the notation staff away from an attached TAB staff.
+  const next=staves[start+group.length], last=group.at(-1);
+  if(next?.lines===6 && next.top-last.bottom<last.gap*15 &&
+      Math.abs(next.left-last.left)<last.gap*3) return null;
+
+  // Separate instruments often share just the opening stroke. Prefer the
+  // adjacent pair with the most connected bars, usually the grand staff.
+  // Check the other instruments before treating any stroke as a divider.
+  const shared=(x,end=x)=>group.every(s=>{
+    const tolerance=s.gap*.55;
+    const left=s.columns.find(b=>Math.abs(b-x)<=tolerance);
+    // One column within tolerance of both strokes is still a single bar.
+    return left!==undefined && (end===x || s.columns.some(b=>b>left && Math.abs(b-end)<=tolerance));
+  });
+  // Require a second aligned stroke. The closing bar is enough on a
+  // system with only one measure, even with a trailing key change.
+  if(!first.columns.some(x=>x-opening>first.gap*9 && shared(x))) return null;
+  let upper=first, lower=group[1], best=-1;
+  for(let j=1;j<group.length;j++) {
+    const a=group[j-1], b=group[j];
+    const strength=a.columns.filter(x=>x-opening>a.gap*1.4 &&
+      connectsStaves(pixels,width,a,b,x) && shared(x)).length;
+    if(strength>best) {upper=a;lower=b;best=strength;}
+  }
+  return {upper,lower,shared,first,last,count:group.length};
+}
+
 export function detectMeasureBoxes(pixels, width, height, page, pageWidth = width, pairedOnly = false) {
   const staves = findStaves(horizontalLines(pixels,width,height),pageWidth);
   for (const staff of staves) staff.columns = verticals(pixels,width,staff);
   const boxes = [];
   for (let i=0;i<staves.length;i++) {
-    const upper=staves[i], next=staves[i+1];
+    const system=ensembleSystem(pixels,width,staves,i);
+    const upper=system?.upper ?? staves[i], next=staves[i+1];
     let lower=upper;
-    if (next && upper.lines===5 && Math.abs(upper.left-next.left)<upper.gap*3 &&
+    if (system) {
+      lower=system.lower;
+      i+=system.count-1;
+    } else if (next && upper.lines===5 && Math.abs(upper.left-next.left)<upper.gap*3 &&
         next.top-upper.bottom<upper.gap*15) {
       if (next.lines===6 || linkedStaves(pixels,width,upper,next,pairedOnly)) {lower=next;i++;}
     }
@@ -183,13 +232,21 @@ export function detectMeasureBoxes(pixels, width, height, page, pageWidth = widt
       const previousBar=inner.at(-1)??upper.left;
       const bar=lower===upper ? members.find(x=>cleanBar(pixels,width,height,upper,x,x,previousBar))
         : pairedBar(pixels,width,height,upper,lower,members,previousBar);
-      if(bar!==undefined) inner.push(bar);
-      else if(lower===upper && stroke.right>stroke.left && cleanBar(pixels,width,height,upper,stroke.left,stroke.right,previousBar)) inner.push(stroke.left);
+      if(bar!==undefined && (!system || system.shared(bar))) {
+        // MusicXML widths include both strokes of a double bar. Use its
+        // trailing stroke only when the whole group confirms the pair.
+        const right=members.at(-1);
+        const double=system && right>bar && right-bar<gap*.9 &&
+          connectsStaves(pixels,width,upper,lower,bar) &&
+          connectsStaves(pixels,width,upper,lower,right) && system.shared(bar,right);
+        inner.push(double ? right : bar);
+      } else if(lower===upper && stroke.right>stroke.left && cleanBar(pixels,width,height,upper,stroke.left,stroke.right,previousBar)) inner.push(stroke.left);
     }
     const edges=[upper.left];
     for (const x of inner) if (x-edges.at(-1)>gap*1.35) edges.push(x);
     edges.push(upper.right);
-    const top=Math.max(0,upper.top-gap*2), bottom=Math.min(height,lower.bottom+lower.gap*1.7);
+    const first=system?.first ?? upper, last=system?.last ?? lower;
+    const top=Math.max(0,first.top-first.gap*2), bottom=Math.min(height,last.bottom+last.gap*1.7);
     for (let j=1;j<edges.length;j++) {
       boxes.push({page,x:edges[j-1]/width,y:top/height,w:(edges[j]-edges[j-1])/width,h:(bottom-top)/height});
     }

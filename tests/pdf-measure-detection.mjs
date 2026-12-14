@@ -29,6 +29,60 @@ test('aligned stems are not bars, even with ink halfway across the gap',()=>{
   assert.deepEqual(starts(),[10,240,340]);
 });
 
+// A smaller solo part can be far above the piano. Its barlines stop at
+// the staff, except for the common opening stroke. Use unequal bar widths.
+function ensemble(tops,joinedPair,opening=true,lines=tops.map(()=>5)) {
+  const width=500, height=tops.at(-1)+85, pixels=new Uint8Array(width*height).fill(255);
+  const bottom=tops.map((y,i)=>y+(lines[i]-1)*(i===0?7:10));
+  const stroke=(x,y,end)=>{for(;y<=end;y++) pixels[y*width+x]=0;};
+  tops.forEach((top,i)=>{
+    for(let n=0;n<lines[i];n++) {
+      const offset=(top+n*(i===0?7:10))*width;
+      pixels.fill(0,offset+12,offset+489);
+    }
+    for(const x of [12,187,368,488]) stroke(x,top,bottom[i]);
+  });
+  if(opening) stroke(12,tops[0],bottom.at(-1));
+  if(joinedPair!=null) {
+    for(const x of [12,187,368,488]) stroke(x,tops[joinedPair],bottom[joinedPair+1]);
+  }
+  const scan=()=>detectMeasureBoxes(pixels,width,height,2).map(b=>({
+    x:Math.round(b.x*width),top:Math.round(b.y*height),bottom:Math.round((b.y+b.h)*height)
+  }));
+  return {scan,stroke};
+}
+
+test('one box spans soloist and piano, even with a wide gap and a piano-only stroke',()=>{
+  const {scan,stroke}=ensemble([30,220,315],1);
+  stroke(282,220,355);
+  assert.deepEqual(scan(),[12,187,368].map(x=>({x,top:16,bottom:372})));
+});
+
+test('a shared double bar ends at its second stroke, a local stem does not move it',()=>{
+  const {scan,stroke}=ensemble([30,118,215],1);
+  stroke(371,118,255);
+  assert.deepEqual(scan().map(b=>b.x),[12,187,368]);
+  stroke(371,30,58);
+  assert.deepEqual(scan().map(b=>b.x),[12,187,371]);
+});
+
+test('the connected pair may be above the other players or all instruments may use separate bars',()=>{
+  for(const pair of [0,null]) {
+    const {scan}=ensemble([30,118,215,315],pair);
+    assert.deepEqual(scan(),[12,187,368].map(x=>({x,top:16,bottom:372})));
+  }
+});
+
+test('aligned piano and solo rows without a common opening keep their separate boxes',()=>{
+  const {scan}=ensemble([30,220,315],1,false);
+  assert.deepEqual(scan().map(b=>b.x),[12,187,368,12,187,368]);
+});
+
+test('a linked notation and TAB pair stays separate from the piano above',()=>{
+  const {scan}=ensemble([30,118,215,315],0,true,[5,5,5,6]);
+  assert.deepEqual(scan().map(b=>b.x),[12,187,368,12,187,368]);
+});
+
 test('a continuous bar wins over a nearby stem and survives a small break',()=>{
   const {bar,vertical,divided,starts}=system();
   divided(192);

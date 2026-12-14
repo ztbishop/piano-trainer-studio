@@ -4,6 +4,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Group connected ensemble staves into one box per written measure.** [Scanner checks](DEVELOPMENT.md#automatic-measure-boxes) cover the violin and piano arrangement, unlabeled staves, independent rows and TAB.
+- [ ] Investigate precise positioning across three printed staves. Compare the active part’s attacks with the whole score, including reduced staff sizes, unison notes, ties, double bars and missing accompaniment. Verify other editions before enabling automatic placement. [Three-staff checks](DEVELOPMENT.md#automatic-measure-boxes)
+
 - [x] **Remove the empty strip beside the virtual keyboard.** [Keyboard checks](DEVELOPMENT.md#instrument-shortcuts-and-display) cover full-width fit, touch targets near the close button and navigation in Large keys.
 - [x] **Match Guitar Trainer’s three Visible tracks options.** [Chrome checks](DEVELOPMENT.md#visible-instruments) cover the expandable Custom list, practice locks and saved views from the previous picker.
 - [x] **Show optional instruments per score and keep every practiced instrument visible.** [Chrome checks](DEVELOPMENT.md#visible-instruments) cover assignments, saved views, cursor placement and grading continuity.
