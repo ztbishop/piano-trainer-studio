@@ -60,9 +60,13 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 ### Display and practice controls
 
-**More → Display → Visible instruments** appears for scores with multiple instruments. All start visible. Uncheck optional instruments to hide them. Each instrument marked **(practice)** stays checked and locked while any of its voices belongs to an active practice hand. A two-staff piano stays together. If no hand is active, keep at least one instrument visible.
+**More → Display → Visible tracks** appears for scores with multiple instruments. A two-staff piano stays together.
 
-Change roles in **Practice → Hand assignment**. Assigning a hidden instrument to an active hand brings it back immediately. When it leaves practice, the saved view applies again. Showing or hiding a part leaves playback and grading unchanged.
+- **Practice tracks only** is the default for new scores. It follows the active hands. If neither hand is active, all tracks appear.
+- **All tracks** shows every instrument in score order.
+- **Custom** opens the checkbox list. Each instrument marked **(practice)** stays checked and locked. Show or hide the other tracks without changing playback or grading. At least one track must remain visible.
+
+Change roles in **Practice → Hand assignment**. Assigning a hidden instrument to an active hand brings it back immediately. When it leaves practice, the saved view applies again. Switching modes preserves the Custom list for that score.
 
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 

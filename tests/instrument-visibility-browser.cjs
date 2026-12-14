@@ -29,6 +29,10 @@ async function main() {
         });
         const el = id => page.locator('#' + id);
         const parts = page.locator('#instrument-choices input');
+        const practice = el('view-practice-only');
+        const all = el('view-all-tracks');
+        const custom = el('view-custom-tracks');
+        const toggleHand = hand => el('practice-' + hand).evaluate(input => input.click());
         async function violinRole(role) {
             await page.locator('#assignment-details select').first().evaluate((select, role) => {
                 select.value = role;
@@ -60,11 +64,26 @@ async function main() {
         await page.evaluate(() => window.__PT_READY__);
         await load(duet,'first.musicxml');
         await display();
-        assert.equal(await parts.count(), 2);
-        await expectStaves('Violin','Piano','Piano');
         const roles = await page.evaluate(() => HandAssignment.snapshot().state);
         assert.deepEqual(roles.staff, {1:'ignore',2:'right',3:'left'});
+        assert(await practice.isChecked() && await el('instrument-choices').isHidden());
+        await expectStaves('Piano','Piano');
+        await toggleHand('lh');
+        await toggleHand('rh');
+        await expectStaves('Violin','Piano','Piano');
+        await toggleHand('lh');
+        await toggleHand('rh');
+        await expectStaves('Piano','Piano');
+        await all.check();
+        assert(await el('instrument-choices').isHidden());
+        await expectStaves('Violin','Piano','Piano');
+        await custom.check();
+        assert(await parts.first().isVisible());
+        assert.equal(await parts.count(), 2);
         assert(await parts.first().isEnabled() && await parts.last().isDisabled());
+        await expectStaves('Piano','Piano');
+        await parts.first().check();
+        await expectStaves('Violin','Piano','Piano');
         await el('notation-layout').selectOption('score-breaks');
         await parts.first().uncheck();
         await expectStaves('Piano','Piano');
@@ -76,6 +95,12 @@ async function main() {
             return rows.length > 1 && rows.every(s => s.StaffLines[1].Pedals.length) &&
                 visibleSystemMeasure(0).ParentStaffLine === rows[0].StaffLines[0];
         }), 'Pedal and measure geometry follow the visible piano across rows');
+        await display();
+        await practice.check();
+        await custom.check();
+        assert(await el('instrument-choices').evaluate(list =>
+            list.getBoundingClientRect().bottom <= list.closest('.toolbar-popup').getBoundingClientRect().bottom),
+        'Expanding Custom reveals both tracks at phone width');
         assert(await el('visible-instruments').evaluate(panel => panel.scrollWidth <= panel.clientWidth));
         await page.setViewportSize({width:1280,height:820});
         await page.waitForFunction(() => !scoreRenderWidthChanged());
@@ -85,10 +110,10 @@ async function main() {
         await expectStaves('Violin','Piano','Piano');
         assert(await parts.first().isChecked() && await parts.first().isDisabled());
         assert(await parts.last().isChecked() && await parts.last().isDisabled());
-        await el('practice-rh').evaluate(input => input.click());
+        await toggleHand('rh');
         await expectStaves('Piano','Piano');
         assert(await parts.first().isEnabled() && await parts.last().isDisabled());
-        await el('practice-rh').evaluate(input => input.click());
+        await toggleHand('rh');
         await expectStaves('Violin','Piano','Piano');
         await violinRole('ignore');
         await expectStaves('Piano','Piano');
@@ -102,7 +127,7 @@ async function main() {
         assert(await parts.first().isDisabled());
         await el('mode-follow').evaluate(input => input.click());
         await expectStaves('Piano','Piano');
-        await el('practice-lh').evaluate(input => input.click());
+        await toggleHand('lh');
         await expectStaves('Violin','Piano','Piano');
         await violinRole('');
         await assignmentMode('staff');
@@ -112,9 +137,9 @@ async function main() {
         await page.waitForFunction(() => AppState.expectedNotes.length === 2);
         await play(60);
         await display();
-        await parts.first().check();
+        await all.check();
         await expectStaves('Violin','Piano','Piano');
-        await parts.first().uncheck();
+        await custom.check();
         await expectStaves('Piano','Piano');
         assert.deepEqual(await page.evaluate(() => HandAssignment.snapshot().state),roles);
         assert.deepEqual(await page.evaluate(() => AppState.expectedNotes.filter(n => n.hit).map(n => n.midi)),[60]);
@@ -122,9 +147,16 @@ async function main() {
         await page.waitForFunction(() => AppState.expectedNotes.some(n => n.midi === 62));
         assert.equal(await page.evaluate(() => AppState.score.correct),2);
         await el('btn-reset').click();
+        await display();
+        await all.check();
         await load(duet.replaceAll('Violin','Flute'),'another.musicxml');
-        await expectStaves('Flute','Piano','Piano');
+        assert(await practice.isChecked());
+        await expectStaves('Piano','Piano');
         await load(duet,'renamed.musicxml');
+        await display();
+        assert(await all.isChecked() && await el('instrument-choices').isHidden());
+        await expectStaves('Violin','Piano','Piano');
+        await custom.check();
         await expectStaves('Piano','Piano');
         await page.evaluate(() => HandAssignment.setCompact(null,1));
         await expectStaves('Violin','Piano','Piano');
@@ -133,16 +165,25 @@ async function main() {
         await parts.last().uncheck();
         await expectStaves('Violin');
         await load(duet,'violin-solo.musicxml');
+        assert(await custom.isChecked());
         await expectStaves('Violin');
+        await display();
+        await practice.check();
         await page.evaluate(() => HandAssignment.setCompact(3,2));
-        await expectStaves('Violin','Piano','Piano');
+        await expectStaves('Piano','Piano');
+        // Earlier builds stored only the selected indices. Restore that view as Custom.
+        await page.evaluate(() => {
+            const key = 'pt_visibleInstruments_v1_' + HandAssignment.scoreIdentity().slice(-32);
+            localStorage.setItem(key, JSON.stringify({indices:[0]}));
+        });
         await load(duet,'old-selection.musicxml');
+        assert(await custom.isChecked());
         await expectStaves('Violin','Piano','Piano');
         assert(await parts.last().isChecked() && await parts.last().isDisabled());
         await load(piano,'solo.musicxml');
         assert(await el('visible-instruments').evaluate(panel => panel.hidden));
         assert.deepEqual(errors,[]);
-        console.log('Instrument selection, locked practice parts, saved views, Wait and pedal layout passed.');
+        console.log('Practice, All and Custom views, locked parts, saved and legacy choices, Wait and pedal layout passed.');
     } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

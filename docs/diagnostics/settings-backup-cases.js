@@ -41,6 +41,10 @@ function runSettingsBackupValidationChecks(api) {
     const backup=api.export();api.import(backup);
     check(backup.settings[viewKey]===values[viewKey],'Settings include the saved instrument selection');
     check(JSON.stringify(api.export().settings)===JSON.stringify(backup.settings),'Export/import round trip preserves supported values');
+    for (const view of [{mode:'practice-only',indices:[]},{mode:'all-tracks',indices:[1]},{mode:'custom',indices:[0]}]) {
+        api.import({settings:{[viewKey]:JSON.stringify(view)}});
+        check(api.export().settings[viewKey]===JSON.stringify(view),'Track view and Custom choices survive settings transfer');
+    }
     const bad = [null,[],4,{}, {version:2,settings:values},{version:'1',settings:values},{version:1,scores:[],folders:[]},
         {settings:null},{settings:[]},{settings:'bad'},{settings:{unknown:'x'}},
         {settings:{pt_appearance:'night'}},{settings:{pt_trainerMode:'fast'}},
@@ -63,6 +67,8 @@ function runSettingsBackupValidationChecks(api) {
         {settings:{[loopKey]:'{"enabled":true,"min":8,"max":2}'}},
         {settings:{[loopKey]:'{"enabled":"false","min":2,"max":8}'}},
         ...[[],[-1],[0,0],['1'],[0.5]].map(indices => ({settings:{[viewKey]:JSON.stringify({indices})}})),
+        {settings:{[viewKey]:'{"mode":"custom","indices":[]}'}},
+        {settings:{[viewKey]:'{"mode":"invalid","indices":[0]}'}},
         {version:1,settings:{pt_appearance:'light',pt_trainerZoom:'invalid'}}];
     for(const payload of bad){
         const before=api.snapshot();let error;

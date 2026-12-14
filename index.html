@@ -634,6 +634,13 @@
         <fieldset id="fs-display-popup">
             <legend>🖥 Display</legend>
             <label class="appearance-control">Appearance <select id="appearance"><option value="light">Light</option><option value="soft-light">Soft Light</option><option value="dark">Dark</option></select></label>
+            <div class="practice-row value-row display-zoom-row">
+                <label for="slider-zoom" class="practice-row-label inline-label display-zoom-label">Zoom</label>
+                <input type="range" id="slider-zoom" min="50" max="150" value="100">
+                <div class="value-suffix-group display-zoom-value">
+                    <input type="number" id="val-zoom" value="100" min="50" max="150" class="num-input"><span></span>
+                </div>
+            </div>
             <label class="appearance-control notation-layout-control">Notation layout
                 <select id="notation-layout">
                     <option value="auto-fit">Auto-fit</option>
@@ -648,32 +655,32 @@
                     <option value="spacious">Spacious</option>
                 </select>
             </label>
-            <fieldset id="visible-instruments" hidden>
-                <legend>Visible instruments</legend>
-                <div id="instrument-choices"></div>
-                <small id="instrument-visibility-hint">Instruments you’re practicing stay visible. Change your selection in Practice → Hand assignment.</small>
-            </fieldset>
-            <div class="display-popup-grid">
-                <div class="practice-row value-row display-zoom-row">
-                    <label for="slider-zoom" class="practice-row-label inline-label display-zoom-label">Zoom</label>
-                    <input type="range" id="slider-zoom" min="50" max="150" value="100">
-                    <div class="value-suffix-group display-zoom-value">
-                        <input type="number" id="val-zoom" value="100" min="50" max="150" class="num-input"><span></span>
-                    </div>
+            <div class="display-options">
+                <label title="Shade the current measure in digital notation. PDF markers are separate."><input type="checkbox" id="check-measure-highlight"> Highlight current measure</label>
+                <label><input type="checkbox" id="check-autoscroll" checked> Auto Scroll</label>
+                <label><input type="checkbox" id="check-fullscreen-on-play"> Full Screen on Play</label>
+            </div>
+            <div id="visible-instruments" hidden>
+                <fieldset>
+                    <legend>Visible tracks</legend>
+                    <label><input type="radio" name="view-mode" id="view-practice-only" value="practice-only" checked> Practice tracks only</label>
+                    <label><input type="radio" name="view-mode" id="view-all-tracks" value="all-tracks"> All tracks</label>
+                    <label><input type="radio" name="view-mode" id="view-custom-tracks" value="custom" aria-controls="custom-track-selection"> Custom</label>
+                </fieldset>
+                <div id="custom-track-selection" hidden>
+                    <p id="instrument-visibility-hint">Practice tracks stay visible. Show or hide other tracks without changing grading or audio. Choices are saved for this song.</p>
+                    <div id="instrument-choices" role="group" aria-label="Custom visible tracks"></div>
                 </div>
-
-                <div class="practice-row display-toggle-row">
-                    <label><input type="checkbox" id="check-autoscroll" checked> Auto Scroll</label>
-                    <label title="Shade the current measure in digital notation. PDF markers are separate."><input type="checkbox" id="check-measure-highlight"> Highlight current measure</label>
-                    <label><input type="checkbox" id="check-keyboard" checked> Virtual Keyboard</label>
-                    <label id="keyboard-size-row">Key size
-                        <select id="keyboard-size">
-                            <option value="fit">Fit all keys</option>
-                            <option value="large">Large keys</option>
-                        </select>
-                    </label>
-                    <label><input type="checkbox" id="check-fullscreen-on-play"> Full Screen on Play</label>
-                </div>
+            </div>
+            <div class="display-options">
+                <strong>Instrument view</strong>
+                <label><input type="checkbox" id="check-keyboard" checked> Virtual Keyboard</label>
+                <label id="keyboard-size-row" class="appearance-control">Key size
+                    <select id="keyboard-size">
+                        <option value="fit">Fit all keys</option>
+                        <option value="large">Large keys</option>
+                    </select>
+                </label>
             </div>
         </fieldset>
     </div>

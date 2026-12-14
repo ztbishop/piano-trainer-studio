@@ -2,20 +2,23 @@
 // hand roles and playback iterator intact, even when only one part is shown.
 window.InstrumentVisibility = (() => {
     const panel = document.getElementById('visible-instruments');
+    const modes = panel.querySelectorAll('input[name="view-mode"]');
+    const custom = document.getElementById('custom-track-selection');
     const choices = document.getElementById('instrument-choices');
-    let currentSheet, storageKey, items = [];
+    let currentSheet, storageKey, mode, indices, items = [];
 
-    // Always add the active practice parts to the user's saved selection.
-    // A temporary change of hand or mode must not overwrite that selection.
+    // Only an explicit edit changes the saved mode or Custom list.
+    // The active instruments may change when switching hands mid-practice.
     function sync({loading = false, edited = false} = {}) {
         if (!items.length || currentSheet !== osmd.Sheet || !HandAssignment.ready()) return;
         const practiced = HandAssignment.practicedInstruments();
-        const visible = items.map(({part, input, selected}) =>
-            practiced.has(part) || (edited ? input.checked : selected));
-        if (!visible.some(Boolean)) {
-            items.forEach(({part, input}) => { input.checked = part.Visible; });
-            return;
+        if (mode === 'custom' && !indices.length) {
+            indices = items.flatMap(({part}, i) => !practiced.size || practiced.has(part) ? [i] : []);
         }
+        // Keep the score readable when both practice hands are switched off.
+        const showAll = mode === 'all-tracks' || (mode === 'practice-only' && !practiced.size);
+        const visible = items.map(({part}, i) =>
+            showAll || practiced.has(part) || (mode === 'custom' && indices.includes(i)));
         const changed = items.some(({part}, i) => part.Visible !== visible[i]);
         if (changed) {
             items.forEach(({part}, i) => { part.Visible = visible[i]; });
@@ -23,23 +26,40 @@ window.InstrumentVisibility = (() => {
             try {
                 redraw();
             } catch (error) {
+                mode = 'all-tracks';
                 items.forEach(({part}) => { part.Visible = true; });
                 redraw();
                 showScoreFileHint('Could not display this selection. Showing all instruments.');
                 console.warn('Instrument view failed', error);
             }
         }
-        const indices = items.flatMap(({part}, index) => part.Visible ? [index] : []);
-        for (const item of items) {
-            const {part, input, status} = item;
+        for (const radio of modes) radio.checked = radio.value === mode;
+        custom.hidden = mode !== 'custom';
+        const onlyOne = items.filter(({part}) => part.Visible).length === 1;
+        for (const {part, input, status} of items) {
             const locked = practiced.has(part);
-            if (edited) item.selected = part.Visible;
             input.checked = part.Visible;
-            input.disabled = locked || (indices.length === 1 && input.checked);
+            input.disabled = locked || (onlyOne && input.checked);
             status.textContent = locked ? ' (practice)' : '';
         }
-        if (edited && storageKey) appLocalStorage.setItem(storageKey, JSON.stringify({indices}));
+        if (edited && storageKey) appLocalStorage.setItem(storageKey, JSON.stringify({mode, indices}));
     }
+
+    for (const radio of modes) radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        mode = radio.value;
+        sync({edited:true});
+        if (!custom.hidden) panel.scrollIntoView({block:'nearest'});
+    });
+
+    choices.addEventListener('change', ({target}) => {
+        if (mode !== 'custom' || target.disabled) return;
+        // A track forced on by practice isn't necessarily in the Custom list.
+        const index = Number(target.value);
+        if (target.checked) indices.push(index);
+        else indices = indices.filter(i => i !== index);
+        sync({edited:true});
+    });
 
     function bind(renderer) {
         currentSheet = renderer.Sheet;
@@ -55,23 +75,24 @@ window.InstrumentVisibility = (() => {
         storageKey = identity && 'pt_visibleInstruments_v1_' + identity.slice(-32);
         let saved;
         try { saved = storageKey && JSON.parse(appLocalStorage.getItem(storageKey)); }
-        catch { /* A malformed preference falls back to showing all parts. */ }
+        catch { /* Ignore a malformed preference. */ }
         const restore = validInstrumentView(saved) && saved.indices.every(i => i < parts.length);
+        // The previous checkbox-only picker saved just the visible indices.
+        mode = restore ? saved.mode ?? 'custom' : 'practice-only';
+        indices = restore ? saved.indices : [];
         parts.forEach((part, i) => {
             const name = part.Name?.trim() || 'Instrument ' + (i + 1);
             const label = document.createElement('label');
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.value = String(i);
-            const selected = !restore || saved.indices.includes(i);
             input.setAttribute('aria-describedby', 'instrument-visibility-hint');
             const text = document.createElement('span');
             const status = document.createElement('span');
             text.append((i + 1) + '. ' + name, status);
             label.append(input, text);
             choices.append(label);
-            items.push({part, selected, input, status});
-            input.addEventListener('change', () => sync({edited:true}));
+            items.push({part, input, status});
         });
         sync({loading:true});
     }

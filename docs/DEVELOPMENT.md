@@ -526,7 +526,7 @@ Run `node tests/gpx-pickup-browser.cjs` against the local server for generated G
 
 ### Visible instruments
 
-Run `node tests/instrument-visibility-browser.cjs` with the local server running and Playwright and Chrome available. The test adds a violin and a pedal across systems to the grand-staff fixture. It checks staff and voice assignments, Follow Me hand changes, a partially played chord in Wait, desktop and 390 px layouts, and reopening saved selections. `node tests/settings-backup.cjs` checks valid and malformed selection data.
+Run `node tests/instrument-visibility-browser.cjs` with the local server running and Playwright and Chrome available. The test adds a violin and a pedal across systems to the grand-staff fixture. It checks all three Visible tracks modes, the expandable Custom list, staff and voice assignments, Follow Me hand changes, a partially played chord in Wait, desktop and 390 px layouts, and reopening both current and legacy selections. `node tests/settings-backup.cjs` checks valid and malformed mode and selection data.
 
 In isolated Chrome, the violin and piano arrangement of *Clair de Lune* retained all 72 measures in the supplied MXL and MIDI. Violin alone used one staff, piano alone used two, and both used three in source order. Checks covered all 808 MXL and 847 MIDI cursor steps, measure highlighting and navigation in all three layouts, and a Wait loop at measure 27 using simulated input. The selector also worked on generated Guitar Pro 3, 4 and 5 duets. Physical MIDI and tablet checks remain pending.
 
