@@ -2,7 +2,7 @@
 
 If the PDF is your only copy, choose **Scores → Open File** or drop it into the empty notation pane. With Audiveris installed, the desktop launcher offers **Create practice score**. Review the recognized notes, rhythms and repeats before graded practice. If you have a matching digital score open, choose **Attach to current score**. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
 
-Open the digital score in **Scores**, then choose **PDF → Attach PDF** and select the local printed edition. MusicXML, MXL and scores opened through the existing MIDI or Guitar Pro importer all supply the trainer's notes and timing. The PDF supplies the page you read. The virtual keyboard, hand assignments, grading and three practice modes still use the digital score.
+Open the digital score in **Scores**, then choose **PDF → Attach PDF or images…** and select the local printed edition. MusicXML, MXL and scores opened through the existing MIDI or Guitar Pro importer all supply the trainer's notes and timing. The PDF supplies the page you read. The virtual keyboard, hand assignments, grading and three practice modes still use the digital score.
 
 Attaching a PDF manually to a new score/PDF pair opens **Mark measures** with a blank map. Drag a box around the first measure, covering both piano staves even when one hand rests. The measure selector advances after each box. Or choose **Find boxes in score** to review suggested boxes. Choose **Done marking** when you are ready to practice. Reattaching the same pair with saved boxes opens directly in reading view, even if you marked only part of the score.
 
@@ -25,6 +25,15 @@ In **Auto-fit**, the panes resize first. The previous notation stays visible whi
 With **Auto Scroll** on, notation follows the piano cursor and the PDF follows its mapped measure. A printed measure that fits stays steady across its beats. For a wider measure, the PDF pans when the next beat would leave the pane. Turn **Auto Scroll** off to scroll each pane yourself in either direction.
 
 Click a box in reading view to pause and seek. Open **Scores → PDF** to change **Page** or **Mark measures** on the page in view. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass.
+
+### Photos and scans
+
+1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or use the desktop recognition option.
+2. For a tilted or faint PDF, choose **Clean up scanned PDF…**. This reviews the attached file or opens a picker when there is no attachment. Open a clean digital PDF normally to keep its embedded music and text.
+3. Compare **Original** and **PDF preview**. Drag the four corners onto the paper edges or use the arrow keys. Adjust rotation and **Boost contrast** as needed. **Reset to original** turns off corrections for that page. **Auto cleanup** tries them again. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup.
+4. Choose **Use PDF**. Canceling leaves the attachment alone. If nothing changed, the original PDF and its markings stay in use. Changes create an image-only copy. Confirm replacement, then mark measures, note positions and repeats on the new pages. Choose **Save a copy** to keep both editions in your library.
+
+Processing stays in the browser. Automatic leveling looks for staff lines within 12° of horizontal. A dark background around all four edges helps the crop detector. Contrast correction converts to grayscale. Curved pages, glare and missing strokes may require a clearer photo. New copies have a 3,200-pixel limit on the long edge and a 100 MB file limit. Use smaller batches for long books.
 
 ### Space above the staff
 

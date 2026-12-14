@@ -16,7 +16,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Implemented capabilities
 
-- Open File and the empty notation pane accept a single digital score or PDF. Opening a PDF offers local Audiveris conversion when available and explains how to attach it to a matching score. [Score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity)
+- Open File and the empty notation pane accept one digital score, a PDF or a set of [image pages](COMPANION_PDF.md#photos-and-scans). Opening a PDF offers local Audiveris conversion when available and explains how to attach it to a matching score. [Score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity)
 
 - Practice with notation, a mapped companion PDF, or both side by side. The panes have independent zoom and scroll positions and share the piano grading session. Library entries can retain the PDF and markings across reopening and backup restore. [Practice with a companion PDF](COMPANION_PDF.md)
 

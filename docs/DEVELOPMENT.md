@@ -51,6 +51,19 @@ The iPad Wi-Fi launcher starts only the app server. It does not start a WLED hel
 
 ## Checks available today
 
+### Images and scanned PDFs
+
+December 14, 2026. Isolated Chrome checks with the same score files in both trainers.
+
+- The original *Clair de Lune* retained 72 boxes and all 773 checked automatic note starts. The violin arrangement retained 72 boxes with 278 violin, 730 piano and 773 combined starts shown in each trainer.
+- Both Arirang editions retained all 145 boxes. On the eight-page tablature edition, independent reference positions matched 1,695 of 1,695 Piano starts and 1,693 of 1,694 Guitar starts. The previously unmatched Guitar start remains. On the six-page image-only edition, the no-change cleanup path returned the original file byte for byte.
+- First pages of solo *Clair de Lune* and Arirang with TAB were rendered as PNG, JPEG tilted 1° and faded WebP tilted −2°. Each import produced 17 and 23 boxes respectively. A separately prepared 1° scanned PDF of each page went from zero detected boxes to 17 and 23 after cleanup. These checks count measure boxes. They do not establish perfect note recognition in photos.
+- The tests exposed two problems. A printed frame could look like the edge of a page. Cropping now requires darker material outside all four edges. Re-encoding a level image-only PDF reduced precise cursor coverage, so a review with no effective edits keeps the original file.
+
+Installed Audiveris opened a one-page *Clair de Lune* PNG as 17 measures with the prepared PDF attached. The [oversized PDF check](../tests/oversized-pdf-browser.cjs) opened the six-page Arirang scan at 160 DPI, attached the original PDF and credited the first simulated input. Audiveris recognized 142 measures on that scan. Pairing the same scan with the existing MXL yielded 145 measure boxes. Check recognition before grading.
+
+With Playwright and Chrome, run `node --test tests/score-image-cleanup.mjs` for staff detection, shadows, crop safety and perspective. Against the local server, `node tests/score-images-browser.cjs` covers multiple image formats, pairing, scanning, saving, reopening, unchanged and replaced scans, canceling, invalid images, dropping and pasting. See also [file replacement](#welcome-replacement-and-catalog-checks).
+
 ### Measure-only PDF view
 
 December 13, 2026. [Marker controls](../tests/pdf-marker-controls-browser.cjs) in isolated Chrome verified measure-only and cursor-only display, live and paused results, unchanged grades, and saved choices after copying and reopening. [Menu checks](../tests/menu-appearance-browser.cjs) covered widths from 320 to 1440 px. [Measure highlighting](../tests/measure-highlight-browser.cjs) checked local storage across two digital scores. Digital highlighting is independent of the PDF attachment's `showBeatGuide` value. Older attachments default to beat feedback when the box is visible.

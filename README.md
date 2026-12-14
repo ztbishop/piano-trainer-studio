@@ -93,7 +93,7 @@ Some scores use hidden notes to play a rolled chord. You only need to play the p
 
 To try the [web app](https://www.pianotrainerstudio.com/), choose **Try a demo** on the start screen, pick a song, then select **Practice → Wait for Me** and press **Play**. You can play chords on the on-screen keyboard. **Set up a MIDI keyboard** opens Settings. **Quick start** opens the guide, also available under **More → Help & Guide**.
 
-Choose **Open score or PDF** for your own music. **Recently opened** shows up to three saved songs and their folders. Smaller screens may show fewer shortcuts. Select one to reopen it with its saved PDF, or use **Scores** for the full library.
+Choose **Open File** for your own music. **Recently opened** shows up to three saved songs and their folders. Smaller screens may show fewer shortcuts. Select one to reopen it with its saved PDF, or use **Scores** for the full library.
 
 The MIDI indicator inside **Settings** shows whether an input is ready and briefly lights up when you play. You can still use the on-screen keys when MIDI is offline.
 
@@ -122,19 +122,23 @@ Open:
 - Best: **MusicXML / MXL**
 - Also supported: MIDI, MuseScore 3, Guitar Pro 5
 
+#### Photos and scans
+
+Use **Scores → Open File** for one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images on the score. Choose **Scores → PDF → Clean up scanned PDF…** to straighten a PDF. Review the crop and page order before marking measures. [Prepare sheet music](docs/COMPANION_PDF.md#photos-and-scans)
+
 #### If you only have a piano PDF
 
 With Audiveris installed, **Piano Trainer - Desktop** can turn a printed PDF into a playable score on your computer. [Desktop setup](#optional-desktop-pdf-analysis)
 
 The launcher adjusts the scan resolution for unusually large printed pages and attaches the original PDF. If the trainer asks for an updated launcher, close the running **Piano Trainer - Desktop**, start it again from the updated project, and refresh the browser tab.
 
-1. Start the desktop launcher. Choose **Scores → Open File** and pick your PDF, or drop it into the empty notation pane. Choose **Create practice score** to let Audiveris attempt recognition. **Scores → PDF → Create practice score from PDF…** also starts a scan. If you already have a matching digital score open, **Attach to current score** uses the PDF as your printed page.
+1. Start the desktop launcher. Choose **Scores → Open File** and pick your PDF, or drop it into the empty notation pane. Choose **Create practice score** to let Audiveris attempt recognition. **Scores → PDF → Create practice score…** also starts a scan. If you already have a matching digital score open, **Attach to current score** uses the PDF as your printed page.
 2. Select a movement if prompted. Piano Trainer attaches the original PDF and uses the same scan to propose measure boxes and positions for its moving note guide. Choose **Save positions** to use them or **Cancel** to practice without them. To return to the review, choose **Scores → PDF → Adjust note positions… → Use existing scan**.
 3. Play slowly and compare the recognized score with the print using **View → Side by side**. Check both hands, rhythms, ties and repeat endings. A warning that playback skips measures means those bars have no visit in the digital score. Correct its repeats or open a trusted score for grading. Choose **Scores → Save to Library** to keep the score, PDF and saved highlights together. [Companion PDF guide](docs/COMPANION_PDF.md)
 
-Recognition mistakes matter because the generated score supplies the expected notes and timing. A missed note can change what the trainer asks you to play. A misread ending can skip printed bars. Correcting a PDF highlight only moves the visual guide. If you have a matching digital score you trust, open that score first and attach the PDF through **Scores → PDF → Attach PDF**.
+Recognition mistakes matter because the generated score supplies the expected notes and timing. A missed note can change what the trainer asks you to play. A misread ending can skip printed bars. Correcting a PDF highlight only moves the visual guide. If you have a matching digital score you trust, open that score first and attach the PDF through **Scores → PDF → Attach PDF or images…**.
 
-On the public website or with Live Server, open the PDF in standalone Audiveris, choose **Book → Transcribe book**, then **Book → Export book**. Open the resulting MXL through **Scores → Open File** and attach the original through **Scores → PDF → Attach PDF**. Use this route as well if you want to correct recognition errors in Audiveris before exporting. If you already have a trusted matching MusicXML or MXL, open it directly. [Audiveris transcription](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) · [Export guide](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/)
+On the public website or with Live Server, open the PDF in standalone Audiveris, choose **Book → Transcribe book**, then **Book → Export book**. Open the resulting MXL through **Scores → Open File** and attach the original through **Scores → PDF → Attach PDF or images…**. Use this route as well if you want to correct recognition errors in Audiveris before exporting. If you already have a trusted matching MusicXML or MXL, open it directly. [Audiveris transcription](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) · [Export guide](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/)
 
 ### 5. Start practicing
 - Choose your mode and hands in **Practice**. Click a measure to set the starting point, then press **Play**. Play and Reset become available once the score is ready.
@@ -317,7 +321,7 @@ If browser storage is unavailable, the app warns you and keeps preference change
 - With a companion PDF attached, choose **View → Notation**, **PDF**, or **Side by side** beside **Scores**. Both panes follow the same practice session. Adjust notation zoom in **Display** and PDF zoom below the printed page. [Companion PDF guide](docs/COMPANION_PDF.md)
 - In **Scores → PDF → Practice markers**, keep **Measure box** on and turn off **Beat line and feedback** and **Precise note cursor** to follow just the measure. This can help if the PDF includes different parts. The PDF remembers these choices. Turn beat feedback back on to review mistakes. Hiding it keeps your grading and saved positions intact.
 - The browser remembers measure markings even for files opened directly from disk. **Scores → PDF → Reset all PDF markings…** clears the boxes, note positions and custom repeat assignments for the open pair so you can draw or scan them again.
-- To **add or replace a PDF**, choose **Scores → PDF → Attach PDF**, then **Scores → Save to Library**. If a directly opened score matches several library copies, choose the destination by folder and title. Check both filenames before choosing **Replace PDF**. This also replaces that entry’s markings and repeat assignments. **Save a copy** keeps the existing edition.
+- To **add or replace a PDF**, choose **Scores → PDF → Attach PDF or images…**, then **Scores → Save to Library**. If a directly opened score matches several library copies, choose the destination by folder and title. Check both filenames before choosing **Replace PDF**. This also replaces that entry’s markings and repeat assignments. **Save a copy** keeps the existing edition.
 - **Measure alignment edits save automatically** once the PDF is saved with the library score. You can draw or remove a box, move a barline, or change a repeat assignment and return to practice. **Find boxes in score** previews numbered boxes on every page. Scroll through the PDF, optionally choose **Correct this page**, then save the entire scan with **Use score boxes**.
 - **Add File(s)** uses the selected folder (Unfiled from All Scores or Demo Scores), shows progress, skips exact saved duplicates, and reports individual failures while continuing the batch.
 - **Import Library (Merge)** previews what will be added or recognized. Repeat imports skip known identical entries; intentional copies and changed versions are preserved. Possible duplicates from older backups stay separate by default, unless you choose **Use existing entry**. Cancel makes no changes.

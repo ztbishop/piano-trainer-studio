@@ -107,7 +107,7 @@ export function desktopAnalysis(dialog) {
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
-  async function offerScore(pdf, create, {canAttach, replacingPdf, alternate}) {
+  async function offerScore(pdf, create, {canAttach, replacingPdf, prepared, alternate}) {
     cancel();
     const request = new AbortController();
     controller = request;
@@ -126,7 +126,8 @@ export function desktopAnalysis(dialog) {
     } else if (setup) instructions = 'Install Audiveris to create a practice score from this PDF.';
     const attachHint = canAttach
       ? (replacingPdf ? 'You can also replace the PDF attached to your current score.' : 'You can also attach this PDF to your current score.')
-      : 'To use a matching score, open a MusicXML, MXL, MIDI or Guitar Pro file first, then choose Scores → PDF → Attach PDF.';
+      : prepared ? 'Open the matching digital score to attach your prepared pages.'
+        : 'To use a matching score, open a MusicXML, MXL, MIDI or Guitar Pro file first, then choose Scores → PDF → Attach PDF or images.';
     progress.textContent = instructions+'\n\n'+attachHint;
     help.hidden = available;
     use.textContent = 'Create practice score';

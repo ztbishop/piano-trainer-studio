@@ -1490,7 +1490,7 @@ async function handleDirectScoreFileSelection(file, dropTarget = null, onOpened 
     await runScoreOpen(async () => {
         if (dropTarget) {
             if (AppState.currentScoreData != null) return showScoreFileHint(isScorePdf(file)
-                ? 'Choose Scores → PDF → Attach PDF to use this page with the current score, or Scores → Open File for conversion options.'
+                ? 'Choose Scores → PDF → Attach PDF or images to use this page with the current score, or Scores → Open File for conversion options.'
                 : 'Use Scores → Open File to replace the current score.');
             if (!document.getElementById('music-area').contains(dropTarget)) return showScoreFileHint('Drop the score in the empty notation pane.');
         }
@@ -1537,10 +1537,22 @@ function scoreFileTypeWarning(file) {
     return 'Unsupported file type. Choose a digital score such as MusicXML or MXL.';
 }
 
+function openScoreSelection(files, dropTarget = null) {
+    const list = Array.from(files);
+    if (!list.length) return;
+    if (list.every(file => window.CompanionPDF?.isScoreImage(file))) {
+        if (dropTarget && !document.getElementById('score-stage').contains(dropTarget)) {
+            return showScoreFileHint('Drop images on the score.');
+        }
+        return runScoreOpen(() => window.CompanionPDF.offerImages(list));
+    }
+    if (list.length !== 1) return showScoreFileHint('Choose one digital score file at a time, one PDF or a set of images.');
+    return handleDirectScoreFileSelection(list[0], dropTarget);
+}
+
 document.getElementById('file-input').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
     try {
-        await handleDirectScoreFileSelection(file);
+        await openScoreSelection(e.target.files);
     } finally {
         e.target.value = '';
     }
@@ -1569,13 +1581,22 @@ function bindScoreFileDrops() {
         if (!hasFiles(event)) return;
         event.preventDefault();
         clearCue();
+        if (document.querySelector('dialog[open]')) return;
         const { items, files } = event.dataTransfer;
         const entries = Array.from(items || []).filter(item => item.kind === 'file');
         if (entries.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
             return showScoreFileHint('Choose one digital score file from the folder.');
         }
-        if (files.length !== 1 || entries.length > 1) return showScoreFileHint('Drop one digital score file at a time.');
-        void handleDirectScoreFileSelection(files[0], event.target);
+        if (!files.length || entries.length > files.length) return showScoreFileHint('Drop one digital score file at a time or a set of images.');
+        void openScoreSelection(files, event.target);
+    });
+    document.addEventListener('paste', event => {
+        if (event.defaultPrevented || event.target.isContentEditable || event.target.closest?.('input, textarea, select') ||
+            document.querySelector('dialog[open], .scores-action-menu-overlay')) return;
+        const files = Array.from(event.clipboardData?.files || []);
+        if (!files.length || !files.every(file => window.CompanionPDF?.isScoreImage(file))) return;
+        event.preventDefault();
+        void openScoreSelection(files);
     });
 }
 bindScoreFileDrops();

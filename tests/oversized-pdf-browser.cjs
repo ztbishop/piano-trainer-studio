@@ -19,7 +19,7 @@ async function main() {
     const response = page.waitForResponse(r=>r.url()===origin+'/desktop/audiveris' &&
       r.request().method()==='POST',{timeout:30*60*1000});
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button',{name:'Create practice score from PDF…'}).click();
+    await page.locator('#pdf-create-score').click();
     await (await chooser).setFiles(pdf);
     const result = await response;
     const dpi = Number(result.request().headers()['x-piano-trainer-pdf-dpi']);

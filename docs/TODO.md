@@ -4,6 +4,10 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] Import and review image pages and straighten existing PDF scans. [Chrome checks](DEVELOPMENT.md#images-and-scanned-pdfs) cover both Clair editions, Arirang, cleanup and marker storage.
+- [ ] Review the three-measure difference between the desktop transcription of the six-page Arirang scan and the matching MXL before using that transcription for grading. [Observed counts](DEVELOPMENT.md#images-and-scanned-pdfs)
+- [ ] Check real phone photos with glare and curved paper on a touch device. Current evidence covers simulated lighting, skew and perspective.
+
 - [x] **Group connected ensemble staves into one box per written measure.** [Scanner checks](DEVELOPMENT.md#automatic-measure-boxes) cover the violin and piano arrangement, unlabeled staves, independent rows and TAB.
 - [x] Follow the active practice lines across a single staff and a grand staff. [Three-staff checks](DEVELOPMENT.md#three-staff-beat-and-cursor-checks) cover the duet, hidden instrument labels, ties and saved corrections.
 - [ ] Check additional duet editions with missing or reordered accompaniment. Verify that uncertain matches keep the timing fallback.

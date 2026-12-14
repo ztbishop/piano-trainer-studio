@@ -14,6 +14,7 @@ import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {printedColumnKind, printedSources} from './pdf-written-beats.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
+import {isScoreImage, prepareScoreImages} from './score-images.js';
 
 export function measureBox(page, a, b) {
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -82,10 +83,37 @@ function initPdfCompanion() {
     if (desktopAvailable) scorePdfPicker.click();
     else analysis.start(null, null, {createScore:true});
   };
-  scorePdfPicker.onchange = () => {
-    const original = scorePdfPicker.files[0];
-    scorePdfPicker.value = '';
-    if (original) createPracticeScore(original);
+  // A normal PDF keeps its original glyphs and identity. Only explicit cleanup
+  // or an image selection goes through the page review.
+  async function choosePages(files, use, cleanup = false) {
+    if (!files.length) return;
+    const version = generation;
+    try {
+      const original = !cleanup && files.length === 1 && isScorePdf(files[0])
+        ? files[0] : await prepareScoreImages(files);
+      if (original && version === generation) await use(original);
+    } catch (error) {
+      showScoreFileHint('Could not prepare pages. ' + error.message);
+    }
+  }
+  function bindPicker(input, use, cleanup) {
+    input.onchange = () => {
+      const files = Array.from(input.files);
+      input.value = '';
+      return choosePages(files, use, cleanup);
+    };
+  }
+  bindPicker(scorePdfPicker, createPracticeScore);
+  const cleanupPicker = byId('cleanup-file');
+  bindPicker(cleanupPicker, offerPreparedPages, true);
+  byId('cleanup').onclick = () => {
+    if (!attachedFile) return cleanupPicker.click();
+    return choosePages([attachedFile], prepared => {
+      if (prepared === attachedFile) return window.alert('No page adjustments were made. The original PDF and its markings are still in use.');
+      if (window.confirm('Replace the attached PDF with this image-only copy? Mark measures, note positions and repeats again on the new pages. The original file is unchanged. Use Save to Library to keep the new copy.')) {
+        return open(prepared);
+      }
+    }, true);
   };
   function createPracticeScore(original) {
     analysis.start(original, mxl => {
@@ -93,11 +121,30 @@ function initPdfCompanion() {
       return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', true));
     }, {createScore:true});
   }
-  function offerPracticePdf(original) {
+  function offerPreparedPages(original) {
+    return offerPracticePdf(original, true);
+  }
+  function offerPracticePdf(original, prepared = false) {
     const canAttach = !attach.disabled && !!osmd.Sheet;
     return analysis.offerScore(original, () => createPracticeScore(original), {
-      canAttach, replacingPdf:canAttach && !!attachedFile,
-      alternate:() => canAttach ? open(original) : document.getElementById('file-input').click()
+      canAttach, replacingPdf:canAttach && !!attachedFile, prepared,
+      alternate:() => {
+        if (canAttach) return open(original);
+        if (!prepared) return document.getElementById('file-input').click();
+        // Keep the reviewed pages only for this picker. Cancelling it must
+        // never pair them with an unrelated score opened later.
+        const matching = document.createElement('input');
+        matching.type = 'file';
+        matching.accept = document.getElementById('score-import-input').accept;
+        matching.onchange = () => {
+          const score = matching.files[0];
+          if (score && !isScorePdf(score) && !isScoreImage(score)) {
+            return handleDirectScoreFileSelection(score, null, () => open(original));
+          }
+          if (score) showScoreFileHint('Choose the matching digital score.');
+        };
+        matching.click();
+      }
     });
   }
   let pageAspects = [];
@@ -1236,9 +1283,10 @@ function initPdfCompanion() {
     renderPage();
   };
   attach.onclick = () => file.click();
-  file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
+  bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
   return {position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
+    isScoreImage, offerImages: files => choosePages(files, offerPreparedPages),
     transposeSnapshot: () => attachedFile && {...attachment(), mode, id:needsRetry ? null : boundScoreId},
     restoreTransposeSnapshot: snapshot => open(snapshot.file, snapshot.pdf, snapshot.id, snapshot.mode),
     wrongBeat: midi => {

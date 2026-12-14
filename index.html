@@ -136,7 +136,7 @@
             </div>
             <input type="file" id="score-import-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" multiple style="display:none;">
             <input type="file" id="library-backup-input" accept=".json,application/json" style="display:none;">
-            <input type="file" id="file-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.pdf" style="display:none;">
+            <input type="file" id="file-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.pdf,.png,.jpg,.jpeg,.webp" multiple style="display:none;">
         </div>
 
         <div class="menu-center">
@@ -218,9 +218,11 @@
                                     <button type="button" id="pdf-start-marking">Mark measures</button>
                                     <button type="button" id="pdf-start-order">Map repeats and endings</button>
                                 </div>
-                                <button type="button" id="pdf-attach" disabled>Attach PDF</button>
-                                <button type="button" id="pdf-create-score" hidden>Create practice score from PDF…</button>
-                                <input type="file" id="pdf-score-file" accept=".pdf,application/pdf" hidden>
+                                <button type="button" id="pdf-attach" disabled>Attach PDF or images…</button>
+                                <button type="button" id="pdf-cleanup" aria-haspopup="dialog">Clean up scanned PDF…</button>
+                                <input type="file" id="pdf-cleanup-file" accept=".pdf,application/pdf" hidden>
+                                <button type="button" id="pdf-create-score" title="Recognize a PDF or images with Audiveris" hidden>Create practice score…</button>
+                                <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
                                 <fieldset id="pdf-marker-controls" hidden>
                                     <legend>Practice markers</legend>
                                     <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box</label>
@@ -242,7 +244,7 @@
                             </div>
                         </details>
                     </div>
-                    <input type="file" id="pdf-file" accept=".pdf,application/pdf" hidden>
+                    <input type="file" id="pdf-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
                     <span id="pdf-attach-status" role="status" hidden></span>
                 </div>
 
@@ -274,7 +276,7 @@
             <div class="info-panel-body">
                 <section class="info-panel-section">
                     <p>Piano Trainer Studio is a free browser-based MIDI piano practice and sight-reading trainer. Connect a MIDI keyboard, open a score, and get real-time note feedback as you play.</p>
-                    <p><strong>Scores:</strong> MusicXML (including MXL) is recommended. You can also import MIDI files. To read from your own sheet music, open the matching score and choose <strong>Scores &rarr; PDF &rarr; Attach PDF</strong>. View the PDF on its own or beside the notation. The loaded score provides the notes and timing for feedback.</p>
+                    <p>MusicXML (including MXL) is recommended. You can also import MIDI files. Open a matching score and choose <strong>Scores &rarr; PDF &rarr; Attach PDF or images</strong>. You can drop or paste images to review pages, straighten the music and adjust contrast. For an existing scan, choose <strong>Clean up scanned PDF</strong> before marking measures. The loaded score provides the notes and timing for feedback.</p>
                     <p>Playing guitar or another fretted instrument? Try <a href="https://ztbishop.github.io/guitar-trainer-studio/" target="_blank" rel="noopener noreferrer">Guitar Trainer Studio</a> for notation and tablature.</p>
                     <p><strong>Advanced setup (LEDs, iPad, hardware):</strong> <a href="README.html" target="_blank" rel="noopener noreferrer">Full Setup Guide / README</a></p>
                 </section>
@@ -932,10 +934,10 @@
               <h2 id="score-empty-title">Start practicing</h2>
               <p class="score-empty-lead">Open a score or learn a melody with a demo.</p>
               <div class="welcome-actions">
-                <button type="button" id="welcome-open">Open score or PDF</button>
+                <button type="button" id="welcome-open" title="Open a score, PDF or image pages">Open File</button>
                 <button type="button" id="welcome-demo">Try a demo</button>
               </div>
-              <p class="score-empty-details">Drop a score here. MusicXML and MXL work best. MIDI and PDF are also supported.</p>
+              <p class="score-empty-details">Drop a score here. MusicXML and MXL work best. You can also open MIDI, PDF or images.</p>
               <p class="welcome-guitar">Play a stringed instrument or need multimedia sync? Try&nbsp;<a href="https://ztbishop.github.io/guitar-trainer-studio/" target="_blank" rel="noopener noreferrer">Guitar Trainer Studio</a>.</p>
               <section id="recent-scores" aria-labelledby="recent-title" hidden>
                 <h3 id="recent-title">Recently opened</h3>
