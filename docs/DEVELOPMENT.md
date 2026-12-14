@@ -51,6 +51,10 @@ The iPad Wi-Fi launcher starts only the app server. It does not start a WLED hel
 
 ## Checks available today
 
+### Measure-only PDF view
+
+December 13, 2026. [Marker controls](../tests/pdf-marker-controls-browser.cjs) in isolated Chrome verified measure-only and cursor-only display, live and paused results, unchanged grades, and saved choices after copying and reopening. [Menu checks](../tests/menu-appearance-browser.cjs) covered widths from 320 to 1440 px. [Measure highlighting](../tests/measure-highlight-browser.cjs) checked local storage across two digital scores. Digital highlighting is independent of the PDF attachment's `showBeatGuide` value. Older attachments default to beat feedback when the box is visible.
+
 ### Instrument shortcuts and Display
 
 December 13, 2026, isolated Chrome. [Practice UI](../tests/practice-ui-browser.cjs) checks the **×** and **Show keyboard** actions, keyboard focus, the Display checkbox, persistence, key size, panning and access to all 88 keys. [Measure shading](../tests/measure-highlight-browser.cjs) operates **More → Display** at desktop and phone widths and checks the saved setting during Wait and repeat visits.

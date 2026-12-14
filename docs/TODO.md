@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Offer just the current PDF measure for different printed arrangements.** [Chrome checks](DEVELOPMENT.md#measure-only-pdf-view) covered independent feedback visibility, saved choices and cross-score digital highlighting.
+
 - [x] **Move keyboard controls off the toolbar and measure shading to Display.** [Chrome checks](DEVELOPMENT.md#instrument-shortcuts-and-display) covered the saved choices, all 88 key targets, PDF marking and narrow split layouts with touch emulation.
 
 - [x] **Exclude hidden attacks and recognize explicit ties between voices.** [Chrome checks](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties) covered mixed chords, *Clair de Lune* measures 26 and 61, Wait, Follow and Realtime. The [fullscreen check](../tests/fullscreen-practice-browser.cjs) covers the restored outline and translucent center.

@@ -135,9 +135,9 @@ async function main() {
                 });
                 return {x:bounds.x,right:bounds.right,overflow:menu.scrollWidth-menu.clientWidth,centers};
             });
-            const [box,clear,notes,edit] = data.centers;
+            const [box,clear,beat,notes,edit] = data.centers;
             if (data.x<0 || data.right>width || data.overflow>1 ||
-                (width>500 && (Math.abs(box-clear)>1 || Math.abs(notes-edit)>1))) issues[width]=data;
+                !(box<beat && beat<notes) || (width>500 && (Math.abs(box-clear)>1 || Math.abs(notes-edit)>1))) issues[width]=data;
         }
         await el('pdf-resume-positions').click();
         await audit('pdf-cursor-setup');

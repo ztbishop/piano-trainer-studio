@@ -64,7 +64,7 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 **×** beside the keyboard and **Show keyboard** near the bottom of the score share the saved **More → Display → Virtual Keyboard** setting. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.
 
-**More → Display → Highlight current measure** adds shading behind the digital cursor. It starts off and stays independent of feedback under Practice and the companion markers under **Scores → PDF**.
+**More → Display → Highlight current measure** adds shading behind the digital cursor. It starts off. The browser saves this choice across scores in local storage under `pt_measureHighlightEnabled`. Feedback under Practice and the [companion PDF markers](COMPANION_PDF.md) have separate controls.
 
 **Tempo** opens the BPM and speed controls. Slider previews leave the status tempo unchanged until committed.
 

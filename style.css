@@ -5624,6 +5624,7 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-cursor-setup #pdf-from-score:disabled + button { background: #185d97; color: #fff; }
 #pdf-cursor-setup #pdf-close-setup { margin-top: 1rem; }
 #pdf-marker-controls label { display: flex; align-items: center; gap: .3rem; }
+#pdf-marker-controls label:has(#pdf-show-beats) { grid-column: 1 / -1; }
 .scores-tools-list:has(#pdf-marker-controls:not([hidden])) {
     width: min(28rem, calc(75vw - 4rem)); max-height: 64dvh; overflow: auto;
 }
@@ -5743,8 +5744,8 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-pages.hide-measure-boxes .pdf-boxes button.pdf-box { border-color: transparent; background: transparent !important; }
 #pdf-pages.hide-measure-boxes .pdf-boxes button.pdf-box:hover:not(:focus-visible) { outline: none; }
 #pdf-pages .pdf-box.pdf-note-frame { border: 0; background: transparent; pointer-events: none; --pdf-box-border: 0px; }
-:is(#pdf-pages.hide-measure-boxes, .pdf-notes-only) .pdf-beat-mark:not(.active-event[data-printed-position]),
-:is(#pdf-pages.hide-measure-boxes, .pdf-notes-only) .pdf-beat-mark::before { display: none; }
+:is(#pdf-pages.hide-measure-boxes, #pdf-pages.hide-beat-guide, .pdf-notes-only) .pdf-beat-mark:not(.active-event[data-printed-position]),
+:is(#pdf-pages.hide-measure-boxes, #pdf-pages.hide-beat-guide, .pdf-notes-only) .pdf-beat-mark::before { display: none; }
 #pdf-highlight-review { width: min(46rem, 92vw); max-height: 90vh; box-sizing: border-box; padding: 1.1rem; overflow: auto; border: 1px solid #87929c; border-radius: .6rem; }
 #pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
 #pdf-highlight-review[open] { display: flex; flex-direction: column; overflow: hidden; max-height: 92dvh; }

@@ -79,6 +79,11 @@ async function main() {
         await expectMeasure(0);
         await page.evaluate(()=>seekCompanionVisit(4));
         await expectMeasure(2);
+        await el('file-input').setInputFiles(path.join(__dirname, 'fixtures', 'wide-measure.musicxml'));
+        await page.waitForFunction(()=>hasPlayableScore && !activeScoreLoads);
+        assert(await toggle.isChecked(), 'Highlighting follows the browser across scores');
+        assert.equal(await page.evaluate(()=>localStorage.getItem('pt_measureHighlightEnabled')), 'true');
+        await expectMeasure(0);
         await openDisplay();
         await toggle.uncheck();
         assert.equal(await mark.count(),0);

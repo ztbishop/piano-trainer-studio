@@ -34,6 +34,7 @@ const LibraryPDF = {
             throw new Error('Invalid library backup: invalid PDF reference or measure mapping.');
         const {hash, fileName, pageCount, boxes, mapping} = pdf;
         if (pdf.showMeasureBoxes !== undefined && typeof pdf.showMeasureBoxes !== 'boolean' ||
+            pdf.showBeatGuide !== undefined && typeof pdf.showBeatGuide !== 'boolean' ||
             pdf.showAutomaticNotes !== undefined && typeof pdf.showAutomaticNotes !== 'boolean' ||
             pdf.noteAnchors !== undefined && (!this.validBoxes(pdf.noteAnchors,pageCount) ||
                 Object.values(pdf.noteAnchors).some(box=>!box.highlights)))
@@ -44,6 +45,7 @@ const LibraryPDF = {
         return {hash, fileName, pageCount, boxes, mapping, ...(scanSource && {scanSource}),
             ...(pdf.noteAnchors !== undefined && {noteAnchors:pdf.noteAnchors}),
             ...(pdf.showAutomaticNotes !== undefined && {showAutomaticNotes:pdf.showAutomaticNotes}),
+            ...(pdf.showBeatGuide !== undefined && {showBeatGuide:pdf.showBeatGuide}),
             ...(pdf.showMeasureBoxes !== undefined && {showMeasureBoxes:pdf.showMeasureBoxes})};
     },
 

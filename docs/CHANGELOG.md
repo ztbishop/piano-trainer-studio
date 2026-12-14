@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 13, 2026 — Measure-only PDF view
+
+Turn off **Beat line and feedback** and **Precise note cursor** in **Scores → PDF** to keep only the active measure highlighted. The PDF retains its positions and the trainer continues grading. [PDF controls](COMPANION_PDF.md)
+
 ## December 13, 2026 — Keyboard shortcuts and Display
 
 Hide the keyboard with **×** beside the keys and restore it with **Show keyboard** near the bottom of the score. **Highlight current measure** moved to **More → Display**. Both settings keep your saved choices. [Controls](UI_CONTROLS.md#display-and-practice-controls)

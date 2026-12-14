@@ -32,8 +32,8 @@ function initPdfCompanion() {
   const scrollSpace = byId('scroll-space'), autoScroll = document.getElementById('check-autoscroll');
   let pdf, documentTask, key, boxes = {}, page = 1, editing = false, mode = 'pdf', generation = 0;
   // When a box is cleared, its note positions still need their original printed coordinate frame.
-  let noteAnchors = {}, showMeasureBoxes = true, showAutomaticNotes = false;
-  const showBoxes = byId('show-boxes'), showNotes = byId('show-notes');
+  let noteAnchors = {}, showMeasureBoxes = true, showBeatGuide = true, showAutomaticNotes = false;
+  const showBoxes = byId('show-boxes'), showBeats = byId('show-beats'), showNotes = byId('show-notes');
   const noteGuide = number => (noteAnchors[number] || boxes[number])?.highlights;
   const reviewBoxes = () => ({...boxes,...noteAnchors});
   const savedGuides = () => Object.values(reviewBoxes()).filter(box=>box.highlights);
@@ -398,14 +398,17 @@ function initPdfCompanion() {
     attachStatus.hidden = !text;
   }
   function markerData() {
-    return {boxes, mapping, noteAnchors, showMeasureBoxes, showAutomaticNotes};
+    return {boxes, mapping, noteAnchors, showMeasureBoxes, showBeatGuide, showAutomaticNotes};
   }
   function updateMarkerControls() {
     byId('marker-controls').hidden = !pdf;
     pagesRoot.classList.toggle('hide-measure-boxes', !showMeasureBoxes);
+    pagesRoot.classList.toggle('hide-beat-guide', !showBeatGuide);
     const guides = savedGuides();
     showBoxes.checked = showMeasureBoxes;
     showBoxes.disabled = byId('clear-boxes').disabled = !Object.keys(boxes).length;
+    showBeats.disabled = showBoxes.disabled || !showMeasureBoxes;
+    showBeats.checked = !showBeats.disabled && showBeatGuide;
     showNotes.disabled = showBoxes.disabled && !guides.length;
     byId('clear-notes').disabled = !guides.length;
     byId('resume-positions').textContent = guides.length ? 'Edit note positions…' : 'Adjust note positions…';
@@ -921,7 +924,7 @@ function initPdfCompanion() {
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; mode = 'pdf'; displayTime = undefined;
-    noteAnchors = {}; showMeasureBoxes = true; showAutomaticNotes = false;
+    noteAnchors = {}; showMeasureBoxes = true; showBeatGuide = true; showAutomaticNotes = false;
     updateMarkerControls();
     current = undefined; loopKey = undefined; currentVisit = 0;
     file.value = ''; attach.disabled = true;
@@ -975,6 +978,7 @@ function initPdfCompanion() {
       pdf = loaded; key = storageKey; boxes = saved?.boxes || {};
       noteAnchors = LibraryPDF.validBoxes(saved?.noteAnchors,loaded.numPages) ? saved.noteAnchors : {};
       showMeasureBoxes = saved?.showMeasureBoxes !== false;
+      showBeatGuide = saved?.showBeatGuide !== false;
       // Older attachments expressed the cursor preference only on saved guides.
       showAutomaticNotes = saved?.showAutomaticNotes ?? savedGuides().some(box=>box.highlights.enabled !== false);
       const sourceHash = xml && (createdFromScan || saved?.scanSource) && scoreContentFingerprint(xml,'audiveris-layout');
@@ -1126,6 +1130,10 @@ function initPdfCompanion() {
     showMeasureBoxes = showBoxes.checked;
     saveBoxes();
   };
+  showBeats.onchange = () => {
+    showBeatGuide = showBeats.checked;
+    saveBoxes();
+  };
   showNotes.onchange = () => {
     showAutomaticNotes = showNotes.checked;
     for (const box of Object.values(reviewBoxes())) {
@@ -1166,7 +1174,7 @@ function initPdfCompanion() {
     hideToolbarPanels(true);
     pausePlaybackFromToolbar();
     boxes = {};
-    noteAnchors = {}; showMeasureBoxes = true; showAutomaticNotes = false;
+    noteAnchors = {}; showMeasureBoxes = true; showBeatGuide = true; showAutomaticNotes = false;
     mapping = visits.map(visit => visit.measure);
     saveBoxes({forgetLocal:true});
     describeRangeChoices(0, visits.length - 1);

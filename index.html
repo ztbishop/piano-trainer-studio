@@ -222,11 +222,12 @@
                                 <input type="file" id="pdf-score-file" accept=".pdf,application/pdf" hidden>
                                 <fieldset id="pdf-marker-controls" hidden>
                                     <legend>Practice markers</legend>
-                                    <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box and beat line</label>
+                                    <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box</label>
                                     <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
+                                    <label><input id="pdf-show-beats" type="checkbox" aria-describedby="pdf-beat-help" checked> Beat line and feedback</label>
                                     <label title="Follow matched notes in marked measures. Saved positions take priority."><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-beat-help"> Precise note cursor</label>
                                     <button id="pdf-resume-positions" type="button" aria-haspopup="dialog">Adjust note positions…</button>
-                                    <small id="pdf-beat-help">Both guides work automatically in marked measures. The cursor skips unmatched notes.</small>
+                                    <small id="pdf-beat-help">If the PDF has different parts, leave only Measure box on. The cursor skips unmatched notes.</small>
                                 </fieldset>
                                 <button type="button" id="pdf-forget" hidden title="Clear boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
                             </div>

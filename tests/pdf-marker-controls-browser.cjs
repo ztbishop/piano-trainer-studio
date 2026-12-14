@@ -257,7 +257,8 @@ async function main() {
     const combinations = [[true,true],[false,true],[false,false],[true,false]];
     async function setMarkers(box, notes) {
       await menu();
-      await p.getByRole('checkbox',{name:'Measure box and beat line',exact:true}).setChecked(box);
+      await p.getByRole('checkbox',{name:'Measure box',exact:true}).setChecked(box);
+      assert.equal(await p.locator('#pdf-show-beats').isDisabled(),!box);
       await p.locator('#pdf-show-notes').setChecked(notes);
     }
     function activeMarkers() {
@@ -277,6 +278,12 @@ async function main() {
       assert.deepEqual(await activeMarkers(),{box,line:box,cursor:notes});
       if (box || notes) assert(Math.abs(await center(p.locator('.pdf-beat-mark.active-event'))-first)<.1);
     }
+    const beats = p.locator('#pdf-show-beats');
+    await beats.uncheck();
+    assert.deepEqual(await activeMarkers(),{box:true,line:false,cursor:false});
+    await setMarkers(true,true);
+    assert.deepEqual(await activeMarkers(),{box:true,line:false,cursor:true});
+    await beats.check();
     // Grade a clean beat and a beat with a wrong input. Toggle the same stored result
     // through all four combinations, including the separate paused mistake overlay.
     for (const wrong of [false,true]) {
@@ -296,6 +303,10 @@ async function main() {
         assert.equal(await result.isVisible(),box);
         if (box) assert(Math.abs(await center(result)-first)<.1);
       }
+      await beats.uncheck();
+      assert(!await result.isVisible());
+      await beats.check();
+      assert(await result.isVisible());
       if (wrong) {
         await p.locator('#btn-play').click();
         for (const [box,notes] of combinations) {
@@ -303,6 +314,8 @@ async function main() {
           assert.equal(await result.isVisible(),box);
           if (box) assert(Math.abs(await center(result)-first)<.1);
         }
+        await beats.uncheck();
+        assert(!await result.isVisible());
       }
       assert.deepEqual(await p.evaluate(()=>({...AppState.score})),grade);
       await p.locator('#btn-reset').click();
@@ -321,6 +334,8 @@ async function main() {
     assert.deepEqual(await snapshot(),hidden);
     await menu();
     await p.locator('#pdf-show-boxes').check();
+    assert(!await beats.isChecked());
+    await beats.check();
     await p.locator('#pdf-show-notes').check();
     const both = await snapshot();
     assert.deepEqual(both.mapping,initial.mapping);
@@ -391,7 +406,7 @@ async function main() {
     assert.deepEqual(await snapshot(),{...boxesOnly,showAutomaticNotes:true});
     await menu();
     assert(await cursor.isChecked());
-    console.log('Verified four marker combinations, independent clears, repeat mappings, Save a copy, reopen and backup restore.');
+    console.log('Verified measure-only, beat feedback, independent cursor and clears, repeat mappings, Save a copy, reopen and backup restore.');
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

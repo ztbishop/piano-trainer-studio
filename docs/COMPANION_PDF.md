@@ -34,7 +34,7 @@ Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn
 
 ### Place notes without Audiveris
 
-Mark the measures you want to practice, then check **Scores → PDF → Practice markers → Precise note cursor**. The vertical cursor uses the same automatic matches as **Measure box and beat line**. Either guide works on its own. If the reader can only estimate timing, the horizontal guide continues and the vertical cursor skips the unmatched note.
+Mark the measures you want to practice, then check **Scores → PDF → Practice markers → Precise note cursor**. The vertical cursor uses the same automatic matches as **Measure box** and **Beat line and feedback**. Either guide works on its own. If the reader can only estimate timing, the horizontal guide continues and the vertical cursor skips the unmatched note.
 
 For corrections, open **Adjust note positions…** (or **Edit note positions…** if you already saved marks). Saved positions take priority for the entire measure, including gaps you left open. Other marked measures still use automatic matches.
 
@@ -48,7 +48,9 @@ Neither option runs Audiveris. If you have no boxes yet, Audiveris can propose b
 
 When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Map repeats and endings**.
 
-Under **Scores → PDF → Practice markers**, turning a guide off keeps its saved data and practice still counts toward your score. **Clear boxes…** removes the measure rectangles and stops automatic matching in them. Saved positions can still display without boxes. **Edit note positions… → Clear saved positions…** removes the saved note positions and turns off the cursor. Check it again to use automatic matches in the remaining boxes. Each command asks for confirmation and keeps repeat assignments.
+If the PDF includes extra accompaniment or omits a staff, check the printed boxes against the measures you are practicing. Under **Scores → PDF → Practice markers**, leave **Measure box** checked and turn off **Beat line and feedback** and **Precise note cursor** for just the active measure. Turning off beat feedback hides live, completed and paused results above the music. The cursor has its own switch. Grading, saved positions and the digital measure highlight setting stay unchanged.
+
+Turning a guide off keeps its saved data. **Clear boxes…** removes the measure rectangles and stops automatic matching in them. Saved positions can still display without boxes. **Edit note positions… → Clear saved positions…** removes the saved note positions and turns off the cursor. Check it again to use automatic matches in the remaining boxes. Each command asks for confirmation and keeps repeat assignments.
 
 **Save to Library** stores both sets of markers, including hidden markers and their display choices, with the score and PDF. Library backups carry them to another browser. Changes to an open library entry are also saved there.
 
@@ -66,7 +68,7 @@ If the review says playback skips a measure, the digital score’s repeat order 
 6. Place attacks in left-to-right order. A chord takes one position. If a new mark lands on or crosses another attack, the editor keeps your previous position and tells you which attack is in the way beside **Save positions**. You can move that other mark, use **Clear spot**, or leave a gap.
 7. Choose **Save positions** at any time. The missing count covers the whole review, with a separate count for the selected measure. If the library write fails, the review stays open so you can retry. **Cancel** discards the draft and keeps your last save.
 
-During practice the vertical cursor skips unplaced notes and appears again at the next saved position. For a horizontal guide through those gaps, enable **Measure box and beat line** and make sure the measure has a box. The original digital score supplies the notes, timing, repeats and grading.
+During practice the vertical cursor skips unplaced notes and appears again at the next saved position. For a horizontal guide through those gaps, enable **Measure box** and **Beat line and feedback** and make sure the measure has a box. The original digital score supplies the notes, timing, repeats and grading.
 
 Repeat visits reuse the same positions. Save the score and PDF to the library to reopen them together. To touch up an accepted scan, open the saved song and choose **Scores → PDF → Edit note positions… → Review saved positions**. This opens the saved positions, even with Audiveris offline or the markers hidden. **Next missing** visits a gap. **Suggest a position** appears when a saved candidate fits. For an inaccurate position that was already filled, select its measure and attack, then click the correct printed note. **Save positions** keeps the edits and **Cancel** discards the draft.
 
@@ -137,7 +139,7 @@ The whole-score scan and numbering checks were ported from Guitar Trainer Studio
 
 Library attachment storage, reference cleanup and portable backups were adapted from Guitar Trainer Studio under the project AGPL. [Guitar Trainer commit 3a7752b](https://github.com/ztbishop/guitar-trainer-studio/commit/3a7752b)
 
-With **Measure box and beat line** enabled, the PDF shows a short translucent blue marker above the current note or chord. Its center follows the same saved or matched position as the vertical cursor, even when that cursor is off. The marker is 14 pixels high and about one printed notehead wide. It narrows in tight passages.
+With **Measure box** and **Beat line and feedback** enabled, the PDF shows a short translucent blue marker above the current note or chord. Its center follows the same saved or matched position as the vertical cursor, even when that cursor is off. The marker is 14 pixels high and about one printed notehead wide. It narrows in tight passages.
 
 When only tied notes continue, the blue marker follows the verified continuation or holds the previous position. There is no new note to play and no separate red or green result for the tie. A new attack in either hand at the same time still counts. **Practice → Visual Feedback → Highlight correct / incorrect notes (on staff)** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
 
