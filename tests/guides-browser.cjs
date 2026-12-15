@@ -67,6 +67,9 @@ async function main() {
 
         await page.setViewportSize({width:320,height:640});
         await page.evaluate(() => localStorage.setItem('pt_appearance','dark'));
+        await guide('/README.html#ipad-and-iphone');
+        await checkJump('connect-your-tablet');
+        assert.equal(await at('#connect-your-tablet').textContent(), 'Connect your tablet');
         await guide('/README.html#library-and-backups');
         await checkJump('library-and-backups');
         assert.equal(await at('html').getAttribute('data-theme'),'dark');
@@ -91,7 +94,8 @@ async function main() {
         await at('#quick-start-steps ol').waitFor();
         assert.deepEqual(await at('#quick-start-steps ol').allTextContents(),steps);
         assert(await at('#help-overlay').evaluate(el => el.scrollWidth <= el.clientWidth));
-        for (const href of await at('#help-overlay a, #fs-about-updates a[href^="README"], #fs-about-updates a[href^="docs/"]')
+        assert(await at('#help-wifi-code').isHidden(), 'Only the Wi-Fi launcher offers QR codes');
+        for (const href of await at('#help-overlay a:not([hidden]), #fs-about-updates a[href^="README"], #fs-about-updates a[href^="docs/"]')
             .evaluateAll(links => links.map(a => a.href))) {
             const [url, hash] = href.split('#');
             assert(headings.has(url) && (!hash || headings.get(url).includes(hash)),href);
@@ -120,6 +124,19 @@ async function main() {
         }
         assert.deepEqual(await page.evaluate(() => [AppState.score.correct,AppState.score.wrong]),[4,0]);
         await click('#btn-play');
+
+        // Simulate the Wi-Fi launcher without exposing a real network listener.
+        await page.route('**/version.json?*', async route => {
+            const response = await route.fetch();
+            await route.fulfill({response, headers:{...response.headers(), 'x-piano-trainer-wifi':'1'}});
+        });
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await click('#btn-help');
+        await at('#help-wifi-code').waitFor();
+        assert.equal(await at('#help-wifi-code').evaluate(a => a.href), origin + '/connection-info');
+        assert.equal(await at('#help-wifi-code').getAttribute('target'), '_blank');
+
         // Denied preferences should still leave the guide and navigation usable.
         await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
             get() { throw new DOMException('Blocked in this test', 'SecurityError'); }

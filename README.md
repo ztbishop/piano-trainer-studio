@@ -2,7 +2,7 @@
 
 [Open Piano Trainer Studio](https://www.pianotrainerstudio.com/) to practice a melody, work on one hand at a time or play along at tempo. Get instant feedback on the notes you play with the on-screen keys or a MIDI piano. It’s free and runs in your browser.
 
-[Set up an iPad](#ipad-and-iphone) · [Connect piano lights](docs/LED-Setup.md) · [Download a local copy](#run-a-local-copy)
+[Connect your tablet](#connect-your-tablet) · [Connect piano lights](docs/LED-Setup.md) · [Download a local copy](#run-a-local-copy)
 
 ## Quick start
 
@@ -115,13 +115,22 @@ Your music and settings live in **this browser on this device**. They can disapp
 - **Display → Key size** switches between **Fit all keys** and **Large keys**. Use the arrows to reach other octaves. Hide the keyboard with **×** and restore it with **Show keyboard**.
 - **Transpose** changes key or shifts by semitones. The original PDF is set aside until you choose **Reset transposition**. Save the shifted score separately.
 
-## iPad and iPhone
+## Connect your tablet
 
-For a physical MIDI keyboard, install [MIDIWeb](https://apps.apple.com/app/midiweb-browser/id6757226617). Open [Piano Trainer Studio](https://www.pianotrainerstudio.com/) inside MIDIWeb, connect your piano and select it in **Settings → MIDI Setup → MIDI In**. For Bluetooth MIDI, use the Bluetooth button in MIDIWeb first.
+Open [Piano Trainer Studio](https://www.pianotrainerstudio.com/) directly on your tablet to play the on-screen keys. Turn the tablet sideways for more room to read the music.
 
-For a [local copy](#run-a-local-copy), connect both devices to the same trusted Wi-Fi network. Start the Wi-Fi launcher on the computer. In MIDIWeb, enter the computer’s address under **LAN access** in the launcher window. Include `http://` and the port, as in `http://192.168.1.20:5500/`. On a phone or tablet, both `localhost` and `127.0.0.1` point back to that device.
+- **iPad with a MIDI piano** — Open the trainer in [MIDIWeb](https://apps.apple.com/app/midiweb-browser/id6757226617), connect your piano and select it in **Settings → MIDI Setup → MIDI In**. For Bluetooth MIDI, use the Bluetooth button in MIDIWeb first.
+- **Android tablet with a MIDI piano** — Open the [HTTPS site](https://www.pianotrainerstudio.com/) in Chrome and allow MIDI access. The local Wi-Fi address uses HTTP, so Chrome may only offer the on-screen keys there.
 
-**Prefer to scan a QR code?** On the computer, open the **LAN access** address in Chrome and choose **⋮ → Cast, save and share → Create QR code**. Scan it with your phone or tablet. If it opens in a regular browser, copy the address into MIDIWeb for iPad MIDI. Generate a new code if the computer’s address changes.
+### Connect your iPad over Wi-Fi
+
+Use this option to run a [local copy](#run-a-local-copy) from your computer on your own Wi-Fi. Connect both devices to the same trusted network. The iPad keeps its own library and settings. Use [backups](#library-and-backups) to move them between devices.
+
+1. Run **Piano Trainer - iPad (Wi-Fi)** on the computer. Leave the launcher window open. The connection page generates your QR codes locally.
+2. Scan the QR code with your iPad camera and tap the link. If the page won’t load, try **Other addresses** or type the address below the code, including `http://` and the port.
+3. For a MIDI piano, copy the address into **MIDIWeb** and select your keyboard there. The address looks like `http://192.168.1.20:5500/`. On your iPad, `localhost` and `127.0.0.1` point back to the iPad.
+
+Choose **Open trainer on this computer** to practice on the host. You can return to the codes from **Help & Guide → Show Wi-Fi QR codes** on that computer. Refresh the connection page if the computer changes networks.
 
 ## Run a local copy
 
@@ -155,7 +164,7 @@ On the public site, Wi-Fi launcher or Live Server, you can [transcribe](https://
 
 Choose **Settings → LED Setup → LED Lights**. For WLED, enter the controller IP address and LED count. Start with **HTTP JSON**, choose **Test LED Strip** and run **Start LED Calibration**. For a MIDI lighting device, choose **MIDI Device** and select the LED output.
 
-The experimental DDP helper runs on the computer where you open the trainer. The Wi-Fi launcher hosts the app for an iPad but keeps that helper local to the computer. [LED setup guide](docs/LED-Setup.md)
+The experimental DDP helper runs on the computer where you open the trainer. The Wi-Fi launcher shares the app with your tablet and keeps the helper on the computer. [LED setup guide](docs/LED-Setup.md)
 
 ## Troubleshooting
 

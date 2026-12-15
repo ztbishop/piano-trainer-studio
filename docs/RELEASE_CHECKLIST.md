@@ -2,6 +2,8 @@
 
 Use the exact folder you intend to ship. Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Draft release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
 
+Chrome already checked the [Musette header and engraving](DEVELOPMENT.md#demo-and-diagnostic-fixtures), the two-hand exercises, a simulated upgrade and [QR decoding](DEVELOPMENT.md#alternative-local-server-and-launchers). The earlier phone scan used a one-off code. The remaining checks below cover your own data, devices and final package.
+
 ## Protect your library first
 
 - [ ] In your usual browser profile, record the address, port and version. Export **Backup Library** from Scores and **Backup All Settings** from Settings. Verify both files are nonempty and store them outside the app folder. Keep your current installation.
@@ -13,17 +15,21 @@ Use the exact folder you intend to ship. Work through the devices you support an
 - [ ] **Check MIDI.** Select your real input and output. Open **Settings → Connection check** and play low, middle and high keys softly and loudly. Verify the note, channel and velocity. Unplug and reconnect, confirm the same selection returns and listen for doubled or stuck notes. Check your saved audio and MIDI routing after changing modes.
 - [ ] **Listen through a repeat.** Use a familiar score with first and second endings. In Realtime, enable the metronome, loop the passage and try a slower tempo. Check the count-in to first beat, rests, holds, backward repeat, skipped ending, loop restart, pause and resume. The click, sound and cursor should stay together.
 - [ ] **Check grading.** In Wait for Me, try a wrong key, a partial chord and the last note of a loop. It should wait for the correct remaining notes. In Follow Me, play one hand slowly and speed up. Check that the other hand follows. Pause and reset while holding keys. Sound and lights should stop. Return from another app and play again.
+- [ ] **Listen to expression.** Play the Expressive Playback Demo twice through your usual output, once with expressive playback off and once with it on. Listen for the short notes, accents and rise and fall in volume. [Listening guide](MIDI_AUDIO_LED.md#expression-comparison-demo)
 - [ ] **Try a long piece.** Play for at least 10 minutes. Zoom, resize and move through a dense passage with sloping beams, shifted chords, dots or ornaments. Check for increasing lag, displaced markers or drift after resize. Pause to review earlier mistakes. Save the measure number and a debug capture if a marker lands on a dot or accent.
-- [ ] **Try your own files.** Open a familiar MXL and attach a PDF or scan. Recheck a corrected measure and note position in PDF and Side by side after saving and reopening. If you use desktop Audiveris, run a known PDF and review both hands and repeats before relying on the result.
+- [ ] **Try your own files.** Open a familiar MXL and attach a PDF or scan. Recheck a corrected measure and note position in PDF and Side by side after saving and reopening. If you use desktop Audiveris, compare the generated notation with the printed notes, both hands and repeats. PDF-only conversion is highly experimental.
+- [ ] **Check the converter.** Import a fresh MIDI file and a MuseScore or Guitar Pro score you know. Confirm the octave and expected piano keys, especially for a transposing instrument. Save, reopen and play the same passage. A previously saved conversion will skip the new importer.
 
 ## On your lights and tablet
 
 - [ ] **WLED.** Test a low key, middle C and a high key over HTTP JSON. Check direction, calibration, hand colors and Pause. On desktop, start the helper and switch to DDP. Stop the helper, wait for HTTP JSON fallback and use **Re-send LEDs**. Restart it. Verify the actual lights follow your playing on each transport.
-- [ ] **iPad.** Run the Wi-Fi launcher. On the same network enter the printed LAN address, including `http://` and port, in MIDIWeb. Connect the piano and test HTTP JSON if used. Rotate in fullscreen, try the floating Pause, move the split divider, scroll the PDF and save both backups to Files. Verify that opening a guide and returning to practice works.
+- [ ] **Wi-Fi launcher.** Stop the desktop launcher first. Start **Piano Trainer - iPad (Wi-Fi)** on the computer. On the same network, scan the built-in QR code. Confirm the local address matches the one under the code and opens the trainer. Try the on-screen keys. On the computer, choose **Open trainer on this computer**, then **Help & Guide → Show Wi-Fi QR codes**.
+- [ ] **iPad with piano.** Copy the scanned address into MIDIWeb, including `http://` and port. Connect the piano and test HTTP JSON if used. Rotate in fullscreen, try the floating Pause, move the split divider, scroll the PDF and save both backups to Files. Verify that opening a guide and returning to practice works.
 
 ## Before publishing
 
-- [ ] Check the [five demos, converter notices and source downloads](VENDOR_INVENTORY.md#release-review) in the final ZIP and on the site. Link the matching source instructions beside the download. Open Five White Keys from Quick start and try a MIDI or MuseScore file from your own collection. Check [known limitations](RELEASE_NOTES.md#known-limitations) against your results.
+- [ ] Check the [five demos, converter notices and source downloads](VENDOR_INVENTORY.md#release-review) in the final ZIP and on the site. Link the matching source instructions beside the download. Open Five White Keys from Quick start and confirm the Musette credit sits clear of the first staff. Check [known limitations](RELEASE_NOTES.md#known-limitations) against your results.
+- [ ] Run `node tools/check-webmscore.cjs` once per release. If a newer package appears, [review it separately](DEVELOPMENT.md#updating-webmscore) before replacing the tested version. Review the availability of older downloads containing the previous converter and demo pack.
 - [ ] When preparing the release, set the [manifest and fallback together](DEVELOPMENT.md#version-and-release-policy). Test the final version on a returning browser and a clean profile. Open Help, LED setup and a saved PDF. Verify that the hosted site and extracted ZIP show the intended version and the same controls. Check both the public address and any installed shortcut.
 
 Record the platform, browser, version, score, measure, expected result and what happened for any failure. Treat missing saved data, a repeat that stalls, stuck output or startup failures as reasons to pause the release and investigate.

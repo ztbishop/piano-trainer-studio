@@ -63,8 +63,30 @@ function renderScoreAndRefreshGeometry(afterLayout) {
     refreshRenderedGeometry(engraveScore(), afterLayout);
 }
 
+// In the PianoXML Musette, OSMD splits an italic phrase and its closing
+// parenthesis across lines, then appends the footer. Change only the display
+// label so the original MXL and the identity of saved copies stay intact.
+function formatMusetteCredits(width) {
+    const sheet = osmd.Sheet;
+    if (sheet?.TitleString !== 'Musette in D') return;
+    const original = 'BWV Anh 126 (\nAnna Magdelena Bach Notebook\n)\nPublic Domain (PianoXML typeset)';
+    const subtitle = 'BWV Anh. 126\nAnna Magdalena Bach Notebook\nPublic Domain (PianoXML typeset)';
+    if (sheet.SubtitleString === original) sheet.SubtitleString = subtitle;
+    else if (sheet.SubtitleString !== subtitle) return;
+
+    // Fit the longest line and the right-aligned composer in a narrow pane.
+    // Use absolute sizes so repeated zoom changes never accumulate spacing.
+    const rules = osmd.EngravingRules;
+    const scale = Math.min(1, width / (24 * GeometryEngine.unitsToPx * osmd.zoom));
+    rules.SheetTitleHeight = 4 * scale;
+    rules.SheetSubtitleHeight = 1.5 * scale;
+    rules.SheetComposerHeight = 1.8 * scale;
+    rules.TitleBottomDistance = 1 + 2 * rules.SheetSubtitleHeight;
+}
+
 function engraveScore() {
     const width = document.getElementById('osmd-container')?.offsetWidth;
+    formatMusetteCredits(width);
     if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
     else osmd.render();
     return width;

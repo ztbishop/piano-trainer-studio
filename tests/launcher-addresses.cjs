@@ -26,7 +26,7 @@ function run(platform, env = {}, argv = ['--open']) {
                 opens.push({command, args:[...args], child});
                 return child;
             }};
-            assert(['fs','path','url'].includes(name),name);
+            assert(['fs','path','url','node:net'].includes(name),name);
             return require(name);
         }
     });
@@ -49,14 +49,16 @@ for (const [platform,folder,extension] of [['win32','Windows Launchers','.bat'],
             server.emit('listening');
             const port = requested === 0 ? 49200 : requested ?? 5500;
             const home = `http://127.0.0.1:${port}/`;
+            const target = host === '0.0.0.0' ? home+'connection-info' : home;
             assert(logs.includes('Host computer access: '+home));
+            assert.equal(logs.includes('Connection info page: '+target),host==='0.0.0.0');
             assert.equal(logs.some(line=>line.includes(`http://192.0.2.10:${port}/`)),host==='0.0.0.0');
             assert.equal(opens.length,1);
             const {command,args,child} = opens[0];
             assert.equal(command,platform === 'win32' ? 'powershell.exe' : 'open');
-            assert.equal(args.at(-1),platform === 'win32' ? `Start-Process '${home}'` : home);
+            assert.equal(args.at(-1),platform === 'win32' ? `Start-Process '${target}'` : target);
             child.emit('error',new Error('No opener'));
-            assert(logs.includes('Open this address in your browser: '+home));
+            assert(logs.includes('Open this address in your browser: '+target));
         }
         const busy = run(platform,{PIANO_TRAINER_APP_HOST:host});
         busy.server.emit('error',{code:'EADDRINUSE'});
@@ -70,6 +72,10 @@ const direct = run('win32',{},[]);
 assert.deepEqual(direct.server.requested,{port:5500,host:'127.0.0.1'});
 direct.server.emit('listening');
 assert.equal(direct.opens.length,0);
+const lanDirect = run('darwin',{PIANO_TRAINER_APP_HOST:'0.0.0.0'},[]);
+lanDirect.server.emit('listening');
+assert.equal(lanDirect.opens.length,0);
+assert(lanDirect.logs.includes('Connection info page: http://127.0.0.1:5500/connection-info'));
 for (const port of ['abc','1.5','-1','65536']) {
     const bad = run('win32',{PIANO_TRAINER_APP_PORT:port});
     assert.equal(bad.process.exitCode,1);

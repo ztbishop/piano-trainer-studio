@@ -30,9 +30,14 @@
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
+            let showWifiCode = false;
             try {
                 const response = await fetch('version.json?t=' + Date.now(), {cache:'no-store', signal:controller.signal});
-                if (response.ok) manifest = await response.json();
+                if (response.ok) {
+                    manifest = await response.json();
+                    showWifiCode = ['127.0.0.1', 'localhost'].includes(location.hostname) &&
+                        response.headers?.get('X-Piano-Trainer-WiFi') === '1';
+                }
             } catch {
                 // The embedded version also works when the manifest is unavailable.
             } finally {
@@ -134,6 +139,7 @@
                 loadScript('assets/js/Tone.js'),
                 loadScript('assets/js/opensheetmusicdisplay.min.js')
             ]);
+            if (showWifiCode) document.getElementById('help-wifi-code').hidden = false;
             await Promise.all(scripts.map(loadScript));
 
             const pdf = document.createElement('script');
@@ -347,7 +353,8 @@
                     <a href="README.html#practice-modes" target="_blank" rel="noopener">Practice modes</a>
                     <a href="README.html#library-and-backups" target="_blank" rel="noopener">Library and backups</a>
                     <a href="README.html#if-you-only-have-a-piano-pdf" target="_blank" rel="noopener">Practice from a PDF</a>
-                    <a href="README.html#ipad-and-iphone" target="_blank" rel="noopener">iPad and iPhone</a>
+                    <a href="README.html#connect-your-tablet" target="_blank" rel="noopener">Connect your tablet</a>
+                    <a id="help-wifi-code" href="connection-info" target="_blank" rel="noopener" hidden>Show Wi-Fi QR codes ↗</a>
                 </nav>
             </div>
             <div class="info-panel-footer">

@@ -26,7 +26,8 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 ## Setup and recovery
 
 - **Settings → Connection check** shows MIDI input and output, the last received note, audio monitoring, lighting and browser storage. A missing piano or unreadable score now has a more specific recovery message.
-- Windows and Mac launchers wait for the server to start before opening the browser. The Wi-Fi connection page includes MIDIWeb instructions for iPad.
+- Windows and Mac launchers wait for the server to start before opening the browser. The Wi-Fi launcher now shows locally generated QR codes and MIDIWeb instructions. Reopen the codes from **Help & Guide** on the host computer.
+- The Musette title and PianoXML credit now sit above the first staff, including on saved copies of the same edition.
 - Desktop WLED guidance checks the DDP helper after switching transports. If it stops, check for HTTP JSON fallback and try **Re-send LEDs**. Use HTTP JSON on iPad.
 - Open **Help & Guide** for a five-step demo. The two guides now work through a local launcher without downloading a Markdown renderer.
 

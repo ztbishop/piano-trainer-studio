@@ -2878,6 +2878,7 @@ body.app-fullscreen-active .score-overlay-controls {
     text-decoration: none;
 }
 .help-links a:hover { text-decoration: underline; }
+#help-wifi-code { grid-column: 1 / -1; text-align: center; }
 .info-panel-footer { flex-wrap: wrap; padding: 10px 22px 18px; }
 .info-panel-footer button { margin-left: auto; }
 .info-panel-footer a { padding: 8px 0; }

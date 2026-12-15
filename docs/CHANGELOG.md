@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 15, 2026 — Musette credits and local Wi-Fi codes
+
+The Musette’s title, notebook, composer and PianoXML credit now fit above the first staff. The [display adjustment](RENDERING_AND_TRANSPOSE.md#ownership-and-redraw-lifecycle) keeps the MXL, saved score identity and relative note and beam positions intact.
+
+The Windows and Mac [Wi-Fi launchers](../README.md#connect-your-ipad-over-wi-fi) open a local QR page with the address for each network adapter. Help on the host can reopen it. The desktop launcher still opens the trainer directly. Updated the [remaining release checks](RELEASE_CHECKLIST.md).
+
 ## December 15, 2026 — Demo scores and webmscore 1.2.1
 
 The [demo library](VENDOR_INVENTORY.md#starter-scores) retains the Musette and Expressive Playback Demo with their original IDs. Fifteen editions with uncertain redistribution terms were removed from the pack. Five White Keys teaches the first four notes in Quick start. C Major Scale and C Major Chords support practice with either hand or both. Saved copies stay in the user’s library. [Demo checks and replacement diagnostic fixtures](DEVELOPMENT.md#demo-and-diagnostic-fixtures)

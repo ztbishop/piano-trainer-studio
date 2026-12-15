@@ -169,7 +169,7 @@ With Node.js installed, from the repository root:
 node local-web-server.js
 ```
 
-Use the existing `http://127.0.0.1:5500/index.html` Live Server origin. Launchers now share port 5500 by default; run only one app server at a time. A port collision reports a useful message without stopping the other server. Wi-Fi launchers open the app on loopback and the server prints LAN URLs for other devices. WLED remains on 4818. Old port-8080 browser data is untouched; export/import both backup types if moving it to 5500.
+Use the existing `http://127.0.0.1:5500/index.html` Live Server origin. Launchers share port 5500 by default. Run only one app server at a time. A port collision reports a useful message without stopping the other server. The Wi-Fi launcher opens the connection page on loopback and prints LAN URLs for other devices. WLED remains on 4818. Old port-8080 browser data is untouched. Export and import both backup types if moving to 5500.
 
 Default app URL: `http://127.0.0.1:5500/`. Node is needed for this server and the helper, not for the static frontend served by Live Server.
 
@@ -177,7 +177,9 @@ Default app URL: `http://127.0.0.1:5500/`. Node is needed for this server and th
 - Windows LAN: `Windows Launchers/Piano Trainer - iPad (Wi-Fi).bat`
 - Mac equivalents: `Mac Launchers/Piano Trainer - Desktop.command` and `Mac Launchers/Piano Trainer - iPad (Wi-Fi).command`
 - Server configuration: `PIANO_TRAINER_APP_HOST` and `PIANO_TRAINER_APP_PORT`.
-- LAN hosting binds the app to `0.0.0.0`. The connection page at `/connection-info` lists addresses and explains when to use MIDIWeb for an iPad piano.
+- LAN hosting binds the app to `0.0.0.0`. The [Wi-Fi connection page](../README.md#connect-your-ipad-over-wi-fi) at `/connection-info` lists local IPv4 addresses and explains MIDIWeb on iPad. Its QR codes encode the local app root. The hosted site and desktop-only server leave the QR link hidden.
+
+**QR checks.** The server tests simulate adapter changes, duplicate and invalid addresses, and no network. They check two known QR matrices. Independently decoded 40 rasterized SVGs including both test vectors with jsQR 1.4.0 outside the project. In isolated Chrome, two codes per page decoded to their displayed URLs at 320, 390, 740 and 1280 px. Checked the link into the trainer and back through Help. The server listened on loopback with simulated interfaces. Check real camera scanning and MIDIWeb on [your network](RELEASE_CHECKLIST.md#on-your-lights-and-tablet).
 
 The shortcuts pass `--open`. The server launches the browser after listening and uses the assigned port. Direct Node startup leaves the browser closed. Run `node tests/launcher-addresses.cjs` and `node tests/local-web-server.cjs`. On December 15, 2026, both Windows launchers ran from an extracted ZIP in a folder with spaces. Missing Node and a busy port produced no browser request. A successful start served the app and requested one loopback tab. The opener and LAN interfaces were simulated. Chrome checked the connection page at 320, 390, 1024 and 1280 px. The active Mac scripts passed Bash syntax checks. Verify native Mac launch, default browser handoff and physical network access separately.
 
@@ -871,6 +873,8 @@ All 1,253 unique pitched source notes still produce bounded expression parameter
 Listening acceptance remains pending: the owner reported not noticing the earlier crescendos. App measures 19–20 offer a stronger written-target comparison. Physical MIDI/VST/LED response, measured continuous timing/latency and broader ambiguous-source acceptance were not tested. Malformed or unmappable parts intentionally retain parsed OSMD behavior rather than guessing boundaries; no renderer, scheduler, grading, grace-note handling or storage policy was changed.
 
 ## Demo and diagnostic fixtures
+
+Run [the Musette credits test](../tests/musette-credits-browser.cjs) with `node tests/musette-credits-browser.cjs` against the local server. The original credit crossed the first system at 1440 × 826 and the composer overlapped the subtitle at 390 px. Checked the corrected header at 320–1440 px and 75–150% zoom across Auto-fit, Book mode and Single line. Verified the original MXL bytes and 28 measures. Compared 463 relative positions including 110 beams with an unmodified OSMD render at desktop width. All 11 diagnostic pages below passed again with the same two comparison observations.
 
 Run [the C major exercise test](../tests/demo-studies-browser.cjs) with `node tests/demo-studies-browser.cjs` against the local server. In isolated Chrome, both studies passed Wait for Me with both hands, left only and right only. The six runs checked 120 virtual key presses, pitches, hand assignments, durations and tempos. Partial chords waited for the final key. The scale starts on C3 and C4 at 72 BPM. Five root-position triads follow I–IV–V–IV–I at 80 BPM. Both scores were inspected at 1320 and 390 pixels. The [guide checks](#player-guides-and-quick-start) cover the beginner melody.
 

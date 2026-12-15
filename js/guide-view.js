@@ -110,7 +110,9 @@ async function displayGuide() {
     // The original hash arrived before the Markdown headings existed.
     if (location.hash) {
         await Promise.allSettled([...article.querySelectorAll('img')].map(img => img.decode()));
-        document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+        const id = decodeURIComponent(location.hash.slice(1));
+        const target = key === 'piano' && id === 'ipad-and-iphone' ? 'connect-your-tablet' : id;
+        document.getElementById(target)?.scrollIntoView();
     }
 }
 
