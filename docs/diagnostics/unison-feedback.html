@@ -36,13 +36,15 @@ document.getElementById('checks').onclick=function(){
  const check=(ok,label)=>{if(!ok)throw Error(label);output.textContent+='\nPASS: '+label;count++;};
  try {
  document.getElementById('btn-help-close').click();
- const demos=await ScoreLibrary.getDemoScores();
+ const {fixture}=await import('./docs/diagnostics/fixtures/notation.mjs');
+ const layers=await fixture('voice-layers.mxl');
+ const musette=(await ScoreLibrary.getDemoScores()).find(s=>s.id==='__demo_0');
  const original={advance:checkWaitModeAdvance,audio:shouldRouteLiveSourceToLocalAudio,midi:shouldRouteLiveSourceToMidiOut};
  checkWaitModeAdvance=()=>{};shouldRouteLiveSourceToLocalAudio=()=>false;shouldRouteLiveSourceToMidiOut=()=>false;
  let groupsTested=0,split=0,shared=0;
  try {
- for(const title of ['Minuet in G Major','Moonlight Sonata 1st Movement','Waltz in A Minor']){
- const score=demos.find(s=>s.title===title);await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title});
+ for(const score of [musette,layers,await fixture('expressive-unison.musicxml')]){
+ const {title}=score;await loadScoreIntoApp(score.rawData,score);
  const paths=[...document.querySelectorAll('#osmdSvgPage1 path')].map(p=>[p,p.getAttribute('d')]);
  osmd.cursor.reset();let steps=0,found=0;AppState.practice={left:true,right:true};AppState.feedbackEnabled=true;
  while(!osmd.cursor.Iterator.EndReached&&steps++<100000){
@@ -86,15 +88,14 @@ document.getElementById('checks').onclick=function(){
  resetPlaybackForLoadedScore();
  }
  check(split>0&&shared>0,'Real score includes separated and overlapping unison glyphs');
- const sample=demos.find(s=>s.title==='Moonlight Sonata 1st Movement');
- await loadScoreIntoApp(sample.rawData,{fileName:sample.fileName,fileType:sample.fileType,title:sample.title});
+ await loadScoreIntoApp(layers.rawData,layers);
  for(const zoom of [100,125,75,100]){
  applyZoom(zoom,{save:false});
- osmd.cursor.reset();while(!osmd.cursor.Iterator.EndReached&&osmd.cursor.Iterator.CurrentMeasureIndex<22)osmd.cursor.Iterator.moveToNext();
+ osmd.cursor.reset();while(!osmd.cursor.Iterator.EndReached&&osmd.cursor.Iterator.CurrentMeasureIndex<1)osmd.cursor.Iterator.moveToNext();
  osmd.cursor.update();const it=osmd.cursor.Iterator;
  buildExpectedNotesFromEntries(it.CurrentVoiceEntries,it.CurrentMeasureIndex,it.currentTimeStamp.RealValue);
  const target=AppState.expectedNotes.find(n=>n.anchors.length>1&&new Set(n.anchors.map(a=>a.x)).size>1);
- check(!!target,'Moonlight m23: distinct unison anchors after '+zoom+'% zoom');
+ check(!!target,'Voice layers m2: distinct unison anchors after '+zoom+'% zoom');
  const pathData=()=>[...document.querySelectorAll('#osmdSvgPage1 path')].filter(p=>!p.closest('#pt-feedback-group,#pt-debug-group,#pt-looper-group')).map(p=>p.getAttribute('d')).join('|');
  const originalPaths=pathData();
  AppState.correctFeedbackHistory=[];AppState.releasedIncorrectFeedback=[];drawExpectedNoteFeedback(target,true);
@@ -107,7 +108,7 @@ document.getElementById('checks').onclick=function(){
  drawExpectedNoteFeedback(refreshed,true);
  const freshPositions=refreshed.anchors.map(a=>a.x+'|'+a.y);
  output.textContent+='\nResize '+zoom+'%: '+JSON.stringify({before:positions,after:freshPositions,pathsEqual:originalPaths===pathData()});
- check(AppState.correctFeedbackHistory.length===new Set(freshPositions).size&&AppState.correctFeedbackHistory.every(m=>freshPositions.includes(m.anchor.x+'|'+m.anchor.y))&&resizedPaths===pathData(),'Moonlight m23: fresh feedback uses resized anchors without changing engraving at '+zoom+'%');
+ check(AppState.correctFeedbackHistory.length===new Set(freshPositions).size&&AppState.correctFeedbackHistory.every(m=>freshPositions.includes(m.anchor.x+'|'+m.anchor.y))&&resizedPaths===pathData(),'Voice layers m2: fresh feedback uses resized anchors without changing engraving at '+zoom+'%');
  }
  check(testErrors.length===0,'No uncaught errors');
  output.textContent+='\nGroups tested: '+groupsTested+'; distinct-position groups: '+split+'; shared-position groups: '+shared;

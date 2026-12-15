@@ -59,7 +59,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/score-library.js` = library persistence, backup validation, identity-based merge planning and atomic commit; see Scores and storage for merge semantics
 - `js/led.js` = LED simulator, calibration, and hardware/WLED output
 - `js/midi.js` = WebMIDI setup, selectors, and connection state wiring
-- `js/midi-import.js` = lazy-loaded webmscore conversion wrapper for MIDI/MuseScore/Guitar Pro imports
+- `js/midi-import.js` loads the [versioned webmscore package](../assets/vendor/webmscore/SOURCE.md) on demand for MIDI, MuseScore and Guitar Pro files. Only MIDI file imports apply the [concert-pitch adjustment](SCORES_AND_STORAGE.md#import-paths-and-source-identity) before saving MusicXML.
 - `js/hand-assignment.js` = score-specific staff/voice performance roles, [written note and measure overrides](SCORES_AND_STORAGE.md#handvoice-roles), suggestions and persistence
 - `js/hand-preview.js` = paused editor for a draft from `HandAssignment.beginPreview()`, temporary track and PDF views, and commit or cancel
 - `js/hand-preview-notes.js` = maps rendered VexFlow noteheads to source notes for preview ink and isolation, rebinding after geometry refresh

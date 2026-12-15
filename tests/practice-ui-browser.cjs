@@ -117,7 +117,7 @@ async function main() {
         }
         assert.equal(await samples(), 0);
         await el('welcome-demo').click();
-        await page.getByText('Hot Cross Buns', {exact:true}).first().click();
+        await page.getByText('Bach Musette in D BWV anh 126', {exact:true}).first().click();
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads && pianoSamplerReady);
         assert.equal(await samples(), 30);
         await page.setViewportSize({width:1280, height:800});

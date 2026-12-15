@@ -37,7 +37,8 @@ document.getElementById('checks').onclick=function(){
  try {
  document.getElementById('btn-help-close').click();
  const demos=await ScoreLibrary.getDemoScores();
- const a=demos.find(s=>s.title==='Hot Cross Buns'), b=demos.find(s=>s.title==='Mary Had a Little Lamb');
+ const {fixture}=await import('./docs/diagnostics/fixtures/notation.mjs');
+ const a=demos.find(s=>s.id==='__demo_0'), b=await fixture('voice-layers.mxl');
  const open=async(score,name=score.fileName)=>loadScoreIntoApp(score.rawData,{fileName:name,fileType:score.fileType,title:score.title});
  const paths=()=>Array.from(document.querySelectorAll('#osmdSvgPage1 path')).map(p=>p.getAttribute('d')).join('|');
  await open(a);const normalPaths=paths();
@@ -46,13 +47,14 @@ document.getElementById('checks').onclick=function(){
  await open(a);check(HandAssignment.roleForStaff(1)==='left','Canonical assignments survive reopening');
  const canonical=getCanonicalMusicXmlForTranspose;
  getCanonicalMusicXmlForTranspose=async()=>null;
- const originalLoad=osmd.load.bind(osmd);let lastBytes;
- osmd.load=async payload=>{if(payload instanceof Blob) lastBytes=new Uint8Array(await payload.arrayBuffer());return originalLoad(payload);};
- await open(a,'same-name.mxl');
+ // A replacement score loads on a new renderer. Observe its input in this frame only.
+ const renderer=Object.getPrototypeOf(osmd),originalLoad=renderer.load;let lastBytes;
+ renderer.load=async function(payload,...args){if(payload instanceof Blob) lastBytes=new Uint8Array(await payload.arrayBuffer());return originalLoad.call(this,payload,...args);};
+ try{await open(a,'same-name.mxl');}finally{renderer.load=originalLoad;}
  check(HandAssignment.roleForStaff(1)==='right','Fallback does not guess canonical assignments');
  check(normalPaths.length>0 && paths()===normalPaths,'Forced extraction failure preserves original MXL SVG paths');
  check(document.getElementById('assignment-mode').querySelector('[value="voice"]').disabled && document.getElementById('assignment-storage').textContent.includes('exact source file'),'Missing XML explains staff-only fallback');
- check(lastBytes.length===a.rawData.byteLength && lastBytes.every((v,i)=>v===new Uint8Array(a.rawData)[i]),'OSMD receives original MXL bytes');
+ check(lastBytes?.length===a.rawData.byteLength && lastBytes.every((v,i)=>v===new Uint8Array(a.rawData)[i]),'OSMD receives original MXL bytes');
  HandAssignment.setCompact(1,2);
  const fallbackKey=Object.keys(assignmentTestData).find(k=>k.startsWith('pt_handAssignment_v1_') && k!==normalKey);
  check(!!fallbackKey,'Raw-source assignments persist under a distinct identity');
@@ -64,7 +66,7 @@ document.getElementById('checks').onclick=function(){
  await HandAssignment.initialize(null);HandAssignment.setCompact(1,2);
  check(JSON.stringify(assignmentTestData)===before,'No usable identity means no preference write');
  await HandAssignment.initialize(null);check(HandAssignment.roleForStaff(1)==='right','Identity-less loads do not share transient assignments');
- getCanonicalMusicXmlForTranspose=canonical;osmd.load=originalLoad;
+ getCanonicalMusicXmlForTranspose=canonical;
  await open(a);check(HandAssignment.roleForStaff(1)==='left','Canonical identity remains intact after recovery');
  check(testErrors.length===0,'No uncaught app errors');
  getCanonicalMusicXmlForTranspose=async()=>null;await open(a);getCanonicalMusicXmlForTranspose=canonical;

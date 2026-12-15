@@ -10,6 +10,8 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 
 ## New ways to practice
 
+- Try **Five White Keys** in Wait for Me, then play **C Major Scale** and **C Major Chords** with both hands. The demos also include the Musette in D and the Expressive Playback Demo. Previously saved library copies stay in place.
+- File import now uses webmscore 1.2.1. New MIDI file imports account for written and sounding pitches on transposing instruments. [Converter source, build instructions and notices](https://github.com/ztbishop/piano-trainer-studio/blob/main/assets/vendor/webmscore/SOURCE.md)
 - Start a demo from the welcome screen or drop in a score. On a small screen, **⋯ More** holds the tools that do not fit. Try hiding the toolbar during playback and tap the floating **Pause** to bring it back.
 - Use **Practice → Hand assignment → Preview/Edit** to see which hand plays each note. Follow a voice across staves, make exceptions for a measure or a single note, or use **Reset hands** to start over.
 - Save a loop with each score. Finish a MIDI attempt to see your results and review difficult measures. Your library backup now carries saved loops, hand edits and recent practice history. Folder exports leave out history.
@@ -19,7 +21,7 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 
 - Attach a PDF, paste a screenshot or import page photos alongside your digital score. Straighten a scan and check suggested measure boxes before saving.
 - Choose a measure highlight, beat feedback or a precise note cursor. Try automatic placement, review the suggestions and fill in missing positions by hand.
-- Have only the PDF? The desktop launcher can use a separately installed Audiveris to create an **experimental** practice score. Compare the transcription with the print before trusting the grades. The digital score drives timing and grading.
+- Creating a practice score from only a PDF with Audiveris on desktop is **highly experimental**. Start with a clean digital score when you can. Check **View → Notation** for what the app grades and keep the PDF in **Side by side** for reference.
 
 ## Setup and recovery
 

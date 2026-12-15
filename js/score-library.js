@@ -643,11 +643,12 @@ const ScoreLibrary = {
     demoPromise: null,
     async getDemoScores() {
         if (!this.demoPromise) {
-            this.demoPromise = fetch(STARTER_LIBRARY_ASSET_PATH).then(response => {
+            this.demoPromise = fetch(STARTER_LIBRARY_ASSET_PATH, { cache: 'no-cache' }).then(response => {
                 if (!response.ok) throw new Error('Could not load demo scores.');
                 return response.json();
             }).then(payload => payload.scores.map((score, index) => ({
-                ...score, id: '__demo_' + index, folderId: '__demos__', isDemo: true,
+                // Keep the original IDs even when a demo is retired or reordered.
+                ...score, id: '__demo_' + (score.demoId ?? index), folderId: '__demos__', isDemo: true,
                 rawData: deserializeScoreRawData(score.rawData)
             }))).catch(error => { this.demoPromise = null; throw error; });
         }

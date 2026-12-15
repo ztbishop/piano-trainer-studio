@@ -105,7 +105,7 @@ async function main() {
         assert.equal(files().length, 3);
         assert(await page.evaluate(() => !AppState.pressedKeys.size));
         await page.locator('#welcome-demo').click();
-        await page.getByText('Hot Cross Buns', {exact:true}).first().click();
+        await page.getByText('Expressive Playback Demo', {exact:true}).first().click();
         await page.waitForFunction(() => hasPlayableScore && pianoSamplerReady);
         assert.equal(files().length, 30, 'The full bank reuses the first piano sample');
         assert.equal(new Set(files()).size, 30);

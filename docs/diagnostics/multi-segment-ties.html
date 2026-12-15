@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>pre{white-space:pre-wrap}iframe{box-sizing:border-box}</style><title>Isolated multi-segment ties</title>
-<h1>Multi-segment ties: real-score checks</h1><p>Uses memory-only preferences and blocks score storage/MIDI. Loads bundled scores through real OSMD; inspects tie topology without altering the renderer.</p>
+<h1>Multi-segment ties</h1><p>Loads original MusicXML and MXL studies through OSMD. Checks note durations and tie connections with memory-only preferences, score storage and MIDI blocked.</p>
 <button id="run">Load isolated app</button><button id="checks" disabled>Run isolated app checks</button><pre id="results"></pre><iframe id="app" style="width:100%;height:800px;border:1px solid" allow="autoplay"></iframe>
 <script>
 document.getElementById('run').onclick=async function(){
@@ -36,16 +36,17 @@ document.getElementById('checks').onclick=function(){
  const check=(ok,label)=>{if(!ok)throw Error(label);output.textContent+='\nPASS: '+label;count++;};
  try {
  document.getElementById('btn-help-close').click();
- const demos=await ScoreLibrary.getDemoScores();
+ const {fixture}=await import('./docs/diagnostics/fixtures/notation.mjs');
  const original={output:schedulePlaybackForDestinations,timeout:schedulePlaybackTimeout,frame:schedulePlaybackFrame,metro:scheduleMetronomeForPlaybackWindow,visual:startVisualSustains};
  let scheduled=[];
  // Capture output requests and suppress future callbacks: no hardware/audio is played.
  schedulePlaybackForDestinations=(midi,durationMs)=>scheduled.push({midi,durationMs});
  schedulePlaybackTimeout=()=>0;schedulePlaybackFrame=()=>0;scheduleMetronomeForPlaybackWindow=()=>{};startVisualSustains=()=>{};
  try {
- for(const title of ['Moonlight Sonata 1st Movement','Prelude I in C major BWV 846','The Entertainer']){
- const score=demos.find(s=>s.title===title);
- await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title});
+ for(const [fileName,expectedCounts] of [['voice-layers.mxl',[1,1,1]],['tied-phrases.musicxml',[3,9,0]]]){
+ const score=await fixture(fileName),{title}=score;
+ await loadScoreIntoApp(score.rawData,score);
+ check(AppState.currentScoreData===score.rawData,title+': original render source retained');
  const svgBefore=Array.from(document.querySelectorAll('#osmdSvgPage1 path')).map(p=>p.getAttribute('d')).join('|');
  const ties=new Set();osmd.cursor.reset();let steps=0;
  while(!osmd.cursor.Iterator.EndReached && steps++<100000){
@@ -53,15 +54,19 @@ document.getElementById('checks').onclick=function(){
  osmd.cursor.Iterator.moveToNext();
  }
  const long=[...ties].filter(t=>t.Notes?.length>=3);
- check(long.length>0,title+': real multi-segment ties found');
+ for(const [index,count] of expectedCounts.entries()){
+ const segments=index+2;
+ check([...ties].filter(t=>t.Notes?.length===segments).length===count,title+': '+count+' ties with '+segments+' segments');
+ }
  for(const tie of long){
  const notes=[...new Set(tie.Notes)];const expected=notes.reduce((sum,n)=>sum+n.Length.RealValue,0);
  check(notes.every(n=>n.NoteTie===tie && n.halfTone===tie.StartNote.halfTone),title+': ordered shared same-pitch topology');
  check(Math.abs(getCombinedTieLength(tie.StartNote)-expected)<1e-9,title+': all '+notes.length+' segments counted ('+expected+' whole notes)');
  }
  for(const tie of [...ties].filter(t=>t.Notes?.length===2))check(Math.abs(getCombinedTieLength(tie.StartNote)-tie.Notes.reduce((n,x)=>n+x.Length.RealValue,0))<1e-9,title+': two-segment duration unchanged');
- const tie=long[0],expected=tie.Notes.reduce((n,x)=>n+x.Length.RealValue,0),midi=tie.StartNote.halfTone+12;
  const seek=note=>{osmd.cursor.reset();let count=0;while(!osmd.cursor.Iterator.EndReached&&count++<100000){if((osmd.cursor.Iterator.CurrentVoiceEntries||[]).some(e=>e.Notes.includes(note)))return;osmd.cursor.Iterator.moveToNext();}throw Error('Tie note not found');};
+ for(const tie of long){
+ const expected=tie.Notes.reduce((n,x)=>n+x.Length.RealValue,0),midi=tie.StartNote.halfTone+12;
  for(const mode of ['realtime','wait','follow']){
  seek(tie.StartNote);const eventTime=osmd.cursor.Iterator.currentTimeStamp.RealValue;AppState.mode=mode;AppState.practice={left:true,right:true};AppState.playback={left:true,right:true};AppState.audioEnabled.hands=true;
  AppState.speedPercent=0.75;AppState.pendingAudio=[];AppState.isPlaying=true;AppState.anchorTime=Tone.now();scheduled=[];
@@ -74,6 +79,7 @@ document.getElementById('checks').onclick=function(){
  seek(note);const i=osmd.cursor.Iterator;
  buildExpectedNotesFromEntries([{Notes:[note]}],i.CurrentMeasureIndex,i.currentTimeStamp.RealValue);
  check(AppState.expectedNotes.length===0&&AppState.visualNotesToStart.length===0,title+': '+mode+' continuation requires no new attack/visual');
+ }
  }
  }
  const svgAfter=Array.from(document.querySelectorAll('#osmdSvgPage1 path')).map(p=>p.getAttribute('d')).join('|');

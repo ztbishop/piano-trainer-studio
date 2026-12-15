@@ -23,7 +23,7 @@ Use the exact folder you intend to ship. Work through the devices you support an
 
 ## Before publishing
 
-- [ ] Resolve the [distribution questions](VENDOR_INVENTORY.md#release-review) for demo editions and webmscore. Confirm the credits, notices and source links in the actual ZIP. Check [known limitations](RELEASE_NOTES.md#known-limitations) against your results.
+- [ ] Check the [five demos, converter notices and source downloads](VENDOR_INVENTORY.md#release-review) in the final ZIP and on the site. Link the matching source instructions beside the download. Open Five White Keys from Quick start and try a MIDI or MuseScore file from your own collection. Check [known limitations](RELEASE_NOTES.md#known-limitations) against your results.
 - [ ] When preparing the release, set the [manifest and fallback together](DEVELOPMENT.md#version-and-release-policy). Test the final version on a returning browser and a clean profile. Open Help, LED setup and a saved PDF. Verify that the hosted site and extracted ZIP show the intended version and the same controls. Check both the public address and any installed shortcut.
 
 Record the platform, browser, version, score, measure, expected result and what happened for any failure. Treat missing saved data, a repeat that stalls, stuck output or startup failures as reasons to pause the release and investigate.

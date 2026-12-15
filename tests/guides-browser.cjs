@@ -32,6 +32,8 @@ async function main() {
         await checkJump('quick-start');
         assert.equal(await at('#quick-start + ol > li').count(),5);
         const steps = await at('#quick-start + ol').allTextContents();
+        assert.match(steps[0], /Five White Keys/);
+        assert.match(steps[0], /C\s+D\s+E\s+G/);
         await click('#contents a[href="#optional-desktop-pdf-analysis"]');
         await checkJump('optional-desktop-pdf-analysis');
         await click('article .zoom:has(img)');
@@ -89,7 +91,7 @@ async function main() {
         await at('#quick-start-steps ol').waitFor();
         assert.deepEqual(await at('#quick-start-steps ol').allTextContents(),steps);
         assert(await at('#help-overlay').evaluate(el => el.scrollWidth <= el.clientWidth));
-        for (const href of await at('#help-overlay a, #fs-about-updates a.settings-doc-link')
+        for (const href of await at('#help-overlay a, #fs-about-updates a[href^="README"], #fs-about-updates a[href^="docs/"]')
             .evaluateAll(links => links.map(a => a.href))) {
             const [url, hash] = href.split('#');
             assert(headings.has(url) && (!hash || headings.get(url).includes(hash)),href);
@@ -104,13 +106,13 @@ async function main() {
         // Follow the printed instructions with real pointer input and the default count-in.
         await click('#welcome-demo');
         await at('#scores-panel.is-open').waitFor();
-        await page.getByText('Mary Had a Little Lamb',{exact:true}).first().click();
+        await page.getByText('Five White Keys',{exact:true}).first().click();
         await at('#osmd-container svg').first().waitFor();
         await click('#btn-practice');
         await at('#mode-wait').check();
         await click('#btn-practice');
         await click('#btn-play');
-        for (const midi of [64,62,60,62]) {
+        for (const midi of [60,62,64,67]) {
             const key = at('.key[data-midi="' + midi + '"].expected-r');
             await key.waitFor();
             const {width,height} = await key.boundingBox();

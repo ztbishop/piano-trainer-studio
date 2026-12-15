@@ -135,7 +135,7 @@ document.getElementById('checks').onclick=function(){
   check(scheduled.length===1&&scheduled[0].velocity===40&&AppState.pendingAudio.length===0,'Follow releases expressive accompaniment after satisfaction');
   AppState.isPlaying=false;
   // A loop boundary must keep its original satisfaction gate with expression enabled.
-  resetPlaybackForLoadedScore();seek(1,1.75);document.getElementById('check-looper').checked=true;document.getElementById('val-loop-min').value='1';document.getElementById('val-loop-max').value='2';
+  resetPlaybackForLoadedScore();seek(1,1.75);document.getElementById('check-looper').checked=true;setLooperRange(1,2);
   AppState.mode='follow';AppState.practice={left:false,right:true};AppState.playback={left:true,right:false};AppState.expressivePlaybackEnabled=true;AppState.isPlaying=true;AppState.anchorTime=Tone.now();
   playbackLoop();check(!!AppState.pendingLoopRestart&&AppState.expectedNotes.some(n=>!n.hit),'Expression retains unsatisfied final-note loop gate');
   original.advance();check(!!AppState.pendingLoopRestart,'Unsatisfied final note cannot restart loop');
@@ -173,14 +173,17 @@ document.getElementById('checks').onclick=function(){
    check(attacks.length===3&&attacks[2].release===samplerOriginal.envelope,'Ordinary score note retains original release');
   }finally{pianoSampler.triggerAttack=samplerOriginal.attack;pianoSampler.triggerRelease=samplerOriginal.release;pianoSamplerReady=samplerOriginal.ready;pianoSampler.release=samplerOriginal.envelope;AppState.isPlaying=false;}
   // A separate real MXL load must get a fresh sheet cache and retain original render bytes.
-  const demos=await ScoreLibrary.getDemoScores(),score=demos.find(s=>s.title==='Prelude I in C major BWV 846');
+  const demos=await ScoreLibrary.getDemoScores(),score=demos.find(s=>s.id==='__demo_0');
   await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title:score.title});
   check(AppState.currentScoreData===score.rawData,'Original bundled MXL remains the render source');
   const mxlPaths=paths();osmd.cursor.reset();let inspected=0;
   while(!osmd.cursor.Iterator.EndReached&&inspected<20){for(const e of osmd.cursor.Iterator.CurrentVoiceEntries||[])for(const n of e.Notes||[]){if(n.isRest())continue;const expr=ScoreExpression.resolve(n,osmd.Sheet);check(Number.isInteger(expr.velocity)&&expr.velocity>=1&&expr.velocity<=127&&(expr.gate===.5||expr.gate===.9),'Real MXL produces bounded expression parameters');inspected++;}osmd.cursor.Iterator.moveToNext();}
   check(paths()===mxlPaths,'MXL expression cache leaves original engraving unchanged');
-  for(const [title,velocity] of [['Moonlight Sonata 1st Movement',40],['Fur Elise',56]]){
-   const common=demos.find(s=>s.title===title);await loadScoreIntoApp(common.rawData,{fileName:common.fileName,fileType:common.fileType,title});
+  const {fixture}=await import('./docs/diagnostics/fixtures/notation.mjs');
+  const common=await fixture('clef-crossings.musicxml');
+  for(const [mark,velocity] of [['pp',40],['p',56]]){
+   const title='Shared '+mark;
+   await loadScoreIntoApp(common.rawData.replace('<pp/>','<'+mark+'/>'),{fileName:common.fileName,fileType:common.fileType,title});
    const originalPaths=paths();osmd.cursor.reset();let lower=null,searchSteps=0;
    while(!osmd.cursor.Iterator.EndReached&&!lower&&searchSteps++<100){lower=(osmd.cursor.Iterator.CurrentVoiceEntries||[]).flatMap(e=>e.Notes).find(n=>!n.isRest()&&osmd.Sheet.Staves.indexOf(n.ParentStaffEntry?.ParentStaff)===1);if(!lower)osmd.cursor.Iterator.moveToNext();}
    check(!!lower&&ScoreExpression.resolve(lower,osmd.Sheet).velocity===velocity,title+': unmarked lower staff inherits opening piano dynamic '+velocity);

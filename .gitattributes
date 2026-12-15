@@ -1,4 +1,6 @@
 *.command text eol=lf
 # Retain historical references in Git without shipping duplicate players.
 "assets/js/OSMD - old versions" export-ignore
-assets/vendor/webmscore/*.url export-ignore
+# Preserve upstream bytes, including whitespace and line endings, in downloads.
+assets/vendor/webmscore/1.2.1/** -text -whitespace
+assets/vendor/webmscore/LICENSE.GPL -text

@@ -54,18 +54,19 @@ document.getElementById('preview').onclick = function () {
         try {
             AppState.isPlaying = false;
             clearVisuals();
-            const demos = await ScoreLibrary.getDemoScores();
+            const {fixture} = await import('./docs/diagnostics/fixtures/notation.mjs');
+            const musette = (await ScoreLibrary.getDemoScores()).find(score => score.id === '__demo_0');
             let found = null;
-            for (const title of ['Waltz in A Minor', 'Moonlight Sonata 1st Movement']) {
-                const score = demos.find(item => item.title === title);
-                await loadScoreIntoApp(score.rawData, { fileName: score.fileName, fileType: score.fileType, title });
+            for (const score of [await fixture('voice-layers.mxl'), musette, await fixture('clef-crossings.musicxml'), await fixture('feedback-noteheads.musicxml')]) {
+                const {title} = score;
+                await loadScoreIntoApp(score.rawData, score);
                 window.FeedbackDebug.setDebugEnabled(true, { logChange: false });
                 osmd.cursor.reset();
                 let steps = 0;
                 while (!osmd.cursor.Iterator.EndReached && steps++ < 10000 && !found) {
                     const it = osmd.cursor.Iterator;
                     for (const entry of it.CurrentVoiceEntries || []) for (const note of entry.Notes || []) {
-                        if (note.isRest() || note.PrintObject === false || note.isCueNote || note.Notehead === 'none') continue;
+                        if (note.isRest() || isPlaybackOnlyNote(note)) continue;
                         const staff = getResolvedStaffAssignmentIdFromNote(note) - 1;
                         const anchor = GeometryEngine.getNoteAnchor(note, it.CurrentMeasureIndex, staff);
                         const comparison = window.FeedbackDebug.compareNotehead(note, getGraphicalNote(note, it.CurrentMeasureIndex, staff), it.CurrentMeasureIndex, staff, anchor);
@@ -179,6 +180,11 @@ document.getElementById('checks').onclick = function () {
                 if (!heads || !Number.isInteger(index) || !heads[index]) continue;
                 const current = GeometryEngine.getNoteAnchor(note, it.CurrentMeasureIndex, staff);
                 const comparison = debug.compareNotehead(note, graphical, it.CurrentMeasureIndex, staff, current);
+                if (note.IsGraceNote) {
+                    check(comparison?.reason === 'non-playable-note' && !comparison.directAnchor,
+                        label + ': grace lead-in does not supply a feedback target');
+                    continue;
+                }
                 const expected = directCenter(heads[index]);
                 check(comparison && comparison.directAnchor && Math.abs(comparison.directAnchor.x - expected.x) < 0.01 && Math.abs(comparison.directAnchor.y - expected.y) < 0.01,
                     label + ': indexed head ' + index + ' agrees with independent DOM transform');
@@ -299,19 +305,23 @@ document.getElementById('checks').onclick = function () {
                 check(GeometryEngine.getSvg() === svg && paths() === unchanged && GeometryEngine.noteAnchorCache === cached && debug.noteheadComparisons.length > 0,
                     width + 'px existing cached anchors repopulate diagnostics without engraving');
             }
-            const demos = await ScoreLibrary.getDemoScores();
-            for (const sample of [{ title: 'Moonlight Sonata 1st Movement', measure: 22 }, { title: 'Waltz in A Minor', measure: 0 }, { title: 'Fur Elise', measure: 13, time: 4.8125 }]) {
-                const demo = demos.find(score => score.title === sample.title);
-                check(!!demo, sample.title + ': bundled score available');
+            const {fixture: loadFixture} = await import('./docs/diagnostics/fixtures/notation.mjs');
+            const musette = (await ScoreLibrary.getDemoScores()).find(score => score.id === '__demo_0');
+            for (const [sample, measure, time] of [
+                [await loadFixture('voice-layers.mxl'), 1],
+                [musette, 0],
+                [await loadFixture('clef-crossings.musicxml'), 0, 0.5]
+            ]) {
+                check(!!sample?.rawData, 'Comparison score available');
                 const old = new Set(debug.noteheadComparisons);
-                await loadScoreIntoApp(demo.rawData, { fileName: demo.fileName, fileType: demo.fileType, title: demo.title });
-                check(AppState.currentScoreData === demo.rawData, sample.title + ': original render source retained');
-                it = seek(sample.measure, sample.time ?? null);
+                await loadScoreIntoApp(sample.rawData, sample);
+                check(AppState.currentScoreData === sample.rawData, sample.title + ': original render source retained');
+                it = seek(measure, time);
                 build(it);
                 check(debug.noteheadComparisons.every(record => !old.has(record)), sample.title + ': previous score comparisons discarded');
                 const engraving = paths();
                 toggle(true);
-                compareEvent(it, sample.title + ' measure ' + (sample.measure + 1));
+                compareEvent(it, sample.title + ' measure ' + (measure + 1));
                 const off = exerciseInput(it, false, 'wait'), on = exerciseInput(it, true, 'wait');
                 check(off === on && paths() === engraving, sample.title + ': Debug preserves real-score feedback, scoring and engraving');
             }

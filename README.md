@@ -6,9 +6,9 @@
 
 ## Quick start
 
-1. Choose **Try a demo** and open **Mary Had a Little Lamb**. If a score is already open, use **Scores → Demo Scores**.
+1. Choose **Try a demo** and open **Five White Keys**. If a score is already open, use **Scores → Demo Scores**.
 2. Open **Practice**, select **Wait for Me** and close the menu.
-3. Press **Play**. After the count-in, tap the highlighted piano keys. Start two white keys above middle C and play **E D C D**.
+3. Press **Play**. After the count-in, start on middle C and play **C D E G**. Follow the highlighted keys. Skip F to reach G.
 4. If you miss a note, try it again. The cursor waits for the right key. For a chord, play all the notes together.
 5. Have a MIDI piano? Connect it by USB, allow MIDI access and select it under **Settings → MIDI Setup → MIDI In**. Press a key to check the MIDI indicator.
 
@@ -24,7 +24,14 @@ Choose a mode under **Practice** and select the hand or hands under **You play**
 | **Follow Me** | Learn one hand with accompaniment | Play one hand. The app plays the other and adjusts to your pace. |
 | **Realtime** | Practice steady rhythm | The cursor keeps moving at the set tempo. Choose what you hear under **App plays**. |
 
-![Piano Trainer Studio with sheet music, practice controls and the on-screen keyboard](docs/screenshots/Screenshot.png)
+![Five White Keys in Wait for Me, with the next key highlighted after the first four notes](docs/screenshots/Screenshot.png)
+
+### Practice a scale and chords
+
+Open **Scores → Demo Scores**. In **Practice → You play**, try one hand at a time, then both together.
+
+- **C Major Scale** starts with your right thumb on middle C and your left little finger one octave lower. Play up one octave and back down. Finger numbers run from 1 (thumb) to 5 (little finger).
+- **C Major Chords** uses **I–IV–V–IV–I**. Play **C–E–G**, **F–A–C**, **G–B–D**, **F–A–C**, then **C–E–G**. Play the same shape in both hands an octave apart. In Realtime, hold each chord for four beats.
 
 ### Read the feedback
 
@@ -59,8 +66,8 @@ Use **Display → Visible tracks** to show other instruments alongside the parts
 Drop a score into the empty music area or choose **Scores → Open File**. To keep it, choose **Save to Library**. Use **Save a copy** for another edition.
 
 - **MusicXML** (`.musicxml`, `.xml`, `.mxl`) preserves the most notation detail.
-- **MIDI, MuseScore 3 and Guitar Pro 5** files convert in your browser. Check rhythms, hand assignments and repeats. If a newer format fails, export MusicXML from the original program or Guitar Pro 5 from a compatible editor.
-- **PDFs and images** let you read a printed edition alongside a playable score. If you only have printed music, see [starting from a PDF](#if-you-only-have-a-piano-pdf).
+- **MIDI, MuseScore and Guitar Pro** files convert in your browser. Check pitches, rhythms, hand assignments and repeats. Some versions may fail to open. If that happens, export MusicXML from the original program.
+- **PDFs and images** let you read a printed edition alongside a playable score. For best results, start with a clean MusicXML or MXL file that matches your edition. [Creating a practice score from a PDF alone](#if-you-only-have-a-piano-pdf) is **highly experimental**.
 
 Find music at [MuseTrainer](https://musetrainer.github.io/library/), [PianoML](https://www.pianoml.org/library), [OpenScore](https://fourscoreandmore.org/openscore/lieder/) or [MuseScore](https://musescore.com/). Look for a piano arrangement with a MusicXML or MXL download. [More MusicXML sources](https://www.musicxml.com/music-in-musicxml/)
 
@@ -76,9 +83,11 @@ Find music at [MuseTrainer](https://musetrainer.github.io/library/), [PianoML](h
 
 ### If you only have a piano PDF
 
-With [desktop PDF analysis](#optional-desktop-pdf-analysis) set up, open the PDF and choose **Create practice score (experimental)**. Select a movement if prompted. Review the warnings, then choose **Open practice score** or **Open movement as score**. The trainer attaches the PDF and offers positions to review.
+**Creating a practice score from a PDF alone is highly experimental.** Even a clear page can produce wrong notes, missing measures or incorrect rhythms. For the most reliable feedback, open a clean digital score (MusicXML or MXL) and attach the matching PDF.
 
-Compare both hands, rhythms, ties and repeat endings in **View → Side by side** before relying on the grades. Recognition errors can change which notes you need to play or skip entire measures. **Save Audiveris MXL** keeps the export for corrections.
+If the PDF is all you have, [set up desktop PDF analysis](#optional-desktop-pdf-analysis). Open the PDF and choose **Create practice score (experimental)**. Select a movement if prompted. Review the warnings, then choose **Open practice score** or **Open movement as score**.
+
+Choose **View → Notation** to see the digital score the trainer will grade. Use **View → Side by side** to compare both hands, rhythms, ties and repeats with the PDF. If the two versions differ, follow the digital score and keep the PDF beside it for reference. **Save Audiveris MXL** lets you correct the transcription in a notation editor.
 
 The PDF dialog also links to [Pianomi](https://pianomi.app/tools/pdf-to-musicxml/), [MuseScore Studio](https://musescore.org/) and [TabOtter](https://tabotter.com/pdf-to-guitar-pro/). Some services upload your PDF. Check their terms before sending a file.
 
@@ -110,7 +119,9 @@ Your music and settings live in **this browser on this device**. They can disapp
 
 For a physical MIDI keyboard, install [MIDIWeb](https://apps.apple.com/app/midiweb-browser/id6757226617). Open [Piano Trainer Studio](https://www.pianotrainerstudio.com/) inside MIDIWeb, connect your piano and select it in **Settings → MIDI Setup → MIDI In**. For Bluetooth MIDI, use the Bluetooth button in MIDIWeb first.
 
-For a [local copy](#run-a-local-copy), connect both devices to the same Wi-Fi network. Start the Wi-Fi launcher on the computer. In MIDIWeb, enter the address under **LAN access** in the launcher window. Include `http://` and the port, as in `http://192.168.1.20:5500/`. The address `127.0.0.1` always points to the device you are using.
+For a [local copy](#run-a-local-copy), connect both devices to the same trusted Wi-Fi network. Start the Wi-Fi launcher on the computer. In MIDIWeb, enter the computer’s address under **LAN access** in the launcher window. Include `http://` and the port, as in `http://192.168.1.20:5500/`. On a phone or tablet, both `localhost` and `127.0.0.1` point back to that device.
+
+**Prefer to scan a QR code?** On the computer, open the **LAN access** address in Chrome and choose **⋮ → Cast, save and share → Create QR code**. Scan it with your phone or tablet. If it opens in a regular browser, copy the address into MIDIWeb for iPad MIDI. Generate a new code if the computer’s address changes.
 
 ## Run a local copy
 
@@ -123,7 +134,9 @@ For a [local copy](#run-a-local-copy), connect both devices to the same Wi-Fi ne
 | This computer | `Piano Trainer - Desktop.bat` | `Piano Trainer - Desktop.command` |
 | Tablet on the same network | `Piano Trainer - iPad (Wi-Fi).bat` | `Piano Trainer - iPad (Wi-Fi).command` |
 
-On the computer, open [http://127.0.0.1:5500/](http://127.0.0.1:5500/). Run one app server at a time. If the page fails to open, check the launcher window for errors and stop any other server using that port.
+On the computer, keep using the launcher’s [http://127.0.0.1:5500/](http://127.0.0.1:5500/) address. It stays on this computer. Switching to `localhost` opens a separate browser library even on the same port. If your scores seem to be missing, go back to the exact address you used before.
+
+Run one app server at a time. If the page fails to open, check the launcher window for errors and stop any other server using that port.
 
 If a Mac launcher lacks execute permission, open Terminal, type `bash` followed by a space, drag the downloaded `.command` file into Terminal and press Return. Keep the file in its original folder.
 
@@ -163,7 +176,9 @@ Open **Settings → Connection check** and press a piano key. Check the input, n
 
 For guitar, tablature and synchronized media, try [Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/).
 
-OpenSheetMusicDisplay and VexFlow draw the score. Tone.js plays the piano, webmscore converts imported scores, PDF.js displays pages and Marked renders the guides. See [bundled software and notices](docs/VENDOR_INVENTORY.md) for versions, sources and licenses.
+OpenSheetMusicDisplay and VexFlow draw the score. Tone.js plays the piano, webmscore converts imported scores, PDF.js displays pages and Marked renders the guides. See [bundled software and notices](docs/VENDOR_INVENTORY.md) and [webmscore 1.2.1 source, build files and licenses](assets/vendor/webmscore/SOURCE.md).
+
+**Five White Keys**, **C Major Scale**, **C Major Chords** and the **Expressive Playback Demo** are original Piano Trainer Studio exercises shared under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The **Musette in D** (BWV Anh. 126) credits PianoXML for its public-domain edition.
 
 The [Salamander Grand Piano samples](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander) by Alexander Holm are licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
 

@@ -17,13 +17,34 @@ async function main() {
         });
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
-        const moonlight = 'Moonlight Sonata 1st Movement';
-        const title = process.env.PT_DIVIDER_DEMO || moonlight;
-        const measures = await page.evaluate(async title => {
-            const score = (await ScoreLibrary.getDemoScores()).find(s => s.title === title);
+        const demo = process.env.PT_DIVIDER_DEMO;
+        const title = demo || 'Wide measure study';
+        // Keep a long two-staff score and a two-note opening for held-key checks.
+        const fixture = require('node:fs').readFileSync(path.join(__dirname, 'fixtures/wide-measure.musicxml'), 'utf8');
+        const measures = await page.evaluate(async ({demo, fixture, title}) => {
+            let score;
+            if (demo) {
+                score = (await ScoreLibrary.getDemoScores()).find(s => s.title === demo);
+                if (!score) throw new Error('Unknown demo ' + demo);
+            } else {
+                const doc = new DOMParser().parseFromString(fixture, 'application/xml');
+                const part = doc.querySelector('part');
+                const opening = part.querySelector('measure');
+                part.replaceChildren(opening);
+                const bar = opening.cloneNode(true);
+                bar.querySelector('attributes').remove();
+                bar.querySelector('direction').remove();
+                for (let number = 2; number <= 69; number++) {
+                    bar.setAttribute('number', number);
+                    part.append(bar.cloneNode(true));
+                }
+                score = {title, fileName:'wide-measure.musicxml', fileType:'musicxml',
+                    rawData:new XMLSerializer().serializeToString(doc)};
+            }
             await loadScoreIntoApp(score.rawData, score);
             return osmd.Sheet.SourceMeasures.length;
-        }, title);
+        }, {demo, fixture, title});
+        if (!demo) assert.equal(measures, 69);
         await page.locator('#pdf-file').setInputFiles(path.join(__dirname, 'fixtures/wide-measure.pdf'));
         await page.locator('#pdf-view').waitFor();
         await page.locator('#pdf-toggle').click();
@@ -92,7 +113,7 @@ async function main() {
             if (layout === 'single-line') assert(result.sameSvg && result.sameAnchor);
             report.push({ layout, ...result });
             if (layout === 'auto-fit') {
-                if (title === moonlight) {
+                if (!demo) {
                     await page.locator('#mode-wait').evaluate(input => input.click());
                     await page.locator('#btn-reset').click();
                     await page.locator('#btn-play').click();
@@ -107,10 +128,10 @@ async function main() {
                     const target = AppState.expectedNotes[0], iterator = osmd.cursor.Iterator;
                     window.held = {target, iterator, anchor:target.anchor, visit:iterator.CurrentEnrolledTimestamp.RealValue};
                     triggerVirtualKey(target.midi, true, 'ui');
-                }, title === moonlight);
+                }, !demo);
                 await page.waitForFunction(() => !scoreRenderWidthChanged());
                 assert.equal(await page.evaluate(() => osmd.EngravingRules.RenderCount) - before, 1);
-                if (title === moonlight) {
+                if (!demo) {
                     assert(await page.evaluate(() => {
                         const {target, iterator, anchor, visit} = held;
                         return AppState.expectedNotes[0] === target && target.hit &&

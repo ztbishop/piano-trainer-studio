@@ -80,9 +80,9 @@ document.getElementById('checks').onclick=function(){
   try{
    document.getElementById('btn-help-close').click();
    check(!document.getElementById('check-expressive-playback').checked&&!AppState.expressivePlaybackEnabled,'Expression remains off with fresh preferences');
-   const demos=await ScoreLibrary.getDemoScores(),demo=demos.find(score=>score.title==='Expressive Playback Demo');
-   check(demos.length===17&&demos.every((score,index)=>score.id==='__demo_'+index&&score.isDemo&&score.folderId==='__demos__'),'Real demo loader returns 17 stable indexed demo identities');
-   check(demo===demos[16]&&demo.fileType==='musicxml'&&typeof demo.rawData==='string','New comparison demo is appended as __demo_16 with original MusicXML');
+   const demos=await ScoreLibrary.getDemoScores(),demo=demos.find(score=>score.id==='__demo_16');
+   check(new Set(demos.map(s=>s.id)).size===demos.length&&demos.every(s=>s.id&&s.isDemo&&s.folderId==='__demos__'),'Real demo loader returns distinct identities in Demo Scores');
+   check(demo?.title==='Expressive Playback Demo'&&demo.fileType==='musicxml'&&typeof demo.rawData==='string','Comparison demo keeps __demo_16 and its original MusicXML');
    check((await ScoreLibrary.getDemoScores())===demos,'Demo loader preserves its existing session cache');
    const xml=demo.rawData,doc=new DOMParser().parseFromString(xml,'application/xml'),measures=[...doc.querySelectorAll('part > measure')];
    check(!doc.querySelector('parsererror')&&measures.length===8&&doc.querySelector('work-title')?.textContent===demo.title,'Original bundled MusicXML has the expected title and eight measures');
@@ -127,7 +127,7 @@ document.getElementById('checks').onclick=function(){
     const note=seek(Math.floor(t),t).CurrentVoiceEntries.flatMap(e=>e.Notes).find(n=>!n.isRest());
     check(ScoreExpression.resolve(note,osmd.Sheet).velocity===expected(Math.floor(t),t).velocity,'Backward/direct seek t'+t+' retains its score-position dynamic');
    }
-   document.getElementById('val-loop-min').value='5';document.getElementById('val-loop-max').value='6';AppState.loopCountInEnabled=false;
+   setLooperRange(5,6);AppState.loopCountInEnabled=false;
    for(let pass=0;pass<3;pass++){
     runEvent('realtime',true,5,5.75,true);const restart=waits[0];
     check(!!restart&&near(restart.delay,60000/(96*.75)),'Loop '+pass+': final f note retains its full beat before restart');

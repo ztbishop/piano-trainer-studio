@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 15, 2026 — Demo scores and webmscore 1.2.1
+
+The [demo library](VENDOR_INVENTORY.md#starter-scores) retains the Musette and Expressive Playback Demo with their original IDs. Fifteen editions with uncertain redistribution terms were removed from the pack. Five White Keys teaches the first four notes in Quick start. C Major Scale and C Major Chords support practice with either hand or both. Saved copies stay in the user’s library. [Demo checks and replacement diagnostic fixtures](DEVELOPMENT.md#demo-and-diagnostic-fixtures)
+
+Switched to the GPLv3 webmscore 1.2.1 core. New MIDI file imports preserve sounding pitch for transposing instruments. Added [source downloads and notices](../assets/vendor/webmscore/SOURCE.md) and a [manual version check](DEVELOPMENT.md#updating-webmscore). OSMD, the practice scheduler, launcher addresses and application version are unchanged. The [player guide](../README.md) explains desktop and tablet addresses, QR sharing and the limits of PDF-only recognition. [Device and release checks](RELEASE_CHECKLIST.md) remain open.
+
 ## December 15, 2026 — Release rehearsal
 
 The desktop and Wi-Fi launchers wait for the server to start. A returning browser loads matching versions of the PDF modules. Settings shows a connection check, MIDI and file opening errors offer recovery steps, and changing to DDP starts helper monitoring. Updated the [vendor notices](VENDOR_INVENTORY.md), [test evidence](DEVELOPMENT.md#release-rehearsal), [draft release notes](RELEASE_NOTES.md) and [remaining checks](RELEASE_CHECKLIST.md). The app version remains 1.61.

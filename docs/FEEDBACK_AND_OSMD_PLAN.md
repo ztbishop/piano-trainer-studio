@@ -11,7 +11,7 @@ The aim is to put feedback for each written note on its printed head and catch m
 | Evidence | What it tells us |
 | --- | --- |
 | Owner report, December 15 | Feedback sometimes appears on a nearby dot or accent. In the example screenshot, the red marker under the trill at the start of measure 60 appears to the right of the black head. The score and cause were not established. Treat this as a symptom to cover with a small fixture. |
-| [Comparison checks](DEVELOPMENT.md#feedback-comparison-checks) | The November run compared 37 indexed heads and found two differences over one SVG unit. **Preview first difference** also exposed a 29.91-unit discrepancy in bundled *Waltz in A Minor*, app measure 13. Inspect the printed head before deciding which result is right. |
+| [Comparison checks](DEVELOPMENT.md#feedback-comparison-checks) | The November run compared 37 indexed heads and found two differences over one SVG unit. **Preview first difference** also exposed a 29.91-unit discrepancy in the retired demo *Waltz in A Minor*, app measure 13. For a current comparison use [Feedback noteheads, measure 2](DEVELOPMENT.md#demo-and-diagnostic-fixtures). Inspect the printed head before deciding which result is right. |
 | [Historical feedback retest](DEVELOPMENT.md#feedback-on-retest) | Across six Mozart and Chopin layouts, 185 marker positions and 738 beam paths matched the previous build. This establishes continuity. Both builds could still share a placement error. |
 
 The owner reports that the beam-slope error, progressive slowdown and resize/zoom displacement described below are **fixed in the current app**. Keep them as regression cases. The original API or calculation behind the slope error is uncertain.

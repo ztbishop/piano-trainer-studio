@@ -41,12 +41,16 @@ document.getElementById('checks').onclick=function(){
  const aligned=label=>check(AppState.expectedNotes.length>0&&AppState.expectedNotes.every(n=>{const fresh=n.sourceNotes.map(note=>GeometryEngine.getNoteAnchor(note,n.mIdx,n.staffId-1)).filter(Boolean);return fresh.length>0&&n.anchor===fresh[0]&&fresh.every(a=>n.anchors.includes(a));}),label+': pending targets use current rendered note anchors');
  const original={advance:checkWaitModeAdvance,audio:shouldRouteLiveSourceToLocalAudio,midi:shouldRouteLiveSourceToMidiOut};
  try{
- document.getElementById('btn-help-close').click();const demos=await ScoreLibrary.getDemoScores();
+ document.getElementById('btn-help-close').click();
+ const {fixture}=await import('./docs/diagnostics/fixtures/notation.mjs');
+ const layers=await fixture('voice-layers.mxl');
+ const musette=(await ScoreLibrary.getDemoScores()).find(s=>s.id==='__demo_0');
+ const seekLayers=()=>{osmd.cursor.reset();while(!osmd.cursor.Iterator.EndReached&&osmd.cursor.Iterator.CurrentMeasureIndex<1)osmd.cursor.Iterator.moveToNext();osmd.cursor.update();};
  checkWaitModeAdvance=()=>{};shouldRouteLiveSourceToLocalAudio=()=>false;shouldRouteLiveSourceToMidiOut=()=>false;
- for(const title of ['Moonlight Sonata 1st Movement','Prelude I in C major BWV 846','The Entertainer']){
- const score=demos.find(s=>s.title===title);await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title});
+ for(const score of [layers,musette,await fixture('feedback-noteheads.musicxml')]){
+ const {title}=score;await loadScoreIntoApp(score.rawData,score);
  osmd.cursor.reset();AppState.practice={left:true,right:true};AppState.feedbackEnabled=true;
- if(title.startsWith('Moonlight'))while(osmd.cursor.Iterator.CurrentMeasureIndex<22)osmd.cursor.Iterator.moveToNext();
+ if(score===layers)seekLayers();
  let i=osmd.cursor.Iterator;buildExpectedNotesFromEntries(i.CurrentVoiceEntries,i.CurrentMeasureIndex,i.currentTimeStamp.RealValue);
  while(!AppState.expectedNotes.length&&!i.EndReached){i.moveToNext();buildExpectedNotesFromEntries(i.CurrentVoiceEntries,i.CurrentMeasureIndex,i.currentTimeStamp.RealValue);}
  AppState.expectedNotes[0].hit=true;AppState.earlyGraceReservations.set(-1,{measureIndex:999,timestamp:999});
@@ -72,10 +76,11 @@ document.getElementById('checks').onclick=function(){
  check(AppState.correctFeedbackHistory.length===expected.reduce((sum,n)=>sum+new Set(n.anchors.map(a=>a.x+'|'+a.y)).size,0)&&AppState.correctFeedbackHistory.every(m=>expected.some(n=>n.midi===m.midi&&n.staffId===m.staffId&&n.anchors.some(a=>a.x===m.anchor.x&&a.y===m.anchor.y))),title+' '+mode+': correct markers align to refreshed geometry');
  }
  }
- const moon=demos.find(s=>s.title==='Moonlight Sonata 1st Movement');await loadScoreIntoApp(moon.rawData,{fileName:moon.fileName,fileType:moon.fileType,title:moon.title});
- applyZoom(100,{save:false});osmd.cursor.reset();while(osmd.cursor.Iterator.CurrentMeasureIndex<22)osmd.cursor.Iterator.moveToNext();osmd.cursor.update();
- const it=osmd.cursor.Iterator;buildExpectedNotesFromEntries(it.CurrentVoiceEntries,it.CurrentMeasureIndex,it.currentTimeStamp.RealValue);applyZoom(125,{save:false});aligned('Moonlight m23 final zoom');
- const target=AppState.expectedNotes.find(n=>n.anchors.length>1);drawExpectedNoteFeedback(target,true);
+ await loadScoreIntoApp(layers.rawData,layers);
+ applyZoom(100,{save:false});seekLayers();
+ const it=osmd.cursor.Iterator;buildExpectedNotesFromEntries(it.CurrentVoiceEntries,it.CurrentMeasureIndex,it.currentTimeStamp.RealValue);applyZoom(125,{save:false});aligned('Voice layers m2 final zoom');
+ const target=AppState.expectedNotes.find(n=>new Set(n.anchors.map(a=>a.x)).size>1);
+ check(!!target,'Voice layers m2 retains separated unison noteheads');drawExpectedNoteFeedback(target,true);
  const svg=GeometryEngine.getSvg(),point=svg.createSVGPoint();point.x=target.anchor.x;point.y=target.anchor.y;const client=point.matrixTransform(svg.getScreenCTM()),area=document.getElementById('music-area');area.scrollTop+=client.y-area.getBoundingClientRect().top-230;
  check(testErrors.length===0,'No uncaught app errors');output.textContent='Completed '+count+' checks; native scores/settings untouched.\n'+output.textContent;
  }catch(e){output.textContent+='\nFAIL '+e.stack;}finally{AppState.isPlaying=false;checkWaitModeAdvance=original.advance;shouldRouteLiveSourceToLocalAudio=original.audio;shouldRouteLiveSourceToMidiOut=original.midi;}

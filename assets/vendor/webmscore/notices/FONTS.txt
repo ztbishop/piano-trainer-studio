@@ -1,0 +1,272 @@
+webmscore 1.2.1 - fonts in webmscore.lib.data
+
+The first 23 font files use the SIL Open Font License. Their shared license
+text follows the credits. Where the WOFF2 files give additional notices,
+these appear below the upstream credits. The six remaining files use the
+GNU GPL v3 or later with font exceptions. See ../LICENSE.GPL.
+
+Bravura.woff2, BravuraText.woff2
+--------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/bravura/LICENSE.txt
+
+Copyright © 2019, Steinberg Media Technologies GmbH (http://www.steinberg.net/),
+with Reserved Font Name "Bravura".
+Copyright © 2021, Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name "Bravura".
+
+Campania.woff2
+--------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/campania/LICENSE
+
+Copyright (c) 2019, Marc Sabatella, with Reserved Font Name Campania.
+
+Edwin-Roman.woff2, Edwin-Italic.woff2, Edwin-Bold.woff2, Edwin-BdIta.woff2
+--------------------------------------------------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/edwin/LICENSE.txt
+
+Copyright (c) 2021, MuseScore BVBA (http://www.musescore.org/),
+with Reserved Font Name "Edwin".
+Copyright © 2022, MuseScore BVBA (http://www.musescore.org/)
+
+FinaleBroadway.woff2, FinaleBroadwayText.woff2
+----------------------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/finalebroadway/OFL.txt
+
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Finale”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Maestro”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Broadway”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Engraver”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Jazz”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Ash”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Legacy”.
+
+FinaleMaestro.woff2, FinaleMaestroText.woff2
+--------------------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/finalemaestro/OFL.txt
+
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Finale”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Maestro”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Broadway”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Engraver”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Jazz”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Ash”.
+Copyright © 2021 MakeMusic, Inc. (https://www.makemusic.com/), with Reserved Font Name “Legacy”.
+
+Gootville.woff2, GootvilleText.woff2
+------------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/gootville/readme.txt
+
+GOOTVILLE 1.2 SMuFL - README
+
+
+This font is designed by Grzegorz Pruchniakowski and licensed under the SIL Open Font License (http://scripts.sil.org/OFL).
+
+The Gootville font templates based on SMuFL 1.18 and Bravura 1.18, designed by Daniel Spreadbury at Steinberg.
+
+Please inform me when you modify the font files.
+
+Thanks,
+Grzegorz Pruchniakowski (Gootector)
+
+Leland.woff2, LelandText.woff2
+------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/leland/LICENSE.txt
+
+Copyright (c) 2022, MuseScore BVBA (http://www.musescore.org/),
+with Reserved Font Name "Leland".
+Copyright (c) 2021, MuseScore BVBA (http://www.musescore.org/), with Reserved Font Name "Leland".
+
+MScoreText.woff2
+----------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/mscore/MScoreText.sfd
+
+Copyright (c) 2014, Werner Schweer and Others, http://musescore.org with Reserved Font Name MScore Text.
+
+mscoreTab.woff2
+---------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/mscoreTab.sfd
+
+Copyright (c) 2012-15, Maurizio M. Gavioli. Licensed under the SIL Open Font Licence, Version 1.1
+
+mscore-BC.woff2
+---------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/mscore-BC.sfd
+
+Copyright (c) 2012-15, Maurizio M. Gavioli. Licensed under the SIL Open Font License, Version 1.1
+
+MuseJazz.woff2, MuseJazzText.woff2
+----------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/musejazz/OFL.txt
+
+Copyright © 2016, Torsten Hämmerle, Abraham Lee (https://www.musictypefoundry.com).
+Copyright © 2016, Abraham Lee (https://www.musictypefoundry.com/), with Reserved Font Name "MuseJazz".
+
+Petaluma.woff2, PetalumaText.woff2, PetalumaScript.woff2
+--------------------------------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/petaluma/OFL.txt
+
+Copyright © 2018, Steinberg Media Technologies GmbH (http://www.steinberg.net/),
+with Reserved Font Name "Petaluma".
+Copyright © 2021, Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name "Petaluma".
+
+SIL Open Font License
+---------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/bravura/LICENSE.txt
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION AND CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+mscore.woff2
+------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/mscore/mscore.sfd
+
+MScore is Copyright (c)
+ 2013-2014 Werner Schweer <ws@wschweer.de>
+ 2014 John Pirie <jpirie23@gmail.com>
+ 2018 Matt McClinch <mattmcclinch@gmail.com>
+ 2013-2018 Nicolas Froment <lasconic@gmail.com>
+ 2013-2019 Maurizio M. Gavioli <mmg@vistamaresoft.com>
+ 2018-2020 mirabilos <m@mirbsd.org>
+and published under the GPLv3 or later with font exception (see
+below, but substitute this font for "fonts included in LilyPond").
+
+Parts of the font are derived from Parnassus, which is Copyright (c)
+ 2005-2013 Kristof Bastiaensen (www.resonata.be)
+and published under the GPL with font exception.
+
+Parts of the font are derived from Emmentaler, which
+is part of GNU LilyPond and Copyright (c)
+ 1997-2012 Han-Wen Nienhuys <hanwen@xs4all.nl>
+ 1997-2012 Jan Nieuwenhuizen <janneke@gnu.org>
+ 2000-2012 Juergen Reuter <reuter@ipd.uka.de>
+ 2011-2012 Bertrand Bordage <bordage.bertrand@gmail.com>
+ 1998-2012 Mats Bengtsson <matsb@s3.kth.se>
+ 1998-2012 Christian Mondrup <scancm@biobase.dk>
+
+GNU LilyPond is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your
+option) any later version.
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program. If not, see <http://www.gnu.org/licenses/>.
+
+The following exceptions apply:
+
+If you create a document which uses fonts included in LilyPond, and
+embed this font or unaltered portions of this font into the document,
+then this font does not by itself cause the resulting document to be
+covered by the GNU General Public License. This exception does not
+however invalidate any other reasons why the document might be covered
+by the GNU General Public License. If you modify one or more of the
+fonts, you may extend this exception to your version of the fonts but
+you are not obliged to do so. If you do not wish to do so, delete this
+exception statement from your version.
+
+FreeSans.woff2, FreeSerif.woff2, FreeSerifBold.woff2,
+FreeSerifItalic.woff2, FreeSerifBoldItalic.woff2
+------------------------------------------------------------------------------------------------------
+https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/fonts/FreeSans.sfd
+
+Copyright 2002, 2003, 2005, 2008, 2009, 2010, 2012 GNU Freefont contributors.
+
+This computer font is part of GNU FreeFont.  It is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This font is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this font.  If not, see
+    http://www.gnu.org/licenses/
+
+As a special exception, if you create a document which uses this font, and embed this font or unaltered portions of this font into the document, this font does not by itself cause the resulting document to be covered by the GNU General Public License. This exception does not however invalidate any other reasons why the document might be covered by the GNU General Public License. If you modify this font, you may extend this exception to your version of the font, but you are not obligated to do so. If you do not wish to do so, delete this exception statement from your version.

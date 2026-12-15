@@ -85,9 +85,12 @@ document.getElementById('checks').onclick=()=>runInApp(async function(){
  importSettingsBackupPayload(customBackup);initLedPaletteEditor();
  check(same(LedEngine.getColorForState('expected-r',63),[10,20,30]),'Custom black keys survive backup round trip');
  document.getElementById('btn-reset-led-palette').click();
- const demos=await ScoreLibrary.getDemoScores(),score=demos.find(s=>s.title==='Moonlight Sonata 1st Movement');
+ const demos=await ScoreLibrary.getDemoScores(),score=demos.find(s=>s.id==='__demo_0');
  await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title:score.title});
  const it=osmd.cursor.Iterator;
+ const hasBlackKey=()=>it.CurrentVoiceEntries?.some(entry=>entry.Notes.some(n=>!n.isRest()&&[1,3,6,8,10].includes(n.halfTone%12)));
+ while(!it.EndReached&&!hasBlackKey())it.moveToNext();
+ check(!it.EndReached,'Musette contains a black-key target');
  for(const mode of ['realtime','wait','follow']){
  AppState.mode=mode;buildExpectedNotesFromEntries(it.CurrentVoiceEntries,it.CurrentMeasureIndex,it.currentTimeStamp.RealValue);
  toggle(false);renderVirtualKeyboard(it.CurrentVoiceEntries,it.CurrentMeasureIndex,it.currentTimeStamp.RealValue);

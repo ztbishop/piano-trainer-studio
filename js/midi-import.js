@@ -9,7 +9,7 @@
 // slurs, grace notes, grouping, and layout fidelity.
 
 (function () {
-    const WEBSMCORE_SCRIPT_URL = 'assets/vendor/webmscore/webmscore.js';
+    const WEBSMCORE_SCRIPT_URL = 'assets/vendor/webmscore/1.2.1/webmscore.js';
     const CONVERTER_IMPORT_FORMATS = Object.freeze({
         '.mid': 'midi',
         '.midi': 'midi',
@@ -83,6 +83,58 @@
         return uint8ArrayToString(exported);
     }
 
+    // webmscore 1.2.1 keeps MIDI key signatures at concert pitch but writes
+    // transposing instruments at written pitch. Store the sounding notes in
+    // the XML itself so piano keys, display and reopened library scores agree.
+    function midiAtConcertPitch(xml) {
+        if (!xml.includes('<transpose')) return xml;
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        if (doc.querySelector('parsererror')) throw new Error('Invalid MIDI conversion result.');
+        const steps = 'CDEFGAB';
+        const natural = [0, 2, 4, 5, 7, 9, 11];
+        for (const part of doc.querySelectorAll('part')) {
+            const shifts = new Map();
+            for (const node of part.querySelectorAll('attributes > transpose, note > pitch')) {
+                if (node.localName === 'transpose') {
+                    const staff = node.getAttribute('number');
+                    if (!staff) shifts.clear();
+                    const octaves = Number(node.querySelector('octave-change')?.textContent || 0);
+                    const chromatic = Number(node.querySelector('chromatic').textContent);
+                    const diatonic = Number(node.querySelector('diatonic')?.textContent ?? Math.round(chromatic * 7 / 12));
+                    shifts.set(staff, {semitones: chromatic + 12 * octaves, letters: diatonic + 7 * octaves});
+                    node.remove();
+                    continue;
+                }
+
+                const note = node.parentElement;
+                const shift = shifts.get(note.querySelector('staff')?.textContent.trim() || '1') ?? shifts.get(null);
+                if (!shift?.semitones) continue;
+                // Clef octave markings affect notation and are independent of
+                // the instrument interval. Never apply them as a second shift.
+                const step = node.querySelector('step');
+                const octave = node.querySelector('octave');
+                const alter = node.querySelector('alter');
+                const source = steps.indexOf(step.textContent.trim());
+                const target = source + shift.letters;
+                const octaveDelta = Math.floor(target / 7);
+                const letter = target - 7 * octaveDelta;
+                const alteration = natural[source] + Number(alter?.textContent || 0) + shift.semitones
+                    - natural[letter] - 12 * octaveDelta;
+                octave.textContent = String(Number(octave.textContent) + octaveDelta);
+                if (source === letter && shift.semitones === 12 * octaveDelta) continue;
+                step.textContent = steps[letter];
+                if (alteration) {
+                    const value = alter || doc.createElement('alter');
+                    value.textContent = String(alteration);
+                    if (!alter) node.insertBefore(value, octave);
+                } else alter?.remove();
+                // Let the reader derive the accidental from the new pitch and key.
+                note.querySelector('accidental')?.remove();
+            }
+        }
+        return new XMLSerializer().serializeToString(doc);
+    }
+
     async function ensureWebMscoreLoaded() {
         if (window.WebMscore && window.WebMscore.ready) {
             await window.WebMscore.ready;
@@ -141,7 +193,8 @@
             // The converter transfers the underlying buffer to its worker.
             const pickup = format === 'gpx' ? window.GpxPickup.readLength(bytes) : 0;
             score = await WebMscore.load(format, bytes);
-            const xml = await exportMusicXmlText(score);
+            const exported = await exportMusicXmlText(score);
+            const xml = format === 'midi' ? midiAtConcertPitch(exported) : exported;
             const rawData = pickup ? window.GpxPickup.restore(xml, pickup) : xml;
             return {
                 rawData,

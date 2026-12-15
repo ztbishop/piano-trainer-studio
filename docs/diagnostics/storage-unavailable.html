@@ -38,7 +38,7 @@ document.getElementById('checks').onclick=function(){
  document.getElementById('btn-help-close').click();
  await refreshScoresDrawer();
  check(document.getElementById('scores-library-list').textContent.includes('Retry library'),'Unavailable library offers retry');
- const demo=(await ScoreLibrary.getDemoScores()).find(s=>s.title.includes('Hot Cross Buns'));
+ const demo=(await ScoreLibrary.getDemoScores()).find(s=>s.id==='__demo_0');
  await loadScoreIntoApp(demo.rawData,{fileName:demo.fileName,fileType:demo.fileType,title:demo.title});
  check(!!document.querySelector('#osmdSvgPage1'),'Demo renders with storage denied');
  const testName='storage-test.'+demo.fileType;

@@ -52,8 +52,8 @@ document.getElementById('checks').onclick=function(){this.disabled=true;const f=
  check(appLocalStorage.getItem(PLAYER_PIANO_STORAGE_KEY)===String(size),size+': selected size persisted in memory only');
  renderVirtualKeyboard();check([lo,hi].every(m=>!document.querySelector('.key[data-midi="'+m+'"]').classList.contains('out-of-range')),size+': virtual keyboard includes both endpoints');
  }
- const demos=await ScoreLibrary.getDemoScores(),score=demos.find(s=>s.title==='Moonlight Sonata 1st Movement');
- check(!!score,'Bundled Moonlight available');await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title:score.title});
+ const demos=await ScoreLibrary.getDemoScores(),score=demos.find(s=>s.id==='__demo_0');
+ check(score?.fileType==='mxl','Bundled Musette available');await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title:score.title});
  AppState.practice={left:true,right:true};osmd.cursor.reset();let steps=0,found=false;
  while(!osmd.cursor.Iterator.EndReached&&steps++<5000){const it=osmd.cursor.Iterator;setPlayerPianoType(88,{rerender:false,save:false});buildExpectedNotesFromEntries(it.CurrentVoiceEntries,it.CurrentMeasureIndex,it.currentTimeStamp.RealValue);if(AppState.expectedNotes.some(n=>n.midi<52||n.midi>76)){found=true;break;}it.moveToNext();}
  check(found,'Real score event includes notes outside 25-key range');osmd.cursor.update();const it=osmd.cursor.Iterator,engraved=paths();

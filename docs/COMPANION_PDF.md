@@ -1,6 +1,6 @@
 # Practice with a companion PDF
 
-If the PDF is your only copy, choose **Scores → Open File** or drop it into the empty notation pane. With Audiveris installed, the desktop launcher offers **Create practice score (experimental)**. Review the recognized notes, rhythms and repeats before graded practice. If you have a matching digital score open, choose **Attach to current score**. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
+For best results, start with clean MusicXML or MXL and attach the matching PDF. **Generating a practice score from a PDF alone is highly experimental.** The desktop launcher offers **Create practice score (experimental)** with Audiveris installed. Choose **View → Notation** to see what the trainer will grade. Keep the PDF in **Side by side** for comparison if the notes, rhythms or repeats differ. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
 
 Open the digital score in **Scores**, then choose **PDF → Attach PDF or images…** and select the local printed edition. MusicXML, MXL and scores opened through the existing MIDI or Guitar Pro importer all supply the trainer's notes and timing. The PDF supplies the page you read. The virtual keyboard, hand assignments, grading and three practice modes still use the digital score.
 
