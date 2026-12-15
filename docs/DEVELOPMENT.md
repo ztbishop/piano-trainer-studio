@@ -4,11 +4,29 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Clair de Lune voice comparison
+
+December 15, 2026 at `c0cc766`. In isolated Chrome, open the violin and piano edition with Violin ignored and both piano hands active. Compare the [hand assignment choices](SCORES_AND_STORAGE.md#handvoice-roles) from a fresh score state. The piano has 730 attack times. Voice 5 has 581 written notes on the lower staff and 133 on the upper staff. Two upper notes continue ties, leaving 131 upper attacks across 22 measures. Voice 2 has 51 upper and two lower pitches.
+
+| Setting | Voice 5 upper attacks | Voice 2 lower attacks | Shared pitches requiring two presses |
+| --- | --- | --- | --- |
+| Staff or Voice with all voices following staff | 131 right | 2 left | F4 in measure 17 |
+| Use suggested voices | 131 right | 2 right | F4 in measure 17 |
+| Fill from staff, either directly in Voice or after the suggestion | 131 left | 2 right | F3 in measure 9 and F4 in measure 17 |
+
+The virtual key colors, preview roles and internal LED states agreed for the crossing notes. Assigning voice 5 to Left after the suggestion gave the same results as Fill. The A♭3 in measure 27 changed from green to blue. The original per-note feedback anchors stayed attached. These observations describe the assigned hands. The file gives no explicit hand instructions for every crossing.
+
+For the duet, seek to the F3 and A♭3 in measure 9 (iterator step 55). Voices 2 and 5 share F3 on the upper staff. After Fill, playing the two keys once each at 70 BPM with simulated MIDI left one F3 outstanding in Wait for Me and recorded two correct and one miss in Realtime. A second F3 released the wait. Follow Me advanced with one press of each required pitch for either selected hand. In measure 17 (step 108), voices 1 and 5 share F4 on different staves. Wait required a second F4 with Staff, the suggestion or both actions. Realtime after Fill recorded one miss for the chord played once.
+
+The solo edition has 773 attack times. Staff had no duplicate pitch targets. In Wait, the suggestion required a second G4 in measure 30. Adding Fill also required a second press in measures 28, 36 and 39. A future regression should check one physical attack per shared piano pitch while preserving both source anchors, separate hand selection, successive repeated pitches and independent parts. No hardware or listening checks were run.
+
 ## Practice notice and piano sample reuse
 
 December 15, 2026. In isolated Chrome, `tests/voice-fill-browser.cjs` checked the toolbar marker, notice above the modes with Hand assignment closed, explicit keyboard activation, focus on the resulting choices and removal on score change. `tests/practice-ui-browser.cjs` checked one **App plays** label in every mode at 320 pixels. Also checked the two *Clair de Lune* editions. In the duet, the suggestion kept the violin on Ignore and assigned piano voice 2 to the right hand. Voice 5 remained on Follow staff until Fill assigned it to the left. Inspected the notice at 1280, 844, 760, 390 and 320 pixels including short landscape and dark mode.
 
 `tests/startup-browser.cjs` checks that switching from Hot Cross Buns to the repeat study reuses the loaded piano without showing the message again. For a separate transfer measurement, open the public site in a fresh Chrome profile with caching enabled and request interception off. Check Resource Timing entries for `/audio/salamander/`. The first score loaded 30 OGG files totaling 6,941,896 bytes of audio. Changing scores and reopening the first added zero requests. An immediate page reload and a new tab each showed the loading message and reused all 30 files with zero bytes transferred. The C4 OGG and MP3 responses specified `max-age=600`. A conditional request for the unchanged C4 OGG returned 304 with no body. Browser eviction and host changes can affect later visits.
+
+On December 15 a separate hosted Chrome check forced revalidation with `fetch(url, {cache: 'no-cache'})` for all 30 cached OGG files. The network responses were all 304 with no audio bodies. This exercised [conditional requests](https://developer.mozilla.org/en-US/docs/Web/API/Request/cache) without waiting for ten minutes of inactivity. The C4 file's ETag changed across deployments despite identical file contents. A request with its previous ETag returned 200 and the full 265,879 bytes. For [GitHub Pages capacity planning](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), count full transfers across the whole site. Score changes within a loaded page reuse the decoded recordings.
 
 ## Filling voice assignments from staves
 
