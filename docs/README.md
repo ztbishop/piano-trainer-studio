@@ -17,6 +17,7 @@ The October 20, 2026 review used local revision `b40e412` (application version 1
 | Change modes, grading, repeats, loops, early input, or metronome timing | [Practice engine](PRACTICE_ENGINE.md) |
 | Change import, library, backups, preferences, or hand assignment | [Scores and storage](SCORES_AND_STORAGE.md) |
 | Diagnose feedback placement, resize, MusicXML, or transpose | [Rendering and transpose](RENDERING_AND_TRANSPOSE.md) |
+| Resume the post-release feedback and OSMD investigation | [Plan, protected cases and comparison runs](FEEDBACK_AND_OSMD_PLAN.md) |
 | Change MIDI, audio routing, virtual input, keyboard range, or WLED | [MIDI, audio, and LEDs](MIDI_AUDIO_LED.md) |
 | See reproduced issues and recommended follow-up work | [October 20 code review](CODE_REVIEW_2026-10-20.md) |
 | Understand available history and record future meaningful changes | [Change history](CHANGELOG.md) |

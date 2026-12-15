@@ -2,6 +2,14 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## After the next release
+
+- [ ] **Review feedback placement and OSMD after the owner ships the next release.** [Detailed plan, regression cases and commands](FEEDBACK_AND_OSMD_PLAN.md) · Planning recorded December 15, 2026. Implementation deferred.
+  - [ ] Capture the shipped baseline. Expand whole-score comparisons and timed repeat checks. Protect the fixes for markers following beam slopes, resize and zoom displacement, and slowdown from accumulating live feedback.
+  - [ ] Evaluate OSMD 3 independently with current placement and playback timing.
+  - [ ] Compare indexed noteheads with current markers in diagnostics. Count missing mappings and visually verify differences.
+  - [ ] Record separate decisions on the renderer and placement changes, with grading, two-measure feedback, long-session performance and listening results.
+
 ## Confirmed problems and limitations
 
 - [x] **Keep the metronome ticking between notes.** Verified syncopation, holds, rests, 6/8 count-in and rapid input in Wait in Chrome. Listening and physical MIDI checks remain open. [Metronome timing](DEVELOPMENT.md#metronome-timing)
@@ -170,7 +178,7 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 - [x] **Preserve authored rows at the selected note spacing.** Center short systems and follow overflowing systems by measure. Scores without internal break marks use Auto-fit. [Browser checks](DEVELOPMENT.md#notation-layout-checks)
 - [x] **Single-line notation and note spacing.** Chrome checked barline turns in all three practice modes, manual panning, repeats, a one-bar loop and spacing at the same zoom. [Notation layout checks](DEVELOPMENT.md#notation-layout-checks)
 
-- [ ] **Feedback notehead comparison acceptance.** The owner reports occasional red/green markers over nearby dots; that exact case has not been reproduced. Debug now compares the unchanged production resolver with indexed rendered noteheads. The isolated preview reproduced a 29.91-SVG-unit disagreement in bundled Waltz in A Minor, app measure 13. Mozart K.397 and Chopin Op. 9 No. 2 match the previous build across the protected passages and layouts in the [feedback retest](DEVELOPMENT.md#feedback-on-retest). Review the reported overlap and the Waltz disagreement before proposing a production resolver change. A difference is diagnostic evidence, not an automatically confirmed defect; fixed-size marker overlap is a separate possibility. See [comparison semantics](RENDERING_AND_TRANSPOSE.md#observational-notehead-comparison) and [validation](DEVELOPMENT.md#feedback-comparison-checks).
+- [ ] **Feedback notehead comparison acceptance.** The owner reports occasional markers on dots or accents, illustrated by a measure 60 screenshot. The cause remains unverified. Review the reported overlap and the separate, reproducible *Waltz in A Minor* measure 13 disagreement before changing production placement. Distinguish misplaced centers from marker overlap. [Evidence and post-release plan](FEEDBACK_AND_OSMD_PLAN.md#what-prompted-the-work) · [Comparison checks](DEVELOPMENT.md#feedback-comparison-checks)
 
 - [ ] **INV-005 — Physical smaller-keyboard acceptance.** All eight existing ranges now have isolated endpoint/input/LED tests; current-event expansion/shrink defects were reproduced and fixed. Compare a real smaller device's MIDI endpoints with the [documented ranges](MIDI_AUDIO_LED.md#virtual-input-and-playable-range). Physical smaller-keyboard/WLED acceptance remains unperformed; the owner's 88-key A–C instrument fits the full-range model. Endpoint learning/custom ranges remain optional pending a concrete mismatch, not a required new control.
 - [ ] **INV-006 — MIDI connection changes.** Simulated switches, disconnects, reconnects, overlapping pitches and release to the original output passed in [Chrome](../tests/live-input-browser.cjs). Repeat with hardware, including legitimate input near echoed output.

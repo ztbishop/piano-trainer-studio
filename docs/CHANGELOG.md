@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Post-release feedback and OSMD plan
+
+Recorded the [investigation plan](FEEDBACK_AND_OSMD_PLAN.md) and [deferred tasks](TODO.md#after-the-next-release). The plan separates renderer evaluation from feedback placement and preserves regression cases for sloping beams, reflow, long sessions and repeat timing. Documentation only. Application behavior, version and bundled OSMD are unchanged.
+
 ## December 15, 2026 — Steady metronome
 
 The local click, MIDI click and Tempo pulse continue through held notes, syncopation and rests. The count-in uses the same audio clock as the first played beat and matches the upcoming beat length in Realtime and Follow, including in 6/8. Wait keeps its independent pulse. [Timing checks](DEVELOPMENT.md#metronome-timing)
