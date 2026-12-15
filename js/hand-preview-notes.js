@@ -20,8 +20,22 @@ window.HandPreviewNotes = (() => {
         if (heads?.length !== staveNote.note_heads.length) return;
         const head = heads[index];
         if (!head?.classList.contains('vf-notehead') || !container.contains(head)) return;
-        if (!sourcesByHead.has(head)) sourcesByHead.set(head, []);
+        if (!sourcesByHead.has(head)) {
+            head.setAttribute('data-hand-preview-note', '');
+            sourcesByHead.set(head, []);
+        }
         sourcesByHead.get(head).push(note);
+    }
+
+    // VexFlow may stack two heads for a unison. Only include actual heads
+    // under the pointer, never another chord member just because it starts here.
+    function notesAt(x, y) {
+        const heads = new Set();
+        for (const element of document.elementsFromPoint(x, y)) {
+            const head = element.closest('[data-hand-preview-note]');
+            if (head) heads.add(head);
+        }
+        return [...heads].flatMap(head => sourcesByHead.get(head));
     }
 
     function bind() {
@@ -58,6 +72,7 @@ window.HandPreviewNotes = (() => {
 
     function clear() {
         for (const head of sourcesByHead.keys()) {
+            head.removeAttribute('data-hand-preview-note');
             head.removeAttribute('data-hand-preview-role');
             head.removeAttribute('data-hand-preview-dim');
         }
@@ -92,5 +107,5 @@ window.HandPreviewNotes = (() => {
         }
     }
 
-    return { bind, paint, clear, preservePosition };
+    return { bind, paint, clear, preservePosition, notesAt };
 })();

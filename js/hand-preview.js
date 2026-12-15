@@ -6,11 +6,11 @@ window.HandPreview = (() => {
     const mode = el('hand-preview-mode');
     const fill = el('hand-preview-fill');
     const strip = el('hand-preview-items');
-    let editor, pinned, hovered;
+    let editor, pinned, hovered, selectedNote;
 
     function paint() {
         const key = hovered ?? pinned;
-        HandPreviewNotes.paint(editor.roleForNote, key == null ? null : note => editor.matches(note, key));
+        HandPreviewNotes.paint(editor.roleForNote, key == null ? null : note => editor.keyForNote(note) === key);
     }
 
     // Zoom and notation reflow replace the SVG. Ordinary edits only change ink.
@@ -33,8 +33,33 @@ window.HandPreview = (() => {
         paint();
     }
 
+    function selectNote(note) {
+        selectedNote = note;
+        hovered = null;
+        pinned = note && editor.keyForNote(note);
+        update();
+        strip.querySelector('[aria-pressed="true"]')?.parentElement.scrollIntoView({
+            block:'nearest', inline:'nearest'
+        });
+    }
+
+    // The wrapper survives score replacement. The OSMD container does not.
+    el('canvas-wrapper').addEventListener('click', event => {
+        if (!editor) return;
+        const notes = HandPreviewNotes.notesAt(event.clientX, event.clientY);
+        if (!notes.length) return;
+        // A second tap on a shared pitch steps through its distinct assignments,
+        // then clears the pin. Never change modes or roles on a note click.
+        const choices = new Map();
+        for (const note of notes) {
+            const key = editor.keyForNote(note);
+            if (key != null && !choices.has(key)) choices.set(key, note);
+        }
+        const candidates = [...choices.values()];
+        selectNote(candidates[candidates.indexOf(selectedNote) + 1]);
+    });
+
     function buildItems() {
-        pinned = hovered = null;
         strip.replaceChildren();
         const voice = editor.mode === 'voice';
         const names = editor.items.map(item => item.name + ' · ' +
@@ -62,7 +87,7 @@ window.HandPreview = (() => {
                 paint();
             };
             label.onclick = () => {
-                hovered = null;
+                selectedNote = hovered = null;
                 pinned = pinned === key ? null : key;
                 update();
             };
@@ -75,7 +100,7 @@ window.HandPreview = (() => {
             strip.append(row);
         });
         strip.scrollLeft = 0;
-        update();
+        selectNote(selectedNote);
     }
 
     function showZoom() {
@@ -107,7 +132,7 @@ window.HandPreview = (() => {
     function close(save) {
         if (!editor) return;
         const draft = editor;
-        editor = null;
+        editor = selectedNote = null;
         HandPreviewNotes.clear();
         strip.replaceChildren();
         panel.hidden = header.hidden = true;

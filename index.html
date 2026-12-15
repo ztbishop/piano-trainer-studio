@@ -170,7 +170,7 @@
     <header id="hand-preview-header" hidden>
         <strong>Hand preview</strong>
         <span class="hand-preview-legend"><span data-role="left">Left</span><span data-role="right">Right</span></span>
-        <span class="hand-preview-hint">Select a label below to highlight its notes.</span>
+        <span class="hand-preview-hint">Select a note or a label to highlight its staff or voice.</span>
         <div class="hand-preview-zoom" role="group" aria-label="Notation zoom">
             <button type="button" id="hand-zoom-out" aria-label="Zoom out">−</button>
             <output id="hand-zoom-value"></output>
@@ -873,6 +873,7 @@
                         <label for="assignment-mode">Assign by</label>
                         <select id="assignment-mode" disabled><option value="staff">Staff</option><option value="voice">Voice</option></select>
                         <button type="button" id="assignment-fill" class="assignment-link" hidden>Fill from staff</button>
+                        <button type="button" id="assignment-preview" class="assignment-link" aria-controls="hand-preview" title="Preview hand colors and edit assignments" hidden>Preview/Edit</button>
                     </div>
                     <div class="practice-hand-staff-controls" id="assignment-compact">
                         <label class="practice-hand-staff-control">Left ✋
@@ -884,7 +885,6 @@
                     </div>
                     <button type="button" id="assignment-advanced" class="assignment-link" aria-expanded="false" hidden>Edit all assignments</button>
                     <div id="assignment-details"></div>
-                    <button type="button" id="assignment-preview" class="assignment-link" aria-controls="hand-preview" hidden>Preview hand colors</button>
                     <p id="assignment-notice" class="assignment-help" role="status" hidden></p>
                     <label id="assignment-accompaniment" class="assignment-help" hidden><input type="checkbox" id="play-accompaniment" checked> Play accompaniment <span>(uses Accompaniment in More → Audio / Routing)</span></label>
                     <p id="assignment-output" class="assignment-help" hidden></p>

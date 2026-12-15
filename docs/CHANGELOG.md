@@ -2,7 +2,7 @@
 
 ## December 15, 2026 — Hand preview and Display menu
 
-**Practice → Hand assignment → Preview hand colors** lets you inspect the score and edit staff or voice assignments before saving. PDF-only view temporarily switches to notation. Side-by-side view keeps the printed page for comparison. **More → Display** groups the four checkboxes above expandable **Visible tracks** and **Layout & spacing** sections. [Controls](UI_CONTROLS.md#hand-preview) · [Verification](DEVELOPMENT.md#hand-preview-and-display-checks)
+**Practice → Hand assignment → Preview/Edit** lets you inspect the score and edit staff or voice assignments before saving. Select a notehead to reveal its assignment in the bottom panel. PDF-only view temporarily switches to notation. Side-by-side view keeps the printed page for comparison. **More → Display** groups the four checkboxes above expandable **Visible tracks** and **Layout & spacing** sections. [Controls](UI_CONTROLS.md#hand-preview) · [Verification](DEVELOPMENT.md#hand-preview-and-display-checks)
 
 ## December 15, 2026 — Shared piano keys and voice suggestions
 

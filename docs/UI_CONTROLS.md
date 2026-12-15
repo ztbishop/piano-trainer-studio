@@ -80,9 +80,10 @@ An amber dot on **Practice** means the score has a [cross-staff suggestion](SCOR
 
 #### Hand preview
 
-Choose **Practice → Hand assignment → Preview hand colors** to pause and inspect the score. You can do this before or after **Use suggested voices**. The suggestion opens the voice list and leaves preview optional.
+Choose **Practice → Hand assignment → Preview/Edit** near **Assign by** to pause and inspect the score. You can do this before or after **Use suggested voices**. The suggestion opens the voice list and leaves preview optional.
 
 - **Blue** shows the left hand and **green** shows the right. Accompaniment and ignored notes keep their usual ink. Preview temporarily shows all tracks and replaces the keyboard with a horizontal editor. Scroll the strip to reach more parts.
+- Click or tap a notehead to highlight its staff or voice and bring its assignment into view. Switch from **Staff** to **Voice** to follow the same note to its voice when available. Selecting a note leaves its hand and the playback position unchanged. Tap the same note again to clear the highlight. If voices overlap on a notehead, additional taps step through them before clearing.
 - Hover over a label to isolate a staff or voice. Click or tap the label to keep it highlighted while you scroll or zoom. Select it again to clear the highlight.
 - Switch between **Staff** and **Voice**, try **Fill from staff** or **Undo fill**, or change individual roles. The colors update immediately. You can assign several staves to either hand. Imported MIDI files use the parts and voices produced by conversion, which can differ from the original channels.
 - **Done** applies the draft. **Cancel** or **Escape** discards only edits made inside the preview. Both restore the keyboard and track preferences and leave playback paused. Zoom uses the normal saved notation zoom.

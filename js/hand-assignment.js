@@ -293,8 +293,8 @@ window.HandAssignment = (() => {
             hasVoices: voices.length > 0,
             get items() { return draft.mode === 'voice' ? voices : staffInfo; },
             roleForNote: note => resolveRole(note, draft),
-            matches: (note, key) => draft.mode === 'voice' ? noteVoices.get(note) === key
-                : getResolvedStaffAssignmentIdFromNote(note) === key,
+            keyForNote: note => draft.mode === 'voice' ? noteVoices.get(note)
+                : getResolvedStaffAssignmentIdFromNote(note),
             setMode(mode) { draft.mode = mode; },
             choice: key => draft[draft.mode][key] || '',
             assign(key, role) {

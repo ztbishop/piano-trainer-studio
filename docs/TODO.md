@@ -5,6 +5,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 ## Confirmed problems and limitations
 
 - [x] **Preview hand colors and edit assignments on the score.** Checked both *Clair de Lune* files, PDF-only and split views, zoom and four-channel MIDI imports in Chrome. [Preview checks](DEVELOPMENT.md#hand-preview-and-display-checks)
+- [x] **Find an assignment by selecting a note.** Moved Preview/Edit above the list. Checked staff and voice lookup, overlapping notes and automatic scrolling of the bottom panel. [Click and tap checks](DEVELOPMENT.md#hand-preview-and-display-checks)
 - [x] **Compact Display menu.** Checked responsive checkboxes, expandable track and layout sections, summaries and saved preferences. [Track choices](../tests/instrument-visibility-browser.cjs) · [Layout controls](../tests/notation-layout-browser.cjs)
 - [ ] **Device acceptance.** Try scrolling and pinning voices on a physical tablet. Check practice after Done and Cancel using a MIDI piano and LEDs. [Browser coverage](DEVELOPMENT.md#hand-preview-and-display-checks)
 

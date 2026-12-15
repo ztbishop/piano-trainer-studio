@@ -29,7 +29,7 @@ const xml = `<?xml version="1.0"?>
 async function main() {
     const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
     try {
-        const page = await browser.newPage({viewport:{width:1280, height:820}});
+        const page = await browser.newPage({viewport:{width:1280, height:820}, hasTouch:true});
         page.setDefaultTimeout(10000);
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
@@ -58,7 +58,17 @@ async function main() {
             if (!await page.locator('#practice-popup.is-open').count()) await el('btn-practice').click();
             const section = page.locator('.practice-hand-assignment');
             if (!await section.evaluate(node => node.open)) await section.locator('summary').click();
-            await el('assignment-preview').press('Enter');
+            const launch = el('assignment-preview');
+            assert.match(await launch.innerText(), /Preview\s*\/\s*Edit/);
+            assert(await launch.evaluate(button => {
+                const popup = document.getElementById('practice-popup');
+                const box = button.getBoundingClientRect();
+                const menu = popup.getBoundingClientRect();
+                const list = document.getElementById('assignment-details').getBoundingClientRect();
+                return box.bottom <= list.top + 1 && box.left >= menu.left && box.right <= menu.right + 1 &&
+                    popup.scrollWidth <= popup.clientWidth + 1;
+            }), 'Preview/Edit fits above the assignment list');
+            await launch.press('Enter');
             await panel.waitFor();
             assert(await panel.evaluate(node => {
                 const rect = node.getBoundingClientRect();
@@ -71,7 +81,32 @@ async function main() {
                 document.querySelectorAll('svg [data-hand-preview-role="right"]').length === r, [left, right]);
         }
         const dimmed = () => page.locator('svg [data-hand-preview-role][data-hand-preview-dim]').count();
-        const marks = page.locator('svg [data-hand-preview-role], svg [data-hand-preview-dim]');
+        const marks = page.locator('svg [data-hand-preview-note], svg [data-hand-preview-role], svg [data-hand-preview-dim]');
+        const pinned = rows.locator('button[aria-pressed="true"]');
+        const position = () => page.evaluate(() => osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
+        async function selectNote(midi, expected, touch = false) {
+            const before = [await position(), await mode.inputValue(), await choices()];
+            // Use the actual glyph for the pitch, including the ignored violin.
+            const head = await page.evaluateHandle(pitch => {
+                const note = osmd.GraphicSheet.MeasureList[0].flatMap(m => m.staffEntries)
+                    .flatMap(s => s.graphicalVoiceEntries).flatMap(v => v.notes)
+                    .find(n => n.sourceNote.halfTone + 12 === pitch);
+                return note.getNoteheadSVGs()[note.vfnoteIndex];
+            }, midi);
+            if (touch) await head.tap();
+            else await head.click();
+            await head.dispose();
+            assert.deepEqual([await position(), await mode.inputValue(), await choices()], before,
+                'Selecting a note preserves the cursor, mode and draft assignments');
+            if (!expected) return assert.equal(await pinned.count(), 0);
+            assert.match(await pinned.innerText(), expected);
+            await page.waitForFunction(() => {
+                const strip = document.getElementById('hand-preview-items');
+                const row = strip.querySelector('button[aria-pressed="true"]').parentElement.getBoundingClientRect();
+                const bounds = strip.getBoundingClientRect();
+                return row.left >= bounds.left - 1 && row.right <= bounds.right + 1;
+            });
+        }
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
         await load('preview.musicxml');
@@ -89,8 +124,21 @@ async function main() {
         assert.equal(await dimmed(), 5, 'Hovering the upper staff isolates three notes');
         await page.mouse.move(2, 2);
         assert.equal(await dimmed(), 0);
+        await selectNote(62, /Piano.*Staff 2/);
+        assert.equal(await dimmed(), 3, 'D4 sits on the lower staff');
+        await mode.selectOption('voice');
+        assert.match(await pinned.innerText(), /Piano.*Voice 1/, 'Switching modes follows the selected note');
+        await mode.selectOption('staff');
+        assert.match(await pinned.innerText(), /Piano.*Staff 2/);
+        await selectNote(62, null);
         await mode.selectOption('voice');
         assert.deepEqual(await choices(), ['', '', '']);
+        await selectNote(69, /Violin.*Voice 1/);
+        assert.equal(await dimmed(), 8, 'Violin voice 1 is distinct from piano voice 1');
+        await selectNote(62, /Piano.*Voice 1/);
+        assert.equal(await dimmed(), 4, 'D4 belongs to the melody that moves to the upper staff');
+        await selectNote(62, null);
+        assert.deepEqual(await snapshot(), original);
         await melody.locator('button').click();
         await page.mouse.move(2, 2);
         await mode.focus();
@@ -131,6 +179,8 @@ async function main() {
         await open();
         await colors(5, 3);
         await mode.selectOption('voice');
+        assert(await el('hand-preview-items').evaluate(n => n.scrollWidth > n.clientWidth));
+        await selectNote(48, /Piano.*Voice 5/, true);
         await fill.click();
         await colors(4, 4);
         assert.deepEqual(await choices(), ['', 'right', 'left']);
@@ -144,6 +194,12 @@ async function main() {
         assert.equal(applied.keyboard, hidden.keyboard);
         assert(await el('virtual-keyboard').isHidden() && await el('btn-show-keyboard').isVisible());
         assert.equal(await page.evaluate(() => AppState.expectedNotes.find(n => n.midi === 62).handRole), 'right');
+        await page.setViewportSize({width:320, height:844});
+        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        await open();
+        await selectNote(48, /Piano.*Voice 5/, true);
+        await el('hand-preview-cancel').click();
+        assert.deepEqual(await snapshot(), applied);
         await load('renamed.musicxml');
         assert.deepEqual(await snapshot(), applied);
 
@@ -175,6 +231,24 @@ async function main() {
             assert.equal(await el('pdf-pages').evaluate(node => node.inert), false);
             assert.deepEqual(await snapshot(), applied);
         }
+        // D4 is drawn in the same place for both piano voices. A tap must
+        // reach each assignment even though one glyph covers the other.
+        const shared = xml.replace(line(5, 'CDEF', 3, [2,2,2,2]), line(5, 'DDEF', 4, [2,2,2,2]));
+        await load('shared.musicxml', shared);
+        await open();
+        await mode.selectOption('voice');
+        const unison = await page.locator('svg [data-hand-preview-role="left"]').first().boundingBox();
+        const tapShared = () => page.touchscreen.tap(unison.x + unison.width / 2, unison.y + unison.height / 2);
+        const reached = new Set();
+        for (let i = 0; i < 2; i++) {
+            await tapShared();
+            reached.add(await pinned.innerText());
+        }
+        assert.deepEqual(reached, new Set(['Piano · Voice 1', 'Piano · Voice 5']));
+        await tapShared();
+        assert.equal(await pinned.count(), 0);
+        await el('hand-preview-cancel').click();
+
         const longScore = xml.replace(/<measure number="1">[\s\S]*?<\/measure>/g, bar =>
             Array.from({length:48}, (_, i) => bar.replace('number="1"', 'number="' + (i + 1) + '"')).join(''));
         await load('scroll.musicxml', longScore);
@@ -187,9 +261,13 @@ async function main() {
         const pane = await el('music-area').boundingBox();
         const note = await passage.boundingBox();
         assert(note.y > pane.y && note.y < pane.y + pane.height, 'Zoom keeps the inspected passage visible');
+        const start = await position();
+        await passage.click();
+        assert.match(await pinned.innerText(), /Piano.*Staff 1/);
+        assert.equal(await position(), start, 'Clicking a later measure never seeks while previewing');
         await el('hand-preview-cancel').click();
         assert.deepEqual(errors, []);
-        console.log('Hand preview colors, hover, pin, zoom, draft roles, fill, undo, cancel, saved choices and keyboard and PDF restoration passed.');
+        console.log('Hand preview colors, note clicks and taps, hover, pin, zoom, draft roles, fill, undo, cancel, saved choices and keyboard and PDF restoration passed.');
     } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
