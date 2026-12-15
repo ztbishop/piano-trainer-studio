@@ -3399,17 +3399,15 @@ function schedulePlaybackFrame(callback) {
 }
 
 function doCountInAndStart(callback) {
-    const mIdx = osmd.cursor.Iterator.CurrentMeasureIndex;
-    let beats = 4; 
-    
-    if (osmd.Sheet.SourceMeasures[mIdx] && osmd.Sheet.SourceMeasures[mIdx].ActiveTimeSignature) {
-        beats = osmd.Sheet.SourceMeasures[mIdx].ActiveTimeSignature.Numerator;
-    } else if (osmd.Sheet.SourceMeasures[0] && osmd.Sheet.SourceMeasures[0].ActiveTimeSignature) {
-        beats = osmd.Sheet.SourceMeasures[0].ActiveTimeSignature.Numerator;
-    }
-
-    const currentRunningBpm = AppState.baseBpm * AppState.speedPercent;
-    const beatDurationSeconds = 60 / currentRunningBpm;
+    const measures = osmd.Sheet.SourceMeasures;
+    const measure = measures[osmd.cursor.Iterator.CurrentMeasureIndex];
+    const meter = measure?.ActiveTimeSignature || measures[0]?.ActiveTimeSignature;
+    const beats = Math.max(1, Number(meter?.Numerator) || 4);
+    const denominator = Math.max(1, Number(meter?.Denominator) || 4);
+    // Match the upcoming score beat. Wait ticks independently in quarter notes.
+    const quartersPerClick = AppState.mode === 'wait' ? 1 : 4 / denominator;
+    const currentRunningBpm = (measure?.TempoInBPM || AppState.baseBpm) * AppState.speedPercent;
+    const beatDurationSeconds = quartersPerClick * 60 / currentRunningBpm;
     let beatCount = 0;
     
     AppState.countInActive = true;

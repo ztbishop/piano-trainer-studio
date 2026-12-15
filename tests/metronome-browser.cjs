@@ -6,20 +6,26 @@ const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 
 // Four sixteenths, an eighth, a syncopated quarter spanning beat three,
 // an eighth and a quarter. Then a hold, half rest and full bar of silence.
-function score() {
+// The 6/8 variant starts with twelve sixteenths and ends with a silent bar.
+function score(sixEight = false) {
     const note = (duration, type, rest = false) => `<note>${rest ? '<rest/>' : '<pitch><step>C</step><octave>4</octave></pitch>'}<duration>${duration}</duration><voice>1</voice><type>${type}</type></note>`;
+    const [beats, denominator, bpm] = sixEight ? [6,8,120] : [4,4,180];
+    const first = sixEight ? note(1,'16th').repeat(12)
+        : note(1,'16th').repeat(4) + note(2,'eighth') + note(4,'quarter') + note(2,'eighth') + note(4,'quarter');
+    const remaining = sixEight ? `<measure number="2">${note(8,'half',true)}${note(4,'quarter',true)}</measure>`
+        : `<measure number="2">${note(8,'half')}${note(8,'half',true)}</measure>
+           <measure number="3">${note(16,'whole',true)}</measure>`;
     return `<?xml version="1.0" encoding="UTF-8"?>
     <score-partwise version="4.0">
       <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
       <part id="P1">
         <measure number="1">
-          <attributes><divisions>4</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>
+          <attributes><divisions>4</divisions><key><fifths>0</fifths></key><time><beats>${beats}</beats><beat-type>${denominator}</beat-type></time>
             <clef><sign>G</sign><line>2</line></clef></attributes>
-          <direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>180</per-minute></metronome></direction-type><sound tempo="180"/></direction>
-          ${note(1,'16th').repeat(4)}${note(2,'eighth')}${note(4,'quarter')}${note(2,'eighth')}${note(4,'quarter')}
+          <direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>
+          ${first}
         </measure>
-        <measure number="2">${note(8,'half')}${note(8,'half',true)}</measure>
-        <measure number="3">${note(16,'whole',true)}</measure>
+        ${remaining}
       </part>
     </score-partwise>`;
 }
@@ -119,6 +125,44 @@ async function main() {
         const wait = await page.evaluate(() => log);
         checkBeats(wait.midi, [75,76,76,76], 60000/144, 'Wait at the first note');
         assert.equal(wait.pulses.length,4);
+
+        // At quarter = 120 the written eighth-note interval is 250 ms.
+        await el('file-input').setInputFiles({name:'compound.musicxml',mimeType:'application/xml',buffer:Buffer.from(score(true))});
+        await page.waitForFunction(() => AppState.currentScoreFileName === 'compound.musicxml' && !activeScoreLoads);
+        const choose = async mode => {
+            await el('btn-practice').click();
+            await el('mode-' + mode).check();
+            await el('btn-reset').click();
+        };
+        await choose('realtime');
+        await el('btn-tempo').click();
+        await el('check-play-countin').check();
+        await el('check-metronome').check();
+        const compound = await playThrough();
+        const bar = [75,76,76,76,76,76];
+        checkBeats(compound.midi, [...bar,...bar,...bar], 250, '6/8 count, sixteenths and rests');
+        assert.equal(compound.pulses.length,18);
+        await choose('follow');
+        await page.evaluate(() => seekCompanionVisit(12));
+        checkBeats((await playThrough()).midi, [...bar,...bar], 250, '6/8 Follow count and rest');
+
+        // Wait uses an independent quarter-note clock, even during rapid input.
+        await choose('wait');
+        await page.evaluate(() => { log.midi.length = 0; });
+        await el('btn-play').click();
+        await page.waitForFunction(() => log.midi.length >= 7);
+        const correct = await page.evaluate(async () => {
+            for (let i = 0; i < 8; i++) {
+                triggerVirtualKey(60,true,'ui');
+                triggerVirtualKey(60,false,'ui');
+                await new Promise(resolve => setTimeout(resolve,100));
+            }
+            return AppState.score.correct;
+        });
+        assert.equal(correct,8);
+        await page.waitForFunction(() => log.midi.length >= 10);
+        await el('btn-play').click();
+        checkBeats(await page.evaluate(() => log.midi), [...bar,...bar.slice(0,4)], 500, '6/8 Wait and rapid input');
         assert.deepEqual(errors,[]);
         console.log('Steady local, MIDI and visual metronome through count-in, subdivisions, syncopation, holds and rests.');
     } finally { await browser.close(); }

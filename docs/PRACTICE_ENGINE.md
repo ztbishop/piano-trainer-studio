@@ -113,7 +113,7 @@ By default, score playback retains 90% of the calculated duration at the attack'
 
 Realtime and Follow schedule local clicks, MIDI channel 10 clicks and the Tempo pulse from beat positions in the current playback interval. The beat offset and interval length are both measured in whole notes. Their ratio determines when a beat falls within the available seconds, including during a sustained note or rest. The next interval owns any beat exactly at its start.
 
-Wait uses its own ticking clock. Local count-in and Wait clicks use the same immediate audio time as score clicks. Count-in still uses the meter numerator with `60 / effectiveBpm` seconds per click. Compound and denominator-sensitive meters need separate checks. [Metronome timing](DEVELOPMENT.md#metronome-timing)
+The count-in uses the upcoming measure's tempo and one click per written beat in Realtime and Follow. At 120 quarter notes per minute, 6/8 means six clicks spaced 250 ms apart. Wait uses an independent quarter-note clock for both the count-in and ongoing click. Playing a note does not restart it. All three modes use the meter numerator for the count and share the same immediate local audio time. [Metronome timing](DEVELOPMENT.md#metronome-timing)
 
 ## Stop/reset boundaries and verification
 

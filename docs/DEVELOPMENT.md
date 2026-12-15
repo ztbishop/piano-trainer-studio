@@ -10,7 +10,9 @@ December 15, 2026. Run [metronome-browser.cjs](../tests/metronome-browser.cjs) w
 
 Chrome recorded four count-in and twelve score clicks on the local synth, then twelve simulated MIDI channel 10 attacks at 80% speed (144 BPM). The Tempo pulse matched the counts. Follow kept all four beats in the silent bar. Wait ticked at the first note and stopped on Pause. The count-in, transport recovery, Speed Trainer, playback lifecycle and loop gate checks also passed. The optional MIDI stall comparison timed out with historical modules on current markup. Running its original page and scripts together reproduced the old result, and all four current cases passed separately.
 
-Listen for even spacing across the last count and first played beat, then through a long rest, on both speakers and a physical MIDI output. Browser checks measure requests and simulated output. Audible latency, actual hardware and compound meter remain for separate checks.
+At 120 quarter notes per minute in 6/8, Chrome reproduced 500 ms between count-in clicks and 250 ms between score clicks. Realtime and Follow now use the same 250 ms interval across the transition. The second study has twelve sixteenth notes followed by a silent measure. Wait kept its independent 500 ms pulse during rapid input. The count-in length remains six clicks.
+
+Listen for even spacing across the last count and first played beat, then through a long rest, on both speakers and a physical MIDI output. Browser checks measure requests and simulated output. Audible latency and hardware remain for separate checks.
 
 ## Toolbar and floating Pause
 

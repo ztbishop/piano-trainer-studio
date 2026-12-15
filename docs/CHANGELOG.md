@@ -2,7 +2,7 @@
 
 ## December 15, 2026 — Steady metronome
 
-The local click, MIDI click and Tempo pulse continue through held notes, syncopation and rests. The local count-in uses the same audio clock as the first played beat. [Timing checks](DEVELOPMENT.md#metronome-timing)
+The local click, MIDI click and Tempo pulse continue through held notes, syncopation and rests. The count-in uses the same audio clock as the first played beat and matches the upcoming beat length in Realtime and Follow, including in 6/8. Wait keeps its independent pulse. [Timing checks](DEVELOPMENT.md#metronome-timing)
 
 ## December 15, 2026 — Reset hands for a score
 
