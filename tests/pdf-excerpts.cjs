@@ -1,7 +1,7 @@
 // Run by library-pdf-browser.cjs with the six-measure MIDI and annotated PDF open.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {openPdfMenu} = require('./pdf-menu.cjs');
+const {openPdfMenu,scrollToPdfPage} = require('./pdf-menu.cjs');
 
 module.exports = async function checkExcerpts(page, save, openScore, attachOriginal) {
     const el = id => page.locator('#' + id);
@@ -128,7 +128,9 @@ module.exports = async function checkExcerpts(page, save, openScore, attachOrigi
         const g = await expectSpace(fraction);
         if (choice === 'extra') assert(g.annotation >= 0,'Annotation above the lower passage stays visible');
     }
-    await el('pdf-page').selectOption('2');
+    await el('btn-scores').click();
+    await el('scores-panel').waitFor({state:'hidden'});
+    await scrollToPdfPage(page,2);
     await el('btn-reset').click();
     await expectSpace(.24);
     if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'annotated-passage.png')});
@@ -144,8 +146,7 @@ module.exports = async function checkExcerpts(page, save, openScore, attachOrigi
     await expectSpace(.24);
     await el('btn-reset').click();
     await el('check-autoscroll').evaluate(input => input.click());
-    await openPdfMenu(page);
-    await el('pdf-page').selectOption('2');
+    await scrollToPdfPage(page,2);
     const scrollTop = () => el('pdf-scroll').evaluate(s => s.scrollTop);
     const before = await scrollTop();
     await openPdfMenu(page);

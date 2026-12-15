@@ -1,7 +1,7 @@
 // Run against the normal app server with Playwright and a local Chrome install.
 // Uses a disposable browser context, no device permissions or external requests.
 const assert = require('node:assert/strict');
-const {openPdfMenu} = require('./pdf-menu.cjs');
+const {openPdfMenu,scrollToPdfPage} = require('./pdf-menu.cjs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
@@ -149,6 +149,7 @@ async function main() {
         await scanFromPageTwo();
         assert.deepEqual(await previewNumbers(), [[1,2],[3,4]]);
         await el('pdf-use-score').click();
+        assert.match(await el('pdf-status').innerText(), /Beat markers.*Scores → PDF/);
         const restore = el('btn-show-keyboard');
         await restore.waitFor();
         const shortcut = await restore.boundingBox();
@@ -205,16 +206,20 @@ async function main() {
             const zoomBar = await page.locator('.pdf-zoom-control').boundingBox();
             assert(Math.abs(pane.height-paper.height-zoomBar.height)<1 && Math.abs(pane.y-paper.y)<1);
             assert(!await el('pdf-target').isVisible());
+            await scrollToPdfPage(page,2);
             await openPdfMenu(page);
+            assert(!await el('pdf-page').isVisible());
+            assert.equal(await page.locator('#pdf-menu #pdf-page').count(),0);
             const button = await el('pdf-start-marking').boundingBox();
             assert(button.x>=0 && button.x+button.width<=width);
             if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'pt-pdf-menu-'+width+'.png')});
-            await el('pdf-page').selectOption('2');
-            await openPdfMenu(page); await el('pdf-start-marking').click();
+            await el('pdf-start-marking').click();
+            assert(await el('pdf-page').isVisible());
+            assert.equal(await el('pdf-page').inputValue(),'2');
             assert.equal(await el('pdf-sheet').evaluate(s=>s.closest('[data-page]').dataset.page),'2');
             await el('pdf-map').click();
             assert(!await el('pdf-tools').isVisible());
-            await openPdfMenu(page); await el('pdf-page').selectOption('1');
+            await scrollToPdfPage(page,1);
         }
         await page.setViewportSize({width:1160,height:800});
         assert.equal(await page.locator('.pdf-boxes .pdf-box').count(), 4);
@@ -246,6 +251,7 @@ async function main() {
         assert.equal(await el('pdf-measure').inputValue(), '2');
         await el('pdf-use').click();
         await el('pdf-use-score').click();
+        assert.doesNotMatch(await el('pdf-status').textContent(), /Beat markers/);
         const corrected = await savedMap();
         assert.deepEqual(Object.values(corrected.boxes).map(b => b.page), [1,2,2]);
         await page.reload();
@@ -313,8 +319,7 @@ async function main() {
         await el('pdf-apply-range').click();
         await box(4).click(); await expectVisit(4,4);
         await el('btn-reset').click(); await expectVisit(1,1);
-        await openPdfMenu(page);
-        await el('pdf-page').selectOption('2');
+        await scrollToPdfPage(page,2);
         await el('btn-reset').click();
         await page.waitForFunction(()=>document.querySelector('#pdf-page').value==='1' &&
             document.querySelector('.pdf-boxes .current').getBoundingClientRect().top <

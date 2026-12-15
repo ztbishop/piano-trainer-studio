@@ -2,6 +2,8 @@
 
 ## December 14, 2026 — PDF note placement and clearer menus
 
+- Follow-up after owner review. Put **Clear measure boxes…**, **Clear note positions…** and **Reset all PDF markings…** directly under **Scores → PDF**. Keep the page selector in the marking toolbar, move the two marker descriptions into accessible tooltips and introduce automatic beats briefly after the first boxes.
+
 - **Scores → PDF** offers separate automatic and manual placement for mapped measures in all supported playable formats, including converted MIDI. The menu says **Add note positions…** before the first save and **Edit note positions…** afterward. Saved corrections take priority. **Beat markers & feedback** explains live and paused grading marks. Short dashed markers show estimates.
 - Grouped advanced PDF actions and library backup tools. Practice now shows hand choices relevant to the mode, with separate hand assignment and visual feedback sections. Put volume first in Audio / Routing, grouped settings and metronome options, and clarified how to reset a transposition.
 - [Automated evidence and outstanding device checks](DEVELOPMENT.md#pdf-placement-and-menu-checks). No changes to scoring or LED rules.

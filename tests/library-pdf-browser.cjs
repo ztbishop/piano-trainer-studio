@@ -103,8 +103,9 @@ async function main() {
     }
     async function forget(accept) {
         await openPdfMenu(page);
-        await require('./pdf-menu.cjs').showAdvancedTools(page);
         const button = el('pdf-forget');
+        assert.equal(await el('pdf-advanced').evaluate(tools=>tools.open),false);
+        assert(await button.isEnabled());
         const bounds = await button.boundingBox();
         assert(bounds && bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width);
         if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({
@@ -123,6 +124,7 @@ async function main() {
     async function expectFreshMap() {
         assert(await el('pdf-find').isVisible());
         assert.equal(await el('pdf-page').inputValue(),'1');
+        for (const id of ['pdf-clear-boxes','pdf-clear-notes','pdf-forget']) assert(await el(id).isDisabled());
         assert.equal(await el('pdf-measure').inputValue(),'1');
         assert.equal(await page.locator('#pdf-view .pdf-box').count(),0);
         assert.deepEqual(await page.evaluate(()=>CompanionPDF.attachment().pdf.mapping),[1,2,3,4,5,6]);

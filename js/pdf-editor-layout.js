@@ -3,7 +3,7 @@ export function mountPdfEditor(view) {
   view.innerHTML = `
           <div id="pdf-tools" class="pdf-tools" hidden>
             <button id="pdf-map" type="button">Done marking</button>
-            <span id="pdf-editor-page"></span>
+            <label>Page <select id="pdf-page"></select></label>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
               <button id="pdf-remove" type="button">Remove box</button>
               <button id="pdf-find" type="button">Find boxes in score</button>
@@ -40,7 +40,6 @@ export function mountPdfEditor(view) {
               <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
               <input id="pdf-position-file" type="file" accept=".mxl" hidden>
             </details>
-            <button id="pdf-clear-notes" type="button" hidden>Clear saved positions…</button>
             <button id="pdf-close-setup" type="button">Close</button>
           </dialog>
           <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">
@@ -101,6 +100,7 @@ export function mountPdfEditor(view) {
             </div>
           </dialog>
           <details id="pdf-order"><summary>Map repeats and endings</summary>
+            <p id="pdf-target"></p>
             <p>Visits count measures in playback order. Map a range to consecutive printed measures, or choose one visit to correct an ending.</p>
             <div class="pdf-range">
               <label>From visit <select id="pdf-from"></select></label>

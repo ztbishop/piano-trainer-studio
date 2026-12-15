@@ -207,8 +207,6 @@
                             <summary>PDF</summary>
                             <div class="scores-tools-list" id="pdf-menu">
                                 <div id="pdf-reading-controls" hidden>
-                                    <span id="pdf-target"></span>
-                                    <span id="pdf-menu-page"><label id="pdf-page-label">Page <select id="pdf-page"></select></label></span>
                                     <label>Space above staff <select id="pdf-scroll-space">
                                         <option value="compact">Compact</option>
                                         <option value="standard" selected>Standard</option>
@@ -224,10 +222,13 @@
                                     <legend>Practice markers</legend>
                                     <button id="pdf-resume-positions" type="button" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
                                     <label><input id="pdf-show-boxes" type="checkbox"> Measure box</label>
-                                    <label><input id="pdf-show-beats" type="checkbox" aria-describedby="pdf-beat-help" checked> Beat markers &amp; feedback</label>
-                                    <small id="pdf-beat-help">Shows correct and missed notes above the music. Pause to review mistakes throughout your attempt. Dashed marks are approximate.</small>
-                                    <label><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-note-help"> Precise note cursor</label>
-                                    <small id="pdf-note-help">Follows matched notes automatically. Skips uncertain positions.</small>
+                                    <label title="Pause to review mistakes above the music. Dashed marks are approximate."><input id="pdf-show-beats" type="checkbox" aria-description="Pause to review mistakes above the music. Dashed marks are approximate." checked> Beat markers &amp; feedback</label>
+                                    <label title="Follows matched notes and skips uncertain positions."><input id="pdf-show-notes" type="checkbox" aria-description="Follows matched notes and skips uncertain positions."> Precise note cursor</label>
+                                    <div class="pdf-placement-actions">
+                                        <button id="pdf-clear-boxes" type="button" title="Keep saved note positions and repeat mappings">Clear measure boxes…</button>
+                                        <button id="pdf-clear-notes" type="button" title="Keep measure boxes and repeat mappings">Clear note positions…</button>
+                                    </div>
+                                    <button id="pdf-forget" type="button" title="Clear measure boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
                                 </fieldset>
                                 <button type="button" id="pdf-attach" disabled>Attach PDF or images…</button>
                                 <details id="pdf-advanced" open>
@@ -236,8 +237,6 @@
                                     <input type="file" id="pdf-cleanup-file" accept=".pdf,application/pdf" hidden>
                                     <button type="button" id="pdf-create-score" title="Audiveris can miss measures and misread notes. Check each passage before grading." hidden>Create practice score (experimental)…</button>
                                     <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
-                                    <button id="pdf-clear-boxes" type="button" hidden title="Keep note positions and repeat mappings">Clear boxes…</button>
-                                    <button type="button" id="pdf-forget" hidden title="Clear boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
                                 </details>
                             </div>
                         </details>

@@ -187,6 +187,8 @@ Maintenance evidence: [review recommendations](CODE_REVIEW_2026-10-20.md#mainten
 
 ## Completed or superseded work
 
+- [x] Put both clear actions and the full reset directly in the PDF menu. Keep page selection in the marking toolbar and explain automatic beat markers briefly after setup. [Menu checks](DEVELOPMENT.md#pdf-placement-and-menu-checks)
+
 - [x] Offer automatic and manual note placement for every playable format, label PDF grading feedback and group advanced PDF tools. Reorganize Practice, Audio / Routing, Settings, Tempo and library actions. [Coverage](DEVELOPMENT.md#pdf-placement-and-menu-checks)
 
 - **[Start screen](UI_CONTROLS.md#menu-organization-and-status).** Placed the Guitar Trainer Studio link below the file formats with a short note about stringed instruments and multimedia sync. Checked its new-tab target in Chrome at 320, 390 and 1280 px.

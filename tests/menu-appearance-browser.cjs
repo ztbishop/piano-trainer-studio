@@ -136,6 +136,11 @@ async function main() {
         await audit('scores-panel','library');
         await openPdfMenu(page);
         await audit('scores-panel','PDF');
+        assert(await el('pdf-page').isHidden());
+        assert(await el('pdf-show-beats').getAttribute('aria-description'));
+        assert(await el('pdf-clear-boxes').isEnabled());
+        assert(await el('pdf-clear-notes').isDisabled());
+        assert(await el('pdf-forget').isEnabled());
         for (const width of [1440,760,620,561,560,501,390,320]) {
             await page.setViewportSize({width,height:820});
             await el('pdf-resume-positions').scrollIntoViewIfNeeded();
@@ -148,9 +153,9 @@ async function main() {
                 });
                 return {x:bounds.x,right:bounds.right,overflow:menu.scrollWidth-menu.clientWidth,centers};
             });
-            const [edit,box,beat,notes] = data.centers;
+            const [edit,box,beat,notes,clearBoxes,clearNotes,reset] = data.centers;
             if (data.x<0 || data.right>width || data.overflow>1 ||
-                !(edit<box && box<beat && beat<notes)) issues[width]=data;
+                !(edit<box && box<beat && beat<notes && notes<clearBoxes && clearBoxes===clearNotes && clearNotes<reset)) issues[width]=data;
         }
         await el('pdf-resume-positions').click();
         await audit('pdf-cursor-setup');

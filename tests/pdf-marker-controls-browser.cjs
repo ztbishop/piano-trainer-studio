@@ -46,8 +46,8 @@ async function main() {
     async function clear(kind, accept=true) {
       await menu();
       p.once('dialog',d=>accept?d.accept():d.dismiss());
-      if (kind==='notes') await p.locator('#pdf-resume-positions').click();
-      else await require('./pdf-menu.cjs').showAdvancedTools(p);
+      assert(!await p.locator('#pdf-advanced').evaluate(tools=>tools.open));
+      assert(await p.locator('#pdf-menu #pdf-clear-'+kind).isVisible());
       await p.locator('#pdf-clear-'+kind).click();
     }
     async function play() {
@@ -382,10 +382,9 @@ async function main() {
     await open(title);
     await p.setViewportSize({width:390,height:844});
     await menu();
-    await require('./pdf-menu.cjs').showAdvancedTools(p);
-    for (const id of ['pdf-show-boxes','pdf-show-notes','pdf-clear-boxes','pdf-resume-positions']) {
+    for (const id of ['pdf-show-boxes','pdf-show-notes','pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-resume-positions']) {
       const rect = await p.locator('#'+id).boundingBox();
-      assert(rect && rect.x>=0 && rect.x+rect.width<=390);
+      assert(rect && rect.x>=0 && rect.x+rect.width<=390 && rect.y>=0 && rect.y+rect.height<=844);
     }
     await clear('notes',false);
     await clear('notes');
@@ -400,6 +399,8 @@ async function main() {
     await open(title);
     assert.deepEqual(await snapshot(),boxesOnly);
     await menu();
+    assert(await p.locator('#pdf-clear-notes').isDisabled());
+    assert(await p.locator('#pdf-clear-boxes').isEnabled());
     const cursor = p.locator('#pdf-show-notes');
     assert(await cursor.isEnabled() && !await cursor.isChecked());
     await cursor.check();

@@ -6,6 +6,8 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## PDF placement and menu checks
 
+December 14 follow-up. Checked scrolling to the second page before entering Mark measures, visible clear actions with Advanced closed, independent confirmations and full reset, library persistence, and responsive light and dark menus. The four Chrome suites were `companion-pdf`, `pdf-marker-controls`, `library-pdf` and `menu-appearance` under `tests/*-browser.cjs`. Check the brief beat hint on first accepting measure boxes and confirm that reopening corrections leaves it out. No hardware or fresh Audiveris conversion was needed for these menu checks.
+
 December 14, 2026. For automatic placement, attach a matching PDF and map its measures. Try **Find notes automatically**, review the proposed locations and save. Reopen **Edit note positions…**, correct one point, then search again. Check that it keeps the correction and fills the remaining gaps. Check that cancelling leaves the saved points alone. Try **Place manually…** as well. Check the independent cursor and beat marker switches during playback, pause and review. A dashed mark indicates estimated timing.
 
 - All 44 checks in `node --test tests/pdf*.mjs` passed. Chrome coverage included `pdf-score-cursor`, `pdf-entrances`, `companion-pdf`, `pdf-marker-controls`, `library-pdf` and `score-images` under `tests/*-browser.cjs`. With print spacing removed, the 16-measure fixture yielded 126 of 126 positions. A repeat search kept one saved correction and supplied the other 125. Converted MIDI matched all seven starts in the matching bar and left the 15 deliberately mismatched bars empty.

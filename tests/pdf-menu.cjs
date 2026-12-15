@@ -10,6 +10,14 @@ exports.openCursorSetup = async function (page) {
     await page.locator('#pdf-cursor-setup').waitFor();
 };
 
+exports.scrollToPdfPage = async function (page,number) {
+    await page.locator('#pdf-scroll').evaluate((pane,n)=>{
+        const paper = pane.querySelector('.pdf-reading-page[data-page="'+n+'"]');
+        pane.scrollTop += paper.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    },number);
+    await page.waitForFunction(n=>Number(document.querySelector('#pdf-page').value)===n,number);
+};
+
 exports.openPdfMenu = async function (page) {
     await page.locator('#scores-panel.is-closing').waitFor({state:'hidden'});
     if (!await page.locator('#scores-panel').isVisible()) await page.locator('#btn-scores').click();

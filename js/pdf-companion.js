@@ -38,6 +38,7 @@ function initPdfCompanion() {
   const showBoxes = byId('show-boxes'), showBeats = byId('show-beats'), showNotes = byId('show-notes');
   const noteGuide = number => (noteAnchors[number] || boxes[number])?.highlights;
   const reviewBoxes = () => ({...boxes,...noteAnchors});
+  const usesWrittenOrder = () => mapping.every((printed,i) => printed === visits[i].measure);
   const savedGuides = () => Object.values(reviewBoxes()).filter(box=>box.highlights);
   function cursorMode(number) {
     const guide = noteGuide(number);
@@ -201,7 +202,7 @@ function initPdfCompanion() {
     if (!pdf || (editing && (selection || scoreReview || proposals || find.disabled))) return;
     hideToolbarPanels(true);
     pausePlaybackFromToolbar();
-    const writtenOrder=mapping.every((printed,i)=>printed===visits[i].measure);
+    const writtenOrder=usesWrittenOrder();
     offerScorePositions(setup,{
       boxes:reviewBoxes(),beats:writtenOrder ? scanLayout?.beats : null,
       prepare(){
@@ -244,7 +245,7 @@ function initPdfCompanion() {
       }
       checkSelection();
       // A misread ending can omit written bars from every playback visit.
-      const writtenOrder = mapping.every((printed,i)=>printed===visits[i].measure);
+      const writtenOrder = usesWrittenOrder();
       const scanReview=writtenOrder && scanXml && selected===scanXml ? {pdf,check:checkSelection} : null;
       const rows = await importPositions(xml,{scanReview,boxes:reviewBoxes(),score:osmd.Sheet.SourceMeasures,first,firstPage,
         guide:writtenOrder && !scanSource ? scorePrint(pdf,scanLayout,checkSelection) : null,
@@ -442,7 +443,9 @@ function initPdfCompanion() {
   },message,printedMeasure,() => {
     if (beat && !view.hidden && !editing && autoScroll.checked) reader.followBeat(beat.node);
   },cursorMode, sourceFor, source=>scanLayout?.beats?.[source-1]);
+  let statusTimer;
   function message(text) {
+    clearTimeout(statusTimer);
     const status = byId('status');
     status.textContent = text;
     status.hidden = !text;
@@ -458,7 +461,6 @@ function initPdfCompanion() {
     const tools = byId('advanced');
     if (tools.querySelector('summary').hidden !== !pdf) tools.open = !pdf;
     tools.querySelector('summary').hidden = !pdf;
-    byId('clear-boxes').hidden = !pdf;
     byId('marker-controls').hidden = !pdf;
     pagesRoot.classList.toggle('hide-measure-boxes', !showMeasureBoxes);
     pagesRoot.classList.toggle('hide-beat-guide', !showBeatGuide);
@@ -469,8 +471,9 @@ function initPdfCompanion() {
     showBeats.checked = !showBeats.disabled && showBeatGuide;
     showNotes.disabled = showBoxes.disabled && !guides.length;
     byId('clear-notes').disabled = !guides.length;
+    byId('forget').disabled = showBoxes.disabled && !guides.length && usesWrittenOrder();
     byId('resume-positions').textContent = guides.length ? 'Edit note positions…' : 'Add note positions…';
-    byId('edit-positions').hidden = byId('clear-notes').hidden = !guides.length;
+    byId('edit-positions').hidden = !guides.length;
     byId('reuse').hidden = !scanXml;
     showNotes.checked = (!showBoxes.disabled && showAutomaticNotes) || guides.some(box=>box.highlights.enabled !== false);
     showNotes.indeterminate = showNotes.checked && guides.some(box=>box.highlights.enabled === false);
@@ -901,7 +904,9 @@ function initPdfCompanion() {
     if(editing) {reader.placeEditor(page,sheet);paintBoxes();}
     if(scrollToPage)reader.jump(page);
   }
+  let startedWithoutBoxes = false;
   function setEditing(value) {
+    if (value) startedWithoutBoxes = !Object.keys(boxes).length;
     clearBeats();
     if (setup.open) setup.close();
     if (dialog.open) dialog.close();
@@ -911,7 +916,6 @@ function initPdfCompanion() {
     byId('tools').hidden = !editing;
     view.classList.toggle('editing', editing);
     byId('order').open = false;
-    byId(editing ? 'editor-page' : 'menu-page').append(byId('page-label'));
     byId('edit').hidden = !editing;
     sheet.hidden=!editing;
     pagesRoot.classList.toggle('marking',editing);
@@ -926,13 +930,19 @@ function initPdfCompanion() {
     paintBoxes();
   }
   function finishMarking() {
+    // Only introduce automatic beats after the first measure boxes, never
+    // after a note-position review or when the player has hidden the guide.
+    const introduceBeats = editing && startedWithoutBoxes && showBeats.checked && byId('clear-notes').disabled;
     setEditing(false);
     sync();
+    if (introduceBeats) {
+      message('Beat markers appear above the music. Adjust them in Scores → PDF.');
+      statusTimer = setTimeout(() => message(''), 4000);
+    }
     scroll.focus({preventScroll:true});
   }
   function sync() {
     display(pdf ? mode : null);
-    byId('forget').hidden = !pdf;
     byId('reading-controls').hidden = view.hidden || editing;
     if (!pdf || !visits.length) return;
     const number = mapping[currentVisit];
@@ -1042,7 +1052,6 @@ function initPdfCompanion() {
       const sourceHash = xml && (createdFromScan || saved?.scanSource) && scoreContentFingerprint(xml,'audiveris-layout');
       scanSource = sourceHash && (createdFromScan || saved?.scanSource===sourceHash) ? sourceHash : undefined;
       scanXml = scanSource ? xml : undefined;
-      updateMarkerControls();
       attachedFile = libraryFile; attachedHash = hash; boundScoreId = libraryId; needsRetry = false;
       const space = appLocalStorage.getItem('pt_pdfScrollSpace_' + hash);
       scrollSpace.value = space === 'compact' || space === 'extra' ? space : 'standard';
@@ -1055,6 +1064,7 @@ function initPdfCompanion() {
       mapping = Array.isArray(saved?.mapping) && saved.mapping.length === visits.length &&
         saved.mapping.every(n => n === null || Number.isInteger(n) && n > 0 && n <= limit)
         ? saved.mapping : visits.map(v => v.measure);
+      updateMarkerControls();
       page = 1; current = undefined; loopKey = undefined;
       pageSelect.replaceChildren(); measure.replaceChildren();
       for (let i = 1; i <= pdf.numPages; i++) pageSelect.add(new Option(i,i));
@@ -1169,10 +1179,7 @@ function initPdfCompanion() {
     if (boxes[selected]) goPage(boxes[selected].page);
     measure.value=selected;paintBoxes();
   };
-  pageSelect.onchange = () => {
-    if (!editing) hideToolbarPanels(true);
-    goPage(Number(pageSelect.value));
-  };
+  pageSelect.onchange = () => goPage(Number(pageSelect.value));
   function removeBox(number) {
     if (boxes[number]?.highlights) noteAnchors[number] = boxes[number];
     delete boxes[number];
@@ -1221,7 +1228,7 @@ function initPdfCompanion() {
     sync();
   }
   byId('clear-boxes').onclick = () => clearMarkers('boxes');
-  byId('clear-notes').onclick = () => { setup.close(); clearMarkers('notes'); };
+  byId('clear-notes').onclick = () => clearMarkers('notes');
   byId('forget').onclick = () => {
     if (!attachedFile) return;
     const libraryNote = boundScoreId && boundScoreId === AppState.currentScoreLibraryId

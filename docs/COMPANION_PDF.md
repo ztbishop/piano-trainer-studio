@@ -12,7 +12,7 @@ Labels can repeat. The measure choices stay in score order, and a mapped range a
 
 For a Guitar Pro 6 (`.gpx`) score with a marked pickup, Piano Trainer reads its written length on import. A sixteenth-note pickup at 60 BPM lasts a quarter of a second. Mark it as **0** and the first full bar as **1**. If you saved the score before this correction, open the original GPX again to get the corrected timing. Saving the corrected import creates a separate arrangement. The earlier library entry keeps its PDF and markings.
 
-The browser remembers boxes and repeat assignments even for files opened directly from disk. To start over, choose **Scores → PDF → Advanced PDF tools → Reset all PDF markings…** and confirm the score and PDF names. This removes boxes, saved note positions and custom repeat assignments. The attached PDF opens in **Mark measures** on page one with empty boxes and the default written-measure numbering. If you opened a library entry with its saved PDF, the reset also saves to that entry. Other arrangements using the same PDF keep their markings.
+The browser remembers boxes and repeat assignments even for files opened directly from disk. To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the score and PDF names. This removes boxes, saved note positions and custom repeat assignments. The attached PDF opens in **Mark measures** on page one with empty boxes and the default written-measure numbering. If you opened a library entry with its saved PDF, the reset also saves to that entry. Other arrangements using the same PDF keep their markings.
 
 With a companion PDF attached, open **View** beside **Scores** and choose **Notation**, **PDF**, or **Side by side**. In the split view, notation starts on the left and the PDF on the right with equal space. Both use the same play position, loop and grades. The piano keyboard stays below the music. You can switch views in the middle of a chord.
 
@@ -24,7 +24,7 @@ In **Auto-fit**, the panes resize first. The previous notation stays visible whi
 
 With **Auto Scroll** on, notation follows the piano cursor and the PDF follows its mapped measure. A printed measure that fits stays steady across its beats. For a wider measure, the PDF pans when the next beat would leave the pane. Turn **Auto Scroll** off to scroll each pane yourself in either direction.
 
-Click a box in reading view to pause and seek. Open **Scores → PDF** to change **Page** or **Mark measures** on the page in view. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass.
+Click a box in reading view to pause and seek. Scroll to change pages. **Scores → PDF → Mark measures** opens on the page in view, with a **Page** selector for scans and corrections. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass.
 
 ### Photos and scans
 
@@ -63,7 +63,7 @@ When a matching score is open, the review uses its pitches and timing to check t
 
 If the PDF includes extra accompaniment or omits a staff, check the printed boxes against the measures you are practicing. Under **Scores → PDF → Practice markers**, leave **Measure box** checked and turn off **Beat markers & feedback** and **Precise note cursor** for just the active measure. Turning off beat feedback hides live, completed and paused results above the music. The cursor has its own switch. Grading, saved positions and the digital measure highlight setting stay unchanged.
 
-Turning a guide off keeps its saved data. **Advanced PDF tools → Clear boxes…** removes the measure rectangles and stops automatic matching in them. Saved positions can still display without boxes. **Edit note positions… → Clear saved positions…** removes the saved note positions and turns off the cursor. Check it again to use automatic matches in the remaining boxes. Each command asks for confirmation and keeps repeat assignments.
+Turning a guide off keeps its saved data. Under **Scores → PDF**, choose **Clear measure boxes…** to remove the rectangles and their automatic beat markers. Saved positions can still display without boxes. **Clear note positions…** removes saved note positions and turns off the precise cursor. Automatic beats can still appear above marked measures. Check **Precise note cursor** again to follow automatic matches. Both commands ask for confirmation and keep repeat assignments.
 
 **Save to Library** stores both sets of markers, including hidden markers and their display choices, with the score and PDF. Library backups carry them to another browser. Changes to an open library entry are also saved there.
 
