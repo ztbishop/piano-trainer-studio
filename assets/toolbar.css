@@ -44,8 +44,8 @@
 }
 #more-popup button[data-tool][hidden], #static-menu button[data-tool][hidden] { display:none; }
 
-/* Reserve room for the changing result, MIDI connection and measure range.
-   Controls stay in place during a count-in, a loop or a change of tempo. */
+/* Reserve room for the changing result and MIDI connection. Only an
+   active loop needs room for its measure numbers. */
 #static-menu {
   --icon-size: 22px;
   --tool-height: 36px;
@@ -137,11 +137,11 @@
 }
 #static-menu #btn-looper {
   --icon-size:20px;
-  width:104px;
   font-size:13px;
 }
 #static-menu #btn-looper span:empty { display:none; }
 #static-menu #btn-looper.is-loop-enabled {
+  width:auto; min-width:44px; padding-inline:6px;
   color:#d4efff; background:#184566; border-color:#7fc7f8;
 }
 #more-popup button.is-loop-enabled { background:#d9edfc; color:#1c4e70; border-color:#2994d0; }

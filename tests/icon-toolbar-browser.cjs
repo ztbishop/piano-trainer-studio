@@ -36,10 +36,25 @@ async function main() {
         await tap('pdf-toggle');
         await page.locator('#pdf-view-menu [data-view="split"]').tap();
         await page.locator('#score-stage.pdf-split').waitFor();
+        const loopWidth = async () => (await el('btn-looper').boundingBox()).width;
+        const range = el('btn-looper').locator('.loop-range');
+        assert.equal(await loopWidth(), (await el('btn-tempo').boundingBox()).width);
+        assert.equal(await range.textContent(),'');
         await tap('btn-looper');
         await el('check-looper').check();
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => document.getElementById('btn-looper').classList.contains('is-loop-enabled'));
+        assert.match(await range.textContent(),/\d+–\d+/);
+        assert(await loopWidth() > 44);
+        await tap('btn-looper');
+        await el('check-looper').uncheck();
+        await page.keyboard.press('Escape');
+        assert.equal(await loopWidth(),44);
+        assert.equal(await range.textContent(),'');
+        assert.equal(await el('btn-more-loop').locator('.loop-range').textContent(),'');
+        await tap('btn-looper');
+        await el('check-looper').check();
+        await page.keyboard.press('Escape');
         // Reserve the maximum toolbar content with a companion file and a four-digit loop.
         await page.evaluate(() => {
             document.querySelector('#btn-looper .loop-range').textContent = '1001–1100';
@@ -53,6 +68,10 @@ async function main() {
             assert.deepEqual(await page.locator('#more-popup button:not([hidden])').evaluateAll(buttons =>
                 buttons.map(b => b.dataset.tool).sort()), order.slice(0,n).sort());
             assert.equal(await el('btn-more').isVisible(), n > 0);
+            if (n < 6) {
+                assert(await loopWidth() > 44);
+                assert(await el('btn-looper').evaluate(b => b.scrollWidth <= b.clientWidth));
+            }
             assert.equal(await el('session-loop').isVisible(), n === 6);
             assert.equal((await bar.boundingBox()).height, width <= 620 ? 106 : 66, 'Toolbar height at ' + width);
             assert(await bar.locator('button:visible').evaluateAll(buttons => buttons.every(b => {

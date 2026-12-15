@@ -6,6 +6,8 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## Toolbar and floating Pause
 
+Loop expands only when enabled. With a PDF attached, touch tests on all six tablet layouts measured 44 px when off, about 61 px for measures 1–4, then 44 px again when turned off. A four-digit range fit without hiding other controls. The View menu still marks the selected layout.
+
 In Light, Soft Light and Dark, Scores, View, Practice and Settings use the results button colors. The other icons share the thin outline over the toolbar color. Play stays blue, and the metronome pulses blue so the icon stays visible. The tablet regression checks the controls with a companion PDF. Check the amber offline, mint ready and bright green active MIDI light on hardware. In Dark, check the pale fullscreen icon next to Pause over the notation and PDF.
 
 December 15, 2026. Run [icon toolbar](../tests/icon-toolbar-browser.cjs) and [fullscreen practice](../tests/fullscreen-practice-browser.cjs) with Chrome and Playwright against the local server. Use `PT_TEST_ORIGIN` for a different port.

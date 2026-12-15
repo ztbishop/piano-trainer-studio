@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Compact Loop button.** Show the measure range only while enabled. Checked touch sizing, four-digit ranges and returning to icon width. [Checks](DEVELOPMENT.md#toolbar-and-floating-pause)
 - [x] **Responsive toolbar and optional floating Pause.** Verified the icon menus, compact labels, overflow order and saved Display choice in Chrome, including simulated iPad sizes and all three practice modes. [Checks](DEVELOPMENT.md#toolbar-and-floating-pause)
 - [ ] **Physical iPad acceptance.** Open a score with a PDF and a loop. Rotate the iPad, open Display, enable Hide toolbar during playback and try Pause during count-in and a passage. Check touch reach, restored controls and MIDI input with the usual piano, including MIDIWeb fullscreen.
 
