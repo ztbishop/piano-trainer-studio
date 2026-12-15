@@ -2208,10 +2208,6 @@ body.app-fullscreen-active .score-overlay-controls {
     line-height: 1.3;
 }
 
-.practice-mode-status-row.is-hidden {
-    display: none;
-}
-
 .practice-inline-note.is-disabled {
     opacity: 0.72;
 }
@@ -5549,6 +5545,33 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 }
 
 #practice-summary { white-space: normal; }
+#btn-practice[aria-describedby="cross-staff-message"] { position: relative; }
+#btn-practice[aria-describedby="cross-staff-message"]::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #f6ad22;
+    border: 1px solid #754509;
+}
+#cross-staff-notice:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-left: 4px solid #dc941c;
+    border-radius: 6px;
+    background: #efab221c;
+    font-size: .9rem;
+    line-height: 1.4;
+}
+#cross-staff-message { flex: 1 1 15rem; text-wrap: balance; }
+#use-suggested-voices { padding-inline: 10px; }
 
 /* Practice and setup menus share compact, keyboard-accessible disclosures. */
 .menu-section { min-width: 0; border-top: 1px solid #8497ab66; }
@@ -5624,7 +5647,8 @@ details.menu-section > summary {
 #fs-practice-popup input:checked + .practice-mode-title { background: #156593; color: white; border-color: #156593; }
 #fs-practice-popup input:checked + .practice-mode-title .practice-mode-desc { color: white; }
 #fs-practice-popup input:focus-visible + .practice-mode-title { outline: 2px solid #328bce; outline-offset: 1px; z-index: 1; pointer-events: none; }
-#fs-practice-popup .practice-playback-row.is-disabled { display: none; }
+#fs-practice-popup .practice-playback-row.is-disabled,
+#fs-practice-popup .practice-mode-status-row.is-hidden { display: none; }
 #fs-practice-popup #practice-wait-note { color: var(--menu-muted); opacity: 1; }
 #fs-practice-popup .practice-row-label { text-transform: none; font-size: .92rem; letter-spacing: normal; }
 #fs-practice-popup .practice-feedback-list { padding: 0; margin: 0; }

@@ -109,6 +109,17 @@ async function main() {
         await page.waitForFunction(() => hasPlayableScore && pianoSamplerReady);
         assert.equal(files().length, 30, 'The full bank reuses the first piano sample');
         assert.equal(new Set(files()).size, 30);
+        // Switching scores within this page must keep the decoded samples.
+        await page.evaluate(() => {
+            window.firstBank = pianoSamplerReadyPromise;
+            window.repeatBanners = 0;
+            new MutationObserver(events => { repeatBanners += events.length; })
+                .observe(document.getElementById('piano-loading'), {attributes:true, attributeFilter:['hidden']});
+        });
+        await page.locator('#file-input').setInputFiles(require('node:path').join(__dirname, 'fixtures/grand-staff-repeat.musicxml'));
+        await page.waitForFunction(() => !activeScoreLoads && AppState.currentScoreFileName === 'grand-staff-repeat.musicxml');
+        assert(await page.evaluate(() => pianoSamplerReady && pianoSamplerReadyPromise === firstBank && !repeatBanners));
+        assert.equal(files().length, 30, 'No new audio requests for the next score');
         assert.deepEqual(errors, []);
         console.log('Delayed script and version responses, subpath assets, saved preferences, PDF readiness, version fallback and sampled piano passed.');
     } finally {

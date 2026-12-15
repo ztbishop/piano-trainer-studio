@@ -17,19 +17,26 @@ async function checkCompactMenus(browser, errors) {
     const el = id => page.locator('#' + id);
     const click = id => el(id).click();
     const expand = id => el(id).locator(':scope > summary').click();
+    const checkPlaybackRow = async () => {
+        const labels = el('practice-popup').getByText('App plays', {exact:true}).filter({visible:true});
+        assert.equal(await labels.count(), 1, 'Show only the current mode’s App plays row');
+    };
     const fits = async id => assert(await el(id).evaluate(node => {
         const r = node.getBoundingClientRect();
         return r.x >= 0 && r.right <= innerWidth + 1 && node.scrollWidth <= node.clientWidth + 1;
     }), id + ' fits at 320px');
     await click('btn-practice');
     await el('mode-realtime').check();
+    await checkPlaybackRow();
     await el('enable-staff-rh').uncheck();
     await el('mode-follow').check();
+    await checkPlaybackRow();
     await el('practice-lh').check();
     assert.match(await el('practice-wait-note').innerText(), /Right hand/);
     await el('practice-rh').check();
     assert.match(await el('practice-wait-note').innerText(), /Left hand/);
     await el('mode-wait').check();
+    await checkPlaybackRow();
     assert(await el('enable-staff-rh').isHidden());
     assert.match(await el('practice-wait-note').innerText(), /off/i);
     assert(await el('check-feedback').isHidden());
@@ -38,6 +45,7 @@ async function checkCompactMenus(browser, errors) {
     await page.waitForFunction(() => !document.getElementById('practice-feedback-summary').textContent.includes('Staff'));
     await fits('practice-popup');
     await el('mode-realtime').check();
+    await checkPlaybackRow();
     assert(await el('enable-staff-rh').isVisible());
     assert(!await el('enable-staff-rh').isChecked(), 'mode changes preserve the Realtime playback choice');
     await click('btn-options');

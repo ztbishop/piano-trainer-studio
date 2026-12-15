@@ -26,6 +26,14 @@ const xml = `<?xml version="1.0"?>
         ${line(1, 'D4', [2,1,1,1])}${backup}${line(2, 'G4', [1,2,1,1])}${backup}${line(5, 'C3', [2,2,2,2])}
     </measure></part></score-partwise>`;
 
+// Two more measures bring piano voice 1 to 11/12 on its main staff.
+const longerDuet = xml.replace(/<\/part>/g, (_, offset) => {
+    const piano = offset > xml.indexOf('<part id="P">');
+    const upper = line(1, piano ? 'D4' : 'A4', [1,1,1,1]);
+    const lower = piano ? backup + line(5, 'C3', [2,2,2,2]) : '';
+    return [2,3].map(n => `<measure number="${n}">${upper}${lower}</measure>`).join('') + '</part>';
+});
+
 async function main() {
     const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
     try {
@@ -40,13 +48,16 @@ async function main() {
         });
         const el = id => page.locator('#' + id);
         const fill = el('assignment-fill');
+        const notice = el('cross-staff-notice');
+        const practice = el('btn-practice');
+        const assignment = page.locator('.practice-hand-assignment');
         const roles = () => page.evaluate(() => HandAssignment.snapshot().state.voice);
         const firstD = () => page.evaluate(() => {
             const note = AppState.expectedNotes.find(n => n.midi === 62);
             return [note.staffId, note.handRole, virtualKeys.get(note.midi).state];
         });
-        async function load(name) {
-            await el('file-input').setInputFiles({name, mimeType:'application/xml', buffer:Buffer.from(xml)});
+        async function load(name, music = xml) {
+            await el('file-input').setInputFiles({name, mimeType:'application/xml', buffer:Buffer.from(music)});
             await page.waitForFunction(n => !activeScoreLoads && AppState.currentScoreFileName === n && HandAssignment.ready(), name);
         }
         await page.goto(origin);
@@ -55,7 +66,9 @@ async function main() {
         await el('btn-practice').click();
         await page.locator('.practice-hand-assignment summary').click();
         assert.equal(await el('assignment-mode').inputValue(), 'staff');
-        assert(await fill.isHidden() && await page.locator('#assignment-notice button').isHidden());
+        assert(await fill.isHidden() && await notice.isHidden());
+        assert(await el('assignment-notice').isVisible(), 'Ordinary extra-staff guidance stays under Hand assignment');
+        assert.equal(await practice.getAttribute('aria-describedby'), null);
         await el('assignment-mode').selectOption('voice');
         assert.deepEqual(await roles(), {});
         assert.deepEqual(await firstD(), [3, 'left', 'expected-l']);
@@ -100,6 +113,31 @@ async function main() {
         assert.deepEqual(await roles(), {'["P","1"]':'left'}, 'An accompaniment staff stays on Follow staff');
         await bass.selectOption('ignore');
         assert(await fill.isHidden(), 'Editing a voice retires Undo fill');
+
+        await assignment.locator('summary').click();
+        await practice.click();
+        await el('practice-popup').waitFor({state:'hidden'});
+        await load('crossings.musicxml', longerDuet);
+        assert(await el('practice-popup').isHidden(), 'Loading a crossing score never opens the menu');
+        assert.equal(await practice.getAttribute('aria-describedby'), 'cross-staff-message');
+        await practice.press('Enter');
+        await notice.waitFor();
+        assert(!await assignment.evaluate(node => node.open));
+        assert.equal(await el('assignment-mode').inputValue(), 'staff');
+        assert.deepEqual(await roles(), {});
+        assert(await notice.evaluate(node => node.getBoundingClientRect().bottom <=
+            document.querySelector('.practice-mode-group').getBoundingClientRect().top));
+        await el('use-suggested-voices').press('Enter');
+        assert(await notice.isHidden() && await assignment.evaluate(node => node.open));
+        assert.equal(await practice.getAttribute('aria-describedby'), null);
+        assert.equal(await el('assignment-mode').inputValue(), 'voice');
+        assert(await el('assignment-mode').evaluate(node => node === document.activeElement));
+        assert.deepEqual(await firstD(), [3, 'right', 'expected-r']);
+        await el('assignment-mode').selectOption('staff');
+        assert(await notice.isVisible());
+        await load('short-duet.musicxml', xml.replace('CC0', 'CC0 study'));
+        assert.equal(await practice.getAttribute('aria-describedby'), null, 'Switching scores clears the marker');
+        assert(await notice.isHidden());
         assert.deepEqual(errors, []);
         console.log('Voice fill, cross-staff targets, per-part roles, ties in note counts, undo, phone layout and reopen passed.');
     } finally { await browser.close(); }

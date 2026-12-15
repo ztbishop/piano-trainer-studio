@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Cross-staff notice in Practice
+
+An amber dot on **Practice** points to a suggestion above the mode selector. **Use suggested voices** opens the assigned voices for review. Narrow screens show one **App plays** row per mode. [Menu checks and piano cache measurements](DEVELOPMENT.md#practice-notice-and-piano-sample-reuse)
+
 ## December 15, 2026 — Hand assignment for crossing voices
 
 **Practice → Hand assignment → Voice** now offers **Fill from staff** and **Undo fill**. The manual action can assign shorter voices and voices that cross too often for the existing Staff suggestion. [Assignment rules](SCORES_AND_STORAGE.md#handvoice-roles) and [Chrome checks](DEVELOPMENT.md#filling-voice-assignments-from-staves)

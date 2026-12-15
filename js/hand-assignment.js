@@ -194,6 +194,29 @@ window.HandAssignment = (() => {
         // Conservative suggestion only; never silently switches assignment mode.
         return count >= 8 && count / v.total >= 0.9 ? state.staff[staff] : null;
     }
+    function hasCrossingSuggestion() {
+        return state?.mode === 'staff' && voices.some(voice => {
+            const staves = Object.keys(voice.counts);
+            if (staves.length < 2) return false;
+            const hand = suggestion(voice);
+            return (hand === 'left' || hand === 'right') && staves.some(id => state.staff[id] !== hand);
+        });
+    }
+    function useSuggestedVoices() {
+        if (!hasCrossingSuggestion()) return;
+        for (const voice of voices) {
+            const role = suggestion(voice);
+            if (validRole(role)) state.voice[voice.key] = role;
+        }
+        state.mode = 'voice';
+        saveAndRefresh();
+        // The suggestion disappears. Leave the player at the resulting choices.
+        const mode = el('assignment-mode');
+        const assignment = mode.closest('details');
+        assignment.open = true;
+        mode.focus({ preventScroll: true });
+        assignment.scrollIntoView({ block: 'nearest' });
+    }
     function fillHand({ key, visibleCounts }) {
         if (state.voice[key]) return null;
         const total = Object.values(visibleCounts).reduce((sum, count) => sum + count, 0);
@@ -275,6 +298,16 @@ window.HandAssignment = (() => {
         el('assignment-mode').disabled = !state;
         el('assignment-mode').value = state?.mode || 'staff';
         el('assignment-mode').querySelector('[value="voice"]').disabled = !voices.length;
+        const cross = hasCrossingSuggestion();
+        el('cross-staff-notice').hidden = !cross;
+        const practice = el('btn-practice');
+        if (cross) {
+            practice.setAttribute('aria-describedby', 'cross-staff-message');
+            practice.title = el('cross-staff-message').textContent;
+        } else {
+            practice.removeAttribute('aria-describedby');
+            practice.removeAttribute('title');
+        }
         const fill = el('assignment-fill');
         fill.hidden = state?.mode !== 'voice' || (!voicesBeforeFill && !voices.some(fillHand));
         fill.textContent = voicesBeforeFill ? 'Undo fill' : 'Fill from staff';
@@ -310,22 +343,8 @@ window.HandAssignment = (() => {
             }
         }
         const notice = el('assignment-notice');
-        notice.replaceChildren();
-        const cross = voices.some(v => Object.keys(v.counts).length > 1 && ['left', 'right'].includes(suggestion(v)) && Object.keys(v.counts).some(s => state.staff[s] !== suggestion(v)));
-        if (state.mode === 'staff' && cross) {
-            notice.append(document.createTextNode('Possible cross-staff notes detected. '));
-            const button = document.createElement('button');
-            button.type = 'button'; button.className = 'assignment-link';
-            button.textContent = 'Use suggested voice mapping';
-            button.onclick = () => {
-                for (const v of voices) { const role = suggestion(v); if (validRole(role)) state.voice[v.key] = role; }
-                state.mode = 'voice'; saveAndRefresh();
-            };
-            notice.append(button);
-        } else if (state.mode === 'staff' && staffInfo.length > 2) {
-            notice.textContent = 'Review assignments for this score. Extra staves default to Ignore.';
-        }
-        notice.hidden = !notice.textContent;
+        notice.hidden = state.mode !== 'staff' || cross || staffInfo.length <= 2;
+        notice.textContent = notice.hidden ? '' : 'Review assignments for this score. Extra staves default to Ignore.';
         const hasAccompaniment = Object.values(state.staff).includes('accompaniment') || (state.mode === 'voice' && Object.values(state.voice).includes('accompaniment'));
         el('assignment-accompaniment').hidden = !hasAccompaniment;
         el('play-accompaniment').checked = state.playAccompaniment;
@@ -349,6 +368,7 @@ window.HandAssignment = (() => {
     }
     // The ordered loader runs after the control markup is present.
     if (el('assignment-mode')) {
+        el('use-suggested-voices').addEventListener('click', useSuggestedVoices);
         el('assignment-fill').addEventListener('click', toggleVoiceFill);
         el('assignment-mode').addEventListener('change', event => { if (state) { state.mode = event.target.value; saveAndRefresh(); } });
         el('assignment-advanced').addEventListener('click', event => {

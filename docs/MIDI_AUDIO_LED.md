@@ -52,6 +52,8 @@ Local and MIDI destinations have independent flags. Wait/Follow controls constra
 
 Tone uses locally bundled Salamander samples, preferring OGG when supported and otherwise MP3. Before the full piano has been requested, hovering over or playing a virtual key requests its nearest recorded pitch. The recordings run from A0 to C8 in three-semitone steps. `ensurePianoSamplerLoaded()` shares those same per-pitch requests when a score or instrument monitoring needs the full bank. `ensureLiveAudioReady()` resumes the existing audio context before waiting for samples. Generic gestures and focus recovery can unlock audio without downloading the piano. The optional `lowLatencyPlaybackSynth` is an alternative for score playback in Realtime/Follow. Live monitoring uses the sampler. The `lowLatencyLive` option in `playLocalPianoNote()` affects release and retrigger behavior.
 
+**Loading piano sounds…** covers fetching and decoding the 30 recordings. Switching scores on the same page reuses the loaded piano. A new tab or page reload rebuilds it even when the browser supplies all the recordings from cache. The hosted site's cache policy can change. The bundled local server uses `no-store` and serves the files from the host computer. [Browser measurements](DEVELOPMENT.md#practice-notice-and-piano-sample-reuse)
+
 Selecting Follow Me applies a lower Tone look-ahead/update interval/latency profile; selecting another mode restores the captured default profile. The choice is based on mode, including when paused. Changes to context timing can affect metronome and monitoring together.
 
 ### Optional expressive score playback

@@ -4,6 +4,12 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Practice notice and piano sample reuse
+
+December 15, 2026. In isolated Chrome, `tests/voice-fill-browser.cjs` checked the toolbar marker, notice above the modes with Hand assignment closed, explicit keyboard activation, focus on the resulting choices and removal on score change. `tests/practice-ui-browser.cjs` checked one **App plays** label in every mode at 320 pixels. Also checked the two *Clair de Lune* editions. In the duet, the suggestion kept the violin on Ignore and assigned piano voice 2 to the right hand. Voice 5 remained on Follow staff until Fill assigned it to the left. Inspected the notice at 1280, 844, 760, 390 and 320 pixels including short landscape and dark mode.
+
+`tests/startup-browser.cjs` checks that switching from Hot Cross Buns to the repeat study reuses the loaded piano without showing the message again. For a separate transfer measurement, open the public site in a fresh Chrome profile with caching enabled and request interception off. Check Resource Timing entries for `/audio/salamander/`. The first score loaded 30 OGG files totaling 6,941,896 bytes of audio. Changing scores and reopening the first added zero requests. An immediate page reload and a new tab each showed the loading message and reused all 30 files with zero bytes transferred. The C4 OGG and MP3 responses specified `max-age=600`. A conditional request for the unchanged C4 OGG returned 304 with no body. Browser eviction and host changes can affect later visits.
+
 ## Filling voice assignments from staves
 
 December 15, 2026. Run `node tests/voice-fill-browser.cjs` with Playwright, Chrome and a local server. The CC0 duet uses voice 1 in both instruments. The piano’s opening D stayed on the lower staff while its practice hand and key color changed. The test passed for the evenly divided voice, hidden pitch, cue, ignored violin, manual accompaniment, Undo fill, renamed score and custom staff roles. Inspected the Practice popup at 1280, 390 and 320 pixels, including dark mode at 320.

@@ -5,7 +5,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 ## Confirmed problems and limitations
 
 - [x] Offer a manual voice assignment from staff choices without changing the default or adding controls to Staff mode. [Duet and Moonlight Sonata checks](DEVELOPMENT.md#filling-voice-assignments-from-staves). Musical fit on the player’s own scores and physical MIDI and LED response remain unverified.
-- [ ] At phone width, Realtime shows an extra empty **App plays** row. Reproduced at 390 pixels on `23f57ad` and during voice assignment checks. The [mobile practice row rule](../style.css#L5346) gives the hidden status row a grid layout.
+- [x] Show a cross-staff suggestion above the Practice modes and keep one **App plays** row at phone widths. Reproduced the duplicate on `23f57ad` and checked all three modes after the fix. [Practice checks](DEVELOPMENT.md#practice-notice-and-piano-sample-reuse)
+- [ ] **Repeated piano loading message.** The player reported seeing it on each score. [Chrome measurements](DEVELOPMENT.md#practice-notice-and-piano-sample-reuse) showed one message per fresh page and no new audio requests on score changes. If it recurs without a page reload, capture the host, score-opening path and audio transfers.
 
 - [x] Split Play and Resume in Tempo, keep the repeat count in Loop and align results Reset with the toolbar. Follow PDF rests while preserving held notes. [Regression and replay evidence](DEVELOPMENT.md#count-in-results-and-pdf-rests)
 - [ ] Check on a physical keyboard that the selected counts are audible on start, resume and loop repeat, including with MIDI click output. Confirm the first played note and the moving rest cue at playing speed.
