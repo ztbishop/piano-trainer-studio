@@ -70,7 +70,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/score-ties.js` checks explicit MusicXML ties against the current OSMD source notes. A weak map links unambiguous cross-voice pairs for practice, preview, PDF guidance and output duration. Existing chains and engraving stay with OSMD. [Limits and regression cases](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties)
 - `js/feedback-debug.js` = developer-only feedback diagnostics and sticky debug labels
 - `js/trainer-core.js` = remaining trainer core and orchestration
-- `quick-start.html` and `js/quick-start-content.js` = supplementary help content; neither is referenced by the current index script chain. Current in-app help markup is in `index.html`.
+- `README.md` and `docs/LED-Setup.md` own the player guides. `README.html` and `docs/LED-Setup.html` share `js/guide-view.js` and `assets/guide.css` for navigation, theme, tables, and enlarged images. `js/quick-start-content.js` loads only known project Markdown files, renders them with bundled Marked, and resolves relative links. `js/toolbar-ui.js` loads this module on demand for the README’s Quick start section in Help. `quick-start.html` redirects old links to that section. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
 - `local-web-server.js` = optional Node static server and LAN connection-info page
 - `helper/server.js` = optional transport-only localhost WLED HTTP/DDP bridge
 - `desktop-audiveris.js` runs a separately installed Audiveris for the loopback app server. Each conversion uses a temporary directory. **Create practice score (experimental)** previews the chosen movement, opens the confirmed working copy, attaches the source PDF and offers highlight review using its existing XML. The PDF attachment records a score fingerprint so the same scan can be reused after library reopen. The **Precise note cursor** dialog groups local analysis, MXL import, scan reuse and editing for an attached PDF.
@@ -124,7 +124,7 @@ Display staff and clef remain owned by OSMD. `HandAssignment` resolves left/righ
 - localStorage stores preferences, calibration, and content-fingerprinted hand assignments (legacy updater/starter keys remain unused). Settings backups and [library transfers](SCORES_AND_STORAGE.md#practice-data-in-library-transfers) share the same assignment validation rules.
 - Storage is browser-origin-specific; changing hostname/port or browser creates a separate library/settings context. There is no automatic cloud sync.
 - `led.js` sends HTTP JSON to WLED directly or uses the localhost helper for DDP. The helper owns transport, not practice decisions. LAN app hosting does not expose the helper.
-- Cloudflare and Google Analytics are external scripts in `index.html`; `README.html` also loads an external Markdown renderer. Bundled core assets do not guarantee every help/online feature works offline.
+- Cloudflare and Google Analytics use external scripts in `index.html`. The guides use local assets and still require a web server. External links need internet access.
 
 
 ## Timing module boundary

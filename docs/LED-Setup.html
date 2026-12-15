@@ -1,57 +1,31 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LED Setup Guide</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-  <style>
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background: #eef3f9;
-      color: #243241;
-    }
-    .wrap {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 28px 18px 48px;
-    }
-    .panel {
-      background: rgba(255,255,255,0.9);
-      border-radius: 14px;
-      padding: 24px;
-      box-shadow: 0 18px 40px rgba(28,42,56,0.12);
-    }
-    a { color: #2d8fd5; }
-    img {
-      max-width: 760px;
-      width: 100%;
-      height: auto;
-      display: block;
-      margin: 14px auto 20px;
-      border-radius: 10px;
-      box-shadow: 0 10px 24px rgba(28,42,56,0.10);
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LED setup · Piano Trainer Studio</title>
+  <link rel="icon" href="../assets/icons/favicon.ico">
+  <link rel="stylesheet" href="../assets/guide.css">
+  <script type="module" src="../js/guide-view.js"></script>
 </head>
-<body>
-  <div class="wrap">
-    <div class="panel" id="content">Loading...</div>
-  </div>
-
-  <script>
-    fetch('LED-Setup.md')
-      .then(res => res.text())
-      .then(md => {
-        document.getElementById('content').innerHTML = marked.parse(md);
-      })
-      .catch(err => {
-        document.getElementById('content').innerText = 'Failed to load LED-Setup.md';
-        console.error(err);
-      });
-  </script>
+<body data-guide="led">
+  <header>
+    <nav aria-label="Guides">
+      <a class="brand" href="../README.html"><img src="../assets/icons/icon-192.png" alt="" width="36" height="36">Piano Trainer Studio</a>
+      <a href="../README.html">Player guide</a>
+      <a href="../docs/LED-Setup.html" aria-current="page">LED setup</a>
+      <a class="launch" href="../index.html">Open trainer <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <details id="contents" hidden>
+      <summary>On this page</summary>
+      <nav aria-label="On this page"></nav>
+    </details>
+    <article id="content">
+      <p role="status">Loading guide…</p>
+      <a href="LED-Setup.md">Read the Markdown file</a>
+    </article>
+  </main>
 </body>
 </html>

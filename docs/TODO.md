@@ -2,6 +2,22 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Before the next release
+
+Use this list to decide when to ship the current trainer. Record results, device and browser in the [manual regression checklist](DEVELOPMENT.md#manual-regression-checklist) and update the relevant [open checks](#acceptance-of-implemented-changes). Keep the current engraving and playback baseline for this release.
+
+- [x] **Refresh the player and LED guides, screenshots and in-app Quick start.** Both readers and the first practice steps now use the project Markdown. [Local Chrome checks and hardware limits](DEVELOPMENT.md#player-guides-and-quick-start)
+- [ ] **Check the first session.** Follow the [player guide](../README.md#quick-start) with fresh browser storage in an isolated profile. Try the demo, a personal score and a physical piano. Check names across Help, menus, tooltips and errors. Deny MIDI permission, disconnect and reconnect, try an unsupported conversion and stop the LED helper. Each message should explain the next step.
+- [ ] **Test the extracted ZIP on Windows and Mac.** Run the desktop and Wi-Fi [launchers](DEVELOPMENT.md#alternative-local-server-and-launchers) from a folder containing spaces. Check missing Node, a busy port and double-clicking Mac `.command` files (tracked as `100644`). Verify the browser opens only after the intended server starts. The current fixed delay could open another service on a busy port. Preserve Piano’s `127.0.0.1:5500` for existing libraries. Check the LAN address in `/connection-info` and clarify its Safari instructions for players who need MIDIWeb.
+- [ ] **Rehearse an upgrade from 1.61.** In separate test profiles, restore both [backups](../README.md#library-and-backups) and check saved scores, PDFs and markings, hand overrides, loops, history, routing and calibration. Revisit a cached install and the hosted site. Check the version, lazy-loaded PDF tools, both guides and Help. Never clear a user's site data.
+- [ ] **Play a full practice session.** Try Realtime, Wait for Me and Follow Me with a physical MIDI piano. Listen through count-ins, repeats, alternate endings, tempo changes and loop restarts. Pause and reset with keys held. Check for stuck sound or lights and increasing delay on a long score. Resize and zoom during practice and check the feedback stays on the notes.
+- [ ] **Check iPad and lighting on real devices.** In MIDIWeb, rotate in fullscreen, show and hide the toolbar, use floating Pause, try PDF and split view, and export a backup. Follow the [LED guide](LED-Setup.md) to test HTTP JSON on iPad and desktop, DDP on desktop, helper fallback, calibration and reconnect.
+- [ ] **Review the release contents.** Check credits, license notices and unused assets including older OSMD files against the vendor inventory (ENG-005 below). Confirm references before removing anything. Prepare release notes with backup steps, changes since 1.61 and known limitations. Follow the [version and release policy](DEVELOPMENT.md#version-and-release-policy) when a release is requested.
+
+### Optional polish
+
+- [ ] Consider a small connection summary for MIDI input and output, last note, piano audio, active LED transport and helper, and storage availability. Consider a QR code for the Wi-Fi launcher's LAN address.
+
 ## After the next release
 
 - [ ] **Review feedback placement and OSMD after the owner ships the next release.** [Detailed plan, regression cases and commands](FEEDBACK_AND_OSMD_PLAN.md) · Planning recorded December 15, 2026. Implementation deferred.
@@ -9,6 +25,11 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
   - [ ] Evaluate OSMD 3 independently with current placement and playback timing.
   - [ ] Compare indexed noteheads with current markers in diagnostics. Count missing mappings and visually verify differences.
   - [ ] Record separate decisions on the renderer and placement changes, with grading, two-measure feedback, long-session performance and listening results.
+
+Keep these experiments separate from the OSMD decision.
+
+- [ ] **Evaluate optional Salamander velocity layers.** Compare four sampled levels with the current piano at matched loudness for live MIDI and score dynamics. Measure download size, decoded memory, first sound and playing latency on iPad and desktop. Consider an on-demand enhanced piano while retaining the current small, responsive default.
+- [ ] **Investigate opt-in DDP from iPad through a computer.** Review the Windows and Mac `Future Use` scripts alongside the browser and [helper](DEVELOPMENT.md#optional-wled-helper), which currently use loopback. The Wi-Fi launcher alone cannot provide DDP. Design a paired relay restricted to the intended tablet and controller before enabling LAN access. Test disconnects, latency and HTTP JSON fallback on real devices.
 
 ## Confirmed problems and limitations
 

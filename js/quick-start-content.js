@@ -1,20 +1,70 @@
-// quick-start-content.js
-// Editable Welcome / Quick Start content.
-// Keep this content-only so it is easy to update without touching index.html.
+// The app and both guide pages read the same checked-in Markdown. Never accept
+// an arbitrary document path from a query string or a score.
+const root = new URL('../', import.meta.url);
+const guides = new Map([
+    ['piano', ['README.md', 'README.html']],
+    ['led', ['docs/LED-Setup.md', 'docs/LED-Setup.html']],
+    ['pdf', ['docs/COMPANION_PDF.md', 'README.html?guide=pdf']],
+    ['controls', ['docs/UI_CONTROLS.md', 'README.html?guide=controls']],
+    ['storage', ['docs/SCORES_AND_STORAGE.md', 'README.html?guide=storage']],
+    ['audio', ['docs/MIDI_AUDIO_LED.md', 'README.html?guide=audio']]
+]);
 
-window.PT_QUICK_START_HTML = `
-<section class="info-panel-section">
-    <h3>Quick Start</h3>
-    <ul>
-        <li>Open a file temporarily from the Scores menu, or add your own score files to the library.</li>
-        <li>Best compatibility comes from <strong>MusicXML / MXL</strong>.</li>
-        <li>You can also import <strong>MIDI, MuseScore, and Guitar Pro</strong> files. These are converted in-browser before loading.</li>
-        <li>Connect your MIDI keyboard in Settings.</li>
-        <li>On iPad / iPhone, use <a href="https://midiweb.cc" target="_blank" rel="noopener noreferrer">midiweb.cc</a> for MIDI input support.</li>
-        <li>LED output is optional. WLED can use HTTP JSON, or DDP with the local helper for lower latency.</li>
-        <li>Demo Scores is a permanent folder at the bottom of Scores. Save a demo to your library to make your own copy.</li>
-    </ul>
-</section>
-`;
+// Resolve links relative to the source file, including when a docs/ chapter
+// is being read in the root viewer. Developer references can open on GitHub.
+function resolveLinks(fragment, source) {
+    for (const image of fragment.querySelectorAll('img[src]')) {
+        image.src = new URL(image.getAttribute('src'), source);
+    }
+    for (const link of fragment.querySelectorAll('a[href]')) {
+        const path = link.getAttribute('href');
+        if (path.startsWith('#')) continue;
+        const url = new URL(path, source);
+        link.href = url;
+        if (!url.href.startsWith(root.href)) continue;
+        const file = url.pathname.slice(root.pathname.length);
+        // Source files and sample fixtures outside the launcher's public folders
+        // are available in the repository. Keep the local server restricted.
+        if (!/\.(md|js)$|^tests\/|^LICENSE$/.test(file)) continue;
+        const guide = [...guides.values()].find(([name]) => name === file);
+        link.href = guide ? new URL(guide[1] + url.hash, root)
+            : 'https://github.com/ztbishop/piano-trainer-studio/blob/main/' + file + url.hash;
+    }
+}
+
+export async function readGuide(key, quick = false) {
+    const [file] = guides.get(key) || guides.get('piano');
+    const source = new URL(file, root);
+    const [response, {marked}] = await Promise.all([
+        fetch(source, {cache:'no-cache'}),
+        import('../assets/vendor/marked/marked.esm.js')
+    ]);
+    if (!response.ok) throw Error('Guide unavailable: ' + file);
+    const text = await response.text();
+    const template = document.createElement('template');
+    // Parse just the Quick start section in the app. No screenshot requests,
+    // duplicate article IDs or full-guide layout work on the practice page.
+    const section = quick ? text.split(/^## Quick start[ \t]*\r?$/m)[1]?.split(/^## /m)[0] : text;
+    if (!section?.trim()) throw Error('Missing guide content');
+    template.innerHTML = marked.parse(section);
+    resolveLinks(template.content, source);
+    return template.content;
+}
+
+let loading;
+export function showQuickStart(container) {
+    if (loading) return;
+    loading = readGuide('piano', true).then(fragment => {
+        for (const link of fragment.querySelectorAll('a')) {
+            if (link.getAttribute('href').startsWith('#')) link.href = 'README.html' + link.hash;
+            link.target = '_blank';
+            link.rel = 'noopener';
+        }
+        container.replaceChildren(fragment);
+    }).catch(() => {
+        container.textContent = 'Could not load the steps. Reopen Help to retry, or use the player guide below.';
+        loading = null;
+    });
+}
 
 

@@ -4,6 +4,16 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Player guides and Quick start
+
+Edit [the README](../README.md) and [LED setup](LED-Setup.md) directly. Help renders the README between the exact heading `## Quick start` and the next level-two heading. Keep the steps short. Heading text also supplies the reader's fragment links, including the desktop PDF setup link from the app. Check incoming links before renaming a section. The readers load only trusted, checked-in documents from the list in [quick-start-content.js](../js/quick-start-content.js).
+
+The existing Markdown renderer is bundled for local use. [Marked 17.0.5](https://www.npmjs.com/package/marked/v/17.0.5) supplies the unmodified `lib/marked.esm.js` and [license](../assets/vendor/marked/LICENSE.md) in `assets/vendor/marked/`. The module’s SHA-256 with LF endings is `0b4487359ce6b85108708e7a532e1242a27f4718241e7b2de109ac6cd307d2dc`.
+
+Run [`node tests/guides-browser.cjs`](../tests/guides-browser.cjs) with Playwright and Chrome against the [local server](#alternative-local-server-and-launchers). Set `PT_TEST_ORIGIN` for a different origin. Also run `node tests/menu-appearance-browser.cjs` and `node tests/icon-toolbar-browser.cjs` after changing Help or Settings.
+
+December 15, 2026. Isolated Chrome with external requests blocked loaded both guides and four linked chapters. Local links, the old Quick start address, the PDF setup jump, screenshots, phone navigation, image zoom, Help retry, and identical steps in Help and the reader passed. The first four on-screen notes of *Mary Had a Little Lamb* in Wait for Me earned four correct and zero wrong after the default count-in. Inspected light and dark layouts at phone, tablet and desktop widths. The LED settings and calibration captures use a simulated controller. Physical MIDI, WLED, iPad, Mac launchers and public hosting still need [release checks](TODO.md#before-the-next-release).
+
 ## Metronome timing
 
 December 15, 2026. Run [metronome-browser.cjs](../tests/metronome-browser.cjs) with Playwright and Chrome against a local server. The study starts with four sixteenths and a syncopated passage, then a half note, half rest and full rest. At 180 BPM the old scheduler produced seven clicks in three 4/4 bars. It multiplied offsets within notes by four, so later note changes cancelled beats that had yet to sound.

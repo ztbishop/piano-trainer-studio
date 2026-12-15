@@ -307,74 +307,31 @@
     </div>
 
 
-    <div id="help-overlay" class="popup-surface hidden">
+    <div id="help-overlay" class="popup-surface hidden" role="region" aria-labelledby="help-heading">
         <div class="info-panel info-panel-help">
             <div class="info-panel-header">
                 <div>
-                    <div class="info-panel-kicker">Piano Trainer</div>
-                    <h2>Welcome / Quick Start</h2>
+                    <div class="info-panel-kicker">Piano Trainer Studio</div>
+                    <h2 id="help-heading">Quick start</h2>
                 </div>
                 <button type="button" id="btn-help-close" class="info-panel-close" aria-label="Close help">✕</button>
             </div>
-
             <div class="info-panel-body">
-                <section class="info-panel-section">
-                    <p>Piano Trainer Studio is a free browser-based MIDI piano practice and sight-reading trainer. Connect a MIDI keyboard, open a score, and get real-time note feedback as you play.</p>
-                    <p>MusicXML (including MXL) is recommended. You can also import MIDI files. Open a matching score and choose <strong>Scores &rarr; PDF &rarr; Attach PDF or images</strong>. You can drop or paste images to review pages, straighten the music and adjust contrast. For an existing scan, choose <strong>Clean up scanned PDF</strong> before marking measures. The loaded score provides the notes and timing for feedback.</p>
-                    <p>Playing guitar or another fretted instrument? Try <a href="https://ztbishop.github.io/guitar-trainer-studio/" target="_blank" rel="noopener noreferrer">Guitar Trainer Studio</a> for notation and tablature.</p>
-                    <p><strong>Advanced setup (LEDs, iPad, hardware):</strong> <a href="README.html" target="_blank" rel="noopener noreferrer">Full Setup Guide / README</a></p>
-                </section>
-
-                <section class="info-panel-section">
-                    <h3>Practice Modes</h3>
-                    <ul>
-                        <li><strong>Realtime</strong> — Play continuously at the set tempo.</li>
-                        <li><strong>Wait for Me</strong> — Waits for correct notes before continuing.</li>
-                        <li><strong>Follow Me</strong> — Play one hand while the app follows with the other.</li>
-                    </ul>
-                    <p><strong>Tip:</strong> Start with <em>Wait for Me</em> to learn notes, then try <em>Follow Me</em> to practice with timing.</p>
-                </section>
-
-                <section class="info-panel-section">
-                    <h3>Quick Start</h3>
-                    <ul>
-                        <li>Open a score from the Scores menu, or add your own files to the library. Current score shows whether it is saved.</li>
-                        <li>Save to Library stores new or changed content. If it is already saved, Save a copy creates another entry without replacing the original.</li>
-                        <li>Add File(s) uses the selected folder, skips identical saved content, and reports any failures. Backup imports show a preview, preserve intentional copies, and keep uncertain matches separate unless you choose an existing entry.</li>
-                        <li>You can also import MuseScore (3.x) and Guitar Pro (5.x) files. Converted scores may lose notation details.</li>
-                        <li>Connect your MIDI keyboard in Settings.</li>
-                        <li>On iPad / iPhone, use <a href="https://midiweb.cc" target="_blank" rel="noopener noreferrer">midiweb.cc</a> for MIDI input support.</li>
-                        <li>LED output is optional. See the setup guide for hardware and setup details.</li>
-                        <li>Demo Scores is a permanent folder at the bottom of Scores. Save a demo to your library to make your own copy.</li>
-                        <li>Browse free starter songs at <a href="https://musetrainer.github.io/library/" target="_blank" rel="noopener noreferrer">musetrainer.github.io/library</a>.</li>
-                    </ul>
-                </section>
-
-                <section class="info-panel-section">
-                    <h3>Library &amp; Backups</h3>
-                    <ul>
-                        <li>Your score library is stored in your browser. Back it up if it matters to you. If storage is unavailable, Open File and demos still work; preference changes are session-only. Restore browser storage access and retry or reload. Do not clear site data.</li>
-                        <li>Search title or filename within the selected folder. Song menus download saved MusicXML/MXL; folder menus export a JSON backup.</li>
-                        <li><strong>Scores → Library backup &amp; restore → Backup Library</strong> and folder exports include saved loops, hand assignments and overrides for each included score. A full backup also includes your last 50 practice attempts. Import Library (Merge) keeps your local loops and assignments and merges distinct attempts.</li>
-                        <li>Hover over an icon for its name. On smaller screens, open ⋯ for tools that no longer fit.</li>
-                        <li>Open Display (monitor) for appearance or Hide toolbar during playback. Tap the blue Pause beside fullscreen to bring the toolbar back.</li>
-                        <li>Settings shows your version and a link to download releases.</li>
-                        <li>Use <strong>Settings → Backup All Settings</strong> to save trainer preferences, connections, and LED calibration.</li>
-                    </ul>
-                </section>
-
-                <section class="info-panel-section">
-                    <h3>Important Note</h3>
-                    <p>Some browsers, especially on mobile or low-storage devices, may clear local site data over time. Back up your library and LED calibration if the data matters to you.</p>
-                </section>
+                <div id="quick-start-steps" aria-live="polite">Loading the steps…</div>
+                <nav class="help-links" aria-label="More help">
+                    <a href="README.html#practice-modes" target="_blank" rel="noopener">Practice modes</a>
+                    <a href="README.html#library-and-backups" target="_blank" rel="noopener">Library and backups</a>
+                    <a href="README.html#if-you-only-have-a-piano-pdf" target="_blank" rel="noopener">Practice from a PDF</a>
+                    <a href="README.html#ipad-and-iphone" target="_blank" rel="noopener">iPad and iPhone</a>
+                </nav>
             </div>
-
             <div class="info-panel-footer">
+                <a href="README.html" target="_blank" rel="noopener">Player guide ↗</a>
+                <a href="docs/LED-Setup.html" target="_blank" rel="noopener">LED setup ↗</a>
                 <button type="button" id="btn-help-got-it">Close</button>
             </div>
         </div>
     </div>
-
     <div id="options-overlay" class="popup-surface hidden">
         <div class="options-grid">
             <fieldset id="fs-midi-setup">
@@ -565,7 +522,8 @@
                             <div id="app-version-display" class="setting-note">Version: --</div>
 
                         </div>
-                        <a class="settings-doc-link" href="README.html" target="_blank" rel="noopener noreferrer">📘 Full Setup Guide</a>
+                        <a class="settings-doc-link" href="README.html" target="_blank" rel="noopener noreferrer">Player guide ↗</a>
+                        <a class="settings-doc-link" href="docs/LED-Setup.html" target="_blank" rel="noopener noreferrer">LED setup ↗</a>
                     </div>
                 </div>
             </fieldset>

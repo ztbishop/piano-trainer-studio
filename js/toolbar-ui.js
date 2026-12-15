@@ -57,6 +57,13 @@ function showToolbarPanel(panel, launcher = document.activeElement) {
     if (!panel.classList.contains('hidden') && panel.classList.contains('is-open')) return;
 
     panel.classList.remove('hidden', 'is-closing');
+    if (panel === helpOverlay) {
+        panel.scrollTop = 0;
+        const steps = document.getElementById('quick-start-steps');
+        import('./quick-start-content.js').then(help => help.showQuickStart(steps)).catch(() => {
+            steps.textContent = 'Could not load Quick start. Open the player guide below.';
+        });
+    }
     if (panel === displayPopup) updateLayoutSummary();
     if (panel === practicePopup || panel === optionsOverlay || panel === audioPopup || panel === displayPopup) {
         panel.scrollTop = 0;

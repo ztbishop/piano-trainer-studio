@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Player guides and Quick start
+
+Help now opens the README’s five-step demo. The [player guide](../README.md) and [LED setup](LED-Setup.md) have updated screenshots, a shared local reader, section navigation and phone layouts. Both are available from Help and Settings. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start) · [Remaining release checks](TODO.md#before-the-next-release)
+
 ## December 15, 2026 — Post-release feedback and OSMD plan
 
 Recorded the [investigation plan](FEEDBACK_AND_OSMD_PLAN.md) and [deferred tasks](TODO.md#after-the-next-release). The plan separates renderer evaluation from feedback placement and preserves regression cases for sloping beams, reflow, long sessions and repeat timing. Documentation only. Application behavior, version and bundled OSMD are unchanged.

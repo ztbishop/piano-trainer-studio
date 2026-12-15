@@ -28,7 +28,7 @@ Follow [Development](DEVELOPMENT.md) for browser/hardware checks. Verify native 
 
 On a wide screen, the metronome, repeat arrows, speaker, monitor, sharps and flats, and question mark open Tempo, Loop, Audio / Routing, Display, Transpose and Help. Hover for names or use the keyboard. The Scores folder drops its label first. **⋯ More** appears when Help and Transpose move there together. As space decreases, Display, Audio / Routing, Tempo and finally Loop join them. The list contains only the hidden commands. At phone widths, a second row keeps Play, Reset and Practice accessible.
 
-The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. The guide opens on request, including through **Help & Guide**. Play and Reset stay disabled until a playable score is ready.
+The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. **Quick start** and **Help & Guide** open the same [first practice steps](../README.md#quick-start). Both Help and **Settings → About** link to the [player guide](../README.md) and [LED setup](LED-Setup.md). Play and Reset stay disabled until a playable score is ready.
 
 **Recently opened** shows the latest one to three library entries with folder names. The welcome screen adjusts to the space left by the keyboard and toolbar. Short landscape views place the shortcuts alongside the opening controls. The list refreshes when Scores closes with no score loaded. The complete library remains in Scores.
 

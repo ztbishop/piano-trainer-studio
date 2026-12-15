@@ -55,7 +55,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 - Rendering relies on OSMD/VexFlow internals and stabilized feedback geometry heuristics. See `../AGENTS.md` for strict protections.
 - Regression scripts run individually from `tests/`. The [browser grading benchmark](DEVELOPMENT.md#midi-grading-latency-benchmark) simulates MIDI input, and the [CPU-stall test](DEVELOPMENT.md#timestamped-midi-during-a-cpu-stall) checks delayed delivery. Physical piano response, audible timing and LED output are covered by the [manual regression checklist](DEVELOPMENT.md#manual-regression-checklist).
 - Existing guidance uses MIDIWeb for iPad/iPhone MIDI. The DDP bridge binds to localhost on the computer running it; LAN app hosting does not expose that bridge to another device.
-- Core libraries and samples are bundled, but analytics and the Markdown renderer in `README.html` use external scripts. Do not assume all online/help functionality works offline.
+- Core libraries, samples and the [guide renderer](DEVELOPMENT.md#player-guides-and-quick-start) are bundled. Local Help and guides work through the launcher without a CDN. Analytics and external links still need internet access.
 - Mode-specific practice/playback hand choices are in-memory; persistent routing flags and score-local assignments are separate. See [Scores and storage](SCORES_AND_STORAGE.md) for actual backup/reset behavior.
 - Smaller keyboard sizes derive symmetric pitch ranges rather than configurable device endpoints. Verify the physical key range before assuming every keyboard with that key count fits the model.
 
