@@ -137,6 +137,13 @@ async function main() {
         await openPdfMenu(page);
         await audit('scores-panel','PDF');
         assert(await el('pdf-page').isHidden());
+        assert.equal(await page.locator('#pdf-menu details').count(),0);
+        assert(await el('pdf-cleanup').isVisible());
+        assert(await el('pdf-create-score').isVisible());
+        assert.deepEqual(await page.locator('#pdf-menu button:visible').evaluateAll(nodes=>nodes.map(b=>b.id)),[
+            'pdf-start-marking','pdf-start-order','pdf-resume-positions',
+            'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-cleanup','pdf-create-score'
+        ]);
         assert(await el('pdf-show-beats').getAttribute('aria-description'));
         assert(await el('pdf-clear-boxes').isEnabled());
         assert(await el('pdf-clear-notes').isDisabled());
@@ -153,9 +160,9 @@ async function main() {
                 });
                 return {x:bounds.x,right:bounds.right,overflow:menu.scrollWidth-menu.clientWidth,centers};
             });
-            const [edit,box,beat,notes,clearBoxes,clearNotes,reset] = data.centers;
+            const [edit,box,beat,notes,space,clearBoxes,clearNotes,reset] = data.centers;
             if (data.x<0 || data.right>width || data.overflow>1 ||
-                !(edit<box && box<beat && beat<notes && notes<clearBoxes && clearBoxes===clearNotes && clearNotes<reset)) issues[width]=data;
+                !(edit<box && box<beat && beat<notes && notes<space && space<clearBoxes && clearBoxes===clearNotes && clearNotes<reset)) issues[width]=data;
         }
         await el('pdf-resume-positions').click();
         await audit('pdf-cursor-setup');

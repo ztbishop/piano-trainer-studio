@@ -104,7 +104,7 @@ async function main() {
     async function forget(accept) {
         await openPdfMenu(page);
         const button = el('pdf-forget');
-        assert.equal(await el('pdf-advanced').evaluate(tools=>tools.open),false);
+        assert(await el('pdf-start-marking').isVisible());
         assert(await button.isEnabled());
         const bounds = await button.boundingBox();
         assert(bounds && bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width);
@@ -118,11 +118,13 @@ async function main() {
         });
         await button.click();
         assert.match(await dialog,/grand-staff-repeat\.pdf/);
+        assert(await el('pdf-start-marking').isVisible(),'Reset and cancellation keep the PDF menu open');
     }
     const cachedPairs = () => page.evaluate(() => Object.fromEntries(
         Object.entries(localStorage).filter(([key]) => key.startsWith('pt_companionPDF_v1_'))));
     async function expectFreshMap() {
-        assert(await el('pdf-find').isVisible());
+        assert(await el('pdf-tools').isHidden());
+        assert(await el('pdf-view').isVisible());
         assert.equal(await el('pdf-page').inputValue(),'1');
         for (const id of ['pdf-clear-boxes','pdf-clear-notes','pdf-forget']) assert(await el(id).isDisabled());
         assert.equal(await el('pdf-measure').inputValue(),'1');
@@ -222,8 +224,14 @@ async function main() {
         await require('./pdf-excerpts.cjs')(page,save,openScore,attach);
         await page.context().close();
         await profile();
-        await midi(fixture('mid')); await attach(); await scan();
-        await openPdfMenu(page); await el('pdf-start-order').click(); await range(3,4,1);
+        await midi(fixture('mid')); await attach();
+        assert(await el('pdf-find').isVisible(),'Initial attachment offers marking automatically');
+        await scan();
+        await el('pdf-toggle').click();
+        await page.getByRole('button',{name:'Notation',exact:true}).click();
+        await openPdfMenu(page); await el('pdf-start-order').click();
+        assert(await el('pdf-view').isVisible());
+        await range(3,4,1);
         const originalCache = await cachedPairs();
         assert.equal(Object.keys(originalCache).length,1);
         await page.setViewportSize({width:390,height:844});
@@ -233,14 +241,32 @@ async function main() {
         await el('pdf-page').selectOption('2');
         await el('pdf-find-page').click();
         await el('pdf-use').waitFor({state:'visible'});
+        const draft = await el('pdf-boxes').innerHTML();
+        assert(draft.length>0);
+        await forget(false);
+        await el('pdf-start-marking').click();
+        assert.equal(await el('pdf-page').inputValue(),'2');
+        assert(await el('pdf-use').isVisible());
+        assert.equal(await el('pdf-boxes').innerHTML(),draft,'Returning to Mark measures preserves the review');
         await forget(true);
         await expectFreshMap();
-        assert.deepEqual(await cachedPairs(),{});
+        const emptyPair = JSON.parse((await cachedPairs())[Object.keys(originalCache)[0]]);
+        assert.deepEqual(emptyPair.boxes,{});
+        assert.deepEqual(emptyPair.mapping,[1,2,3,4,5,6]);
+        await el('pdf-start-marking').click();
+        assert(await el('pdf-find').isVisible());
+        assert.equal(await el('pdf-page').inputValue(),'1');
+        await el('pdf-map').click();
         assert.deepEqual(await scores(),[]);
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
         await midi(fixture('mid')); await attach(); await expectFreshMap();
         await page.setViewportSize({width:1160,height:800});
+        await el('pdf-toggle').click();
+        await page.getByRole('button',{name:'Notation',exact:true}).click();
+        await openPdfMenu(page);
+        await el('pdf-start-marking').click();
+        assert(await el('pdf-find').isVisible());
         await scan();
         await openPdfMenu(page);
         await el('pdf-start-order').click(); await range(3,4,1); await range(5,6,3);
@@ -292,10 +318,13 @@ async function main() {
         await page.locator('#pdf-toggle').click();
         await page.getByRole('button', {name:'Notation', exact:true}).click();
         await forget(true); await expectFreshMap();
-        assert.deepEqual(await cachedPairs(),{[pairA]:beforeForget[pairA]});
+        const afterForget = await cachedPairs();
+        assert.equal(afterForget[pairA],beforeForget[pairA]);
+        const pairB = Object.keys(beforeForget).find(key=>key!==pairA);
+        assert.deepEqual(JSON.parse(afterForget[pairB]).boxes,{});
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
-        await openScore('Piano B', true); await expectFreshMap();
+        await openScore('Piano B'); await expectFreshMap();
         assert.deepEqual((await scores()).find(s=>s.id===second.id).pdf,{...second.pdf,boxes:{}});
         assert.deepEqual((await scores()).find(s=>s.id===first.id).pdf,corrected);
         assert.equal(await assetCount(),1);

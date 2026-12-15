@@ -117,7 +117,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 - [x] **Review a whole PDF scan at once.** Numbered boxes appear across all printed pages before saving. A single acceptance saves the draft, including optional page corrections. [Workflow](COMPANION_PDF.md#correct-the-printed-boxes)
 
-- [x] **Reset all PDF markings for one score/PDF pair.** The PDF menu clears the active pair’s boxes, note positions and repeat overrides and reopens the marking editor. [Workflow](COMPANION_PDF.md) · [Regression checks](DEVELOPMENT.md#companion-pdf-checks)
+- [x] **Reset all PDF markings for one score/PDF pair.** The PDF menu clears the active pair’s boxes, note positions and repeat overrides and leaves **Mark measures** available in the open menu. [Workflow](COMPANION_PDF.md) · [Regression checks](DEVELOPMENT.md#companion-pdf-checks)
 - [x] **Full-height companion PDF reader.** The view switch stays beside Scores. Page navigation, marking and repeat-visit selection are in Scores → PDF. [Reader workflow](COMPANION_PDF.md) · [Desktop and phone layout checks](DEVELOPMENT.md#companion-pdf-checks)
 - [x] **Companion PDF with digital score.** Local MuseScore PDF/MIDI and MusicXML regression covers paired staves, a resting hand, editable boxes, range and single-visit corrections, an unmapped passage, second-pass seeking, loops and Wait grading. [Acceptance procedure](DEVELOPMENT.md#companion-pdf-checks)
 - [ ] **Owner acceptance.** Try a publisher's piano part with printed first and second endings and an imperfect scan. Check touch editing on iPad and play with physical MIDI. Review the extra suggested box in the three-measure Guitar Pro smoke fixture. [Observed results](DEVELOPMENT.md#companion-pdf-checks)
@@ -187,9 +187,11 @@ Maintenance evidence: [review recommendations](CODE_REVIEW_2026-10-20.md#mainten
 
 ## Completed or superseded work
 
+- [x] Match Guitar Trainer’s PDF action order. Keep measure setup visible, flatten scan commands and return to reading on reset. [Controls and persistence](DEVELOPMENT.md#pdf-placement-and-menu-checks)
+
 - [x] Put both clear actions and the full reset directly in the PDF menu. Keep page selection in the marking toolbar and explain automatic beat markers briefly after setup. [Menu checks](DEVELOPMENT.md#pdf-placement-and-menu-checks)
 
-- [x] Offer automatic and manual note placement for every playable format, label PDF grading feedback and group advanced PDF tools. Reorganize Practice, Audio / Routing, Settings, Tempo and library actions. [Coverage](DEVELOPMENT.md#pdf-placement-and-menu-checks)
+- [x] Offer automatic and manual note placement for every playable format, label PDF grading feedback and expose the scan tools directly. Reorganize Practice, Audio / Routing, Settings, Tempo and library actions. [Coverage](DEVELOPMENT.md#pdf-placement-and-menu-checks)
 
 - **[Start screen](UI_CONTROLS.md#menu-organization-and-status).** Placed the Guitar Trainer Studio link below the file formats with a short note about stringed instruments and multimedia sync. Checked its new-tab target in Chrome at 320, 390 and 1280 px.
 

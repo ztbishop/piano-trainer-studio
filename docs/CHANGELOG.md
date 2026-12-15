@@ -2,6 +2,8 @@
 
 ## December 14, 2026 — PDF note placement and clearer menus
 
+- Aligned the PDF menu with Guitar Trainer. **Mark measures** stays visible even during editing. Reset returns to reading mode and keeps the PDF menu open. New pairs still start measure setup. Cleanup and practice score creation are direct actions. Verified reset, cancellation, draft re-entry, library persistence, scanning and menu appearance in isolated Chrome. [Checks](DEVELOPMENT.md#pdf-placement-and-menu-checks)
+
 - Follow-up after owner review. Put **Clear measure boxes…**, **Clear note positions…** and **Reset all PDF markings…** directly under **Scores → PDF**. Keep the page selector in the marking toolbar, move the two marker descriptions into accessible tooltips and introduce automatic beats briefly after the first boxes.
 
 - **Scores → PDF** offers separate automatic and manual placement for mapped measures in all supported playable formats, including converted MIDI. The menu says **Add note positions…** before the first save and **Edit note positions…** afterward. Saved corrections take priority. **Beat markers & feedback** explains live and paused grading marks. Short dashed markers show estimates.

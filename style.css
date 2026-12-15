@@ -412,7 +412,7 @@ fieldset label {
 }
 .scores-tools summary::-webkit-details-marker { display: none; }
 .scores-tools summary::after { content: '▾'; }
-.scores-tools[open] > summary::after, #pdf-advanced[open] > summary::after { transform: rotate(180deg); }
+.scores-tools[open] > summary::after { transform: rotate(180deg); }
 .scores-tools-list {
     position: absolute;
     z-index: 3;
@@ -5709,17 +5709,24 @@ details.menu-section > summary {
     margin: 4px 0; min-width: 0; padding: 4px 0 10px; border: 0;
     border-block: 1px solid #87929c80;
 }
-#pdf-marker-controls[hidden], #pdf-advanced > [hidden] { display: none; }
+#pdf-marker-controls[hidden], #pdf-menu button[hidden] { display: none; }
 #pdf-marker-controls legend { font-weight: 600; padding: 0 6px; }
-#pdf-marker-controls label { display: flex; align-items: center; gap: .45rem; min-height: 38px; cursor: pointer; }
-#pdf-marker-controls .pdf-placement-actions { margin-block: .25rem .125rem; }
-#pdf-menu { padding: 8px; max-height: 64dvh; overflow: auto; overscroll-behavior: contain; }
-#pdf-menu:has(#pdf-marker-controls:not([hidden])) { width: min(28rem, calc(75vw - 4rem)); }
-#pdf-advanced > button { width: 100%; margin-top: 4px; }
-#pdf-advanced > summary, #pdf-scan-tools > summary {
+#pdf-marker-controls label { display: flex; align-items: center; gap: .45rem; min-height: 32px; margin-block: 0; padding-block: 0; cursor: pointer; }
+@media (pointer: coarse) { #pdf-marker-controls label { min-height: 40px; } }
+#pdf-display-controls { justify-content: space-between; }
+#pdf-display-controls select { min-width: 0; max-width: 55%; }
+#pdf-clear-controls { margin-top: .25rem; padding-top: .5rem; border-top: 1px solid #87929c80; }
+#pdf-clear-controls button:enabled { color: #9a2929; }
+:root[data-appearance='dark'] #pdf-clear-controls button:enabled { color: #ffbdbd !important; }
+#pdf-forget { grid-column: 1 / -1; }
+#pdf-menu button { min-width: 0; white-space: normal; height: auto; }
+#pdf-menu {
+    width: min(29rem, calc(75vw - 4rem)); max-height: 73dvh;
+    padding: 8px; overflow: auto; overscroll-behavior: contain;
+}
+#pdf-scan-tools > summary {
     min-height: 44px; align-content: center; font-size: .9rem; cursor: pointer;
 }
-#pdf-advanced > summary { justify-content: space-between; padding-inline: .65rem; }
 #pdf-cursor-setup {
     width: min(30rem, 92vw); max-height: 92dvh; overflow: auto; box-sizing: border-box;
     padding: 1.1rem; border: 1px solid #87929c; border-radius: .6rem;
@@ -5738,7 +5745,11 @@ details.menu-section > summary {
 #pdf-scan-tools { margin-top: .6rem; border-top: 1px solid #87929c80; }
 #pdf-cursor-setup #pdf-close-setup { margin-top: 1rem; }
 @media (max-width: 560px) {
-    #pdf-menu, #pdf-menu:has(#pdf-marker-controls:not([hidden])) { width: min(28rem, calc(100vw - 4rem)); }
+    #pdf-menu { width: min(29rem, calc(100vw - 4rem)); max-height: 64dvh; gap: 3px; padding: 6px; }
+    #pdf-menu .pdf-placement-actions button { padding-block: 4px; }
+    #pdf-marker-controls { margin: 0; padding-block: 3px 6px; gap: 1px; }
+    #pdf-marker-controls label { min-height: 36px; }
+    #pdf-clear-controls { margin-top: 2px; padding-top: 5px; }
 }
 @media (max-width: 380px) {
     #pdf-menu .pdf-placement-actions button { min-width: 0; padding-inline: 4px; overflow-wrap: anywhere; }

@@ -458,10 +458,7 @@ function initPdfCompanion() {
     return {boxes, mapping, noteAnchors, showMeasureBoxes, showBeatGuide, showAutomaticNotes};
   }
   function updateMarkerControls() {
-    const tools = byId('advanced');
-    if (tools.querySelector('summary').hidden !== !pdf) tools.open = !pdf;
-    tools.querySelector('summary').hidden = !pdf;
-    byId('marker-controls').hidden = !pdf;
+    byId('reading-controls').hidden = byId('marker-controls').hidden = !pdf;
     pagesRoot.classList.toggle('hide-measure-boxes', !showMeasureBoxes);
     pagesRoot.classList.toggle('hide-beat-guide', !showBeatGuide);
     const guides = savedGuides();
@@ -483,16 +480,13 @@ function initPdfCompanion() {
     const updated = await ScoreLibrary.updatePdfMapping(boundScoreId, attachedHash, savedBoxes, savedMapping, options);
     if (!updated) throw Error('The saved attachment changed. Reopen the score.');
   }
-  function rememberBoxes({forgetLocal = false} = {}) {
+  function rememberBoxes() {
     editRevision++;
     updateMarkerControls();
-    if (key) {
-      if (forgetLocal) appLocalStorage.removeItem(key);
-      else appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource}));
-    }
+    if (key) appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource}));
   }
-  function saveBoxes(options) {
-    rememberBoxes(options);
+  function saveBoxes() {
+    rememberBoxes();
     if (boundScoreId && AppState.currentScoreLibraryId === boundScoreId) {
       const version = generation, revision = editRevision;
       pendingMapping = persistMapping(markerData()).catch(error => {
@@ -659,6 +653,7 @@ function initPdfCompanion() {
     measure.closest('label').hidden = overview && !scoreReview.groups;
     action.closest('label').hidden = overview;
     mark.hidden=byId('order').hidden=!!scoreReview || !!selection;
+    byId('start-order').disabled = mark.hidden;
     sheet.hidden=!editing || overview;
     pagesRoot.classList.toggle('score-preview',overview);
     byId('number-label').textContent=selection || scoreReview?.groups ? 'Selection starts at' : proposals?'First measure':'Measure';
@@ -943,7 +938,6 @@ function initPdfCompanion() {
   }
   function sync() {
     display(pdf ? mode : null);
-    byId('reading-controls').hidden = view.hidden || editing;
     if (!pdf || !visits.length) return;
     const number = mapping[currentVisit];
     const rangeKey = document.getElementById('check-looper').checked ?
@@ -1081,7 +1075,8 @@ function initPdfCompanion() {
       displayTime = osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue;
       mode = initialView; updateAttachStatus(''); hideToolbarPanels();
       const offerScan = createdFromScan && scanXml && !savedGuides().length;
-      setEditing(mode === 'pdf' && (offerScan || (!Object.keys(boxes).length && showNotes.disabled)));
+      // An empty saved map is a deliberate reset. Only new pairs need initial setup.
+      setEditing(mode === 'pdf' && (offerScan || !saved));
       currentVisit = visitIndex(visits, osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
       sync();
       window.ScoresUI?.updateScoresActionButtonsState();
@@ -1207,13 +1202,27 @@ function initPdfCompanion() {
     reader.refreshNotePositions();
     saveBoxes();
   };
+  function confirmClear(question, details) {
+    if (!attachedFile) return false;
+    const libraryNote = boundScoreId && boundScoreId === AppState.currentScoreLibraryId
+      ? ' This also updates this library entry.' : '';
+    return window.confirm(question+'\n\n'+details+libraryNote+'\n\n'+AppState.currentScoreTitle+'\n'+attachedFile.name);
+  }
+  function readAfterClear(resetPage = false) {
+    if (mode === 'notation') mode = 'pdf';
+    setEditing(false);
+    if (resetPage) goPage(1, false);
+    sync();
+    if (resetPage) scroll.scrollTo(0, 0);
+    byId('start-marking').focus({preventScroll:true});
+  }
   function clearMarkers(kind) {
     const clearingBoxes = kind === 'boxes';
-    const prompt = clearingBoxes ? 'Clear all measure boxes' : 'Clear all saved note positions';
-    if (!attachedFile || !window.confirm(prompt+' for “'+AppState.currentScoreTitle+'” with “'+attachedFile.name+'”?')) return;
+    const confirmed = clearingBoxes
+      ? confirmClear('Clear all measure boxes?', 'Saved note positions and repeat mappings will stay.')
+      : confirmClear('Clear all saved note positions?', 'Measure boxes and repeat mappings will stay.');
+    if (!confirmed) return;
     pausePlaybackFromToolbar();
-    endReview();
-    clearBeats();
     if (clearingBoxes) {
       for (const number of Object.keys(boxes)) removeBox(number);
     } else {
@@ -1222,47 +1231,38 @@ function initPdfCompanion() {
       showAutomaticNotes = false;
     }
     saveBoxes();
-    reader.populate(boxes,boxElement,noteAnchors);
-    paintBoxes();
-    reviewControls();
-    sync();
+    readAfterClear();
   }
   byId('clear-boxes').onclick = () => clearMarkers('boxes');
   byId('clear-notes').onclick = () => clearMarkers('notes');
   byId('forget').onclick = () => {
-    if (!attachedFile) return;
-    const libraryNote = boundScoreId && boundScoreId === AppState.currentScoreLibraryId
-      ? ' This also resets the markings on this library entry.' : '';
-    if (!window.confirm('Forget all measure boxes, note positions and custom repeat mappings for “' +
-        AppState.currentScoreTitle + '” with “' + attachedFile.name + '”?' + libraryNote +
-        ' The PDF will stay attached.')) return;
-    hideToolbarPanels(true);
+    if (!confirmClear('Reset all PDF markings for this score and PDF?',
+        'This clears all measure boxes, note positions and custom repeat mappings. The PDF stays attached.')) return;
     pausePlaybackFromToolbar();
     boxes = {};
     noteAnchors = {}; showMeasureBoxes = true; showBeatGuide = true; showAutomaticNotes = false;
     mapping = visits.map(visit => visit.measure);
-    saveBoxes({forgetLocal:true});
+    saveBoxes();
     describeRangeChoices(0, visits.length - 1);
     byId('from').value = byId('through').value = byId('first').value = '1';
     byId('first').length = measure.length = osmd.Sheet.SourceMeasures.length;
     measure.value = '1';
-    reader.populate(boxes, boxElement);
     loopKey = undefined;
-    if (mode === 'notation') mode = 'pdf';
-    goPage(1, false);
-    setEditing(true);
-    sync();
-    scroll.scrollTo(0, 0);
-    mark.focus({preventScroll:true});
+    readAfterClear(true);
   };
   byId('start-marking').onclick = () => {
     const viewedPage = page;
     hideToolbarPanels(true);
     pausePlaybackFromToolbar();
-    if (page !== viewedPage) goPage(viewedPage);
-    selectPageMeasure(page);
-    setEditing(true); sync();
-    mark.focus({preventScroll:true});
+    if (mode === 'notation') mode = 'pdf';
+    // Re-entering an open editor must not discard a scan or selected areas.
+    if (!editing) {
+      if (page !== viewedPage) goPage(viewedPage);
+      selectPageMeasure(page);
+      setEditing(true);
+    }
+    sync();
+    (mark.hidden ? pageSelect : mark).focus({preventScroll:true});
   };
   mark.onclick = finishMarking;
   autoScroll.addEventListener('change', () => {
@@ -1274,6 +1274,7 @@ function initPdfCompanion() {
   };
   byId('start-order').onclick = () => {
     hideToolbarPanels(true);
+    if (mode === 'notation') { mode = 'pdf'; sync(); }
     byId('order').open = true;
     byId('from').focus({preventScroll:true});
   };

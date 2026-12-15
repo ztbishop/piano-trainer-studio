@@ -124,7 +124,7 @@ Open:
 
 #### Photos and scans
 
-Use **Scores → Open File** for one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images on the score. Choose **Scores → PDF → Advanced PDF tools → Clean up scanned PDF…** to straighten a PDF. Review the crop and page order before marking measures. [Prepare sheet music](docs/COMPANION_PDF.md#photos-and-scans)
+Use **Scores → Open File** for one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images on the score. Choose **Scores → PDF → Clean up scanned PDF…** to straighten a PDF. Review the crop and page order before marking measures. [Prepare sheet music](docs/COMPANION_PDF.md#photos-and-scans)
 
 #### If you only have a piano PDF
 
@@ -132,7 +132,7 @@ With Audiveris installed, **Piano Trainer - Desktop** can turn a printed PDF int
 
 The launcher adjusts the scan resolution for unusually large printed pages and attaches the original PDF. If the trainer asks for an updated launcher, close the running **Piano Trainer - Desktop**, start it again from the updated project, and refresh the browser tab.
 
-1. Start the desktop launcher. Choose **Scores → Open File** and pick your PDF, or drop it into the empty notation pane. Choose **Create practice score (experimental)**. You can also start from **Scores → PDF → Advanced PDF tools → Create practice score (experimental)…**. If you already have a matching digital score open, **Attach to current score** uses the PDF as your printed page.
+1. Start the desktop launcher. Choose **Scores → Open File** and pick your PDF, or drop it into the empty notation pane. Choose **Create practice score (experimental)**. You can also start from **Scores → PDF → Create practice score (experimental)…**. If you already have a matching digital score open, **Attach to current score** uses the PDF as your printed page.
 2. Choose a movement if prompted. Review warnings about missing measures, timing or unfinished octave markings. **Save Audiveris MXL** keeps the original export for corrections. Choose **Open practice score** (or **Open movement as score**). Piano Trainer attaches the original PDF and uses the same scan to propose measure boxes and positions for its moving note guide. Choose **Save positions** to use them or **Cancel** to practice without them. To return to the review, choose **Scores → PDF → Adjust note positions… → Use existing scan**.
 3. Follow the **digital score** for Wait for Me and grading. Use **View → Side by side** to compare it with the PDF at a slow tempo. Check both hands, rhythms, ties and repeat endings. A warning that playback skips measures means those bars have no visit in the digital score. Correct its repeats or open a trusted score for grading. Choose **Scores → Save to Library** to keep the score, PDF and saved highlights together. [Companion PDF guide](docs/COMPANION_PDF.md)
 
@@ -326,7 +326,7 @@ If browser storage is unavailable, the app warns you and keeps preference change
 - **Current score** identifies the loaded song and whether it is saved, a demo, or temporary.
 - With a companion PDF attached, choose **View → Notation**, **PDF**, or **Side by side** beside **Scores**. Both panes follow the same practice session. Adjust notation zoom in **Display** and PDF zoom below the printed page. [Companion PDF guide](docs/COMPANION_PDF.md)
 - In **Scores → PDF → Practice markers**, keep **Measure box** on and turn off **Beat markers & feedback** and **Precise note cursor** to follow just the measure. This can help if the PDF includes different parts. The PDF remembers these choices. Turn beat feedback back on to review mistakes. Hiding it keeps your grading and saved positions intact.
-- In **Scores → PDF**, use **Clear measure boxes…** or **Clear note positions…** to remove just one kind of marking. **Reset all PDF markings…** clears both and resets custom repeat assignments for this score and PDF. Each action asks for confirmation.
+- In **Scores → PDF**, use **Clear measure boxes…** or **Clear note positions…** to remove just one kind of marking. **Reset all PDF markings…** clears both and resets custom repeat assignments for this score and PDF. Each action asks for confirmation and keeps the menu open. Choose **Mark measures** when you want to start again.
 - To **add or replace a PDF**, choose **Scores → PDF → Attach PDF or images…**, then **Scores → Save to Library**. If a directly opened score matches several library copies, choose the destination by folder and title. Check both filenames before choosing **Replace PDF**. This also replaces that entry’s markings and repeat assignments. **Save a copy** keeps the existing edition.
 - **Measure alignment edits save automatically** once the PDF is saved with the library score. You can draw or remove a box, move a barline, or change a repeat assignment and return to practice. **Find boxes in score** previews numbered boxes on every page. Scroll through the PDF, optionally choose **Correct this page**, then save the entire scan with **Use score boxes**.
 - **Import to library…** uses the selected folder (Unfiled from All Scores or Demo Scores), shows progress, skips exact saved duplicates, and reports individual failures while continuing the batch.

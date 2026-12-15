@@ -207,37 +207,38 @@
                             <summary>PDF</summary>
                             <div class="scores-tools-list" id="pdf-menu">
                                 <div id="pdf-reading-controls" hidden>
-                                    <label>Space above staff <select id="pdf-scroll-space">
-                                        <option value="compact">Compact</option>
-                                        <option value="standard" selected>Standard</option>
-                                        <option value="extra">Extra</option>
-                                    </select></label>
-                                    <label id="pdf-position" hidden>Score visit <select id="pdf-visit"></select></label>
                                     <div class="pdf-placement-actions">
                                         <button type="button" id="pdf-start-marking">Mark measures</button>
                                         <button type="button" id="pdf-start-order">Map repeats and endings</button>
                                     </div>
+                                    <label id="pdf-position" hidden>Score visit <select id="pdf-visit"></select></label>
                                 </div>
                                 <fieldset id="pdf-marker-controls" hidden>
                                     <legend>Practice markers</legend>
                                     <button id="pdf-resume-positions" type="button" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
                                     <label><input id="pdf-show-boxes" type="checkbox"> Measure box</label>
-                                    <label title="Pause to review mistakes above the music. Dashed marks are approximate."><input id="pdf-show-beats" type="checkbox" aria-description="Pause to review mistakes above the music. Dashed marks are approximate." checked> Beat markers &amp; feedback</label>
-                                    <label title="Follows matched notes and skips uncertain positions."><input id="pdf-show-notes" type="checkbox" aria-description="Follows matched notes and skips uncertain positions."> Precise note cursor</label>
-                                    <div class="pdf-placement-actions">
+                                    <label title="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."><input id="pdf-show-beats" type="checkbox" aria-description="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate." checked> Beat markers &amp; feedback</label>
+                                    <label title="The vertical line follows matched notes."><input id="pdf-show-notes" type="checkbox" aria-description="The vertical line follows matched notes."> Precise note cursor</label>
+                                    <label id="pdf-display-controls">Space above staff
+                                        <select id="pdf-scroll-space">
+                                            <option value="compact">Compact</option>
+                                            <option value="standard" selected>Standard</option>
+                                            <option value="extra">Extra</option>
+                                        </select>
+                                    </label>
+                                    <div id="pdf-clear-controls" class="pdf-placement-actions">
                                         <button id="pdf-clear-boxes" type="button" title="Keep saved note positions and repeat mappings">Clear measure boxes…</button>
                                         <button id="pdf-clear-notes" type="button" title="Keep measure boxes and repeat mappings">Clear note positions…</button>
+                                        <button id="pdf-forget" type="button" title="Clear measure boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
                                     </div>
-                                    <button id="pdf-forget" type="button" title="Clear measure boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
                                 </fieldset>
                                 <button type="button" id="pdf-attach" disabled>Attach PDF or images…</button>
-                                <details id="pdf-advanced" open>
-                                    <summary hidden>Advanced PDF tools</summary>
+                                <div class="pdf-placement-actions">
                                     <button type="button" id="pdf-cleanup" aria-haspopup="dialog">Clean up scanned PDF…</button>
                                     <input type="file" id="pdf-cleanup-file" accept=".pdf,application/pdf" hidden>
                                     <button type="button" id="pdf-create-score" title="Audiveris can miss measures and misread notes. Check each passage before grading." hidden>Create practice score (experimental)…</button>
                                     <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
-                                </details>
+                                </div>
                             </div>
                         </details>
                         <details class="scores-tools" name="scores-tools">

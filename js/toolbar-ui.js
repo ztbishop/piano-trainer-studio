@@ -122,6 +122,8 @@ document.addEventListener('click', event => {
     if (!event.target.closest('.scores-tools')) closeScoreTools();
 });
 scoresPanel?.addEventListener('click', event => {
+    // Clearing markings updates the open PDF menu, including on cancellation.
+    if (event.target.closest('#pdf-clear-controls')) return;
     const menu = event.target.closest('.scores-tools-list button')?.closest('.scores-tools');
     if (menu) {
         menu.open = false;

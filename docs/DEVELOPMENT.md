@@ -6,7 +6,7 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## PDF placement and menu checks
 
-December 14 follow-up. Checked scrolling to the second page before entering Mark measures, visible clear actions with Advanced closed, independent confirmations and full reset, library persistence, and responsive light and dark menus. The four Chrome suites were `companion-pdf`, `pdf-marker-controls`, `library-pdf` and `menu-appearance` under `tests/*-browser.cjs`. Check the brief beat hint on first accepting measure boxes and confirm that reopening corrections leaves it out. No hardware or fresh Audiveris conversion was needed for these menu checks.
+December 14 follow-up. Checked scrolling to the second page before entering Mark measures, direct access to the scan and clear actions, independent confirmations and full reset, library persistence, and responsive light and dark menus. The four Chrome suites were `companion-pdf`, `pdf-marker-controls`, `library-pdf` and `menu-appearance` under `tests/*-browser.cjs`. Check the brief beat hint on first accepting measure boxes and confirm that reopening corrections leaves it out. No hardware or fresh Audiveris conversion was needed for these menu checks.
 
 December 14, 2026. For automatic placement, attach a matching PDF and map its measures. Try **Find notes automatically**, review the proposed locations and save. Reopen **Edit note positions…**, correct one point, then search again. Check that it keeps the correction and fills the remaining gaps. Check that cancelling leaves the saved points alone. Try **Place manually…** as well. Check the independent cursor and beat marker switches during playback, pause and review. A dashed mark indicates estimated timing.
 
@@ -546,7 +546,7 @@ The library PDF regression also runs `tests/pdf-excerpts.cjs` using the annotate
 
 After the scan, the browser regression checks the numbered draft on both pages, scrolls to the second page before saving, and verifies the numbering on both pages after a first-page correction. One acceptance returns to the full-height reader. A separate Chrome check with the Arirang Fantasy MIDI and eight-page TAB PDF started the scan from page eight, previewed 145 boxes and accepted them in one action in an isolated profile.
 
-The library PDF browser regression exercises **Reset all PDF markings** on a MIDI/PDF pair opened from disk, checks cancellation, reloads the blank editor, and rescans. With two saved arrangements sharing one PDF, it resets one from notation view and verifies the other arrangement’s saved and cached markings and the shared PDF survive.
+The library PDF browser regression exercises **Reset all PDF markings** on a MIDI/PDF pair opened from disk, checks that cancellation preserves the draft, reloads the empty map in reading mode, then chooses **Mark measures** to rescan. With two saved arrangements sharing one PDF, it resets one from notation view and verifies the other arrangement’s saved and cached markings and the shared PDF survive.
 
 The menu regression checks that the PDF viewport fills the score pane at 1160 and 390 CSS pixels, opens page two from Scores → PDF, marks the page in view and returns to reading. It also exercises repeat-visit selection through the menu and full-height reading after whole-score acceptance.
 

@@ -46,9 +46,13 @@ async function main() {
     async function clear(kind, accept=true) {
       await menu();
       p.once('dialog',d=>accept?d.accept():d.dismiss());
-      assert(!await p.locator('#pdf-advanced').evaluate(tools=>tools.open));
       assert(await p.locator('#pdf-menu #pdf-clear-'+kind).isVisible());
       await p.locator('#pdf-clear-'+kind).click();
+      assert(await p.locator('#pdf-start-marking').isVisible());
+      if (accept) {
+        assert(await p.locator('#pdf-tools').isHidden());
+        assert(await p.locator('#pdf-clear-'+kind).isDisabled());
+      }
     }
     async function play() {
       if (await p.locator('#scores-panel').isVisible()) await p.locator('#btn-scores').click();
