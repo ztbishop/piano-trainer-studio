@@ -44,7 +44,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 - Cross-staff suggestions require user selection; the module does not silently switch to voice mode.
 - [Hand preview](UI_CONTROLS.md#hand-preview) is optional. It shows all parts while editing and uses the same assignment rules on a draft. Only Done applies its roles to practice.
 - Assignments persist in localStorage under a content fingerprint, not the filename. Valid canonical XML retains existing keys; failed extraction uses the original source contents with a separate identity and staff-only fallback. No usable source means temporary assignments. Changing source content can produce a different identity; see [storage semantics](SCORES_AND_STORAGE.md#handvoice-roles).
-- Settings backups include hand-assignment entries. Library backup and settings backup serve different purposes.
+- Library backups and folder exports carry saved hand assignments and overrides for the music they contain. Settings backups include all saved assignments. [Transfer rules](SCORES_AND_STORAGE.md#practice-data-in-library-transfers)
 - Assignment changes pause active playback and refresh expected notes, preview state, and visuals.
 
 ## Constraints and limitations

@@ -12,6 +12,12 @@ Both passed with isolated profiles. The Grand staff repeat study with an attache
 
 Chrome also passed the practice UI, menu appearance, startup, live input simulation, count-in, voice fill, track visibility, measure shading, transposition, PDF companion, divider and notation layout checks. Node checks covered hosting, settings backups, playback lifecycle and transport guidance. Browser emulation leaves touch comfort on a physical iPad, Safari, real MIDI, LED and audible output for local acceptance.
 
+## Hand assignment backup checks
+
+December 15, 2026. Run [practice transfers](../tests/practice-transfer-browser.cjs) and [hand overrides](../tests/hand-overrides-browser.cjs) in disposable Chrome profiles. Check that **Done** confirms a changed assignment, a failed write reports temporary changes and unchanged drafts and Cancel stay quiet. The transfer test covers full and folder scope, saved versus draft assignments, older backups, invalid records, denied storage, quota errors and edits between preview and import. [Transfer rules](SCORES_AND_STORAGE.md#practice-data-in-library-transfers)
+
+In both *Clair de Lune* MXL files, saved the [measure 27 and A♭3 test choices](#hand-override-checks). Exported both under the same title with a second copy of the duet. The library backup contained two assignment records for three scores. A folder export of the duet contained only its assignment. After importing the full backup in a fresh profile, all three entries reopened with the original roles and both overrides. Inspected the confirmation at 1280 and 320 px and the import dialog and report at 390 px.
+
 ## Hand override checks
 
 December 15, 2026. Run [hand overrides](../tests/hand-overrides-browser.cjs) with a local server, Playwright and Chrome. It covers adjacent chord pitches, note priority over a measure, unrelated voices, single-hand targets, a tie across the barline, repeats, reopen, review and clearing. [Settings backup](../tests/settings-backup.cjs) checks optional override keys, round trips and rejection before writing. See the [assignment rules](SCORES_AND_STORAGE.md#handvoice-roles).
@@ -713,7 +719,7 @@ Run checks relevant to the changed area. Timing/input/rendering changes need the
 | Wait for Me | Required chord notes must all be satisfied before progression. Wrong input cannot release the wait. Rests/inactive-hand gaps do not deadlock. Saved routing preferences survive mode changes. |
 | Follow Me | Exactly one practiced hand and opposite-hand playback. Test on-time/late input, early input, repeated notes, rests, and cross-hand timeline gaps. Already-satisfied early notes advance without deadlock or false wrong-note classification. |
 | Navigation/timing | Backward repeats and first/second endings have no added stall or playback burst. Test pickup measures, long final notes, ties, click-to-start, loops, count-in, and metronome handoff. |
-| Hand assignment | Staff and voice modes, cross-staff voices, multiple parts with reused voice IDs, accompaniment/ignore, missing-voice fallback, persistence on reopening, and settings backup/restore. Assignment changes stop queued playback and refresh colors/expected notes. |
+| Hand assignment | Staff and voice modes, cross-staff voices, multiple parts with reused voice IDs, accompaniment/ignore, missing-voice fallback, persistence on reopening, settings backup/restore and [library transfers](#hand-assignment-backup-checks). Assignment changes stop queued playback and refresh colors/expected notes. |
 | Audio/MIDI | Device/channel selection, reconnect, velocity-zero note-off, virtual input, routing controls, pause/reset cleanup without stuck notes, and audio recovery after minimizing/focus changes. |
 | Transpose | Key/semitone changes and reset; notation, playback pitch, expected notes, hand assignments, library identity, and loop behavior remain coherent. |
 | Library/settings | Starter import, add/open/rename/move, folders, bulk import, both backup types, and restore preserve data. Test intentional deletions only with disposable data. |

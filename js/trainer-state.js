@@ -375,6 +375,7 @@ function clearSavedPreferences() {
     appLocalStorage.replace({}, [...RESETTABLE_PREFERENCE_KEYS, FIRST_RUN_INIT_STORAGE_KEY]);
 }
 
+const HAND_ASSIGNMENT_PREFERENCE_KEY = /^pt_handAssignment_v1_[a-f0-9]{32}$/;
 const SCORE_LOOP_PREFERENCE_KEY = /^pt_scoreLoop_v1_[a-f0-9]{32}$/;
 const INSTRUMENT_VIEW_KEY = /^pt_visibleInstruments_v1_[a-f0-9]{32}$/;
 
@@ -389,7 +390,7 @@ function validInstrumentView(saved) {
 }
 
 function scoreLoopKey(identity) {
-    return /^pt_handAssignment_v1_[a-f0-9]{32}$/.test(identity) ? 'pt_scoreLoop_v1_' + identity.slice(-32) : null;
+    return HAND_ASSIGNMENT_PREFERENCE_KEY.test(identity) ? 'pt_scoreLoop_v1_' + identity.slice(-32) : null;
 }
 
 function isValidScoreLoop(value) {
@@ -406,7 +407,7 @@ function buildSettingsBackupPayload() {
     });
 
     for (const key of appLocalStorage.keys()) {
-        if (/^pt_handAssignment_v1_[a-f0-9]{32}$/.test(key) || SCORE_LOOP_PREFERENCE_KEY.test(key) || INSTRUMENT_VIEW_KEY.test(key)) {
+        if (HAND_ASSIGNMENT_PREFERENCE_KEY.test(key) || SCORE_LOOP_PREFERENCE_KEY.test(key) || INSTRUMENT_VIEW_KEY.test(key)) {
             settings[key] = appLocalStorage.getItem(key);
         }
     }
@@ -519,7 +520,7 @@ function validateSettingsBackupPayload(payload) {
             normalized[key] = JSON.stringify(calibration);
         } else invalid(key, 'no supported validation rule');
     }
-    for (const key of Object.keys(raw).filter(key => /^pt_handAssignment_v1_[a-f0-9]{32}$/.test(key))) {
+    for (const key of Object.keys(raw).filter(key => HAND_ASSIGNMENT_PREFERENCE_KEY.test(key))) {
         if (raw[key] === null) continue;
         const saved = jsonObject(raw[key], key), assignment = {};
         if (!['mode', 'staff', 'voice', 'playAccompaniment', 'overrides'].some(field => owns(saved, field))) invalid(key, 'missing hand-assignment fields');

@@ -1522,11 +1522,11 @@ async function handleDirectScoreFileSelection(file, dropTarget = null, onOpened 
 }
 
 let scoreFileHintTimer;
-function showScoreFileHint(message) {
+function showScoreFileHint(message, duration = 6500) {
     const hint = document.getElementById('score-file-hint');
     clearTimeout(scoreFileHintTimer);
     hint.textContent = message;
-    if (message) scoreFileHintTimer = setTimeout(() => { hint.textContent = ''; }, 6500);
+    if (message) scoreFileHintTimer = setTimeout(() => { hint.textContent = ''; }, duration);
 }
 
 async function runScoreOpen(open) {

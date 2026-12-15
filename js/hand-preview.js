@@ -11,6 +11,8 @@ window.HandPreview = (() => {
     const review = el('hand-overrides');
     const reviewButton = el('hand-overrides-open');
     const reviewList = el('hand-overrides-list');
+    const savedHint = 'Changes saved for this score.';
+    const temporaryHint = 'Hand assignments applied for this session only.';
     let editor, pinned, hovered, selectedNote, location, localKey;
 
     function paint() {
@@ -205,6 +207,7 @@ window.HandPreview = (() => {
 
     function open() {
         if (editor || activeScoreLoads || !hasPlayableScore || !HandAssignment.ready()) return;
+        if ([savedHint, temporaryHint].includes(el('score-file-hint').textContent)) showScoreFileHint('');
         if (AppState.isPlaying || playbackStartPending) pausePlaybackFromToolbar();
         hideToolbarPanels(true);
         document.body.classList.add('previewing-hands');
@@ -234,10 +237,12 @@ window.HandPreview = (() => {
         strip.replaceChildren();
         panel.hidden = header.hidden = true;
         document.body.classList.remove('previewing-hands');
-        if (save) draft.commit();
+        const saved = save ? draft.commit() : null;
         InstrumentVisibility.sync();
         window.CompanionPDF?.refreshView();
         el('btn-practice').focus({preventScroll:true});
+        if (saved) showScoreFileHint(savedHint, 2500);
+        else if (saved === false) showScoreFileHint(temporaryHint);
     }
 
     mode.onchange = () => { editor.setMode(mode.value); buildItems(); };

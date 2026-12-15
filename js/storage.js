@@ -36,7 +36,14 @@ function createPreferenceStorage(getStorage, label) {
         },
         setItem(key, value) {
             memory.set(key, String(value));
-            if (!failure) try { getStorage().setItem(key, String(value)); } catch (error) { unavailable(error); }
+            if (failure) return false;
+            try {
+                getStorage().setItem(key, String(value));
+                return true;
+            } catch (error) {
+                unavailable(error);
+                return false;
+            }
         },
         removeItem(key) {
             memory.set(key, null);

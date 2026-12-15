@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Hand assignments in library backups
+
+Library backups and folder exports now carry saved hand assignments and their note and measure overrides. Import keeps local assignments intact. **Done** in Preview/Edit briefly confirms a successful save or warns when changes are temporary. [Transfer rules](SCORES_AND_STORAGE.md#practice-data-in-library-transfers) · [Checks](DEVELOPMENT.md#hand-assignment-backup-checks)
+
 ## December 15, 2026 — Toolbar and floating Pause
 
 The toolbar opens more tools directly and moves only the ones that no longer fit into **⋯ More**. **Display → Hide toolbar during playback** optionally replaces the toolbar with a floating Pause button while practicing. [Controls](UI_CONTROLS.md#menu-organization-and-status) · [Checks](DEVELOPMENT.md#toolbar-and-floating-pause)

@@ -391,9 +391,9 @@ window.HandAssignment = (() => {
                 } else undo = fillFromStaff(draft);
             },
             commit() {
-                if (state !== original || JSON.stringify(draft) === JSON.stringify(original)) return;
+                if (state !== original || JSON.stringify(draft) === JSON.stringify(original)) return null;
                 state = draft;
-                saveAndRefresh(undo);
+                return saveAndRefresh(undo);
             }
         };
     }
@@ -407,7 +407,8 @@ window.HandAssignment = (() => {
     function saveAndRefresh(previousVoices = null) {
         // Undo covers just the last fill. Later assignment edits take precedence.
         voicesBeforeFill = previousVoices;
-        try { if (storageKey) appLocalStorage.setItem(storageKey, JSON.stringify(state)); }
+        let saved = false;
+        try { if (storageKey) saved = appLocalStorage.setItem(storageKey, JSON.stringify(state)); }
         catch (_) { storageWarning = 'Assignments work for this session; browser storage is unavailable.'; }
         syncLegacyHands();
         // Stop queued notes and clear old hand colors before rebuilding the current frame.
@@ -427,6 +428,7 @@ window.HandAssignment = (() => {
         }
         window.InstrumentVisibility?.sync();
         render();
+        return saved;
     }
     function setCompact(left, right) {
         if (!state) return;

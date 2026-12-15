@@ -49,6 +49,7 @@ async function main() {
             Object.defineProperty(navigator, 'requestMIDIAccess', {value:undefined});
         });
         const el = id => page.locator('#' + id);
+        const hint = el('score-file-hint');
         const scope = el('hand-preview-scope');
         const list = el('hand-overrides-open');
         const hand = page.locator('.hand-preview-item:has(button[aria-pressed="true"]) select');
@@ -118,12 +119,17 @@ async function main() {
         assert(await list.isVisible());
         assert.deepEqual(await snapshot(), original, 'Live and saved hands stay unchanged during preview');
         await el('hand-preview-done').click();
+        assert.equal(await hint.textContent(), 'Changes saved for this score.');
+        assert(await hint.isVisible());
         const applied = await snapshot();
         assert.deepEqual(applied.saved, applied.state);
         assert.equal(Object.keys(applied.state.overrides).length, 2);
         assert.equal(applied.state.voice['["P","1"]'], 'right');
         assert.deepEqual(await targets(), [[43,'left'], [60,'left'], [62,'right']]);
         assert.equal(await page.locator('[data-hand-override]').count(), 0);
+        await open();
+        await el('hand-preview-done').click();
+        assert.equal(await hint.textContent(), '', 'No confirmation on Done without edits');
 
         // Exercise both one-hand filters on the actual chord, then restore both.
         await el('btn-practice').click();
@@ -155,6 +161,7 @@ async function main() {
         await expectInk(1, 62, 'left', 'measure');
         await el('hand-preview-cancel').click();
         assert.deepEqual(await snapshot(), applied, 'Cancel discards the clear');
+        assert.equal(await hint.textContent(), '', 'No confirmation on Cancel');
         await open();
         await expectInk(1, 62, 'right', 'note');
         await list.click();
@@ -182,13 +189,33 @@ async function main() {
         await expectInk(1, 60, 'right');
         await expectInk(1, 62, 'right');
         await el('hand-preview-done').click();
+        assert.equal(await hint.textContent(), 'Changes saved for this score.');
         await load('cleared.musicxml');
         const cleared = await snapshot();
         assert.deepEqual(cleared.state.overrides || {}, {});
         assert.deepEqual(cleared.state.voice, applied.state.voice);
         assert.deepEqual(await targets(), [[43,'left'], [60,'right'], [62,'right']]);
+
+        // Fail only the assignment write in this disposable page. Live practice
+        // still gets the edit, while the previously saved roles stay intact.
+        await open();
+        await pick(1, 60);
+        await scope.selectOption('note');
+        await hand.selectOption('left');
+        await page.evaluate(() => {
+            const key = HandAssignment.scoreIdentity();
+            const setItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(name, value) {
+                if (this === localStorage && name === key) throw new DOMException('Test quota', 'QuotaExceededError');
+                return setItem.call(this, name, value);
+            };
+        });
+        await el('hand-preview-done').click();
+        assert.equal(await hint.textContent(), 'Hand assignments applied for this session only.');
+        assert.deepEqual((await snapshot()).saved, cleared.saved);
+        assert.deepEqual(await targets(), [[43,'left'], [60,'left'], [62,'right']]);
         assert.deepEqual(errors, []);
-        console.log('Hand override scopes, chord, ties, repeats, single hands, persistence, Cancel and clearing passed.');
+        console.log('Hand override scopes, chord, ties, repeats, single hands, persistence, save feedback, Cancel and clearing passed.');
     } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

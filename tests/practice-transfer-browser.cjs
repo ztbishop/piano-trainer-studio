@@ -38,6 +38,8 @@ async function main() {
     const restore = payload=>page.evaluate(data=>ScoreLibrary.importBackup(data),payload);
     const snapshot = () => page.evaluate(()=>({
         history:PracticeHistory.recent(),
+        hands:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('pt_handAssignment_v1_'))
+            .map(k=>[k,JSON.parse(localStorage.getItem(k))])),
         loops:Object.fromEntries(Object.keys(localStorage).filter(k=>SCORE_LOOP_PREFERENCE_KEY.test(k))
             .map(k=>[k,JSON.parse(localStorage.getItem(k))]))
     }));
@@ -55,10 +57,34 @@ async function main() {
         await profile();
         await restore(legacy);
         await load(xml);
-        const {full, folder, identity, key, second} = await page.evaluate(async () => {
+        // Save real editor output, including a note that takes precedence over its measure.
+        await click('btn-practice');
+        await page.locator('.practice-hand-assignment summary').click();
+        await click('assignment-preview');
+        await el('hand-preview-mode').selectOption('voice');
+        await page.locator('[data-hand-preview-role="right"]').first().click();
+        const hand = page.locator('.hand-preview-item:has(button[aria-pressed="true"]) select');
+        await hand.selectOption('right');
+        await el('hand-preview-scope').selectOption('measure');
+        await hand.selectOption('left');
+        await el('hand-preview-scope').selectOption('note');
+        await hand.selectOption('right');
+        assert.deepEqual(await page.evaluate(async ()=>(await ScoreLibrary.exportBackup()).practice.handAssignments),[],
+            'Uncommitted hand edits stay out of backups');
+        await click('hand-preview-done');
+        const assignment = await page.evaluate(()=>HandAssignment.snapshot().state);
+        assert.equal(assignment.voice['["P1","1"]'],'right');
+        assert.deepEqual(assignment.overrides,{'["P1","1",0]':'left','["P1","1",0,0]':'right'});
+        const beforeLoops = await page.evaluate(async ()=>(await ScoreLibrary.exportBackup()).practice);
+        assert.deepEqual(beforeLoops.loops,[]);
+        assert.deepEqual(beforeLoops.handAssignments.map(entry=>entry.assignment),[assignment]);
+        const staff = {mode:'staff',staff:{1:'right',2:'left'},voice:{},playAccompaniment:false};
+        const {full, folder, identity, otherIdentity, key, second} = await page.evaluate(async staff => {
             const identity = HandAssignment.scoreIdentity();
             const key = scoreLoopStorageKey;
-            const second = scoreLoopKey(await HandAssignment.sourceIdentity(await ScoreLibrary.getScoreById('s1')));
+            const otherIdentity = await HandAssignment.sourceIdentity(await ScoreLibrary.getScoreById('s1'));
+            const second = scoreLoopKey(otherIdentity);
+            localStorage.setItem(otherIdentity,JSON.stringify(staff));
             localStorage.setItem(second,JSON.stringify({enabled:true,min:3,max:4}));
             setLooperRange(1,3);
             rememberScoreLoop();
@@ -81,8 +107,12 @@ async function main() {
             const full = await ScoreLibrary.exportBackup();
             const folder = await ScoreLibrary.exportBackup('f');
             if (JSON.parse(buildSettingsBackupPayload().settings[key]).enabled) throw Error('temporary loop leaked');
-            return {full,folder,identity,key,second};
-        });
+            return {full,folder,identity,otherIdentity,key,second};
+        },staff);
+        const firstHands = {scoreId:'s0',identity,assignment};
+        assert.deepEqual(folder.practice.handAssignments,[firstHands]);
+        assert.deepEqual([...full.practice.handAssignments].sort((a,b)=>a.scoreId.localeCompare(b.scoreId)),
+            [firstHands,{scoreId:'s1',identity:otherIdentity,assignment:staff}]);
         assert.equal(full.practice.loops.length,2);
         assert.equal(folder.practice.loops.length,1);
         assert.equal(folder.practice.loops[0].identity,identity);
@@ -93,10 +123,19 @@ async function main() {
         assert.equal(row.identity,identity);
         assert.deepEqual(row.measures,[2,4]);
         assert.equal(full.practice.history.length,1);
+        const partial = await page.evaluate(async id=>{
+            const warnings = [];
+            localStorage.setItem(id,'invalid');
+            const backup = await ScoreLibrary.exportBackup(null,message=>warnings.push(message));
+            return {practice:backup.practice,warnings};
+        },otherIdentity);
+        assert.match(partial.warnings.join(' '),/hand assignments/i);
+        assert.deepEqual(partial.practice.handAssignments,[firstHands]);
+        assert.deepEqual(partial.practice.loops,full.practice.loops);
         await profile();
         await restore(folder);
         const scoped = await snapshot();
-        assert.deepEqual(scoped,{history:[],loops:{[key]:{enabled:false,min:1,max:3}}});
+        assert.deepEqual(scoped,{history:[],hands:{[identity]:assignment},loops:{[key]:{enabled:false,min:1,max:3}}});
         await restore(legacy);
         assert.deepEqual(await snapshot(),scoped);
 
@@ -108,11 +147,13 @@ async function main() {
         const dialog = page.locator('dialog.scores-merge-dialog');
         await dialog.waitFor();
         assert.match(await dialog.innerText(),/Saved loops to add: 2.*Practice attempts to add: 1/s);
-        assert.deepEqual(await snapshot(),{loops:{},history:[]});
+        assert.match(await dialog.innerText(),/Hand assignments to add: 2\. Local assignments kept: 0/);
+        assert.deepEqual(await snapshot(),{loops:{},hands:{},history:[]});
         await dialog.getByRole('button',{name:'Import',exact:true}).click();
         await page.waitForFunction(()=>document.querySelector('#scores-status').textContent.includes('Practice attempts added: 1'));
         const restored = await snapshot();
         assert.deepEqual(restored.history,[row]);
+        assert.deepEqual(restored.hands,{[identity]:assignment,[otherIdentity]:staff});
         assert.deepEqual(restored.loops[second],{enabled:true,min:3,max:4});
         assert.deepEqual(restored.loops[key],scoped.loops[key]);
         await restore(full);
@@ -123,12 +164,14 @@ async function main() {
         await page.keyboard.press('Escape');
 
         await load(other);
+        assert.deepEqual(await page.evaluate(()=>HandAssignment.snapshot().state),staff);
         await showHistory();
         const first = page.locator('#history-list li').first();
         assert.match(await first.innerText(),/matching score/);
         assert(await first.locator('button').first().isDisabled());
         await page.keyboard.press('Escape');
         await load(xml);
+        assert.deepEqual(await page.evaluate(()=>HandAssignment.snapshot().state),assignment);
         await showHistory();
         const single = first.getByRole('button',{name:'Loop measure 2',exact:true});
         assert(await single.isEnabled());
@@ -174,20 +217,58 @@ async function main() {
 
         await profile();
         const malformed = structuredClone(full);
+        delete malformed.practice.handAssignments;
         malformed.practice.loops[0].identity = 'pt_handAssignment_v1_'+'a'.repeat(32);
         malformed.practice.loops[1].min = -1;
         malformed.practice.history = [{...row,measures:[0]},null,{...row,identity:'fake'}];
         const bad = await restore(malformed);
         assert.equal(bad.added,2);
         assert.match(bad.practice,/skipped: 5/);
-        assert.deepEqual(await snapshot(),{history:[],loops:{}});
+        assert.deepEqual(await snapshot(),{history:[],loops:{},hands:{}});
         const rejected = await page.evaluate(async data=>{
             const prepared = await ScoreLibrary.prepareBackupMerge(data);
             prepared.snapshotKey = 'simulate a stale transaction';
             try { await ScoreLibrary.applyBackupMerge(prepared); } catch (e) { return e.message; }
         },full);
         assert.match(rejected,/library changed/);
-        assert.deepEqual(await snapshot(),{history:[],loops:{}});
+        assert.deepEqual(await snapshot(),{history:[],loops:{},hands:{}});
+
+        // An older backup still restores loops and history without an invalid-entry warning.
+        const older = structuredClone(full);
+        delete older.practice.handAssignments;
+        assert.doesNotMatch((await restore(older)).practice,/skipped/);
+        assert.deepEqual(await snapshot(),{...restored,hands:{}});
+        // Another tab saves while the import dialog is open. Keep its whole assignment,
+        // including a different override, and still import the second score's assignment.
+        const local = {...staff,overrides:{'["P1","5",0]':'right'}};
+        const changed = await page.evaluate(async ({full,identity,local})=>{
+            const plan = await ScoreLibrary.prepareBackupMerge(full);
+            const preview = PracticeTransfer.merge(plan.practice);
+            localStorage.setItem(identity,JSON.stringify(local));
+            const result = await ScoreLibrary.applyBackupMerge(plan);
+            return {preview,report:result.practice};
+        },{full,identity,local});
+        assert.match(changed.preview,/Hand assignments to add: 2/);
+        assert.match(changed.report,/Hand assignments added: 1\. Local assignments kept: 1/);
+        const kept = {...restored,hands:{[identity]:local,[otherIdentity]:staff}};
+        assert.deepEqual(await snapshot(),kept);
+        assert.match((await restore(full)).practice,/Hand assignments added: 0\. Local assignments kept: 2/);
+        assert.deepEqual(await snapshot(),kept);
+
+        await profile();
+        const badHands = structuredClone(full);
+        badHands.practice.handAssignments.find(entry=>entry.scoreId==='s0').identity = otherIdentity;
+        badHands.practice.handAssignments.find(entry=>entry.scoreId==='s1').assignment.overrides = {'["P1","5",-1]':'left'};
+        const skipped = await restore(badHands);
+        assert.equal(skipped.added,2);
+        assert.match(skipped.practice,/Invalid practice entries skipped: 2/);
+        assert.deepEqual(await snapshot(),{...restored,hands:{}});
+        const mixed = structuredClone(full);
+        mixed.practice.loops = null;
+        mixed.practice.handAssignments.push(null,firstHands,{...firstHands,scoreId:'unknown'});
+        assert.match((await restore(mixed)).practice,/Invalid practice entries skipped: 4/);
+        assert.deepEqual(await snapshot(),restored);
+        console.log('Hand assignments, overrides, older backups, conflicts at commit and invalid entries passed.');
         for (const failure of ['blocked','full']) {
             await profile();
             const outcome = await page.evaluate(async ({data,failure})=>{
@@ -198,6 +279,7 @@ async function main() {
             },{data:full,failure});
             assert(outcome.found && outcome.temporary);
             assert.match(outcome.result.practice,/loops skipped/i);
+            assert.match(outcome.result.practice,/Hand assignments skipped/);
             assert.match(outcome.result.practice,/only in this tab/);
             assert.deepEqual(outcome.rows,[row]);
         }
