@@ -4,6 +4,10 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Preview hand colors and edit assignments on the score.** Checked both *Clair de Lune* files, PDF-only and split views, zoom and four-channel MIDI imports in Chrome. [Preview checks](DEVELOPMENT.md#hand-preview-and-display-checks)
+- [x] **Compact Display menu.** Checked responsive checkboxes, expandable track and layout sections, summaries and saved preferences. [Track choices](../tests/instrument-visibility-browser.cjs) · [Layout controls](../tests/notation-layout-browser.cjs)
+- [ ] **Device acceptance.** Try scrolling and pinning voices on a physical tablet. Check practice after Done and Cancel using a MIDI piano and LEDs. [Browser coverage](DEVELOPMENT.md#hand-preview-and-display-checks)
+
 - [x] **One press for a shared piano pitch.** Wait and Realtime passed at all six affected stops across both *Clair de Lune* scores. Verified hand selection and original feedback anchors in Chrome. [Evidence](DEVELOPMENT.md#clair-de-lune-voice-comparison) · [Grouping rules](PRACTICE_ENGINE.md#matching-and-scoring)
 - [x] **Include Fill from staff in Use suggested voices.** [Both editions](DEVELOPMENT.md#clair-de-lune-voice-comparison) matched manual Fill for every piano attack. [Browser check](../tests/voice-fill-browser.cjs) covers Undo and explicit hand, Ignore and Accompaniment choices. Musical fit and physical MIDI and LED checks remain player-specific.
 - [ ] **Historical MIDI stall comparison.** The [test](../tests/realtime-midi-stall-browser.cjs) timed out before the old MIDI input connected when loading selected scripts from `adb0c69` with current HTML. The four current scenarios passed independently. The comparison also passed when replayed with the old revision’s matching HTML and scripts. Update the historical fixture separately. [Scenario](DEVELOPMENT.md#timestamped-midi-during-a-cpu-stall)

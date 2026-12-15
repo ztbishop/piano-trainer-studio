@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Hand preview and Display checks
+
+December 15, 2026. With a local server and isolated Chrome, run [hand preview](../tests/hand-preview-browser.cjs) for cross-staff roles, hover and pin, zoom, fill and undo, draft isolation, keyboard and PDF restoration and score-specific persistence. Run [MIDI hands](../tests/midi-hands-browser.cjs) for standard MIDI formats 0 and 1. Channels 1, 2, 5 and 16 converted to four staves. Assigning two to each hand produced the expected four pitches and roles before and after reopening the converted score. Other files may convert differently.
+
+Both [Clair de Lune editions](#clair-de-lune-voice-comparison) passed an additional comparison after **Use suggested voices**. All 1,645 eligible notes in the duet and 1,617 in the solo had a rendered head with the expected hand color or neutral ink. Switching between Staff, Voice and Undo preserved SVG path data. In both editions Voice 5's A♭3 in measure 27 changed from right to left after Fill and back to right with Undo. These checks verify the selected assignments, not editorial intent. Zoom originally returned the preview to the beginning. After the fix the same passage stayed in view from 80% through 110%.
+
+Opening preview paused Realtime, Wait for Me, Follow Me and an active count-in. Checked blocked starts, resuming after exit, replacing the score, and PDF-only, notation and split views including divider movement. Inspected Display and preview at phone and desktop sizes down to 320 px. Run [instrument visibility](../tests/instrument-visibility-browser.cjs), [notation layout](../tests/notation-layout-browser.cjs), [menu appearance](../tests/menu-appearance-browser.cjs) and [divider reflow](../tests/divider-reflow-browser.cjs) for the expandable sections, saved selections, dark controls and split view. Physical tablet, MIDI piano, audible output and LED checks remain open.
+
 ## Clair de Lune voice comparison
 
 December 15, 2026. In isolated Chrome, compare [hand assignment choices](SCORES_AND_STORAGE.md#handvoice-roles) from a fresh score state with both piano hands active and Violin ignored. Counts below show changes relative to Staff. **Use suggested voices** matched direct **Voice → Fill from staff** for every piano note, key color and internal LED state. **Undo fill** reproduced the previous strong suggestions. Returning Voice 5 to Follow staff also reproduced those results at the checked passages.

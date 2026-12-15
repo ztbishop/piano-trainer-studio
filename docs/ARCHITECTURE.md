@@ -60,6 +60,8 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/midi.js` = WebMIDI setup, selectors, and connection state wiring
 - `js/midi-import.js` = lazy-loaded webmscore conversion wrapper for MIDI/MuseScore/Guitar Pro imports
 - `js/hand-assignment.js` = score-specific staff/voice performance roles, suggestions, and persistence
+- `js/hand-preview.js` = paused editor for a draft from `HandAssignment.beginPreview()`, temporary track and PDF views, and commit or cancel
+- `js/hand-preview-notes.js` = maps rendered VexFlow noteheads to source notes for preview ink and isolation, rebinding after geometry refresh
 - `js/instrument-visibility.js` combines the saved view with the instruments required by active hands. It adapts the [notation display](RENDERING_AND_TRANSPOSE.md#instrument-visibility) without changing score data, audio or grading.
 - `js/transpose/transpose-engine.js` = MusicXML pitch/key transforms before rendering
 - `js/transpose/transpose-ui.js` = transpose controls and reload/reset coordination

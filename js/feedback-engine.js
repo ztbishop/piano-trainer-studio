@@ -77,6 +77,7 @@ function refreshRenderedGeometry(width, afterLayout) {
     GeometryEngine.invalidate();
     // Refresh geometry only: rebuilding targets would reset hits and consume reservations.
     refreshExpectedNoteAnchors();
+    window.HandPreview?.refresh();
     afterLayout?.();
     renderFeedbackOverlay();
     GeometryEngine.renderMeasureHighlight(AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex);

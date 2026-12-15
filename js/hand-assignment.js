@@ -245,22 +245,22 @@ window.HandAssignment = (() => {
         mode.focus({ preventScroll: true });
         assignment.scrollIntoView({ block: 'nearest' });
     }
-    function fillHand({ key, visibleCounts }) {
-        if (state.voice[key]) return null;
+    function fillHand({ key, visibleCounts }, assignment) {
+        if (assignment.voice[key]) return null;
         const total = Object.values(visibleCounts).reduce((sum, count) => sum + count, 0);
         const staff = Object.keys(visibleCounts).find(id => visibleCounts[id] > total / 2);
-        const role = state.staff[staff];
+        const role = assignment.staff[staff];
         return role === 'left' || role === 'right' ? role : null;
     }
-    function fillFromStaff() {
+    function fillFromStaff(assignment = state) {
         const changes = {};
         for (const voice of voices) {
-            const hand = fillHand(voice);
+            const hand = fillHand(voice, assignment);
             if (hand) changes[voice.key] = hand;
         }
         if (!Object.keys(changes).length) return null;
-        const previous = state.voice;
-        state.voice = { ...previous, ...changes };
+        const previous = assignment.voice;
+        assignment.voice = { ...previous, ...changes };
         return previous;
     }
     function toggleVoiceFill() {
@@ -274,10 +274,48 @@ window.HandAssignment = (() => {
         if (beforeFill) saveAndRefresh(beforeFill);
     }
     function roleForStaff(id) { return state ? (state.staff[id] || 'ignore') : null; }
-    function roleForNote(note) {
+    function resolveRole(note, assignment) {
         const key = noteVoices.get(note);
-        if (state?.mode === 'voice' && key && validRole(state.voice[key])) return state.voice[key];
-        return roleForStaff(getResolvedStaffAssignmentIdFromNote(note));
+        if (assignment.mode === 'voice' && key && validRole(assignment.voice[key])) return assignment.voice[key];
+        return assignment.staff[getResolvedStaffAssignmentIdFromNote(note)] || 'ignore';
+    }
+    function roleForNote(note) { return state && resolveRole(note, state); }
+
+    // Keep edits local to the preview. Grading, output and backups only see
+    // the committed roles, including while a different mode is being tried.
+    function beginPreview() {
+        if (!state) return null;
+        const original = state;
+        const draft = { ...state, staff: { ...state.staff }, voice: { ...state.voice } };
+        let undo = voicesBeforeFill && { ...voicesBeforeFill };
+        return {
+            get mode() { return draft.mode; },
+            hasVoices: voices.length > 0,
+            get items() { return draft.mode === 'voice' ? voices : staffInfo; },
+            roleForNote: note => resolveRole(note, draft),
+            matches: (note, key) => draft.mode === 'voice' ? noteVoices.get(note) === key
+                : getResolvedStaffAssignmentIdFromNote(note) === key,
+            setMode(mode) { draft.mode = mode; },
+            choice: key => draft[draft.mode][key] || '',
+            assign(key, role) {
+                if (validRole(role)) draft[draft.mode][key] = role;
+                else if (draft.mode === 'voice') delete draft.voice[key];
+                undo = null;
+            },
+            get canFill() { return voices.some(v => fillHand(v, draft)); },
+            get canUndo() { return !!undo; },
+            toggleFill() {
+                if (undo) {
+                    draft.voice = undo;
+                    undo = null;
+                } else undo = fillFromStaff(draft);
+            },
+            commit() {
+                if (state !== original || JSON.stringify(draft) === JSON.stringify(original)) return;
+                state = draft;
+                saveAndRefresh(undo);
+            }
+        };
     }
     function syncLegacyHands() {
         if (!state) return;
@@ -320,7 +358,7 @@ window.HandAssignment = (() => {
         if (fallback) select.add(new Option('Follow staff', ''));
         roles.forEach((role, i) => select.add(new Option(roleLabels[i], role)));
         select.value = value || '';
-        select.addEventListener('change', () => { onChange(select.value); saveAndRefresh(); });
+        select.addEventListener('change', () => onChange(select.value));
         return select;
     }
     function render() {
@@ -341,7 +379,8 @@ window.HandAssignment = (() => {
             practice.removeAttribute('title');
         }
         const fill = el('assignment-fill');
-        fill.hidden = state?.mode !== 'voice' || (!voicesBeforeFill && !voices.some(fillHand));
+        el('assignment-preview').hidden = !state;
+        fill.hidden = state?.mode !== 'voice' || (!voicesBeforeFill && !voices.some(v => fillHand(v, state)));
         fill.textContent = voicesBeforeFill ? 'Undo fill' : 'Fill from staff';
         fill.title = voicesBeforeFill ? 'Restore the voice choices from before this fill'
             : 'Use the hand assigned to the staff with most of each voice’s notes';
@@ -362,6 +401,7 @@ window.HandAssignment = (() => {
                 label.append(text, makeSelect(state[state.mode][key], value => {
                     if (value) state[state.mode][key] = value;
                     else delete state[state.mode][key];
+                    saveAndRefresh();
                 }, state.mode === 'voice'));
                 host.append(label);
             }
@@ -414,7 +454,7 @@ window.HandAssignment = (() => {
         render();
     }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
-        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments, mergePracticeUnisons,
+        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments, mergePracticeUnisons, beginPreview, makeSelect,
         playAccompaniment: () => state?.playAccompaniment !== false,
         snapshot: () => JSON.parse(JSON.stringify({ state, voices, staffInfo })) };
 })();

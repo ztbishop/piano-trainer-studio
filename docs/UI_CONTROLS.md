@@ -60,7 +60,9 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 ### Display and practice controls
 
-**More → Display → Visible tracks** appears for scores with multiple instruments. A two-staff piano stays together.
+**More → Display** groups the checkboxes for scrolling, measure highlighting, the keyboard and fullscreen playback. Expand **Layout & spacing** to change the notation layout or note spacing. Collapsed sections show their current choices.
+
+Expand **More → Display → Visible tracks** for scores with multiple instruments. A two-staff piano stays together.
 
 - **Practice tracks only** is the default for new scores. It follows the active hands. If neither hand is active, all tracks appear.
 - **All tracks** shows every instrument in score order.
@@ -75,6 +77,18 @@ An amber dot on **Practice** means the score has a [cross-staff suggestion](SCOR
 **×** in the keyboard’s upper-right corner and **Show keyboard** near the bottom of the score share the saved **More → Display → Virtual Keyboard** setting. **Fit all keys** spans the full width. In **Large keys**, the close button sits above the right navigation arrow. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.
 
 **More → Display → Highlight current measure** adds shading behind the digital cursor. It starts off. The browser saves this choice across scores in local storage under `pt_measureHighlightEnabled`. Feedback under Practice and the [companion PDF markers](COMPANION_PDF.md) have separate controls.
+
+#### Hand preview
+
+Choose **Practice → Hand assignment → Preview hand colors** to pause and inspect the score. You can do this before or after **Use suggested voices**. The suggestion opens the voice list and leaves preview optional.
+
+- **Blue** shows the left hand and **green** shows the right. Accompaniment and ignored notes keep their usual ink. Preview temporarily shows all tracks and replaces the keyboard with a horizontal editor. Scroll the strip to reach more parts.
+- Hover over a label to isolate a staff or voice. Click or tap the label to keep it highlighted while you scroll or zoom. Select it again to clear the highlight.
+- Switch between **Staff** and **Voice**, try **Fill from staff** or **Undo fill**, or change individual roles. The colors update immediately. You can assign several staves to either hand. Imported MIDI files use the parts and voices produced by conversion, which can differ from the original channels.
+- **Done** applies the draft. **Cancel** or **Escape** discards only edits made inside the preview. Both restore the keyboard and track preferences and leave playback paused. Zoom uses the normal saved notation zoom.
+- In PDF-only view the trainer temporarily shows notation and returns to the PDF on exit. Side-by-side view keeps the PDF visible for comparison. You can scroll the page and adjust the divider. Editing and seeking on the PDF are suspended during preview.
+
+#### Tempo and practice controls
 
 **Tempo** opens BPM, speed, metronome and the separate **Play** and **Resume** count-in choices. The repeat count stays under **Loop → Loop Count-in**. Slider previews leave the status tempo unchanged until committed.
 

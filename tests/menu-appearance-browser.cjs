@@ -106,6 +106,10 @@ async function main() {
                 await page.locator('#playback-sound > summary').click();
             }
             await audit(name==='help'?'help-overlay':name+'-popup');
+            if (name==='display') {
+                await page.locator('#display-layout > summary').click();
+                await audit('display-popup','display-layout');
+            }
             if (name==='transpose') {
                 await el('transpose-mode').selectOption('semitone');
                 await audit('transpose-popup','semitones');

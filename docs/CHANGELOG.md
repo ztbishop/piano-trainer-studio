@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Hand preview and Display menu
+
+**Practice → Hand assignment → Preview hand colors** lets you inspect the score and edit staff or voice assignments before saving. PDF-only view temporarily switches to notation. Side-by-side view keeps the printed page for comparison. **More → Display** groups the four checkboxes above expandable **Visible tracks** and **Layout & spacing** sections. [Controls](UI_CONTROLS.md#hand-preview) · [Verification](DEVELOPMENT.md#hand-preview-and-display-checks)
+
 ## December 15, 2026 — Shared piano keys and voice suggestions
 
 One press satisfies both hands when they share a key in the same part at the same instant. Each printed note keeps its feedback position. **Use suggested voices** now includes **Fill from staff**, preserves manual assignments and offers **Undo fill** for the extra choices. [Checks on both Clair de Lune editions](DEVELOPMENT.md#clair-de-lune-voice-comparison)

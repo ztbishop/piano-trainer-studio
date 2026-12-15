@@ -51,7 +51,8 @@ function showToolbarPanel(panel, launcher = document.activeElement) {
     if (!panel.classList.contains('hidden') && panel.classList.contains('is-open')) return;
 
     panel.classList.remove('hidden', 'is-closing');
-    if (panel === practicePopup || panel === optionsOverlay || panel === audioPopup) {
+    if (panel === displayPopup) updateLayoutSummary();
+    if (panel === practicePopup || panel === optionsOverlay || panel === audioPopup || panel === displayPopup) {
         panel.scrollTop = 0;
         updatePracticeSummary();
     }
@@ -346,6 +347,14 @@ window.ToolbarUI = {
     isAnyToolbarPanelOpen,
     positionScoresPanel
 };
+
+function updateLayoutSummary() {
+    const layout = document.getElementById('notation-layout').selectedOptions[0];
+    const spacing = document.getElementById('note-spacing').selectedOptions[0];
+    document.getElementById('display-layout-summary').textContent =
+        (layout.dataset.short || layout.textContent) + ' · ' + spacing.textContent;
+}
+document.getElementById('display-layout').addEventListener('change', updateLayoutSummary);
 
 // Read control state only; this summary never writes practice or routing preferences.
 function updatePracticeSummary() {

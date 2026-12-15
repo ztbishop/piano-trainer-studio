@@ -1386,6 +1386,7 @@ function combineOpeningGrandStaffClefs(xml) {
 let activeScoreLoads = 0;
 
 async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
+    window.HandPreview?.cancel();
     activeScoreLoads++;
     try {
         const replacement = AppState.currentScoreData != null ? prepareReplacement() : null;
@@ -3438,7 +3439,7 @@ function doCountInAndStart(callback) {
 }
 
 document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
-    if (!osmd.GraphicSheet || AppState.isPlaying) return;
+    if (!osmd.GraphicSheet || AppState.isPlaying || window.HandPreview?.active) return;
     if (isAnyToolbarPanelOpen()) return;
 
     const svgPoint = GeometryEngine.clientPointToSvg(e.clientX, e.clientY);
@@ -3598,6 +3599,7 @@ function preserveMusicAreaScroll(callback) {
 }
 
 async function startPlaybackFromToolbar() {
+    if (globalThis.HandPreview?.active) return;
     if (!hasPlayableScore || !osmd.cursor?.Iterator || AppState.isPlaying || playbackStartPending) return;
     // Leave the finished attempt available for review until the player chooses Play.
     if (osmd.cursor.Iterator.EndReached) resetPlaybackToLoopStart(false);

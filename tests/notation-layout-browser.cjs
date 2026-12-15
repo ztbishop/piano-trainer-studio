@@ -20,10 +20,16 @@ async function main() {
         });
         const layout = page.getByLabel('Notation layout');
         const spacing = page.getByLabel('Note spacing');
-        async function openDisplay() {
+        const summary = page.locator('details#display-layout > summary');
+        async function openDisplay(expectedSummary) {
             await page.locator('#btn-more').click();
             await page.locator('#btn-more-display').click();
-            assert(await layout.isVisible());
+            if (expectedSummary) {
+                assert(await summary.isVisible() && await layout.isHidden() && await spacing.isHidden());
+                assert.match(await summary.innerText(), expectedSummary);
+            }
+            if (!await layout.isVisible()) await summary.click();
+            assert(await layout.isVisible() && await spacing.isVisible());
         }
         async function openScore(xml, name) {
             await page.locator('#file-input').setInputFiles({
@@ -36,7 +42,7 @@ async function main() {
 
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
-        await openDisplay();
+        await openDisplay(/Layout & spacing.*Auto-fit.*Standard/is);
         const zoom = page.locator('#val-zoom');
         const setZoom = async value => {
             await zoom.fill(String(value));
@@ -62,6 +68,7 @@ async function main() {
         const auto = await staffRows();
         assert.equal(new Set(auto).size, 1);
         await layout.selectOption('score-breaks');
+        await summary.filter({hasText:/Book mode.*Standard/is}).waitFor();
         const marked = await staffRows();
         assert(marked[0] < marked[1] && marked[1] < marked[2]);
         await layout.selectOption('auto-fit');
@@ -160,7 +167,7 @@ async function main() {
         assert.equal(await page.locator('#val-zoom').inputValue(), '100');
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
-        await openDisplay();
+        await openDisplay(/Single line.*Spacious/is);
         assert.equal(await layout.inputValue(), 'single-line');
         assert.equal(await spacing.inputValue(), 'spacious');
         const repeated = withBreaks.replace(/<\/measure>(\s*<\/part>)/,

@@ -28,6 +28,7 @@ async function main() {
             Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});
         });
         const el = id => page.locator('#' + id);
+        const tracks = page.locator('details#visible-instruments > summary');
         const parts = page.locator('#instrument-choices input');
         const practice = el('view-practice-only');
         const all = el('view-all-tracks');
@@ -64,6 +65,17 @@ async function main() {
         await page.evaluate(() => window.__PT_READY__);
         await load(duet,'first.musicxml');
         await display();
+        assert(await tracks.isVisible() && await practice.isHidden() && await el('notation-layout').isHidden());
+        assert.match(await tracks.innerText(), /Visible tracks.*Practice/is);
+        const options = page.locator('#display-popup input[type=checkbox]:visible');
+        assert.deepEqual(await options.evaluateAll(inputs => inputs.map(input => input.id).sort()),
+            ['check-autoscroll', 'check-fullscreen-on-play', 'check-keyboard', 'check-measure-highlight']);
+        assert(await options.evaluateAll(inputs => {
+            const top = document.querySelector('#visible-instruments').getBoundingClientRect().top;
+            return inputs.every(input => input.getBoundingClientRect().bottom <= top);
+        }), 'All four display switches sit above Visible tracks');
+        assert(await el('keyboard-size').isVisible());
+        await tracks.click();
         const roles = await page.evaluate(() => HandAssignment.snapshot().state);
         assert.deepEqual(roles.staff, {1:'ignore',2:'right',3:'left'});
         assert(await practice.isChecked() && await el('instrument-choices').isHidden());
@@ -75,15 +87,18 @@ async function main() {
         await toggleHand('rh');
         await expectStaves('Piano','Piano');
         await all.check();
+        await tracks.filter({hasText:/All tracks/i}).waitFor();
         assert(await el('instrument-choices').isHidden());
         await expectStaves('Violin','Piano','Piano');
         await custom.check();
+        await tracks.filter({hasText:/Custom/i}).waitFor();
         assert(await parts.first().isVisible());
         assert.equal(await parts.count(), 2);
         assert(await parts.first().isEnabled() && await parts.last().isDisabled());
         await expectStaves('Piano','Piano');
         await parts.first().check();
         await expectStaves('Violin','Piano','Piano');
+        await page.locator('#display-layout > summary').click();
         await el('notation-layout').selectOption('score-breaks');
         await parts.first().uncheck();
         await expectStaves('Piano','Piano');
@@ -137,6 +152,7 @@ async function main() {
         await page.waitForFunction(() => AppState.expectedNotes.length === 2);
         await play(60);
         await display();
+        assert(await all.isVisible(), 'Reopening Display retains the expanded track picker');
         await all.check();
         await expectStaves('Violin','Piano','Piano');
         await custom.check();
@@ -154,6 +170,9 @@ async function main() {
         await expectStaves('Piano','Piano');
         await load(duet,'renamed.musicxml');
         await display();
+        assert(await all.isHidden(), 'Loading a score collapses the track picker');
+        assert.match(await tracks.innerText(), /All tracks/i);
+        await tracks.click();
         assert(await all.isChecked() && await el('instrument-choices').isHidden());
         await expectStaves('Violin','Piano','Piano');
         await custom.check();
@@ -168,6 +187,8 @@ async function main() {
         assert(await custom.isChecked());
         await expectStaves('Violin');
         await display();
+        assert.match(await tracks.innerText(), /Custom/i);
+        await tracks.click();
         await practice.check();
         await page.evaluate(() => HandAssignment.setCompact(3,2));
         await expectStaves('Piano','Piano');

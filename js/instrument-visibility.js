@@ -16,7 +16,7 @@ window.InstrumentVisibility = (() => {
             indices = items.flatMap(({part}, i) => !practiced.size || practiced.has(part) ? [i] : []);
         }
         // Keep the score readable when both practice hands are switched off.
-        const showAll = mode === 'all-tracks' || (mode === 'practice-only' && !practiced.size);
+        const showAll = window.HandPreview?.active || mode === 'all-tracks' || (mode === 'practice-only' && !practiced.size);
         const visible = items.map(({part}, i) =>
             showAll || practiced.has(part) || (mode === 'custom' && indices.includes(i)));
         const changed = items.some(({part}, i) => part.Visible !== visible[i]);
@@ -33,7 +33,10 @@ window.InstrumentVisibility = (() => {
                 console.warn('Instrument view failed', error);
             }
         }
-        for (const radio of modes) radio.checked = radio.value === mode;
+        for (const radio of modes) {
+            radio.checked = radio.value === mode;
+            if (radio.checked) document.getElementById('track-view-summary').textContent = radio.labels[0].textContent.trim();
+        }
         custom.hidden = mode !== 'custom';
         const onlyOne = items.filter(({part}) => part.Visible).length === 1;
         for (const {part, input, status} of items) {
@@ -66,6 +69,7 @@ window.InstrumentVisibility = (() => {
         choices.replaceChildren();
         items = [];
         const parts = currentSheet.Instruments;
+        panel.open = false;
         panel.hidden = parts.length < 2;
         if (panel.hidden) return;
         preparePedals(renderer);

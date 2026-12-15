@@ -32,7 +32,9 @@ async function main() {
         for (const layout of ['auto-fit', 'single-line']) {
             await page.locator('#btn-more').click();
             await page.locator('#btn-more-display').click();
-            await page.getByLabel('Notation layout').selectOption(layout);
+            const notation = page.getByLabel('Notation layout');
+            if (!await notation.isVisible()) await page.locator('#display-layout > summary').click();
+            await notation.selectOption(layout);
             await page.evaluate(() => {
                 hideToolbarPanels();
                 const start = performance.now();

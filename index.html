@@ -85,6 +85,8 @@
                 'js/feedback-debug.js',
                 'js/trainer-timing.js',
                 'js/hand-assignment.js',
+                'js/hand-preview-notes.js',
+                'js/hand-preview.js',
                 'js/instrument-visibility.js',
                 'js/score-expression-source.js',
                 'js/score-expression.js',
@@ -164,6 +166,17 @@
             <button id="btn-options"><span>⚙ Settings</span><span id="toolbar-midi" data-status="offline">MIDI offline</span></button>
         </div>
     </nav>
+
+    <header id="hand-preview-header" hidden>
+        <strong>Hand preview</strong>
+        <span class="hand-preview-legend"><span data-role="left">Left</span><span data-role="right">Right</span></span>
+        <span class="hand-preview-hint">Select a label below to highlight its notes.</span>
+        <div class="hand-preview-zoom" role="group" aria-label="Notation zoom">
+            <button type="button" id="hand-zoom-out" aria-label="Zoom out">−</button>
+            <output id="hand-zoom-value"></output>
+            <button type="button" id="hand-zoom-in" aria-label="Zoom in">+</button>
+        </div>
+    </header>
 
     <section popover id="practice-review" aria-labelledby="review-title">
         <h2 id="review-title">Practice results</h2>
@@ -650,7 +663,7 @@
 
     <div id="display-popup" class="toolbar-popup popup-surface hidden">
         <fieldset id="fs-display-popup">
-            <legend>🖥 Display</legend>
+            <legend>Display</legend>
             <label class="appearance-control">Appearance <select id="appearance"><option value="light">Light</option><option value="soft-light">Soft Light</option><option value="dark">Dark</option></select></label>
             <div class="practice-row value-row display-zoom-row">
                 <label for="slider-zoom" class="practice-row-label inline-label display-zoom-label">Zoom</label>
@@ -659,28 +672,21 @@
                     <input type="number" id="val-zoom" value="100" min="50" max="150" class="num-input"><span></span>
                 </div>
             </div>
-            <label class="appearance-control notation-layout-control">Notation layout
-                <select id="notation-layout">
-                    <option value="auto-fit">Auto-fit</option>
-                    <option value="score-breaks">Book mode (use score line breaks)</option>
-                    <option value="single-line">Single line</option>
-                </select>
-            </label>
-            <label class="appearance-control">Note spacing
-                <select id="note-spacing">
-                    <option value="compact">Compact</option>
-                    <option value="standard" selected>Standard</option>
-                    <option value="spacious">Spacious</option>
+            <label id="keyboard-size-row" class="appearance-control">Key size
+                <select id="keyboard-size">
+                    <option value="fit">Fit all keys</option>
+                    <option value="large">Large keys</option>
                 </select>
             </label>
             <div class="display-options">
+                <label><input type="checkbox" id="check-autoscroll" checked> Auto-scroll during playback</label>
                 <label title="Shade the current measure in digital notation. PDF markers are separate."><input type="checkbox" id="check-measure-highlight"> Highlight current measure</label>
-                <label><input type="checkbox" id="check-autoscroll" checked> Auto Scroll</label>
+                <label><input type="checkbox" id="check-keyboard" checked> Virtual Keyboard</label>
                 <label><input type="checkbox" id="check-fullscreen-on-play"> Full Screen on Play</label>
             </div>
-            <div id="visible-instruments" hidden>
-                <fieldset>
-                    <legend>Visible tracks</legend>
+            <details id="visible-instruments" class="menu-section" hidden>
+                <summary>Visible tracks <span class="menu-value" id="track-view-summary"></span></summary>
+                <fieldset aria-label="Visible tracks">
                     <label><input type="radio" name="view-mode" id="view-practice-only" value="practice-only" checked> Practice tracks only</label>
                     <label><input type="radio" name="view-mode" id="view-all-tracks" value="all-tracks"> All tracks</label>
                     <label><input type="radio" name="view-mode" id="view-custom-tracks" value="custom" aria-controls="custom-track-selection"> Custom</label>
@@ -689,17 +695,24 @@
                     <p id="instrument-visibility-hint">Practice tracks stay visible. Show or hide other tracks without changing grading or audio. Choices are saved for this song.</p>
                     <div id="instrument-choices" role="group" aria-label="Custom visible tracks"></div>
                 </div>
-            </div>
-            <div class="display-options">
-                <strong>Instrument view</strong>
-                <label><input type="checkbox" id="check-keyboard" checked> Virtual Keyboard</label>
-                <label id="keyboard-size-row" class="appearance-control">Key size
-                    <select id="keyboard-size">
-                        <option value="fit">Fit all keys</option>
-                        <option value="large">Large keys</option>
+            </details>
+            <details id="display-layout" class="menu-section">
+                <summary>Layout &amp; spacing <span class="menu-value" id="display-layout-summary"></span></summary>
+                <label class="appearance-control notation-layout-control">Notation layout
+                    <select id="notation-layout">
+                        <option value="auto-fit">Auto-fit</option>
+                        <option value="score-breaks" data-short="Book mode">Book mode (use score line breaks)</option>
+                        <option value="single-line">Single line</option>
                     </select>
                 </label>
-            </div>
+                <label class="appearance-control">Note spacing
+                    <select id="note-spacing">
+                        <option value="compact">Compact</option>
+                        <option value="standard" selected>Standard</option>
+                        <option value="spacious">Spacious</option>
+                    </select>
+                </label>
+            </details>
         </fieldset>
     </div>
 
@@ -871,6 +884,7 @@
                     </div>
                     <button type="button" id="assignment-advanced" class="assignment-link" aria-expanded="false" hidden>Edit all assignments</button>
                     <div id="assignment-details"></div>
+                    <button type="button" id="assignment-preview" class="assignment-link" aria-controls="hand-preview" hidden>Preview hand colors</button>
                     <p id="assignment-notice" class="assignment-help" role="status" hidden></p>
                     <label id="assignment-accompaniment" class="assignment-help" hidden><input type="checkbox" id="play-accompaniment" checked> Play accompaniment <span>(uses Accompaniment in More → Audio / Routing)</span></label>
                     <p id="assignment-output" class="assignment-help" hidden></p>
@@ -988,6 +1002,19 @@
     </div>
 
     <div id="trainer-bottom-stack">
+        <section id="hand-preview" aria-label="Hand assignment preview" hidden>
+            <div class="hand-preview-tools">
+                <label for="hand-preview-mode">Assign by</label>
+                <select id="hand-preview-mode">
+                    <option value="staff">Staff</option>
+                    <option value="voice">Voice</option>
+                </select>
+                <button type="button" id="hand-preview-fill" hidden>Fill from staff</button>
+                <button type="button" id="hand-preview-cancel">Cancel</button>
+                <button type="button" id="hand-preview-done">Done</button>
+            </div>
+            <div id="hand-preview-items"></div>
+        </section>
         <div id="virtual-keyboard-container" class="hidden">
             <button id="keys-lower" type="button" aria-label="Show lower keys" hidden>‹</button>
             <div id="virtual-keyboard"></div>

@@ -954,8 +954,16 @@ function initPdfCompanion() {
     }
     scroll.focus({preventScroll:true});
   }
+  function refreshView() {
+    // The printed page is a read-only reference during hand preview. Keep
+    // the chosen view intact, including when a PDF finishes loading late.
+    const preview = !!window.HandPreview?.active;
+    pagesRoot.inert = preview;
+    const shown = preview && mode === 'pdf' ? 'notation' : mode;
+    display(pdf ? shown : null);
+  }
   function sync() {
-    display(pdf ? mode : null);
+    refreshView();
     if (!pdf || !visits.length) return;
     const number = mapping[currentVisit];
     const rangeKey = document.getElementById('check-looper').checked ?
@@ -1322,6 +1330,7 @@ function initPdfCompanion() {
   bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
   return {position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
+    refreshView,
     isScoreImage, offerImages: files => choosePages(files, offerPreparedPages),
     transposeSnapshot: () => attachedFile && {...attachment(), mode, id:needsRetry ? null : boundScoreId},
     restoreTransposeSnapshot: snapshot => open(snapshot.file, snapshot.pdf, snapshot.id, snapshot.mode),
