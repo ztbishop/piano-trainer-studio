@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Metronome timing
+
+December 15, 2026. Run [metronome-browser.cjs](../tests/metronome-browser.cjs) with Playwright and Chrome against a local server. The study starts with four sixteenths and a syncopated passage, then a half note, half rest and full rest. At 180 BPM the old scheduler produced seven clicks in three 4/4 bars. It multiplied offsets within notes by four, so later note changes cancelled beats that had yet to sound.
+
+Chrome recorded four count-in and twelve score clicks on the local synth, then twelve simulated MIDI channel 10 attacks at 80% speed (144 BPM). The Tempo pulse matched the counts. Follow kept all four beats in the silent bar. Wait ticked at the first note and stopped on Pause. The count-in, transport recovery, Speed Trainer, playback lifecycle and loop gate checks also passed. The optional MIDI stall comparison timed out with historical modules on current markup. Running its original page and scripts together reproduced the old result, and all four current cases passed separately.
+
+Listen for even spacing across the last count and first played beat, then through a long rest, on both speakers and a physical MIDI output. Browser checks measure requests and simulated output. Audible latency, actual hardware and compound meter remain for separate checks.
+
 ## Toolbar and floating Pause
 
 Loop expands only when enabled. With a PDF attached, touch tests on all six tablet layouts measured 44 px when off, about 61 px for measures 1–4, then 44 px again when turned off. A four-digit range fit without hiding other controls. The View menu still marks the selected layout.

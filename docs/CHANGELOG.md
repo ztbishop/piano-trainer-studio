@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Steady metronome
+
+The local click, MIDI click and Tempo pulse continue through held notes, syncopation and rests. The local count-in uses the same audio clock as the first played beat. [Timing checks](DEVELOPMENT.md#metronome-timing)
+
 ## December 15, 2026 — Reset hands for a score
 
 **Reset hands** in Preview/Edit restores the original staff roles. **Undo reset** recovers the draft. Choosing **Done** with the reset in place removes the saved assignment so a library backup can restore it. **Overrides → Clear all** still keeps the staff and voice choices. [Restore instructions](SCORES_AND_STORAGE.md#practice-data-in-library-transfers) · [Checks](DEVELOPMENT.md#hand-assignment-backup-checks)

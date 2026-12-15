@@ -753,7 +753,8 @@ function playMetronomeClick(isDownbeat, timeSec = null) {
     }
 
     const clickSpec = getMetronomeClickSpec(isDownbeat);
-    metronomeSynth.triggerAttackRelease(clickSpec.note, '64n', pulseTime ?? Tone.now(), clickSpec.velocity);
+    // Count-in and Wait callbacks are already due. Match the score's live audio clock.
+    metronomeSynth.triggerAttackRelease(clickSpec.note, '64n', pulseTime ?? getLiveAudioTime(), clickSpec.velocity);
     triggerTempoVisualPulse(pulseTime);
 }
 
@@ -982,7 +983,9 @@ function scheduleMetronomeForPlaybackWindow(startTimeSec, currentMeasureIdx, cur
     stopWaitModeMetronome();
     if (!Number.isFinite(startTimeSec) || !Number.isFinite(currentTimestamp) || !Number.isFinite(windowLengthSec) || windowLengthSec < 0) return;
 
-    const endTimestamp = currentTimestamp + ((Number.isFinite(beatsToWait) ? beatsToWait : 0) / 4);
+    if (!Number.isFinite(beatsToWait) || beatsToWait <= 0) return;
+    const windowLengthWhole = beatsToWait / 4;
+    const endTimestamp = currentTimestamp + windowLengthWhole;
     const epsilonWhole = 1e-7;
 
     let measureIndex = currentMeasureIdx;
@@ -1009,8 +1012,9 @@ function scheduleMetronomeForPlaybackWindow(startTimeSec, currentMeasureIdx, cur
             if (beatTimestamp < localStart - epsilonWhole) continue;
             if (beatTimestamp >= localEnd - epsilonWhole) continue;
 
-            const beatOffsetWhole = beatTimestamp - currentTimestamp;
-            const beatOffsetSec = (beatOffsetWhole * 4) * (windowLengthSec / Math.max(epsilonWhole, endTimestamp - currentTimestamp));
+            // Both distances use whole notes, including beats inside a sustain or rest.
+            const fraction = (beatTimestamp - currentTimestamp) / windowLengthWhole;
+            const beatOffsetSec = fraction * windowLengthSec;
             const clickTimeSec = startTimeSec + Math.max(0, beatOffsetSec);
             const delayMs = Math.max(0, ((clickTimeSec - Tone.now()) * 1000) - 8);
             const isDownbeat = beatIndex === 0;
@@ -4904,15 +4908,6 @@ function playbackLoop(startScoreClock = false) {
         } else {
             startVisualSustains();
             const advanceDelayMs = AppState.mode === 'follow' ? Math.max(0, timeToWaitMs) : 10;
-            if (AppState.mode === 'follow') {
-                scheduleMetronomeForPlaybackWindow(
-                    playbackWindowStartSec,
-                    currentMeasureIdx,
-                    currentTimestamp,
-                    waitSeconds,
-                    beatsToWait
-                );
-            }
             schedulePlaybackTimeout(() => {
                 if (AppState.isPlaying && (AppState.mode === 'wait' || AppState.mode === 'follow')) {
                     processMissedNotes();

@@ -111,7 +111,9 @@ The [navigation comparison](../tests/score-navigation-browser.cjs) loads identic
 
 By default, score playback retains 90% of the calculated duration at the attack's effective tempo, and visual sustain retains 85% (including Wait's musical end timestamp). Optional [expressive playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) shortens untied staccato output only; combined ties, visual sustains and traversal timing retain their existing factors. Continuation notes still require no new attack and create no fresh sustain marker. Ties crossing tempo changes, structural jumps and loop boundaries retain existing behavior; the tie fix does not introduce tempo integration across segments or change pause/reset cleanup. See [real-score regression checks](DEVELOPMENT.md#multi-segment-tie-checks) and the [fix evidence](CHANGELOG.md#2026-10-30--multi-segment-tie-duration-no-application-release).
 
-Metronome clicks can be local or MIDI channel 10. Wait uses a dedicated ticking path; other progression windows schedule clicks from musical timing. Count-in currently uses the meter numerator with `60 / effectiveBpm` seconds per click, so compound/denominator-sensitive meter should be acceptance-tested rather than assumed correct.
+Realtime and Follow schedule local clicks, MIDI channel 10 clicks and the Tempo pulse from beat positions in the current playback interval. The beat offset and interval length are both measured in whole notes. Their ratio determines when a beat falls within the available seconds, including during a sustained note or rest. The next interval owns any beat exactly at its start.
+
+Wait uses its own ticking clock. Local count-in and Wait clicks use the same immediate audio time as score clicks. Count-in still uses the meter numerator with `60 / effectiveBpm` seconds per click. Compound and denominator-sensitive meters need separate checks. [Metronome timing](DEVELOPMENT.md#metronome-timing)
 
 ## Stop/reset boundaries and verification
 
