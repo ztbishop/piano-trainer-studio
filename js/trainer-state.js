@@ -520,7 +520,7 @@ function validateSettingsBackupPayload(payload) {
     for (const key of Object.keys(raw).filter(key => /^pt_handAssignment_v1_[a-f0-9]{32}$/.test(key))) {
         if (raw[key] === null) continue;
         const saved = jsonObject(raw[key], key), assignment = {};
-        if (!['mode', 'staff', 'voice', 'playAccompaniment'].some(field => owns(saved, field))) invalid(key, 'missing hand-assignment fields');
+        if (!['mode', 'staff', 'voice', 'playAccompaniment', 'overrides'].some(field => owns(saved, field))) invalid(key, 'missing hand-assignment fields');
         if (owns(saved, 'mode')) {
             if (!['staff', 'voice'].includes(saved.mode)) invalid(key, 'unsupported assignment mode');
             assignment.mode = saved.mode;
@@ -544,6 +544,20 @@ function validateSettingsBackupPayload(payload) {
                 roles[id] = role;
             }
             assignment[field] = roles;
+        }
+        if (owns(saved, 'overrides')) {
+            if (!record(saved.overrides)) invalid(key, 'hand overrides must be an object');
+            for (const [id, hand] of Object.entries(saved.overrides)) {
+                if (hand !== 'left' && hand !== 'right') invalid(key, 'unsupported hand override');
+                // Written measure and optional note indices follow the part and voice IDs.
+                let location;
+                try { location = JSON.parse(id); } catch { invalid(key, 'invalid hand override identity'); }
+                if (!Array.isArray(location) || ![3, 4].includes(location.length) ||
+                    !location.slice(0, 2).every(value => typeof value === 'string' && value.trim()) ||
+                    !location.slice(2).every(index => Number.isSafeInteger(index) && index >= 0) ||
+                    JSON.stringify(location) !== id) invalid(key, 'invalid hand override identity');
+            }
+            assignment.overrides = saved.overrides;
         }
         normalized[key] = JSON.stringify(assignment);
     }

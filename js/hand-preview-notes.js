@@ -53,19 +53,32 @@ window.HandPreviewNotes = (() => {
         }
     }
 
-    function paint(roleForNote, matches) {
+    function reveal(note) {
+        for (const [head, notes] of sourcesByHead) {
+            if (notes.includes(note)) {
+                head.scrollIntoView({block:'center', inline:'center'});
+                break;
+            }
+        }
+    }
+
+    function paint(editor, matches, selectedNote) {
         for (const [head, notes] of sourcesByHead) {
             // If a single drawn head represents multiple voices, prefer the
             // highlighted voice and leave conflicting hand colors neutral.
             const selected = matches ? notes.filter(matches) : notes;
             const sources = selected.length ? selected : notes;
-            const role = roleForNote(sources[0]);
+            const role = editor.roleForNote(sources[0]);
             if ((role === 'left' || role === 'right') &&
-                (sources.length === 1 || sources.every(note => roleForNote(note) === role))) {
+                (sources.length === 1 || sources.every(note => editor.roleForNote(note) === role))) {
                 if (head.getAttribute('data-hand-preview-role') !== role) head.setAttribute('data-hand-preview-role', role);
             } else {
                 head.removeAttribute('data-hand-preview-role');
             }
+            const scope = editor.overrideScope(sources[0]);
+            if (scope) head.setAttribute('data-hand-override', scope);
+            else head.removeAttribute('data-hand-override');
+            head.toggleAttribute('data-hand-selected', notes.includes(selectedNote));
             head.toggleAttribute('data-hand-preview-dim', !selected.length);
         }
     }
@@ -73,6 +86,8 @@ window.HandPreviewNotes = (() => {
     function clear() {
         for (const head of sourcesByHead.keys()) {
             head.removeAttribute('data-hand-preview-note');
+            head.removeAttribute('data-hand-selected');
+            head.removeAttribute('data-hand-override');
             head.removeAttribute('data-hand-preview-role');
             head.removeAttribute('data-hand-preview-dim');
         }
@@ -107,5 +122,5 @@ window.HandPreviewNotes = (() => {
         }
     }
 
-    return { bind, paint, clear, preservePosition, notesAt };
+    return { bind, paint, clear, preservePosition, notesAt, reveal };
 })();

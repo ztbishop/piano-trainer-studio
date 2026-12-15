@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Hand override checks
+
+December 15, 2026. Run [hand overrides](../tests/hand-overrides-browser.cjs) with a local server, Playwright and Chrome. It covers adjacent chord pitches, note priority over a measure, unrelated voices, single-hand targets, a tie across the barline, repeats, reopen, review and clearing. [Settings backup](../tests/settings-backup.cjs) checks optional override keys, round trips and rejection before writing. See the [assignment rules](SCORES_AND_STORAGE.md#handvoice-roles).
+
+In disposable Chrome sessions, accept **Use suggested voices** in each *Clair de Lune* MXL. In measure 27 set Voice 5 to the right for **This measure**, then return the first A♭3 to the left for **This note**. Compared all 1,513 playable attacks in the duet, including the violin, and 1,501 in the solo. The first change moved 18 attacks in the duet and 15 in the solo. The second changed one attack in each. These are test choices, independent of the pianist's preferred fingering.
+
+Both files passed single-hand target, virtual keyboard and internal LED cue checks, reopen, transpose up two semitones, reset, jump, individual clear and Cancel. Clearing both overrides restored the original attack assignments. With count-in off, a simulated MIDI A♭3 earned one hit in Wait, Realtime and left-hand Follow Me. Checked light and dark layouts, including a 320 px phone viewport. Physical touchscreen, audible playback, piano and LED checks remain open.
+
 ## Hand preview and Display checks
 
 **Preview/Edit** appears above the assignments. The [browser test](../tests/hand-preview-browser.cjs) checks desktop clicks and emulated taps at 320 and 390 px, a note that moves between staves, overlapping voices, ignored parts, score replacement and a later passage after zoom. Selecting a note must reveal its control without moving the playback cursor or changing roles. On both *Clair de Lune* files, selecting A♭3 in measure 27 showed Piano Staff 1 and switching to Voice kept that note selected on Piano Voice 5. Repeated clicks on the shared notehead in measure 30 reached voices 5 and 2 before clearing. Also checked selection on all four staves in both MIDI imports below.

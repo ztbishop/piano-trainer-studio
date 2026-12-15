@@ -6,11 +6,19 @@ window.HandPreview = (() => {
     const mode = el('hand-preview-mode');
     const fill = el('hand-preview-fill');
     const strip = el('hand-preview-items');
-    let editor, pinned, hovered, selectedNote;
+    const scope = el('hand-preview-scope');
+    const clear = el('hand-preview-clear');
+    const review = el('hand-overrides');
+    const reviewButton = el('hand-overrides-open');
+    const reviewList = el('hand-overrides-list');
+    let editor, pinned, hovered, selectedNote, location, localKey;
 
     function paint() {
         const key = hovered ?? pinned;
-        HandPreviewNotes.paint(editor.roleForNote, key == null ? null : note => editor.keyForNote(note) === key);
+        const matches = localKey && hovered == null
+            ? note => editor.locationOf(note)?.[scope.value + 'Key'] === localKey
+            : key == null ? null : note => editor.keyForNote(note) === key;
+        HandPreviewNotes.paint(editor, matches, selectedNote);
     }
 
     // Zoom and notation reflow replace the SVG. Ordinary edits only change ink.
@@ -20,28 +28,109 @@ window.HandPreview = (() => {
         paint();
     }
 
+    function pitchName(note) {
+        const pitch = note.TransposedPitch ?? note.Pitch;
+        if (!pitch) return getSamplerNoteName(note.halfTone + 12);
+        const { Pitch } = opensheetmusicdisplay;
+        const alter = pitch.AccidentalHalfTones;
+        const accidental = Number.isInteger(alter) ? (alter < 0 ? '♭' : '♯').repeat(Math.abs(alter)) : '';
+        return Pitch.getNoteEnumString(pitch.FundamentalNote) + accidental + (pitch.Octave + Pitch.OctaveXmlDifference);
+    }
+
+    function updateScope() {
+        el('hand-preview-context').hidden = !location;
+        localKey = location && scope.value !== 'entire' ? location[scope.value + 'Key'] : null;
+        if (!location) return;
+        scope.options[0].textContent = editor.mode === 'voice' ? 'Entire voice' : 'Entire staff';
+        const { bar, voice, note } = location;
+        el('hand-preview-location').textContent = 'M. ' + (bar + 1) + ' · V' + voice.voice + ' · ' + pitchName(note);
+        const kind = localKey ? scope.value : editor.overrideScope(note);
+        const key = kind && location[kind + 'Key'];
+        clear.hidden = !key || !editor.overrideHand(key);
+        clear.textContent = kind === 'measure' ? 'Clear measure' : 'Clear note';
+        clear.onclick = () => { editor.setOverride(key, ''); update(); };
+    }
+
     function update() {
+        updateScope();
+        const count = editor.overrideCount;
+        reviewButton.hidden = !count;
+        reviewButton.textContent = 'Overrides (' + count + ')';
+        if (review.matches(':popover-open')) renderReview();
         fill.hidden = editor.mode !== 'voice' || (!editor.canUndo && !editor.canFill);
+        fill.disabled = !!localKey;
         fill.textContent = editor.canUndo ? 'Undo fill' : 'Fill from staff';
         for (const row of strip.children) {
             const label = row.querySelector('button');
             const choice = row.querySelector('select');
-            choice.value = editor.choice(row.assignmentKey);
+            const local = !!localKey && pinned === row.assignmentKey;
+            if (local !== choice.hasAttribute('data-local')) {
+                choice.toggleAttribute('data-local', local);
+                if (local) choice.replaceChildren(new Option('No override', ''), new Option('Left hand', 'left'), new Option('Right hand', 'right'));
+                else choice.replaceChildren(...row.wholeOptions);
+            }
+            choice.disabled = !!localKey && !local;
+            choice.value = local ? editor.overrideHand(localKey) || '' : editor.choice(row.assignmentKey);
+            choice.setAttribute('aria-label', label.textContent + (local ? ' · ' + scope.selectedOptions[0].textContent : '') + ' assignment');
             label.dataset.role = choice.value;
             label.setAttribute('aria-pressed', String(pinned === row.assignmentKey));
         }
         paint();
     }
 
-    function selectNote(note) {
-        selectedNote = note;
-        hovered = null;
-        pinned = note && editor.keyForNote(note);
-        update();
+    function showPinnedAssignment() {
         strip.querySelector('[aria-pressed="true"]')?.parentElement.scrollIntoView({
             block:'nearest', inline:'nearest'
         });
     }
+    new ResizeObserver(showPinnedAssignment).observe(strip);
+
+    function selectNote(note, range = 'entire') {
+        selectedNote = note;
+        hovered = null;
+        location = note && editor.locationOf(note);
+        scope.value = location ? range : 'entire';
+        pinned = note && editor.keyForNote(scope.value === 'entire' ? note : location.note);
+        update();
+        showPinnedAssignment();
+    }
+
+    scope.onchange = () => selectNote(selectedNote, scope.value);
+
+    function renderReview() {
+        const items = editor.overrides.sort((a, b) => a.at.bar - b.at.bar || a.at.index - b.at.index);
+        if (!items.length) { review.hidePopover(); return; }
+        reviewList.replaceChildren();
+        for (const { key, hand, at, scope } of items) {
+            const row = document.createElement('div');
+            const jump = document.createElement('button');
+            const remove = document.createElement('button');
+            jump.type = remove.type = 'button';
+            const target = scope === 'measure' ? 'Whole measure' : pitchName(at.note) + ' · Note ' + (at.index + 1);
+            jump.textContent = 'M. ' + (at.bar + 1) + ' · ' + at.voice.name + ' · Voice ' + at.voice.voice;
+            const detail = document.createElement('span');
+            detail.textContent = target + ' → ' + (hand === 'left' ? 'Left hand' : 'Right hand');
+            jump.append(detail);
+            jump.onclick = () => {
+                review.hidePopover();
+                selectNote(at.note, scope);
+                HandPreviewNotes.reveal(at.note);
+            };
+            remove.textContent = 'Clear';
+            remove.setAttribute('aria-label', 'Clear ' + jump.textContent);
+            remove.onclick = () => { editor.setOverride(key, ''); update(); };
+            row.append(jump, remove);
+            reviewList.append(row);
+        }
+    }
+    review.addEventListener('beforetoggle', event => {
+        if (event.newState === 'open') renderReview();
+    });
+    el('hand-overrides-all').onclick = () => {
+        if (!window.confirm('Clear all note and measure overrides for this score?')) return;
+        editor.clearOverrides();
+        update();
+    };
 
     // The wrapper survives score replacement. The OSMD container does not.
     el('canvas-wrapper').addEventListener('click', event => {
@@ -57,6 +146,8 @@ window.HandPreview = (() => {
         }
         const candidates = [...choices.values()];
         selectNote(candidates[candidates.indexOf(selectedNote) + 1]);
+        // On phones the scope controls take another line below the score.
+        if (selectedNote) el('osmd-container').querySelector('[data-hand-selected]')?.scrollIntoView({block:'nearest', inline:'nearest'});
     });
 
     function buildItems() {
@@ -87,15 +178,17 @@ window.HandPreview = (() => {
                 paint();
             };
             label.onclick = () => {
-                selectedNote = hovered = null;
+                selectedNote = location = hovered = null;
+                scope.value = 'entire';
                 pinned = pinned === key ? null : key;
                 update();
             };
             const select = HandAssignment.makeSelect(editor.choice(key), role => {
-                editor.assign(key, role);
+                if (localKey) editor.setOverride(localKey, role);
+                else editor.assign(key, role);
                 update();
             }, voice);
-            select.setAttribute('aria-label', name + ' assignment');
+            row.wholeOptions = [...select.options];
             row.append(label, select);
             strip.append(row);
         });
@@ -132,7 +225,11 @@ window.HandPreview = (() => {
     function close(save) {
         if (!editor) return;
         const draft = editor;
-        editor = selectedNote = null;
+        editor = selectedNote = location = null;
+        for (const popup of [review, el('hand-preview-help')]) {
+            if (popup.matches(':popover-open')) popup.hidePopover();
+        }
+        reviewList.replaceChildren();
         HandPreviewNotes.clear();
         strip.replaceChildren();
         panel.hidden = header.hidden = true;
@@ -155,7 +252,7 @@ window.HandPreview = (() => {
         };
     }
     document.addEventListener('keydown', event => {
-        if (editor && event.key === 'Escape' && !event.defaultPrevented) {
+        if (editor && event.key === 'Escape' && !event.defaultPrevented && !header.querySelector(':popover-open')) {
             event.preventDefault();
             close(false);
         }

@@ -11,9 +11,10 @@ window.HandAssignment = (() => {
     let noteVoices = new WeakMap();
     const tabPairs = new Map();
     const handParts = new Map();
-    // A voice can cross staves. Keep one example of each possible role for
-    // the visibility controls without walking the playback iterator on changes.
-    const roleExamples = new Map();
+    // Even a single attack can make an otherwise ignored instrument active.
+    const partAttacks = new Set();
+    let locations = new WeakMap();
+    const targets = new Map();
     let storageWarning = '';
     const el = id => document.getElementById(id);
     const validRole = role => roles.includes(role);
@@ -110,7 +111,9 @@ window.HandAssignment = (() => {
         noteVoices = new WeakMap();
         tabPairs.clear();
         handParts.clear();
-        roleExamples.clear();
+        partAttacks.clear();
+        locations = new WeakMap();
+        targets.clear();
         const doc = new DOMParser().parseFromString(xml || '', 'application/xml');
         const hasXml = validScoreXml(xml, doc);
         const parts = Array.from(doc.querySelectorAll('score-partwise > part'));
@@ -141,7 +144,7 @@ window.HandAssignment = (() => {
                 const staffId = ids[localStaff - 1];
                 if (!staffId) return;
                 if (!stats.has(voice)) stats.set(voice, {
-                    key: voiceKey(partId, voice), voice, name, counts: {}, total: 0, visibleCounts: {}
+                    key: voiceKey(partId, voice), partId, voice, name, counts: {}, total: 0, visibleCounts: {}
                 });
                 const item = stats.get(voice);
                 item.counts[staffId] = (item.counts[staffId] || 0) + 1;
@@ -175,13 +178,14 @@ window.HandAssignment = (() => {
                     matches[0].available = true;
                 }
                 if (instruments.length > 1 && isRenderableAttackNote(note)) {
-                    roleExamples.set(staffId + '/' + (noteVoices.get(note) || ''), note);
+                    partAttacks.add(note);
                 }
             }));
             iterator.moveToNext();
         }
         osmd.cursor.reset();
         voices = partMetadata.flatMap(p => [...p.stats.values()]).filter(v => v.available);
+        indexAttacks();
         state = { mode: 'staff', staff: { ...defaults }, voice: {}, playAccompaniment: true };
         try {
             storageKey = await assignmentStorageKey(hasXml ? xml : null, rawSource);
@@ -194,6 +198,11 @@ window.HandAssignment = (() => {
                 state.mode = saved.mode === 'voice' && voices.length ? 'voice' : 'staff';
                 for (const s of staffInfo) if (validRole(saved.staff?.[s.id])) state.staff[s.id] = saved.staff[s.id];
                 for (const v of voices) if (validRole(saved.voice?.[v.key])) state.voice[v.key] = saved.voice[v.key];
+                for (const [key, hand] of Object.entries(saved.overrides || {})) {
+                    if (targets.has(key) && (hand === 'left' || hand === 'right')) {
+                        (state.overrides ??= {})[key] = hand;
+                    }
+                }
                 state.playAccompaniment = saved.playAccompaniment !== false;
             }
         } catch (error) {
@@ -205,12 +214,58 @@ window.HandAssignment = (() => {
 
     function practicedInstruments() {
         const active = new Set();
-        for (const note of roleExamples.values()) {
+        for (const note of partAttacks) {
             if (AppState.practice[roleForNote(note)]) {
                 active.add(osmd.Sheet.Staves[getResolvedStaffAssignmentIdFromNote(note) - 1]?.ParentInstrument);
             }
         }
         return active;
+    }
+
+    function* writtenAttacks(measure) {
+        for (const column of measure.VerticalSourceStaffEntryContainers || []) {
+            for (const staff of column.StaffEntries) {
+                for (const entry of staff?.VoiceEntries || []) {
+                    for (const note of entry.Notes) {
+                        if (!locations.has(note) && isRenderableAttackNote(note)) yield note;
+                    }
+                }
+            }
+        }
+    }
+
+    // A written measure and the attack order within a part's voice stay the
+    // same across repeats, transposition, and reordered graphical noteheads.
+    function indexAttacks() {
+        if (!voices.length) return;
+        const byVoice = new Map(voices.map(v => [v.key, v]));
+        for (const [bar, measure] of (osmd.Sheet.SourceMeasures || []).entries()) {
+            const counts = new Map();
+            for (const note of writtenAttacks(measure)) {
+                const voice = byVoice.get(noteVoices.get(note));
+                if (!voice) continue;
+                const index = counts.get(voice) || 0;
+                counts.set(voice, index + 1);
+                const measureKey = JSON.stringify([voice.partId, voice.voice, bar]);
+                const noteKey = JSON.stringify([voice.partId, voice.voice, bar, index]);
+                const at = {note, voice, bar, index, measureKey, noteKey};
+                locations.set(note, at);
+                targets.set(noteKey, at);
+                if (!index) targets.set(measureKey, at);
+            }
+        }
+    }
+
+    // A continuation has no attack of its own, even across measures or voices.
+    function locationOf(note) {
+        return locations.get(note) || locations.get(ScoreTies.get(note)?.StartNote);
+    }
+    function overrideScope(note, assignment) {
+        if (!assignment.overrides) return;
+        const at = locationOf(note);
+        if (!at) return;
+        if (assignment.overrides[at.noteKey]) return 'note';
+        if (assignment.overrides[at.measureKey]) return 'measure';
     }
 
     function suggestion(v) {
@@ -275,6 +330,11 @@ window.HandAssignment = (() => {
     }
     function roleForStaff(id) { return state ? (state.staff[id] || 'ignore') : null; }
     function resolveRole(note, assignment) {
+        if (assignment.overrides) {
+            const at = locationOf(note);
+            const hand = at && (assignment.overrides[at.noteKey] || assignment.overrides[at.measureKey]);
+            if (hand) return hand;
+        }
         const key = noteVoices.get(note);
         if (assignment.mode === 'voice' && key && validRole(assignment.voice[key])) return assignment.voice[key];
         return assignment.staff[getResolvedStaffAssignmentIdFromNote(note)] || 'ignore';
@@ -287,12 +347,32 @@ window.HandAssignment = (() => {
         if (!state) return null;
         const original = state;
         const draft = { ...state, staff: { ...state.staff }, voice: { ...state.voice } };
+        if (state.overrides) draft.overrides = { ...state.overrides };
         let undo = voicesBeforeFill && { ...voicesBeforeFill };
         return {
             get mode() { return draft.mode; },
             hasVoices: voices.length > 0,
             get items() { return draft.mode === 'voice' ? voices : staffInfo; },
             roleForNote: note => resolveRole(note, draft),
+            locationOf,
+            overrideScope: note => overrideScope(note, draft),
+            get overrideCount() { return Object.keys(draft.overrides || {}).length; },
+            get overrides() {
+                return Object.entries(draft.overrides || {}).map(([key, hand]) => {
+                    const at = targets.get(key);
+                    return {key, hand, at, scope: key === at.noteKey ? 'note' : 'measure'};
+                });
+            },
+            overrideHand: key => draft.overrides?.[key],
+            setOverride(key, hand) {
+                if (!targets.has(key)) return;
+                if (hand === 'left' || hand === 'right') (draft.overrides ??= {})[key] = hand;
+                else if (draft.overrides) {
+                    delete draft.overrides[key];
+                    if (!Object.keys(draft.overrides).length) delete draft.overrides;
+                }
+            },
+            clearOverrides() { delete draft.overrides; },
             keyForNote: note => draft.mode === 'voice' ? noteVoices.get(note)
                 : getResolvedStaffAssignmentIdFromNote(note),
             setMode(mode) { draft.mode = mode; },
