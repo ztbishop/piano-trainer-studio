@@ -83,13 +83,29 @@
         return uint8ArrayToString(exported);
     }
 
+    function prepareMidiImport(xml) {
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        if (doc.querySelector('parsererror')) throw new Error('Invalid MIDI conversion result.');
+
+        // MIDI has no printed edition. Remember this when the converted XML
+        // is saved or reopened, without removing any of OSMD's layout inputs.
+        const root = doc.documentElement;
+        const id = root.querySelector('identification') || root.insertBefore(doc.createElement('identification'),
+            root.querySelector('defaults, credit, part-list'));
+        const fields = id.querySelector('miscellaneous') || id.appendChild(doc.createElement('miscellaneous'));
+        const source = doc.createElement('miscellaneous-field');
+        source.setAttribute('name', 'piano-trainer-import');
+        source.textContent = 'midi';
+        fields.appendChild(source);
+
+        if (xml.includes('<transpose')) applyMidiConcertPitch(doc);
+        return new XMLSerializer().serializeToString(doc);
+    }
+
     // webmscore 1.2.1 keeps MIDI key signatures at concert pitch but writes
     // transposing instruments at written pitch. Store the sounding notes in
     // the XML itself so piano keys, display and reopened library scores agree.
-    function midiAtConcertPitch(xml) {
-        if (!xml.includes('<transpose')) return xml;
-        const doc = new DOMParser().parseFromString(xml, 'application/xml');
-        if (doc.querySelector('parsererror')) throw new Error('Invalid MIDI conversion result.');
+    function applyMidiConcertPitch(doc) {
         const steps = 'CDEFGAB';
         const natural = [0, 2, 4, 5, 7, 9, 11];
         for (const part of doc.querySelectorAll('part')) {
@@ -132,7 +148,6 @@
                 note.querySelector('accidental')?.remove();
             }
         }
-        return new XMLSerializer().serializeToString(doc);
     }
 
     async function ensureWebMscoreLoaded() {
@@ -194,7 +209,7 @@
             const pickup = format === 'gpx' ? window.GpxPickup.readLength(bytes) : 0;
             score = await WebMscore.load(format, bytes);
             const exported = await exportMusicXmlText(score);
-            const xml = format === 'midi' ? midiAtConcertPitch(exported) : exported;
+            const xml = format === 'midi' ? prepareMidiImport(exported) : exported;
             const rawData = pickup ? window.GpxPickup.restore(xml, pickup) : xml;
             return {
                 rawData,

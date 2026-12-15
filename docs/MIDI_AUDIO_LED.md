@@ -130,6 +130,8 @@ Changes save locally in `pt_ledPalette` and travel with settings export/import. 
 
 Selecting DDP with WLED configured starts the same helper monitor as configuring a controller address. On helper loss check **Active** and **Helper** in LED Setup. HTTP JSON handles subsequent updates. After recovery the helper receives the current frame. Switching to HTTP JSON or disabling WLED stops the periodic helper check. [Simulated loss and recovery](../tests/first-session-browser.cjs)
 
+When switching away from WLED, the browser remembers the old destination, drops queued frames, stops any strip test and waits for outstanding sends before sending black. A failed helper clear falls back to direct HTTP. Re-enabling the same strip during cleanup allows the current keys to repaint. Pause and Reset discard held-key frames. Stop Test restores the current keys after the last test packet finishes. [Browser regression and loopback checks](DEVELOPMENT.md#candidate-checks-on-december-15)
+
 | Path | Implementation |
 | --- | --- |
 | WLED direct HTTP | Browser to `http://<wledIp>/json/state`; status through `/json/info`; tries JSON payload variants and a no-CORS fallback |

@@ -6,6 +6,10 @@ export function parseScanLayout(xml,writtenCount) {
   if(!xml || !writtenCount) return null;
   const root=typeof xml==='string' ? new DOMParser().parseFromString(xml,'application/xml').documentElement : xml;
   if(root?.localName!=='score-partwise') return null;
+  // Converter-generated spacing can coincide with a different printed bar.
+  // Use the reader's printed notehead matches for MIDI, including saved copies.
+  if(root.querySelector('identification > miscellaneous > miscellaneous-field[name="piano-trainer-import"]')
+    ?.textContent==='midi') return null;
   const pageWidth=Number(root.querySelector('defaults > page-layout > page-width')?.textContent);
   for(const part of root.children) {
     if(part.localName!=='part') continue;

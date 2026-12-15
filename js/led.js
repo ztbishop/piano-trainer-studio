@@ -954,7 +954,11 @@ function armWledIfNeeded(statusText = 'WLED ready.') {
 }
 
 function setLedOutputMode(value, { save = true } = {}) {
-    AppState.ledOutputMode = normalizeLedOutputMode(value);
+    const next = normalizeLedOutputMode(value);
+    if (next !== 'wled' && WLEDController.ensureConfigured()) {
+        WLEDController.clearOnDisable().catch(err => console.warn('WLED shutdown clear failed', err));
+    }
+    AppState.ledOutputMode = next;
 
     if (save) appLocalStorage.setItem(LED_OUTPUT_MODE_STORAGE_KEY, AppState.ledOutputMode);
 
@@ -966,7 +970,6 @@ function setLedOutputMode(value, { save = true } = {}) {
     }
 
     if (AppState.ledOutputMode !== 'wled') {
-        WLEDController.forceClear().catch(() => {});
         WLEDController.cancelReconnect();
         WLEDController.stopHealthCheck();
         AppState.wledConnectionState = 'none';
@@ -1464,6 +1467,7 @@ const WLEDController = {
     healthCheckInFlight: false,
     pendingHexFrame: null,
     pendingFrameSignature: '',
+    frameRequests: new Set(),
     sending: false,
     flushScheduled: false,
     lastFrameSignature: '',
@@ -1672,6 +1676,7 @@ const WLEDController = {
         }
     },
     markConnected(statusText = 'WLED ready.') {
+        if (!this.ensureConfigured()) return;
         this.cancelReconnect();
         clearWledPermissionHelp();
         AppState.wledConnectionState = 'connected';
@@ -1679,6 +1684,7 @@ const WLEDController = {
         updateConnectionStatuses();
     },
     markDisconnected(statusText = 'WLED unreachable. Retrying…') {
+        if (!this.ensureConfigured()) return;
         AppState.wledConnectionState = String(AppState.wledIp || '').trim() ? 'disconnected' : 'none';
         setWledStatus(statusText);
         updateConnectionStatuses();
@@ -1725,7 +1731,9 @@ const WLEDController = {
     },
     async sendHexFrameViaHttp(hexFrame) {
         if (!this.ensureConfigured()) throw new Error('WLED not configured');
-        const base = this.getBaseUrl();
+        return this.postHttpFrame(this.getBaseUrl(), hexFrame);
+    },
+    async postHttpFrame(base, hexFrame) {
         if (!base) throw new Error('Missing WLED base URL');
 
         const rgbFrame = this.hexFrameToRgbFrame(hexFrame);
@@ -1767,7 +1775,7 @@ const WLEDController = {
             }
         }
 
-        if (isLikelyBrowserAccessIssue(lastError)) {
+        if (this.ensureConfigured() && isLikelyBrowserAccessIssue(lastError)) {
             showWledPermissionHelp(getWledPermissionHelpText('wled'));
         }
         throw lastError || new Error('WLED HTTP JSON request failed');
@@ -1829,28 +1837,59 @@ const WLEDController = {
         }
         return result;
     },
-    async clearViaHelper({ transport = 'ddp', repeat = 2 } = {}) {
-        if (!this.ensureConfigured()) throw new Error('WLED not configured');
-        const payload = {
-            transport,
+    helperClearPayload() {
+        return {
+            transport: 'ddp',
             wledIp: String(AppState.wledIp || '').trim(),
             ledCount: Math.max(0, Number(LedEngine.frame.length) || 0),
-            repeat,
+            repeat: 2,
             clientSessionId: this.helperClientSessionId,
             debugEnabled: !!AppState.wledDdpDebugEnabled
         };
-        return await this.postHelperJson(WLED_HELPER_CLEAR_URL, payload);
     },
     async sendHexFrame(hexFrame) {
-        const activeTransport = this.getActiveTransport();
-        if (activeTransport === 'ddp') {
-            return await this.sendHexFrameViaHelper(hexFrame, 'ddp');
+        const request = this.getActiveTransport() === 'ddp'
+            ? this.sendHexFrameViaHelper(hexFrame, 'ddp')
+            : this.sendHexFrameViaHttp(hexFrame);
+        this.frameRequests.add(request);
+        try {
+            return await request;
+        } finally {
+            this.frameRequests.delete(request);
         }
-        if (activeTransport === 'http-json') {
-            return await this.sendHexFrameViaHttp(hexFrame);
+    },
+    async clearOnDisable() {
+        // Capture the old destination while configured. Never arm, reconnect or
+        // update status here. A late lit frame must finish before the final black one.
+        const base = this.getBaseUrl();
+        const off = this.makeOffHexFrame();
+        const helper = this.getActiveTransport() === 'ddp' && this.helperClearPayload();
+        this.clearLastSignature();
+        this.testPatternToken++;
+        if (this.testPatternRunning) {
+            this.testPatternRunning = false;
+            this.setTestButtonState(false);
         }
-
-        throw new Error(`Unsupported WLED transport: ${activeTransport}`);
+        if (this.frameRequests.size) {
+            await Promise.allSettled(this.frameRequests);
+            if (this.ensureConfigured() && this.getBaseUrl() === base) return;
+        }
+        try {
+            if (helper) {
+                try {
+                    await this.postHelperJson(WLED_HELPER_CLEAR_URL, helper);
+                    return;
+                } catch (err) {
+                    if (this.ensureConfigured() && this.getBaseUrl() === base) return;
+                    console.warn('WLED helper clear failed. Trying HTTP JSON.', err);
+                }
+            }
+            await this.postHttpFrame(base, off);
+        } finally {
+            // If the same strip was re-enabled during the request, the next
+            // animation frame must repaint any notes the late clear erased.
+            if (this.ensureConfigured() && this.getBaseUrl() === base) this.clearLastSignature();
+        }
     },
     queueFrame(frame) {
         if (!this.ensureConfigured()) return;
@@ -1884,6 +1923,7 @@ const WLEDController = {
                 this.pendingFrameSignature = '';
 
                 await this.sendHexFrame(frame);
+                if (!this.ensureConfigured()) break;
                 this.lastFrameSignature = signature;
                 const activeTransport = this.getActiveTransport();
                 const transportLabel = activeTransport === 'ddp'
@@ -1983,10 +2023,11 @@ const WLEDController = {
         }
     },
     async forceClear() {
+        if (!this.ensureConfigured()) return false;
         const activeTransport = this.getActiveTransport();
         if (activeTransport === 'ddp') {
             try {
-                await this.clearViaHelper({ transport: 'ddp', repeat: 2 });
+                await this.postHelperJson(WLED_HELPER_CLEAR_URL, this.helperClearPayload());
                 this.lastFrameSignature = '';
                 this.pendingFrameSignature = '';
                 this.pendingHexFrame = null;
@@ -2022,9 +2063,12 @@ const WLEDController = {
         if (!this.testPatternRunning && !restoreFrame) return;
 
         this.testPatternRunning = false;
-        this.testPatternToken += 1;
+        const stopToken = ++this.testPatternToken;
         this.setTestButtonState(false);
 
+        // A delayed test packet would otherwise relight the strip after Stop.
+        if (this.frameRequests.size) await Promise.allSettled(this.frameRequests);
+        if (this.testPatternToken !== stopToken || !this.ensureConfigured()) return;
         try {
             const offFrame = this.makeOffHexFrame();
             await this.forceSendHexFrame(offFrame, statusText);
@@ -2032,7 +2076,7 @@ const WLEDController = {
             console.warn('WLED test stop clear error', err);
         }
 
-        if (restoreFrame) {
+        if (restoreFrame && this.testPatternToken === stopToken && this.ensureConfigured()) {
             this.clearLastSignature();
             LedEngine.renderOutputs();
         }
@@ -2055,8 +2099,6 @@ const WLEDController = {
             return;
         }
 
-        const original = LedEngine.frame.map(rgb => [...rgb]);
-        const originalSignature = this.frameSignature(original);
         const runToken = ++this.testPatternToken;
         const stepMs = 45;
         const statusEvery = 8;
@@ -2070,6 +2112,7 @@ const WLEDController = {
                 return;
             }
 
+            if (this.testPatternToken !== runToken) return;
             setWledStatus('Running WLED note test…');
 
             for (let index = 0; index < notes.length; index += 1) {
@@ -2084,6 +2127,7 @@ const WLEDController = {
 
                 const stepStartedAt = performance.now();
                 await this.sendHexFrame(frame);
+                if (this.testPatternToken !== runToken) return;
                 this.lastFrameSignature = '';
                 this.pendingFrameSignature = '';
                 this.pendingHexFrame = null;
@@ -2099,12 +2143,13 @@ const WLEDController = {
                 }
             }
 
-            setWledStatus('WLED note test complete.');
+            if (this.testPatternToken === runToken) setWledStatus('WLED note test complete.');
         } catch (err) {
             console.warn('WLED test error', err);
-            setWledStatus('WLED test failed.');
+            if (this.testPatternToken === runToken) setWledStatus('WLED test failed.');
         } finally {
-            const stillOwnsRun = this.testPatternToken === runToken;
+            // A cancelled test has already handed cleanup to its caller.
+            if (this.testPatternToken !== runToken) return;
             this.testPatternRunning = false;
             this.setTestButtonState(false);
 
@@ -2114,14 +2159,11 @@ const WLEDController = {
                 console.warn('WLED test cleanup clear error', err);
             }
 
-            LedEngine.frame = original.map(rgb => [...rgb]);
-            this.clearLastSignature();
-
-            if (stillOwnsRun && this.frameSignature(original) === originalSignature) {
-                LedEngine.renderOutputs();
-            } else {
+            // Test packets bypass LedEngine. Restore the current keys, including
+            // any changes made while the test ran.
+            if (this.testPatternToken === runToken && this.ensureConfigured()) {
                 this.clearLastSignature();
-                renderVirtualKeyboard();
+                LedEngine.renderOutputs();
             }
         }
     }

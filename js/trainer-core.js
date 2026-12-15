@@ -3838,6 +3838,10 @@ function resetPlaybackToLoopStart(fromToolbar) {
     AppState.lastLedPreviewEvents = [];
     clearVisuals();
     if (AppState.ledOutputMode === 'wled') {
+        // As on Pause, discard the held-key frame rebuilt by clearVisuals
+        // before the animation loop can send it back to the strip.
+        LedEngine.clear();
+        WLEDController.clearLastSignature();
         WLEDController.forceClear().catch(() => {});
     }
     if (fromToolbar) hideToolbarPanels();

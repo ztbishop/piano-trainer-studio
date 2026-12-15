@@ -138,6 +138,9 @@ async function main() {
     // MIDI has no MusicXML layout. Use the live reader's printed head matches
     // and never promote time-only estimates to saved note positions.
     await openPair(firstMeasureMidi());
+    const converted = await page.evaluate(() => AppState.currentScoreData);
+    assert.match(converted, /<miscellaneous-field name="piano-trainer-import">midi<\/miscellaneous-field>/);
+    assert.match(converted, /default-x=/, 'The renderer retains the generated notation layout');
     await el('pdf-find').click();
     await el('pdf-use-score').click();
     await fromScore(true);
@@ -149,6 +152,11 @@ async function main() {
     assert.equal(midi[1].highlights.points.filter(p=>p.x!==null).length,7);
     assert(Math.abs(midi[1].highlights.points[0].x-x)<.01);
     assert(Object.values(midi).slice(1).every(box=>!box.highlights?.points.some(p=>p.x!==null)));
+    await openPair({name:'reopened.musicxml',mimeType:'application/xml',buffer:Buffer.from(converted)});
+    assert.deepEqual((await snapshot()).boxes,midi);
+    await fromScore(true);
+    assert.match(await field('summary').textContent(),/No new matches.*Kept 7 saved/);
+    await field('cancel').click();
     assert.equal(analyses,0);
     console.log('Passed automatic and manual PDF marking, partial save, reopen and Wait for Me cursor without Audiveris.');
   } finally { await browser.close(); }

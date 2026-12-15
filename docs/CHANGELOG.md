@@ -1,10 +1,14 @@
 # Change history and future update records
 
+## December 15, 2026 — WLED cleanup and PDF matching
+
+Switching away from WLED and resetting with keys held now clear stale lighting. Stopping a strip test waits for late packets. New MIDI imports keep the converter’s page spacing for notation and exclude it from PDF note placement. Existing library entries remain unchanged. [Candidate checks](DEVELOPMENT.md#candidate-checks-on-december-15)
+
 ## December 15, 2026 — Musette credits and local Wi-Fi codes
 
 The Musette’s title, notebook, composer and PianoXML credit now fit above the first staff. The [display adjustment](RENDERING_AND_TRANSPOSE.md#ownership-and-redraw-lifecycle) keeps the MXL, saved score identity and relative note and beam positions intact.
 
-The Windows and Mac [Wi-Fi launchers](../README.md#connect-your-ipad-over-wi-fi) open a local QR page with the address for each network adapter. Help on the host can reopen it. The desktop launcher still opens the trainer directly. Updated the [remaining release checks](RELEASE_CHECKLIST.md).
+The Windows and Mac [Wi-Fi launchers](../README.md#connect-your-tablet) open a local QR page with the address for each network adapter. Help on the host can reopen it. The desktop launcher still opens the trainer directly. Updated the [remaining release checks](RELEASE_CHECKLIST.md).
 
 ## December 15, 2026 — Demo scores and webmscore 1.2.1
 

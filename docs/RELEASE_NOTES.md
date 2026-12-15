@@ -20,7 +20,7 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 ## Practice with a printed edition
 
 - Attach a PDF, paste a screenshot or import page photos alongside your digital score. Straighten a scan and check suggested measure boxes before saving.
-- Choose a measure highlight, beat feedback or a precise note cursor. Try automatic placement, review the suggestions and fill in missing positions by hand.
+- Choose a measure highlight, beat feedback or a precise note cursor. Try automatic placement, review the suggestions and fill in missing positions by hand. For new MIDI imports, the app uses printed noteheads to suggest positions and ignores the spacing created by the converter. Keep older library copies with any corrections you made.
 - Creating a practice score from only a PDF with Audiveris on desktop is **highly experimental**. Start with a clean digital score when you can. Check **View → Notation** for what the app grades and keep the PDF in **Side by side** for reference.
 
 ## Setup and recovery
@@ -28,11 +28,11 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 - **Settings → Connection check** shows MIDI input and output, the last received note, audio monitoring, lighting and browser storage. A missing piano or unreadable score now has a more specific recovery message.
 - Windows and Mac launchers wait for the server to start before opening the browser. The Wi-Fi launcher now shows locally generated QR codes and MIDIWeb instructions. Reopen the codes from **Help & Guide** on the host computer.
 - The Musette title and PianoXML credit now sit above the first staff, including on saved copies of the same edition.
-- Desktop WLED guidance checks the DDP helper after switching transports. If it stops, check for HTTP JSON fallback and try **Re-send LEDs**. Use HTTP JSON on iPad.
+- Desktop WLED guidance checks the DDP helper after switching transports. If it stops, check for HTTP JSON fallback and try **Re-send LEDs**. Reset and switching away from WLED clear held notes. Stop Test also handles late packets. Use HTTP JSON on iPad.
 - Open **Help & Guide** for a five-step demo. The two guides now work through a local launcher without downloading a Markdown renderer.
 
 ## Known limitations
 
-Practice data stays in this browser on this device. File conversion and scanned note detection can miss details. MusicXML or MXL remains the best starting point. A small number of feedback markers on ornamented notes can land beside the notehead. Report a score issue with the edition, measure, practice mode and steps to reproduce.
+Practice data stays in this browser on this device. File conversion and scanned note detection can miss details. MusicXML or MXL remains the best starting point. Zooming a dense score can briefly interrupt practice. A small number of feedback markers on ornamented notes can land beside the notehead. Report a score issue with the edition, measure, practice mode and steps to reproduce.
 
 [Player guide](https://pianotrainerstudio.com/README.html) · [LED setup](https://pianotrainerstudio.com/docs/LED-Setup.html) · [Report a problem](https://github.com/ztbishop/piano-trainer-studio/issues)

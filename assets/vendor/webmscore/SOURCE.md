@@ -2,7 +2,7 @@
 
 [Download the converter source](https://codeload.github.com/LibreScore/webmscore/tar.gz/78db5eb5437ccf1d17e0c4820374ee12f8862ce9) and the **three submodules** below. The [source download helper](fetch-sources.cjs) retrieves all ten archives, including library and build sources, and verifies each SHA-256 digest. These downloads are free and require no account.
 
-Piano Trainer Studio uses LibreScore's [webmscore 1.2.1](1.2.1/) locally for score conversion. The [JavaScript source](1.2.1/src/) ships with the package. The [MuseScore core](https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/src/engraving/libmscore/score.cpp) uses [GNU GPL version 3](LICENSE.GPL). The trainer has its [own license](../../../LICENSE). The component notices below apply independently.
+Piano Trainer Studio uses LibreScore's [webmscore 1.2.1](1.2.1/) locally for score conversion. The [JavaScript entry point](1.2.1/src/index.js) and supporting modules ship in `1.2.1/src/`. The [MuseScore core](https://github.com/LibreScore/webmscore/blob/78db5eb5437ccf1d17e0c4820374ee12f8862ce9/src/engraving/libmscore/score.cpp) uses [GNU GPL version 3](LICENSE.GPL). The trainer has its [own license](../../../LICENSE). The component notices below apply independently.
 
 ## Get the sources
 
