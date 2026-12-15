@@ -456,7 +456,7 @@ window.HandAssignment = (() => {
             practice.title = el('cross-staff-message').textContent;
         } else {
             practice.removeAttribute('aria-describedby');
-            practice.removeAttribute('title');
+            practice.title = 'Practice';
         }
         const fill = el('assignment-fill');
         el('assignment-preview').hidden = !state;

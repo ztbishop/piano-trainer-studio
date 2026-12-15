@@ -132,7 +132,7 @@ async function main() {
         await el('btn-tempo').click();
         await el('val-speed').fill('80');
         await el('val-speed').press('Tab');
-        assert.equal(await el('btn-tempo').innerText(), '♪ Tempo ▾');
+        assert.equal(await el('btn-tempo').getAttribute('aria-label'), 'Tempo');
         assert.match(await el('session-detail').innerText(), /96 BPM/);
         await page.keyboard.press('Escape');
         await el('btn-looper').click();
@@ -143,7 +143,7 @@ async function main() {
         assert(await el('session-loop').isHidden());
         assert.match(await el('session-detail').innerText(), /96 BPM/);
         await page.keyboard.press('Escape');
-        await page.setViewportSize({width:844, height:390});
+        await page.setViewportSize({width:700, height:390});
         assert(await el('session-loop').isVisible());
         const area = () => el('music-area').evaluate(n => n.clientHeight);
         const before = await area();
@@ -151,7 +151,7 @@ async function main() {
         assert(await show.isVisible() && await hide.isHidden());
         assert(await area() > before && !await el('check-keyboard').isChecked());
         await el('btn-more').click();
-        assert.equal(await el('btn-more-tempo').innerText(), '♪ Tempo');
+        assert.equal(await el('btn-more-tempo').innerText(), 'Tempo');
         assert.match(await el('btn-more-loop').innerText(), /1–2/);
         await el('btn-more-display').click();
         await el('check-keyboard').check();

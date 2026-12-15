@@ -58,7 +58,7 @@ Selecting Follow Me applies a lower Tone look-ahead/update interval/latency prof
 
 ### Optional expressive score playback
 
-**More → Audio / Routing → Expressive score playback** is off by default. Its boolean preference `pt_expressivePlaybackEnabled` participates in settings backup/import/reset; older backups that omit it restore the default off state. Switching it during playback/count-in pauses through the existing output-cleanup path. Mode changes preserve the preference.
+**Audio / Routing → Expressive score playback** is off by default. Its boolean preference `pt_expressivePlaybackEnabled` participates in settings backup/import/reset; older backups that omit it restore the default off state. Switching it during playback/count-in pauses through the existing output-cleanup path. Mode changes preserve the preference.
 
 `js/score-expression.js` combines parsed OSMD expressions with read-only MusicXML wedge metadata from `js/score-expression-source.js`, without changing notes, engraving, cursor timing or expected-note matching. It supplies output parameters to the existing score-routing path, including deferred Follow Me accompaniment. The same velocities and durations reach App Audio and MIDI Out; live keyboard/virtual input and metronome behavior are unchanged.
 

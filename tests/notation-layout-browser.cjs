@@ -22,8 +22,11 @@ async function main() {
         const spacing = page.getByLabel('Note spacing');
         const summary = page.locator('details#display-layout > summary');
         async function openDisplay(expectedSummary) {
-            await page.locator('#btn-more').click();
-            await page.locator('#btn-more-display').click();
+            if (await page.locator('#btn-display').isVisible()) await page.locator('#btn-display').click();
+            else {
+                await page.locator('#btn-more').click();
+                await page.locator('#btn-more-display').click();
+            }
             if (expectedSummary) {
                 assert(await summary.isVisible() && await layout.isHidden() && await spacing.isHidden());
                 assert.match(await summary.innerText(), expectedSummary);

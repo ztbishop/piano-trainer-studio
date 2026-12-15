@@ -223,6 +223,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     AppState.fullscreenOnPlay = getStoredBool(TRAINER_FULLSCREEN_ON_PLAY_STORAGE_KEY, false);
     const fullscreenOnPlayCheckbox = document.getElementById('check-fullscreen-on-play');
     if (fullscreenOnPlayCheckbox) fullscreenOnPlayCheckbox.checked = AppState.fullscreenOnPlay;
+    document.getElementById('check-hide-toolbar').checked = getStoredBool(HIDE_TOOLBAR_STORAGE_KEY, false);
     syncFullscreenUi();
 
     const debugEnabled = getStoredBool(SETTINGS_DEBUG_STORAGE_KEY, false);
@@ -3578,9 +3579,7 @@ function setPlaybackReady(ready) {
 
 function updatePlayPauseButton() {
     document.body.classList.toggle('app-playing', !!AppState.isPlaying);
-    if (playPauseButton) {
-        playPauseButton.textContent = AppState.isPlaying ? '⏸ Pause' : '▶ Play';
-    }
+    ToolbarUI.syncPlaybackToolbar(AppState.isPlaying);
     globalThis.PracticeUI?.sync();
 }
 
@@ -3786,6 +3785,14 @@ if (playPauseButton) {
         else await startPlaybackFromToolbar();
     };
 }
+
+document.getElementById('btn-floating-pause').addEventListener('click', () => {
+    if (AppState.isPlaying) pausePlaybackFromToolbar();
+});
+document.getElementById('check-hide-toolbar').addEventListener('change', event => {
+    setStoredBool(HIDE_TOOLBAR_STORAGE_KEY, event.target.checked);
+    ToolbarUI.syncPlaybackToolbar(AppState.isPlaying);
+});
 
 document.getElementById('btn-reset').onclick = () => resetPlaybackToLoopStart(true);
 function resetPlaybackToLoopStart(fromToolbar) {

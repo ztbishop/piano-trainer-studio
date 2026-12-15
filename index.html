@@ -59,9 +59,12 @@
                 return load(script);
             }
 
-            const css = document.createElement('link');
-            css.rel = 'stylesheet';
-            css.href = 'style.css' + version;
+            function loadStyle(path) {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = path + version;
+                return load(css);
+            }
             const markup = document.readyState === 'loading'
                 ? new Promise(resolve => document.addEventListener('readystatechange', resolve, {once:true}))
                 : Promise.resolve();
@@ -101,7 +104,8 @@
             // Controls need real dimensions and both audio and notation libraries.
             await Promise.all([
                 markup,
-                load(css),
+                loadStyle('style.css'),
+                loadStyle('assets/toolbar.css'),
                 loadScript('assets/js/Tone.js'),
                 loadScript('assets/js/opensheetmusicdisplay.min.js')
             ]);
@@ -127,10 +131,10 @@
 <body>
     <p id="startup-status" role="status">Loading Piano Trainer Studio…</p>
 
-    <nav id="static-menu">
+    <nav id="static-menu" aria-label="Practice controls">
         <div class="menu-left">
-            <button id="btn-scores">🎼 Scores</button>
-            <button type="button" id="pdf-toggle" popovertarget="pdf-view-menu" hidden>View <span aria-hidden="true">▾</span></button>
+            <button id="btn-scores" data-tool="scores" title="Scores" aria-label="Scores"><span>Scores</span></button>
+            <button type="button" id="pdf-toggle" data-tool="view" title="Score view" popovertarget="pdf-view-menu" hidden>View <span aria-hidden="true">▾</span></button>
             <div id="pdf-view-menu" popover role="group" aria-label="Score view">
                 <button type="button" data-view="notation">Notation</button>
                 <button type="button" data-view="pdf">PDF</button>
@@ -143,27 +147,31 @@
 
         <div class="menu-center">
             <div class="menu-group transport-group">
-                <button id="btn-play" disabled>▶ Play</button>
-                <button id="btn-reset" disabled>⏮ Reset</button>
+                <button id="btn-play" data-tool="play" title="Play" aria-label="Play" disabled></button>
+                <button id="btn-reset" data-tool="reset" title="Reset the current attempt" aria-label="Reset" disabled></button>
             </div>
 
             <div class="menu-separator" aria-hidden="true"></div>
 
             <div class="menu-group toolbar-popup-launchers">
-                <button id="btn-practice">🎹 Practice ▾</button>
-                <button id="btn-tempo" class="collapse-to-more">♪ Tempo ▾</button>
-                <button id="btn-looper" class="collapse-to-more">🔁 Loop <span class="loop-range"></span> ▾</button>
-                <button id="btn-more">⋯ More ▾</button>
+                <button id="btn-practice" data-tool="piano" title="Practice"><span>Practice</span> ▾</button>
+                <button id="btn-tempo" data-tool="tempo" title="Tempo" aria-label="Tempo"></button>
+                <button id="btn-looper" data-tool="loop" title="Loop" aria-label="Loop"><span class="loop-range"></span></button>
+                <button id="btn-audio" data-tool="sound" title="Audio / Routing" aria-label="Audio / Routing"></button>
+                <button id="btn-display" data-tool="display" title="Display" aria-label="Display"></button>
+                <button id="btn-transpose" data-tool="transpose" title="Transpose" aria-label="Transpose"></button>
+                <button id="btn-help" data-tool="help" title="Help &amp; Guide" aria-label="Help &amp; Guide"></button>
+                <button id="btn-more" data-tool="more" title="More" aria-label="More"></button>
             </div>
 
         </div>
 
         <div class="menu-right">
-            <button type="button" id="practice-status" class="score-display" aria-label="Practice status and results" aria-describedby="review-setup live-score" popovertarget="practice-review" hidden>
+            <button type="button" id="practice-status" data-tool="result" class="score-display" aria-label="Practice status and results" aria-describedby="review-setup live-score" popovertarget="practice-review" hidden>
                 <span><span id="session-mode"></span> · <strong id="live-score">—</strong></span>
                 <span id="session-detail"><span id="session-summary"></span><span id="session-loop" aria-hidden="true" hidden> ↻</span> ▾</span>
             </button>
-            <button id="btn-options"><span>⚙ Settings</span><span id="toolbar-midi" data-status="offline">MIDI offline</span></button>
+            <button id="btn-options" data-tool="gear" title="Settings" aria-label="Settings" aria-describedby="toolbar-midi"><span><span class="settings-text">Settings</span></span><span id="toolbar-midi" data-status="offline">MIDI offline</span></button>
         </div>
     </nav>
 
@@ -347,7 +355,9 @@
                         <li>Your score library is stored in your browser. Back it up if it matters to you. If storage is unavailable, Open File and demos still work; preference changes are session-only. Restore browser storage access and retry or reload. Do not clear site data.</li>
                         <li>Search title or filename within the selected folder. Song menus download saved MusicXML/MXL; folder menus export a JSON backup.</li>
                         <li><strong>Scores → Library tools → Backup Library</strong> includes saved loops and the last 50 practice attempts. Folder exports include their saved loops without personal history. Import Library (Merge) keeps local loops and merges distinct attempts.</li>
-                        <li>Display offers Light, Soft Light and Dark appearance. Settings shows your version and a link to download releases.</li>
+                        <li>Hover over an icon for its name. On smaller screens, open ⋯ for tools that no longer fit.</li>
+                        <li>Open Display (monitor) for appearance or Hide toolbar during playback. Tap the blue Pause beside fullscreen to bring the toolbar back.</li>
+                        <li>Settings shows your version and a link to download releases.</li>
                         <li>Use <strong>Settings → Backup All Settings</strong> to save trainer preferences, connections, and LED calibration.</li>
                     </ul>
                 </section>
@@ -575,12 +585,12 @@
         <fieldset id="fs-more-popup">
             <legend>⋯ More</legend>
             <div class="more-popup-grid">
-                <button type="button" id="btn-more-tempo">♪ Tempo</button>
-                <button type="button" id="btn-more-loop">🔁 Loop <span class="loop-range"></span></button>
-                <button type="button" id="btn-more-audio">🎚 Audio / Routing</button>
-                <button type="button" id="btn-more-display">🖥 Display</button>
-                <button type="button" id="btn-more-transpose">↕ Transpose</button>
-                <button type="button" id="btn-more-help">ℹ Help &amp; Guide</button>
+                <button type="button" id="btn-more-tempo" data-tool="tempo">Tempo</button>
+                <button type="button" id="btn-more-loop" data-tool="loop">Loop <span class="loop-range"></span></button>
+                <button type="button" id="btn-more-audio" data-tool="sound">Audio / Routing</button>
+                <button type="button" id="btn-more-display" data-tool="display">Display</button>
+                <button type="button" id="btn-more-transpose" data-tool="transpose">Transpose</button>
+                <button type="button" id="btn-more-help" data-tool="help">Help &amp; Guide</button>
             </div>
         </fieldset>
     </div>
@@ -699,6 +709,7 @@
                 <label title="Shade the current measure in digital notation. PDF markers are separate."><input type="checkbox" id="check-measure-highlight"> Highlight current measure</label>
                 <label><input type="checkbox" id="check-keyboard" checked> Virtual Keyboard</label>
                 <label><input type="checkbox" id="check-fullscreen-on-play"> Full Screen on Play</label>
+                <label><input type="checkbox" id="check-hide-toolbar"> Hide toolbar during playback</label>
             </div>
             <details id="visible-instruments" class="menu-section" hidden>
                 <summary>Visible tracks <span class="menu-value" id="track-view-summary"></span></summary>
@@ -902,7 +913,7 @@
                     <button type="button" id="assignment-advanced" class="assignment-link" aria-expanded="false" hidden>Edit all assignments</button>
                     <div id="assignment-details"></div>
                     <p id="assignment-notice" class="assignment-help" role="status" hidden></p>
-                    <label id="assignment-accompaniment" class="assignment-help" hidden><input type="checkbox" id="play-accompaniment" checked> Play accompaniment <span>(uses Accompaniment in More → Audio / Routing)</span></label>
+                    <label id="assignment-accompaniment" class="assignment-help" hidden><input type="checkbox" id="play-accompaniment" checked> Play accompaniment <span>(uses Accompaniment in Audio / Routing)</span></label>
                     <p id="assignment-output" class="assignment-help" hidden></p>
                     <p id="assignment-storage" class="assignment-help" role="status" hidden></p>
                     </div>
@@ -980,6 +991,7 @@
     <div id="score-stage">
         <div id="score-file-hint" role="status"></div>
         <div class="score-overlay-controls" aria-label="Score view controls">
+            <button type="button" id="btn-floating-pause" hidden title="Pause" aria-label="Pause"></button>
             <button type="button" id="btn-score-fullscreen" class="score-fullscreen-toggle" aria-label="Enter full screen" aria-pressed="false" title="Enter full screen" data-tooltip="Enter full screen">⛶</button>
         </div>
         <div id="music-area" role="region" aria-label="Digital notation" tabindex="0">

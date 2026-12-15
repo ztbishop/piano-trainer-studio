@@ -71,7 +71,7 @@ async function checkBoot(href, options = {}) {
     const scripts = () => nodes.filter(el => el.tag === 'script');
     const sources = () => scripts().map(el => new URL(el.src, href).href);
     const styles = nodes.filter(el => el.rel === 'stylesheet');
-    assert.deepEqual(styles.map(el => new URL(el.href, href).href), [asset('style.css')]);
+    assert.deepEqual(styles.map(el => new URL(el.href, href).href), [asset('style.css'), asset('assets/toolbar.css')]);
     assert.deepEqual(sources(), vendors.map(asset));
     const [tone, osmd] = scripts();
     tone.onload();
@@ -79,6 +79,7 @@ async function checkBoot(href, options = {}) {
     else if (!vendorLast) osmd.onload();
     await turn();
     assert.equal(scripts().length, vendors.length, 'Wait for CSS before measuring controls');
+    styles[1].onload();
     if (failAsset === 'css') styles[0].onerror();
     else styles[0].onload();
     if (streaming) {

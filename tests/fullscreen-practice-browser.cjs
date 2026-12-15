@@ -89,12 +89,18 @@ async function checkProfile(browser, device) {
         await enter.waitFor();
         assert.equal(await native(), false);
 
-        await activate(page.locator('#btn-more'));
-        await activate(page.locator('#btn-more-display'));
+        await activate(page.locator('#btn-display'));
+        await page.getByRole('checkbox', { name: 'Hide toolbar during playback' }).check();
         await page.getByRole('checkbox', { name: 'Full Screen on Play' }).check();
         await activate(play);
         await exit.waitFor();
         assert.equal(await native(), !touch);
+        const pause = page.locator('#btn-floating-pause');
+        await pause.waitFor();
+        assert(await toolbar.isHidden());
+        if (device.startsWith('midiweb')) assert((await pause.boundingBox()).y >= 64);
+        await activate(pause);
+        assert(await toolbar.isVisible() && await pause.isHidden() && await exit.isVisible());
         await activate(reset);
         await activate(exit);
         await enter.waitFor();

@@ -48,8 +48,7 @@ async function main() {
                 name:AppState.currentScoreFileName, pdf:CompanionPDF.attachment().pdf};
         });
         async function controls() {
-            await el('btn-more').click();
-            await el('btn-more-transpose').click();
+            await el('btn-transpose').click();
         }
         await controls();
         assert(await el('btn-transpose-reset').isDisabled());

@@ -46,8 +46,11 @@ async function main() {
         }
         async function display() {
             if (!await page.locator('#display-popup.is-open').count()) {
-                await el('btn-more').click();
-                await el('btn-more-display').click();
+                if (await el('btn-display').isVisible()) await el('btn-display').click();
+                else {
+                    await el('btn-more').click();
+                    await el('btn-more-display').click();
+                }
                 await page.locator('#display-popup.is-open').waitFor();
             }
         }
@@ -69,11 +72,11 @@ async function main() {
         assert.match(await tracks.innerText(), /Visible tracks.*Practice/is);
         const options = page.locator('#display-popup input[type=checkbox]:visible');
         assert.deepEqual(await options.evaluateAll(inputs => inputs.map(input => input.id).sort()),
-            ['check-autoscroll', 'check-fullscreen-on-play', 'check-keyboard', 'check-measure-highlight']);
+            ['check-autoscroll', 'check-fullscreen-on-play', 'check-hide-toolbar', 'check-keyboard', 'check-measure-highlight']);
         assert(await options.evaluateAll(inputs => {
             const top = document.querySelector('#visible-instruments').getBoundingClientRect().top;
             return inputs.every(input => input.getBoundingClientRect().bottom <= top);
-        }), 'All four display switches sit above Visible tracks');
+        }), 'All five display switches sit above Visible tracks');
         assert(await el('keyboard-size').isVisible());
         await tracks.click();
         const roles = await page.evaluate(() => HandAssignment.snapshot().state);

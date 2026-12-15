@@ -20,8 +20,11 @@ async function main() {
         const toggle = el('check-measure-highlight');
         const mark = el('pt-measure-highlight');
         async function openDisplay() {
-            await el('btn-more').click();
-            await el('btn-more-display').click();
+            if (await el('btn-display').isVisible()) await el('btn-display').click();
+            else {
+                await el('btn-more').click();
+                await el('btn-more-display').click();
+            }
             assert(await page.locator('#display-popup #check-measure-highlight').isVisible());
         }
         async function open() {

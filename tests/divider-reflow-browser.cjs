@@ -30,8 +30,7 @@ async function main() {
         await page.locator('[data-view="split"]').click();
         const report = [];
         for (const layout of ['auto-fit', 'single-line']) {
-            await page.locator('#btn-more').click();
-            await page.locator('#btn-more-display').click();
+            await page.locator('#btn-display').click();
             const notation = page.getByLabel('Notation layout');
             if (!await notation.isVisible()) await page.locator('#display-layout > summary').click();
             await notation.selectOption(layout);

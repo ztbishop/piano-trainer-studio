@@ -50,77 +50,17 @@ body {
     pointer-events: none;
 }
 
-/* Static Menu */
+/* Icon buttons and responsive layout are shared in assets/toolbar.css. */
 #static-menu {
     position: relative;
     z-index: 200;
-    color: var(--text-light);
-    padding: 10px 20px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-
-    /* 🔧 refined visuals (only changes) */
-    background: rgba(44, 62, 80, 0.60); /* was 0.52 */
-    backdrop-filter: blur(14px);        /* was 18px */
-    -webkit-backdrop-filter: blur(14px);/* was 18px */
-    border-bottom: 1px solid rgba(255,255,255,0.16); /* was 0.12 */
-    box-shadow: 0 4px 14px rgba(0,0,0,0.18);         /* was 0 8px 24px */
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
 }
-.menu-left,
-.menu-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 0 0 auto;
-    position: relative;
-    z-index: 2;
-}
-.menu-center {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    width: max-content;
-    max-width: calc(100% - 320px);
-}
-.menu-group {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
-.transport-group {
-    gap: 10px;
-}
-.toolbar-popup-launchers {
-    gap: 10px;
-}
-.score-display {
-    white-space: nowrap;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    color: rgba(255,255,255,0.92);
-}
-.menu-separator {
-    width: 1px;
-    height: 22px;
-    background: linear-gradient(to bottom, rgba(255,255,255,0.10), rgba(255,255,255,0.34), rgba(255,255,255,0.10));
-    border-radius: 999px;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.03);
-    margin: 0 2px;
-    flex: 0 0 auto;
-}
-@media (max-width: 1060px) {
-    #btn-tempo.collapse-to-more,
-    #btn-looper.collapse-to-more {
-        display: none;
-    }
-}
-
+#static-menu[hidden] { display: none; }
+#static-menu button[data-tool] > span { pointer-events: none; }
+.menu-separator { flex: none; }
+.score-display { white-space: nowrap; }
 
 button,
 select {
@@ -135,37 +75,6 @@ select {
     border: 1px solid rgba(255,255,255,0.5);
 }
 button:hover { background: rgba(255,255,255,0.96); }
-#static-menu button {
-    padding: 7px 13px;
-    min-height: 36px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: nowrap;
-    flex-wrap: nowrap;
-}
-#static-menu button:hover {
-    border-color: rgba(255,255,255,0.8);
-    background: rgba(255,255,255,0.97);
-    box-shadow: 0 1px 10px rgba(32, 49, 67, 0.10), inset 0 1px 0 rgba(255,255,255,0.46);
-    transform: translateY(-1px);
-}
-
-#static-menu button:active {
-    background: rgba(246,249,252,0.98);
-    box-shadow: inset 0 1px 2px rgba(34, 48, 62, 0.12);
-    transform: translateY(0);
-}
-#static-menu .menu-left button {
-    padding-right: 15px;
-}
-#static-menu .menu-right button {
-    padding-left: 14px;
-    padding-right: 14px;
-}
-
 .menu-group label,
 fieldset label {
     display: inline-flex;
@@ -1307,6 +1216,30 @@ fieldset {
     pointer-events: none;
 }
 
+#btn-floating-pause:not([hidden]) {
+    display: grid;
+    place-items: center;
+    pointer-events: auto;
+    touch-action: manipulation;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    margin-right: 8px;
+    border: 1px solid #95ceff;
+    border-radius: 14px;
+    background: rgb(18 99 160 / 92%);
+    color: white;
+    box-shadow: 0 1px 5px #12304e38;
+}
+#btn-floating-pause::before {
+    content: "";
+    width: 7px;
+    height: 19px;
+    border-inline: 5px solid;
+    box-sizing: content-box;
+}
+#btn-floating-pause:is(:hover,:focus-visible) { background: #095992; }
+
 .score-fullscreen-toggle {
     position: relative;
     pointer-events: auto;
@@ -2265,19 +2198,6 @@ body.app-fullscreen-active .score-overlay-controls {
 }
 
 
-#static-menu button.is-open {
-    background: linear-gradient(180deg, rgba(238, 247, 255, 0.98) 0%, rgba(224, 239, 253, 0.96) 100%);
-    border-color: rgba(88, 174, 246, 0.88);
-    color: #173a56;
-    box-shadow: 0 0 0 2px rgba(88, 174, 246, 0.20), 0 4px 14px rgba(50, 111, 168, 0.16), inset 0 1px 0 rgba(255,255,255,0.72);
-}
-
-#static-menu button.is-open:hover {
-    border-color: rgba(88, 174, 246, 0.96);
-    box-shadow: 0 0 0 2px rgba(88, 174, 246, 0.24), 0 5px 16px rgba(50, 111, 168, 0.18), inset 0 1px 0 rgba(255,255,255,0.76);
-}
-
-
 .tempo-visual-pulse-row {
     display: flex;
     align-items: center;
@@ -2682,103 +2602,6 @@ body.app-fullscreen-active .score-overlay-controls {
 
 .scores-action-menu-button-danger {
     border-color: rgba(192, 57, 43, 0.42) !important;
-}
-
-
-
-@media (max-width: 1060px) {
-    #static-menu {
-        padding-left: 10px;
-        padding-right: 10px;
-        gap: 12px;
-    }
-
-    .menu-center {
-        gap: 10px;
-        max-width: calc(100% - 220px);
-    }
-
-    .menu-group,
-    .transport-group,
-    .toolbar-popup-launchers {
-        gap: 8px;
-    }
-
-    #static-menu button {
-        padding-left: 12px;
-        padding-right: 12px;
-    }
-
-    .menu-separator {
-        margin: 0 2px;
-    }
-}
-
-@media (max-width: 1000px) {
-    #static-menu {
-        padding-left: 6px;
-        padding-right: 6px;
-        gap: 8px;
-    }
-
-    .menu-left,
-    .menu-right {
-        gap: 4px;
-    }
-
-    .menu-center {
-        gap: 8px;
-        max-width: calc(100% - 180px);
-    }
-
-    .menu-group,
-    .transport-group,
-    .toolbar-popup-launchers {
-        gap: 6px;
-    }
-
-    #static-menu button {
-        padding-left: 10px;
-        padding-right: 10px;
-    }
-
-    .menu-separator {
-        margin: 0;
-        height: 18px;
-    }
-}
-
-
-@media (max-width: 960px) {
-    .score-display {
-        display: none;
-    }
-
-    .menu-center {
-        max-width: calc(100% - 120px);
-    }
-}
-
-/* keep intentional stacked toolbar only when it truly gets narrow */
-@media (max-width: 620px) {
-    #static-menu {
-        justify-content: space-between;
-        flex-wrap: wrap;
-        row-gap: 8px;
-    }
-
-    .menu-center {
-        position: static;
-        left: auto;
-        transform: none;
-        order: 3;
-        width: 100%;
-        max-width: none;
-        margin-top: 0;
-        justify-content: center;
-        flex-wrap: wrap;
-        white-space: normal;
-    }
 }
 
 
@@ -5669,11 +5492,11 @@ input[type="range"] {
 :root[data-appearance='dark'] .scores-search::placeholder { color:#c1cdd9; }
 .scores-split-scores .scores-library-toolbar-actions { flex-wrap:wrap !important; }
 :root[data-appearance='soft-light'] :is(.toolbar-popup,.scores-drawer,.scores-action-menu-panel,.scores-folder-picker-panel,#options-overlay fieldset) { background:#e7ebee !important; }
-:root[data-appearance='dark'] :is(#static-menu,.toolbar-popup,.scores-drawer,.scores-action-menu-panel,.scores-folder-picker-panel,.info-panel,.practice-panel,#options-overlay) { background:#252d37 !important; color:#e4ebf2 !important; }
+:root[data-appearance='dark'] :is(.toolbar-popup,.scores-drawer,.scores-action-menu-panel,.scores-folder-picker-panel,.info-panel,.practice-panel,#options-overlay) { background:#252d37 !important; color:#e4ebf2 !important; }
 :root[data-appearance='dark'] :is(.toolbar-popup,.scores-drawer,.scores-action-menu-panel,.scores-folder-picker-panel,.info-panel,.practice-panel,#options-overlay) :is(label,legend,p,li,h2,h3,span,div) { color:#e4ebf2; }
 :root[data-appearance='dark'] :is(fieldset,.scores-list-box,.scores-split-pane,.scores-item-button,.scores-folder-list-item,.scores-browser-header,.info-panel-section) { background:#29333f !important; border-color:#526171 !important; color:#e4ebf2 !important; }
-:root[data-appearance='dark'] :is(button,select,textarea,input:not([type='range']):not([type='checkbox']):not([type='radio'])) { background:#344150 !important; color:#e4ebf2 !important; border-color:#718297 !important; box-shadow:none !important; }
-:root[data-appearance='dark'] button:hover:not(:disabled) { background:#405166 !important; }
+:root[data-appearance='dark'] :is(button:where(:not(#static-menu [data-tool],#btn-floating-pause)),select,textarea,input:not([type='range']):not([type='checkbox']):not([type='radio'])) { background:#344150 !important; color:#e4ebf2 !important; border-color:#718297 !important; box-shadow:none !important; }
+:root[data-appearance='dark'] button:where(:not(#static-menu [data-tool],#btn-floating-pause)):hover:not(:disabled) { background:#405166 !important; }
 :root[data-appearance='dark'] :is(button.is-active,button.is-selected,button.is-loaded) { background:#304e66 !important; border-color:#8dccff !important; }
 :root[data-appearance='dark'] :is(.setting-note,.scores-item-meta,.scores-section-label,.scores-item-badge,.info-panel-help,.info-panel-help *) { color:#b4c1cf !important; }
 :root[data-appearance='dark'] :is(a,.info-panel-help a) { color:#8dccff !important; }
@@ -5695,7 +5518,7 @@ input[type="range"] {
     #fs-looper .looper-option-row.is-disabled,
     #fs-audio-popup .routing-card.is-disabled :is(.routing-card-title,.routing-card-subtitle,.routing-source-group-label,label,span,.routing-readonly-note),
     #fs-audio-popup .is-disabled, #trainer-midiout-card input[type=number]:disabled,
-    .toolbar-popup .number-step-button:disabled, #static-menu button:disabled,
+    .toolbar-popup .number-step-button:disabled,
     #scores-panel button:disabled, #reset-practice:disabled, .review-loop-options button:disabled) {
     opacity: 1;
     color: var(--menu-muted) !important;
@@ -5748,10 +5571,6 @@ input[type="range"] {
 #options-overlay #fs-led-setup { order: 1; }
 #options-overlay #fs-about-updates { order: 2; }
 #options-overlay #settings-advanced { order: 3; }
-@media (min-width: 1061px) {
-    #btn-more-tempo, #btn-more-loop, #session-loop { display: none; }
-}
-
 .scores-folder-dialog { padding: 0; border: 0; background: transparent; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); }
 .scores-folder-dialog::backdrop { background: rgba(0,0,0,.45); }
 :root[data-appearance='soft-light'] .scores-save-dialog { background: #e7ebee; }
@@ -5931,23 +5750,6 @@ details.menu-section > summary {
 .pdf-zoom-control { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .25rem; font-size: .85rem; }
 .pdf-zoom-control input { width: 9rem; max-width: 45%; min-width: 0; }
 .pdf-zoom-control output { min-width: 4ch; font-variant-numeric: tabular-nums; }
-@media (min-width: 621px) {
-    #static-menu:has(#pdf-toggle:not([hidden])) {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        column-gap: 8px;
-    }
-    #static-menu:has(#pdf-toggle:not([hidden])) .menu-center {
-        position: static;
-        transform: none;
-        width: auto;
-        max-width: none;
-        flex-wrap: wrap;
-    }
-}
-@media (max-width: 360px) {
-    #static-menu:has(#pdf-toggle:not([hidden])) :is(.menu-left, .menu-right) button { padding-inline: 6px; }
-}
 #pdf-reading-controls { display: grid; gap: 4px; min-width: 0; }
 #pdf-reading-controls[hidden], #pdf-reading-controls [hidden] { display: none !important; }
 #pdf-reading-controls label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem; }
@@ -6223,45 +6025,10 @@ details.menu-section > summary {
 #pdf-highlight-review [data-field="recognized"] { font-size: .92em; border-left: .22rem solid #c68623; padding-left: .65rem; line-height: 1.4; }
 
 
-/* Reserve transport width so changing the play label never moves the score. */
-#static-menu { background:#374b60; column-gap:8px; }
-#static-menu .menu-center { position:static; transform:none; max-width:none; width:auto; }
-#static-menu #btn-play { width:86px; color:white; background:#155f9d; border-color:#78a9d2; }
-/* Only the Settings label determines button width, even as MIDI activity changes. */
-#static-menu #btn-options { display:inline-flex; flex-direction:column; line-height:1.05; gap:2px; padding-block:2px; }
-#btn-options > span { pointer-events:none; }
-#toolbar-midi {
-    display:flex; align-items:center; align-self:center; justify-content:center; gap:4px;
-    width:0; white-space:nowrap; font:600 11px/1.08 'Segoe UI',sans-serif;
-}
-#toolbar-midi::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#ad5d11; }
-#toolbar-midi[data-status=ready]::before { background:#087860; }
-#toolbar-midi[data-status=active]::before { background:#00ac71; }
-:root[data-appearance=dark] #toolbar-midi::before { background:#f2b86b; }
-:root[data-appearance=dark] #toolbar-midi[data-status=ready]::before { background:#51ddb0; }
-:root[data-appearance=dark] #toolbar-midi[data-status=active]::before { background:#83ffbc; }
-@media (max-width:940px) { #toolbar-midi { font-size:10px; gap:3px; } }
-.loop-range { font-variant-numeric:tabular-nums; font-weight:500; pointer-events:none; }
+#toolbar-midi::before { content:""; border-radius:50%; background:#ad5d11; }
+.loop-range { font-variant-numeric:tabular-nums; font-weight:500; }
 .loop-range:empty { display:none; }
-/* Leave room for four-digit measure numbers beside the PDF controls. */
-@media (min-width:1200px) and (max-width:1250px) {
-    #static-menu .menu-center button { padding-inline:9px; }
-}
-@media (orientation:landscape) and (max-height:540px) and (min-width:480px) {
-    #static-menu .menu-center button { padding-inline:6px; }
-    #static-menu .menu-center, #static-menu .menu-group { gap:5px; }
-}
-#static-menu button:disabled, #reset-practice:disabled { cursor:default; opacity:.58; }
-#static-menu button[hidden] { display:none; }
-#static-menu #practice-status {
-    display:flex; flex-direction:column; align-items:center; gap:1px; padding:2px 7px;
-    background:#24394e; color:#fff; width:144px; font:600 13px/1.15 'Segoe UI',sans-serif;
-    font-variant-numeric:tabular-nums; border-color:#688098;
-}
-#static-menu #practice-status[hidden] { display:none; }
-#session-detail { font-size:12px; font-weight:400; }
-#session-loop { color:#b9ffe4; font-weight:700; }
-#live-score { color:#b9ffe4; }
+#reset-practice:disabled { cursor:default; opacity:.58; }
 #practice-review {
     box-sizing:border-box; inset:var(--toolbar-panel-top,72px) 12px auto auto; margin:0;
     width:min(350px,calc(100% - 24px)); max-height:calc(100dvh - var(--toolbar-panel-top,72px) - 12px);
@@ -6288,46 +6055,10 @@ details.menu-section > summary {
 #piano-loading { position:fixed; z-index:400; top:var(--toolbar-panel-top,72px); left:50%; transform:translateX(-50%); background:#233a52; color:white; padding:8px 14px; border-radius:8px; font-size:.9rem; pointer-events:none; }
 :is(button, a, input, select, summary):focus-visible { outline:3px solid #136dcc !important; outline-offset:2px; }
 #static-menu button:focus-visible, :root[data-appearance='dark'] :focus-visible { outline-color:#94d6ff !important; }
-@media (max-width:1199px) {
-    #static-menu { padding-inline:8px; }
-    #static-menu button, #static-menu .menu-left button, #static-menu .menu-right button { padding-inline:8px; }
-    #static-menu .menu-center, #static-menu .menu-group { gap:6px; }
-    #static-menu #btn-play { width:76px; }
-    #static-menu #practice-status { width:128px; }
-}
-@media (max-width:800px) {
-    #static-menu, #static-menu:has(#pdf-toggle:not([hidden])) { display:flex; flex-wrap:wrap; padding:8px; row-gap:7px; }
-    #static-menu .menu-right { display:contents; }
-    #static-menu .menu-center, #static-menu:has(#pdf-toggle:not([hidden])) .menu-center { order:3; width:100%; flex-wrap:nowrap; }
-    #static-menu .menu-separator { display:none; }
-    #static-menu button { min-height:38px; }
-    #static-menu #practice-status { width:auto; min-width:104px; padding-inline:5px; }
-    #static-menu #practice-status #session-detail { font-size:11px; }
-}
-@media (max-width:400px) {
-    #static-menu, #static-menu:has(#pdf-toggle:not([hidden])) { padding-inline:4px; column-gap:3px; }
-    #static-menu .menu-group, #static-menu .menu-center { gap:4px; }
-    #static-menu .menu-center button { padding-inline:5px; font-size:13px; }
-    #static-menu #btn-play { width:70px; }
-}
-@media (max-width:380px) {
-    #static-menu .menu-center button { padding-inline:3px; font-size:12px; }
-    #static-menu #btn-play { width:62px; }
-    #static-menu:has(#pdf-toggle:not([hidden])) :is(.menu-left, .menu-right) button { padding-inline:3px; font-size:12px; }
-    #static-menu:has(#pdf-toggle:not([hidden])) .menu-right #practice-status {
-        min-width:90px; padding-inline:1px; letter-spacing:normal;
-    }
-}
-@media (orientation:landscape) and (max-height:540px) and (min-width:801px) and (max-width:1199px) {
-    #static-menu, #static-menu:has(#pdf-toggle:not([hidden])) { padding-inline:5px; column-gap:5px; }
-    #static-menu .menu-separator { display:none; }
-    #static-menu :is(.menu-left, .menu-right, .menu-center) button { padding-inline:5px; gap:4px; font-size:13px; }
-    #static-menu #practice-status { width:110px; padding-inline:1px; letter-spacing:normal; }
-    #static-menu #practice-status #session-detail { font-size:11px; }
-    #static-menu #btn-play { width:70px; }
-}
-
 /* Keep the practice controls below MIDIWeb's own fullscreen overlay. */
+body.app-fullscreen-midiweb:has(#static-menu[hidden]) #score-stage {
+    margin-top: max(64px, env(safe-area-inset-top, 0px), env(fullscreen-inset-top, 0px));
+}
 body.app-fullscreen-midiweb :is(#static-menu, #static-menu:has(#pdf-toggle:not([hidden]))) {
     padding-top: max(64px, env(safe-area-inset-top, 0px), env(fullscreen-inset-top, 0px));
 }

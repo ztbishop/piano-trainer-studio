@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Toolbar and floating Pause
+
+December 15, 2026. Run [icon toolbar](../tests/icon-toolbar-browser.cjs) and [fullscreen practice](../tests/fullscreen-practice-browser.cjs) with Chrome and Playwright against the local server. Use `PT_TEST_ORIGIN` for a different port.
+
+Both passed with isolated profiles. The Grand staff repeat study with an attached PDF in Split view covered 320–1440 px, a four-digit loop label, 44 px touch targets, private browser settings, keyboard focus, overflow and taps. Coarse pointer tests with hover off checked 1194 × 834, 1366 × 1024 and 1376 × 1032 and each portrait orientation. At 834 px the speaker, monitor, Transpose and Help move into **⋯ More**. All six tablet layouts used one 66 px toolbar row. Play and the floating Pause worked in each orientation. Verified count-in cancellation, Wait, Follow, Realtime at the score tempo and natural completion. The fullscreen checks include native Chrome and simulated iPad and MIDIWeb profiles.
+
+Chrome also passed the practice UI, menu appearance, startup, live input simulation, count-in, voice fill, track visibility, measure shading, transposition, PDF companion, divider and notation layout checks. Node checks covered hosting, settings backups, playback lifecycle and transport guidance. Browser emulation leaves touch comfort on a physical iPad, Safari, real MIDI, LED and audible output for local acceptance.
+
 ## Hand override checks
 
 December 15, 2026. Run [hand overrides](../tests/hand-overrides-browser.cjs) with a local server, Playwright and Chrome. It covers adjacent chord pitches, note priority over a measure, unrelated voices, single-hand targets, a tie across the barline, repeats, reopen, review and clearing. [Settings backup](../tests/settings-backup.cjs) checks optional override keys, round trips and rejection before writing. See the [assignment rules](SCORES_AND_STORAGE.md#handvoice-roles).

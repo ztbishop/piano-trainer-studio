@@ -81,7 +81,7 @@ Settings shows the running version and **Download latest release**. There is no 
 
 You may play or skip written grace notes. For a trill, play the main note once. You can alternate with its indicated neighbor without penalty during the trill. Wait for Me allows a brief finish after advancing. If the next chord needs that same pitch, it counts toward the chord. Ordinary notes, including fast passages in MIDI files, still count when the file has no ornament marking.
 
-To shade the current measure behind the beat cursor, enable **More → Display → Highlight current measure**. This setting starts off and applies to all scores in this browser. The PDF guides have separate switches under **Scores → PDF**.
+To shade the current measure behind the beat cursor, enable **Display → Highlight current measure**. This setting starts off and applies to all scores in this browser. The PDF guides have separate switches under **Scores → PDF**.
 
 Some scores use hidden notes to play a rolled chord. You only need to play the printed notes. When a tie continues into another voice on the same staff, play just the new notes in that chord. The trainer can follow the tie when the score clearly identifies both ends.
 
@@ -93,7 +93,7 @@ When both hands share a piano key at the same instant, press it once. It counts 
 
 ## ⚡ Quick Start (Desktop)
 
-To try the [web app](https://www.pianotrainerstudio.com/), choose **Try a demo** on the start screen, pick a song, then select **Practice → Wait for Me** and press **Play**. You can play chords on the on-screen keyboard. **Set up a MIDI keyboard** opens Settings. **Quick start** opens the guide, also available under **More → Help & Guide**.
+To try the [web app](https://www.pianotrainerstudio.com/), choose **Try a demo** on the start screen, pick a song, then select **Practice → Wait for Me** and press **Play**. You can play chords on the on-screen keyboard. **Set up a MIDI keyboard** opens Settings. **Quick start** opens the guide, also available under **Help & Guide**.
 
 Choose **Open File** for your own music. **Recently opened** shows up to three saved songs and their folders. Smaller screens may show fewer shortcuts. Select one to reopen it with its saved PDF, or use **Scores** for the full library.
 
@@ -352,23 +352,26 @@ A successful import replaces global preferences; omitted globals return to defau
 
 ## ⚙️ Key Controls
 
+Hover over a toolbar icon for its name. The metronome opens **Tempo**, the arrows open **Loop**, the speaker opens **Audio / Routing** and the monitor opens **Display**. Choose **♯♭** to transpose or **?** for help. If an icon is missing, open **⋯ More** to find it by name. The folder always opens **Scores**.
+
 - **Practice → Visual feedback** — choose staff and keyboard feedback. Green marks follow the current chord. Red marks stay through the current and previous measure in playback order. Pause or finish the song to review all red marks from that run.
 - **Practice → Hand assignment → Preview/Edit** pauses playback and shows left-hand notes in blue and right-hand notes in green. Select a note, choose **Entire voice**, **This measure** or **This note** in Voice mode, then change the highlighted hand. **Overrides** lists local changes. **Done** saves your assignments. **Cancel** discards the preview edits. [Hand preview and PDF views](docs/UI_CONTROLS.md#hand-preview)
 - **Tempo** shows the current BPM at your chosen speed. Open it to adjust speed, count-in and the metronome. Under **Count-in**, select **Play** for fresh starts, including after Reset or a jump, and **Resume** for continuing after Pause. Both start on. Uncheck **Resume** to continue immediately. The metronome and count-in share **Click volume**. Click options stay available when either is active.
 - **Loop** — repeat a measure range. **Loop Count-in** controls only the count before each repeat. It starts on. All three count-in choices are remembered across songs. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
-- **More → Display** groups appearance, zoom, key size and playback checkboxes. Expand **Layout & spacing** to choose Auto-fit, Book mode (use score line breaks), or Single line and adjust note spacing. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
-- **More → Display → Visible tracks** — Choose **Practice tracks only**, **All tracks**, or **Custom**. Custom opens checkboxes for adding or hiding other instruments. Practice tracks stay visible. The app remembers the mode and Custom list for each score.
-- **More → Display → Key size** — With **Virtual Keyboard** enabled, choose **Fit all keys** or **Large keys**. Use the side arrows to reach lower or higher notes. The key count in Settings stays the same.
-- Use **×** in the keyboard’s upper-right corner to hide it. Choose **Show keyboard** near the bottom of the score to bring it back. Both update **More → Display → Virtual Keyboard**.
-- **More → Transpose** — Choose a key or semitone shift and press **Apply**. Each change starts from the original score. The original PDF is set aside while transposed. **Reset transposition** in the Transpose menu restores the original score and PDF. Saving a transposition keeps the shifted music as a separate score.
+- **Display** groups appearance, zoom, key size and playback checkboxes. Expand **Layout & spacing** to choose Auto-fit, Book mode (use score line breaks), or Single line and adjust note spacing. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
+- Enable **Display → Hide toolbar during playback** to give the score more space. Tap the blue **Pause** beside fullscreen to pause the attempt and bring the toolbar back. It also returns at the end. This choice starts off and is saved separately from **Full Screen on Play**.
+- **Display → Visible tracks** — Choose **Practice tracks only**, **All tracks**, or **Custom**. Custom opens checkboxes for adding or hiding other instruments. Practice tracks stay visible. The app remembers the mode and Custom list for each score.
+- **Display → Key size** — With **Virtual Keyboard** enabled, choose **Fit all keys** or **Large keys**. Use the side arrows to reach lower or higher notes. The key count in Settings stays the same.
+- Use **×** in the keyboard’s upper-right corner to hide it. Choose **Show keyboard** near the bottom of the score to bring it back. Both update **Display → Virtual Keyboard**.
+- **Transpose** — Choose a key or semitone shift and press **Apply**. Each change starts from the original score. The original PDF is set aside while transposed. **Reset transposition** in the Transpose menu restores the original score and PDF. Saving a transposition keeps the shifted music as a separate score.
 
 ### Menu shortcuts
 
-Use **Tab** to reach a menu and **Enter** or **Space** to open it. **Escape** dismisses the current panel and returns focus to its launcher. While editing a loop boundary, **Enter** applies the measure number and **Escape** cancels the edit. On narrow screens, Tempo and Loop move into **More**.
+Use **Tab** to reach a menu and **Enter** or **Space** to open it. **Escape** dismisses the current panel and returns focus to its launcher. While editing a loop boundary, **Enter** applies the measure number and **Escape** cancels the edit.
 
 If a melody crosses staves but stays in one hand, choose **Use suggested voices** when the Practice notice appears. It also runs **Fill from staff**. You can run Fill directly under **Practice → Hand assignment → Voice**. Both keep your manual choices. **Undo fill** keeps the stronger suggestions. If a voice moves between hands, set it to **Follow staff**. [How the trainer chooses a hand](docs/SCORES_AND_STORAGE.md#handvoice-roles)
 
-**More → Audio / Routing** puts the volume controls first. Expand the routing controls to choose sounds for each output, or **Playback sound** for expressive playback and the experimental simple synth. Choose a MIDI output in **Settings** to make its routing options available. Settings also groups **LED Setup**, **Settings backup & restore** and **Advanced**.
+**Audio / Routing** puts the volume controls first. Expand the routing controls to choose sounds for each output, or **Playback sound** for expressive playback and the experimental simple synth. Choose a MIDI output in **Settings** to make its routing options available. Settings also groups **LED Setup**, **Settings backup & restore** and **Advanced**.
 
 ---
 

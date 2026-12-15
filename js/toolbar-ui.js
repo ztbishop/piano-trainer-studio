@@ -26,6 +26,10 @@ const panelButtonMap = new Map([
     [tempoPopup, document.getElementById('btn-tempo')],
     [practicePopup, document.getElementById('btn-practice')],
     [looperPopup, document.getElementById('btn-looper')],
+    [audioPopup, document.getElementById('btn-audio')],
+    [displayPopup, document.getElementById('btn-display')],
+    [transposePopup, document.getElementById('btn-transpose')],
+    [helpOverlay, document.getElementById('btn-help')],
     [morePopup, document.getElementById('btn-more')]
 ].filter(([panel, button]) => panel && button));
 
@@ -40,6 +44,8 @@ function syncToolbarButtonStates() {
 let toolbarReturnFocus;
 function showToolbarPanel(panel, launcher = document.activeElement) {
     if (!panel) return;
+    // A tap can arrive before the resize observer after rotation.
+    if (panel === morePopup) syncToolbarOverflow();
     const openedByKeyboard = launcher?.matches(':focus-visible');
     toolbarReturnFocus = morePopup.contains(launcher) ? panelButtonMap.get(morePopup) : launcher;
     const review = document.getElementById('practice-review');
@@ -104,11 +110,11 @@ function hideToolbarPanels(immediate = false) {
     popupPanels.forEach(panel => closeToolbarPanel(panel, immediate));
 }
 
-function toggleToolbarPanel(panel) {
+function toggleToolbarPanel(panel, launcher) {
     if (!panel) return;
     const shouldShow = panel.classList.contains('hidden') || !panel.classList.contains('is-open');
     if (shouldShow) {
-        showToolbarPanel(panel);
+        showToolbarPanel(panel, launcher);
     } else {
         closeToolbarPanel(panel);
     }
@@ -159,14 +165,52 @@ if (btnScores && scoresPanel) {
     });
 }
 
-document.getElementById('btn-options').addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleToolbarPanel(optionsOverlay);
-});
+const btnMore = panelButtonMap.get(morePopup);
+const toolbarNav = document.getElementById('static-menu');
+const overflowItems = new Map();
+for (const [panel, button] of panelButtonMap) {
+    button.setAttribute('aria-controls', panel.id);
+    button.setAttribute('aria-expanded', 'false');
+    if (panel === scoresPanel) continue;
+    button.addEventListener('click', event => {
+        event.stopPropagation();
+        toggleToolbarPanel(panel, button);
+    });
+    const shortcut = morePopup.querySelector('[data-tool="' + button.dataset.tool + '"]');
+    if (!shortcut) continue;
+    overflowItems.set(button, shortcut);
+    shortcut.setAttribute('aria-controls', panel.id);
+    shortcut.addEventListener('click', event => {
+        event.stopPropagation();
+        showToolbarPanel(panel, shortcut);
+    });
+}
+
+// CSS chooses what fits. Preserve keyboard access when a launcher moves mid-menu.
+function syncToolbarOverflow() {
+    if (!toolbarNav.getClientRects().length) return;
+    const focused = document.activeElement;
+    for (const [button, shortcut] of overflowItems) {
+        shortcut.hidden = !!button.getClientRects().length;
+    }
+    const moreOpen = morePopup.classList.contains('is-open');
+    if (moreOpen && !btnMore.getClientRects().length) {
+        const target = [...overflowItems].find(([, shortcut]) => shortcut === focused);
+        closeToolbarPanel(morePopup, true);
+        (target?.[0] || panelButtonMap.get(helpOverlay)).focus({preventScroll:true});
+    } else if (moreOpen && morePopup.contains(focused) && focused.hidden) {
+        morePopup.querySelector('button:not([hidden])')?.focus({preventScroll:true});
+    }
+}
 
 function dismissToolbarPanel(panel) {
     closeToolbarPanel(panel);
-    if (toolbarReturnFocus?.isConnected) toolbarReturnFocus.focus({preventScroll:true});
+    let target = toolbarReturnFocus;
+    if (!target?.getClientRects().length) {
+        const direct = panelButtonMap.get(panel);
+        target = direct?.getClientRects().length ? direct : btnMore;
+    }
+    target.focus({preventScroll:true});
 }
 document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], :popover-open, .scores-action-menu-overlay')) return;
@@ -187,91 +231,28 @@ if (btnHelpGotIt && helpOverlay) {
 }
 
 
-const btnTempo = document.getElementById('btn-tempo');
-if (btnTempo && tempoPopup) {
-    btnTempo.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleToolbarPanel(tempoPopup);
-    });
-}
+const floatingPause = document.getElementById('btn-floating-pause');
+const hideToolbarCheckbox = document.getElementById('check-hide-toolbar');
 
-
-
-const btnPractice = document.getElementById('btn-practice');
-if (btnPractice && practicePopup) {
-    btnPractice.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleToolbarPanel(practicePopup);
-    });
-}
-
-const btnLooper = document.getElementById('btn-looper');
-if (btnLooper && looperPopup) {
-    btnLooper.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleToolbarPanel(looperPopup);
-    });
-}
-
-const btnMore = document.getElementById('btn-more');
-if (btnMore && morePopup) {
-    btnMore.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleToolbarPanel(morePopup);
-    });
-}
-
-function launchFromMore(targetPanel) {
-    if (!targetPanel) return;
-    showToolbarPanel(targetPanel);
-}
-
-const btnMoreTempo = document.getElementById('btn-more-tempo');
-if (btnMoreTempo && tempoPopup) {
-    btnMoreTempo.addEventListener('click', (e) => {
-        e.stopPropagation();
-        launchFromMore(tempoPopup);
-    });
-}
-
-const btnMoreLoop = document.getElementById('btn-more-loop');
-if (btnMoreLoop && looperPopup) {
-    btnMoreLoop.addEventListener('click', (e) => {
-        e.stopPropagation();
-        launchFromMore(looperPopup);
-    });
-}
-
-const btnMoreAudio = document.getElementById('btn-more-audio');
-if (btnMoreAudio && audioPopup) {
-    btnMoreAudio.addEventListener('click', (e) => {
-        e.stopPropagation();
-        launchFromMore(audioPopup);
-    });
-}
-
-const btnMoreDisplay = document.getElementById('btn-more-display');
-if (btnMoreDisplay && displayPopup) {
-    btnMoreDisplay.addEventListener('click', (e) => {
-        e.stopPropagation();
-        launchFromMore(displayPopup);
-    });
-}
-
-const btnMoreTranspose = document.getElementById('btn-more-transpose');
-if (btnMoreTranspose && transposePopup) {
-    btnMoreTranspose.addEventListener('click', (e) => {
-        e.stopPropagation();
-        launchFromMore(transposePopup);
-    });
-}
-
-const btnMoreHelp = document.getElementById('btn-more-help');
-if (btnMoreHelp && helpOverlay) {
-    btnMoreHelp.addEventListener('click', (e) => {
-        e.stopPropagation();
-        launchFromMore(helpOverlay);
-    });
+function syncPlaybackToolbar(playing) {
+    const hide = playing && hideToolbarCheckbox.checked;
+    const play = document.getElementById('btn-play');
+    const name = playing ? 'Pause' : 'Play';
+    play.setAttribute('aria-label', name);
+    play.title = name;
+    if (toolbarNav.hidden === hide) return;
+    const transferFocus = document.activeElement === (hide ? play : floatingPause) ||
+        (hide && document.activeElement === hideToolbarCheckbox);
+    if (hide) {
+        hideToolbarPanels(true);
+        for (const open of document.querySelectorAll('#practice-review:popover-open, #pdf-view-menu:popover-open')) {
+            open.hidePopover();
+        }
+    }
+    toolbarNav.hidden = hide;
+    floatingPause.hidden = !hide;
+    if (!hide) syncToolbarOverflow();
+    if (transferFocus) (hide ? floatingPause : play).focus({preventScroll:true});
 }
 
 function isAnyToolbarPanelOpen() {
@@ -345,7 +326,8 @@ window.ToolbarUI = {
     hideToolbarPanels,
     toggleToolbarPanel,
     isAnyToolbarPanelOpen,
-    positionScoresPanel
+    positionScoresPanel,
+    syncPlaybackToolbar
 };
 
 function updateLayoutSummary() {
@@ -381,8 +363,10 @@ function updatePracticeSummary() {
 document.addEventListener('change', () => requestAnimationFrame(updatePracticeSummary));
 document.addEventListener('click', () => requestAnimationFrame(updatePracticeSummary));
 
-// Wrapped mobile toolbars must not cover the first menu controls.
-if (typeof ResizeObserver !== 'undefined') {
-    const toolbar = document.getElementById('static-menu');
-    if (toolbar) new ResizeObserver(positionScoresPanel).observe(toolbar);
-}
+// Count only visible toolbar buttons, including after leaving hand preview.
+new ResizeObserver(() => {
+    syncToolbarOverflow();
+    positionScoresPanel();
+}).observe(toolbarNav);
+syncToolbarOverflow();
+window.addEventListener('resize', syncToolbarOverflow);

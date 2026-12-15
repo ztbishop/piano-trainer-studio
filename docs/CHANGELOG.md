@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Toolbar and floating Pause
+
+The toolbar opens more tools directly and moves only the ones that no longer fit into **⋯ More**. **Display → Hide toolbar during playback** optionally replaces the toolbar with a floating Pause button while practicing. [Controls](UI_CONTROLS.md#menu-organization-and-status) · [Checks](DEVELOPMENT.md#toolbar-and-floating-pause)
+
 ## December 15, 2026 — Note and measure hand overrides
 
 Select a note in **Preview/Edit** to change just that note or its voice in one measure. Amber marks and an **Overrides** list let you locate and clear exceptions. The trainer saves them with score settings and includes them in settings backups. [Controls](UI_CONTROLS.md#hand-preview) · [Checks on both Clair de Lune files](DEVELOPMENT.md#hand-override-checks)

@@ -1,0 +1,217 @@
+/* Icon controls shared by Guitar and Piano Trainer Studio. Each mask inherits
+   its button's color. Keeping the paths here also works with local launchers. */
+[data-tool=scores] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 18.7V5.3A1.8 1.8 0 0 1 5 3.5h4l2.4 2.8H19a1.8 1.8 0 0 1 1.8 1.8V10M3.2 18.7l2.7-7.5a1.7 1.7 0 0 1 1.6-1.1h13.2c1 0 1.5.7 1.2 1.6l-2.5 7a2 2 0 0 1-2 1.4H4.8c-1 0-1.6-.5-1.6-1.4Z"/></svg>'); }
+[data-tool=play] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="black" stroke="none" d="M5.8 3.8Q5.8 2.3 7.2 3L21 11.2q1.2.8 0 1.6L7.2 21q-1.4.7-1.4-.8Z"/></svg>'); }
+[data-tool=play]:is([aria-label^="Pause"],[data-playing=true]) { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g fill="black" stroke="none"><rect x="5" y="3.5" width="5" height="17" rx="1"/><rect x="14" y="3.5" width="5" height="17" rx="1"/></g></svg>'); }
+[data-tool=reset] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.6v14.8" stroke-width="2.5"/><path fill="black" stroke="none" d="M20 4.4q0-1.6-1.4-.7L7.2 11.2q-1.1.8 0 1.6l11.4 7.5q1.4.9 1.4-.7Z"/></svg>'); }
+[data-tool=guitar] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 7.6C11 6 8 7.3 7.6 9.7c-.2 1-1.1 1-2.3 1.4-3.6 1-4.5 5.5-1.3 8.7s7.7 2.4 8.7-1.2c.4-1.3.5-2.2 1.6-2.4 2.6-.6 3.5-3.8 1.8-6.3l5.8-5.7-2.1-2.1Z"/><circle cx="10" cy="14" r="1.8"/><path d="m6 16 .1.1L8 18m9-14 3 3"/></svg>'); }
+[data-tool=piano] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="4" width="20.4" height="16" rx="2"/><path d="M7 11v9m5-9v9m5-9v9"/><path stroke-width="3" d="M7 5v7m10-7v7m-5-7v7"/></svg>'); }
+[data-tool=tempo] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 21 8 3h5.5l1.3 5m1.4 5.4 2.1 7.6H2.8Zm1.4-4.5h12.7M10.3 16.5l11-14"/><rect x="15.8" y="5.3" width="3.6" height="4.2" transform="rotate(38 17.6 7.4)" fill="black" stroke-width=".7"/></svg>'); }
+[data-tool=loop] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 2.5 4 4-4 4m3.8-4H6a3 3 0 0 0-3 3V12m5.5 9.5-4-4 4-4m-3.8 4H18a3 3 0 0 0 3-3V12"/></svg>'); }
+[data-tool=sound] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4.5v15L7 15H3Zm12.7-.5a5 5 0 0 1 0 7m3-10a9.3 9.3 0 0 1 0 13"/></svg>'); }
+[data-tool=display] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.1" y="3.8" width="19.8" height="13.3" rx="1.9"/><path d="M12 17.2v3.2M7.6 20.6h8.8"/></svg>'); }
+[data-tool=media] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9h19v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2ZM2.5 9l-.7-3.3L20 2l.7 3.3-18.2 3.7ZM6 5l2.8 2.6M12 3.7l2.8 2.8"/><path fill="black" stroke="none" d="M9.7 11.3v7.4l6.1-3.7Z"/></svg>'); }
+[data-tool=transpose] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="1.6"><path d="m5 4-1.5 16M10.5 3 9 19M2 10l10-2M1.4 15.5l10-2M16 3v17c2-1 5.8-4.3 5.8-7.4 0-3.2-3.2-3.7-5.8.1"/></g></svg>'); }
+[data-tool=help] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.6"/><path d="M9.2 9.2c.3-3.4 5.9-3.5 5.9 0 0 2.5-3.1 2.4-3.1 4.5"/><path stroke-width="2.6" d="M12 17.1v.1"/></svg>'); }
+[data-tool=gear] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.1" d="M10 2h4l.6 2.4 2 .8 2.2-1.2 2.8 3-1.3 2.1.8 2.1 1.3.4v2.6l-2.1.7-.9 1.8 1 2-2.9 2.6-2.2-1.1-1.6.6L13 23h-3l-.7-2.4-1.9-.8-2 1.1-2.7-2.8L4 16l-.9-2-2.1-.6v-3l2.4-.8.8-1.9-1.1-2.1L6 3l2 1 1.6-.4Z"/><circle cx="11.9" cy="12.1" r="3.5" stroke-width="2.1"/></svg>'); }
+[data-tool=more] { --tool-icon:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h.01m7.49 0h.01m7.49 0h.01" stroke-width="3.8"/></svg>'); }
+
+[data-tool]:not([data-tool=view],[data-tool=result],[data-tool=gear])::before,
+[data-tool=gear] > span:first-child::before {
+  content: "";
+  flex: none;
+  width: var(--icon-size, 20px);
+  height: var(--icon-size, 20px);
+  background-color: currentColor;
+  -webkit-mask: var(--tool-icon) center / contain no-repeat;
+  mask: var(--tool-icon) center / contain no-repeat;
+  forced-color-adjust: none;
+}
+/* Keep taps immediate on controls and leave score gestures to the reader. */
+#static-menu button, #more-popup button, #btn-floating-pause { touch-action:manipulation; }
+#more-popup button[data-tool] {
+  display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+}
+#more-popup button[data-tool][hidden], #static-menu button[data-tool][hidden] { display:none; }
+
+/* Reserve room for the changing result, MIDI connection and measure range.
+   Controls stay in place during a count-in, a loop or a change of tempo. */
+#static-menu {
+  --icon-size: 22px;
+  --tool-height: 36px;
+  --tool-gap: 8px;
+  --tool-pad: 14px;
+  --group-gap: 14px;
+  box-sizing: border-box;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: var(--tool-gap);
+  padding: 11px var(--tool-pad);
+  background: #354a60;
+  border: 0;
+  color: #f4f8fd;
+}
+:root[data-appearance=dark] #static-menu { background:#252d37; }
+@media (pointer:coarse) {
+  #static-menu { --tool-height:44px; --icon-size:23px; }
+  #more-popup button[data-tool] { min-height:44px; }
+}
+#static-menu :is(.menu-left,.menu-center,.menu-right,.menu-group) {
+  position:static;
+  display:flex;
+  flex:none;
+  flex-wrap:nowrap;
+  align-items:center;
+  width:auto;
+  max-width:none;
+  gap:var(--tool-gap);
+}
+#static-menu .menu-center { gap:var(--group-gap); justify-content:center; }
+#static-menu .menu-separator {
+  width:1px; height:22px; margin:0; background:#adbfce6b; box-shadow:none;
+}
+#static-menu button[data-tool] {
+  display:inline-flex;
+  box-sizing:border-box;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  min-height:var(--tool-height);
+  height:var(--tool-height);
+  padding:0;
+  gap:6px;
+  color:#f4f8fd;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:8px;
+  box-shadow:none;
+  font:600 14px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:normal;
+  white-space:nowrap;
+  transform:none;
+}
+#static-menu button[data-tool]:is(:hover,:focus-visible,.is-open,[aria-expanded=true]):enabled {
+  background:#ffffff21;
+}
+#static-menu button[data-tool]:focus-visible { outline:2px solid #94d6ff; outline-offset:2px; }
+#static-menu button[data-tool]:disabled { cursor:default; opacity:.58; }
+#static-menu button:is([data-tool=scores],[data-tool=view],[data-tool=guitar],[data-tool=piano],[data-tool=gear]) {
+  --icon-size:19px;
+  color:#293f54; background:#eff2f5; border-color:#ffffff91;
+}
+#static-menu button:is([data-tool=scores],[data-tool=view],[data-tool=guitar],[data-tool=piano],[data-tool=gear]):is(:hover,:focus-visible,[aria-expanded=true]):enabled {
+  background:#fff; border-color:#74bcff; box-shadow:0 0 0 2px #74bcff66;
+}
+#static-menu #btn-scores { width:100px; }
+#static-menu button[data-tool=view] { width:76px; }
+#static-menu #btn-practice { width:122px; }
+#static-menu button:is([data-tool=play],[data-tool=reset]) {
+  /* The transport keeps its text and accessible name for every playback mode. */
+  font-size:0; gap:0;
+}
+#static-menu button[data-tool=play] {
+  width:56px; background:#1263a0; border-color:#75b6e5; color:#fff;
+}
+#static-menu button[data-tool=play]:hover:enabled { background:#0e76be; }
+#static-menu #btn-looper {
+  --icon-size:20px;
+  width:104px;
+  font-size:13px;
+}
+#static-menu #btn-looper span:empty { display:none; }
+#static-menu #btn-looper.is-loop-enabled {
+  color:#d4efff; background:#184566; border-color:#7fc7f8;
+}
+#more-popup button.is-loop-enabled { background:#d9edfc; color:#1c4e70; border-color:#2994d0; }
+#static-menu [data-tool=sound] {
+  margin-left:calc(2 * (var(--group-gap) - var(--tool-gap)) + var(--tool-gap) + 1px);
+  position:relative;
+}
+#static-menu [data-tool=sound]::after {
+  content:""; position:absolute; right:calc(100% + var(--group-gap) + 1px);
+  width:1px; height:22px; background:#adbfce6b;
+}
+#static-menu #practice-status, #static-menu #btn-options {
+  flex-direction:column; gap:2px; padding:0;
+}
+#static-menu #practice-status {
+  width:144px; background:#23374d; color:white; border-color:#748da4;
+  font-size:13px; line-height:1.1;
+}
+#static-menu #practice-status:hover:enabled { background:#182c41; }
+#static-menu #practice-status :is(#toolbar-score-value,#live-score,#status-loop,#session-loop) { color:#adf6e1; }
+#static-menu #practice-status :is(.status-tempo,#session-detail) { font-size:12px; font-weight:400; }
+#static-menu #btn-options { --icon-size:15px; width:110px; font-size:13.5px; }
+#static-menu #btn-options > span {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  margin:0; width:auto; pointer-events:none;
+}
+#static-menu #toolbar-midi { font-size:11px; font-weight:600; }
+#static-menu #toolbar-midi::before { margin:0; width:7px; height:7px; flex:none; }
+#static-menu #toolbar-midi[data-status=ready]::before { background:#007e65; }
+#static-menu #toolbar-midi[data-status=active]::before { background:#00ac71; }
+#static-menu button:is([data-tool=media],[data-tool=more]):has(.sync-warning:not([hidden])) {
+  flex-direction:column; gap:1px; color:#ffda95; --icon-size:18px;
+}
+#static-menu .sync-warning { font-size:10px; }
+#static-menu #btn-more { display:none; }
+@media (min-width:730px) {
+  #static-menu :is(#session-loop,#status-loop) { display:none; }
+}
+@media (max-width:1169px) {
+  #static-menu { --tool-pad:7px; --tool-gap:4px; --group-gap:8px; }
+  #static-menu #btn-scores { width:96px; }
+  #static-menu button[data-tool=view] { width:68px; }
+  #static-menu #btn-practice { width:112px; }
+  #static-menu button[data-tool=play] { width:52px; }
+  #static-menu #practice-status { width:136px; }
+}
+@media (max-width:1049px) {
+  #static-menu #btn-scores { width:44px; }
+  #static-menu #btn-scores > span { display:none; }
+}
+/* First exchange two icons for one ellipsis, then move one at a time.
+   Keep the corresponding menu entries in sync with actual icon visibility. */
+@media (max-width:989px) {
+  #static-menu button:is([data-tool=help],[data-tool=media],[data-tool=transpose]) { display:none; }
+  #static-menu #btn-more { display:inline-flex; }
+}
+@media (max-width:939px) {
+  #static-menu button[data-tool=display] { display:none; }
+}
+@media (max-width:889px) {
+  #static-menu button[data-tool=sound] { display:none; }
+}
+@media (max-width:839px) {
+  #static-menu { --tool-pad:5px; --group-gap:3px; --tool-gap:3px; }
+  #static-menu .menu-separator { display:none; }
+  #static-menu #btn-practice { width:104px; font-size:13px; gap:4px; }
+  #static-menu button[data-tool=play] { width:44px; }
+  #static-menu #practice-status { width:126px; font-size:12px; }
+  #static-menu #practice-status :is(.status-tempo,#session-detail) { font-size:11px; }
+  #static-menu button[data-tool=view] { width:62px; }
+}
+@media (max-width:769px) {
+  #static-menu button[data-tool=tempo] { display:none; }
+}
+@media (max-width:729px) {
+  #static-menu #btn-looper { display:none; }
+  #static-menu #btn-more.has-enabled-loop { background:#184566; border-color:#7fc7f8; color:#d4efff; }
+}
+@media (min-width:621px) and (max-width:689px), (max-width:389px) {
+  #static-menu #btn-options { width:44px; --icon-size:19px; }
+  #static-menu #btn-options .settings-text { display:none; }
+  #static-menu #btn-options #toolbar-midi { width:7px; font-size:0; gap:0; }
+}
+@media (max-width:620px) {
+  #static-menu { padding-block:6px; row-gap:6px; flex-wrap:wrap; }
+  #static-menu .menu-center { order:3; width:100%; gap:12px; }
+  #static-menu .menu-group { gap:12px; }
+}
+@media (max-width:419px) {
+  #static-menu #practice-status { width:116px; }
+}

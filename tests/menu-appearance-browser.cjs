@@ -96,9 +96,7 @@ async function main() {
             await audit('practice-popup',mode);
         }
         for (const name of ['display','audio','transpose','help']) {
-            await el('btn-more').click();
-            if (name==='display') await audit('more-popup');
-            await el('btn-more-'+name).click();
+            await el('btn-'+name).click();
             if (name==='audio') {
                 assert(await el('slider-midiout-vol').isHidden());
                 assert(await el('trainer-midi-out-summary-hint').isVisible());

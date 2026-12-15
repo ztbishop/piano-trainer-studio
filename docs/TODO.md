@@ -4,6 +4,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] **Responsive toolbar and optional floating Pause.** Verified the icon menus, compact labels, overflow order and saved Display choice in Chrome, including simulated iPad sizes and all three practice modes. [Checks](DEVELOPMENT.md#toolbar-and-floating-pause)
+- [ ] **Physical iPad acceptance.** Open a score with a PDF and a loop. Rotate the iPad, open Display, enable Hide toolbar during playback and try Pause during count-in and a passage. Check touch reach, restored controls and MIDI input with the usual piano, including MIDIWeb fullscreen.
+
 - [x] **Override one note or a voice in one measure.** Verified precedence, reviewing and clearing, persistence, settings backup and both *Clair de Lune* files. [Regression checks](DEVELOPMENT.md#hand-override-checks)
 
 - [x] **Preview hand colors and edit assignments on the score.** Checked both *Clair de Lune* files, PDF-only and split views, zoom and four-channel MIDI imports in Chrome. [Preview checks](DEVELOPMENT.md#hand-preview-and-display-checks)

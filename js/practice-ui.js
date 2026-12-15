@@ -139,6 +139,12 @@
         for (const range of loopRanges) {
             if (range.textContent !== loop) range.textContent = loop;
         }
+        const loopButton = byId('btn-looper');
+        loopButton.title = loop ? 'Loop · Measures ' + loop : 'Loop';
+        loopButton.setAttribute('aria-label', loopButton.title);
+        loopButton.classList.toggle('is-loop-enabled', !!loop);
+        byId('btn-more-loop').classList.toggle('is-loop-enabled', !!loop);
+        byId('btn-more').classList.toggle('has-enabled-loop', !!loop);
         byId('session-loop').hidden = !loop;
         status.hidden = !hasPlayableScore;
         byId('btn-play').setAttribute('aria-busy', String(playbackStartPending && !isPlaying));
@@ -248,7 +254,10 @@
     for (const [button, next] of [[hideKeyboard, showKeyboard], [showKeyboard, hideKeyboard]]) {
         button.addEventListener('click', event => {
             visible.click();
-            if (event.detail === 0) (next.offsetWidth ? next : byId('btn-more')).focus({preventScroll:true});
+            if (event.detail === 0) {
+                const target = [next, byId('btn-display'), byId('btn-more')].find(b => b.offsetWidth);
+                target?.focus({preventScroll:true});
+            }
         });
     }
     visible.addEventListener('change', setKeySize);

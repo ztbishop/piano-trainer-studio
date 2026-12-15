@@ -34,6 +34,11 @@ for (const overrides of invalid) {
     assert.throws(() => api.import(backup({...assignment, overrides})), /hand override/);
     assert.equal(api.snapshot(), before, 'Invalid overrides must reject the entire import before any writes');
 }
+const hideBar = 'pt_hideToolbarDuringPlayback';
+assert(api.keys.includes(hideBar));
+api.import({version:1, settings:{[hideBar]:true}});
+assert.equal(api.export().settings[hideBar], 'true');
+assert.throws(() => api.import({version:1, settings:{[hideBar]:'sometimes'}}));
 // The shared suite finishes by simulating a persistent storage failure.
 const sharedChecks = runChecks(api);
 console.log('Settings backup validation: '+sharedChecks+' shared and '+(3 + invalid.length)+' hand override checks passed (in-memory stores only).');

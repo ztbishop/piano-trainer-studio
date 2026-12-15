@@ -26,11 +26,13 @@ Follow [Development](DEVELOPMENT.md) for browser/hardware checks. Verify native 
 
 ## Menu organization and status
 
-The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. The guide opens on request, including through **More → Help & Guide**. Play and Reset stay disabled until a playable score is ready.
+On a wide screen, the metronome, repeat arrows, speaker, monitor, sharps and flats, and question mark open Tempo, Loop, Audio / Routing, Display, Transpose and Help. Hover for names or use the keyboard. The Scores folder drops its label first. **⋯ More** appears when Help and Transpose move there together. As space decreases, Display, Audio / Routing, Tempo and finally Loop join them. The list contains only the hidden commands. At phone widths, a second row keeps Play, Reset and Practice accessible.
+
+The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. The guide opens on request, including through **Help & Guide**. Play and Reset stay disabled until a playable score is ready.
 
 **Recently opened** shows the latest one to three library entries with folder names. The welcome screen adjusts to the space left by the keyboard and toolbar. Short landscape views place the shortcuts alongside the opening controls. The list refreshes when Scores closes with no score loaded. The complete library remains in Scores.
 
-**Settings** shows **MIDI offline** without a selected connected input, **MIDI ready** with one, and **MIDI active** for 300 ms after an accepted note-on. The text sits inside the existing button. The score and PDF use 12 px corners and the keyboard uses 7 px corners. Their 1 px outlines ignore pointer events and preserve pane and key dimensions.
+**Settings** shows **MIDI offline** without a selected connected input, **MIDI ready** with one, and **MIDI active** for 300 ms after an accepted note-on. Compact layouts can show just the gear and MIDI dot. The status remains the button's accessible description. The score and PDF use 12 px corners and the keyboard uses 7 px corners. Their 1 px outlines ignore pointer events and preserve pane and key dimensions.
 
 Dragging a loop handle previews the measure numbers. Releasing it applies the new range, updates loop shading and saves the range once. Playback uses the committed range throughout the drag.
 
@@ -60,9 +62,9 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 ### Display and practice controls
 
-**More → Display** groups the checkboxes for scrolling, measure highlighting, the keyboard and fullscreen playback. Expand **Layout & spacing** to change the notation layout or note spacing. Collapsed sections show their current choices.
+**Display** groups the checkboxes for scrolling, measure highlighting, the keyboard and fullscreen playback. Expand **Layout & spacing** to change the notation layout or note spacing. Collapsed sections show their current choices.
 
-Expand **More → Display → Visible tracks** for scores with multiple instruments. A two-staff piano stays together.
+Expand **Display → Visible tracks** for scores with multiple instruments. A two-staff piano stays together.
 
 - **Practice tracks only** is the default for new scores. It follows the active hands. If neither hand is active, all tracks appear.
 - **All tracks** shows every instrument in score order.
@@ -72,11 +74,11 @@ Change roles in **Practice → Hand assignment**. Assigning a hidden instrument 
 
 An amber dot on **Practice** means the score has a [cross-staff suggestion](SCORES_AND_STORAGE.md#handvoice-roles). The notice above the mode selector explains why the hand color may change. **Use suggested voices** switches to Voice, includes **Fill from staff** and opens Hand assignment for review. Choose **Undo fill** to keep only the stronger suggestions and prior choices, or adjust a voice individually.
 
-**More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
+**Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 
-**×** in the keyboard’s upper-right corner and **Show keyboard** near the bottom of the score share the saved **More → Display → Virtual Keyboard** setting. **Fit all keys** spans the full width. In **Large keys**, the close button sits above the right navigation arrow. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.
+**×** in the keyboard’s upper-right corner and **Show keyboard** near the bottom of the score share the saved **Display → Virtual Keyboard** setting. **Fit all keys** spans the full width. In **Large keys**, the close button sits above the right navigation arrow. The restore shortcut stays out of the PDF marking area during editing. You can still use Display to show the keyboard.
 
-**More → Display → Highlight current measure** adds shading behind the digital cursor. It starts off. The browser saves this choice across scores in local storage under `pt_measureHighlightEnabled`. Feedback under Practice and the [companion PDF markers](COMPANION_PDF.md) have separate controls.
+**Display → Highlight current measure** adds shading behind the digital cursor. It starts off. The browser saves this choice across scores in local storage under `pt_measureHighlightEnabled`. Feedback under Practice and the [companion PDF markers](COMPANION_PDF.md) have separate controls.
 
 #### Hand preview
 
@@ -96,11 +98,11 @@ Choose **Practice → Hand assignment → Preview/Edit** near **Assign by** to p
 
 **Tempo** opens BPM, speed, metronome and the separate **Play** and **Resume** count-in choices. The repeat count stays under **Loop → Loop Count-in**. Slider previews leave the status tempo unchanged until committed.
 
-**More → Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
+**Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 
-Practice retains modes, hand selection/playback and visual feedback, with Hand assignment in an expandable disclosure. A status line at the top of the Practice popup summarizes mode, practiced hands and an enabled loop range by reading the existing controls. The toolbar button remains a single line matching neighboring buttons; it does not write settings or orchestrate playback. The experimental simple synth switch is in More → Audio / Routing, using its original ID and handler. Routing labels are Assigned hands and Accompaniment (performance roles, not engraving staves).
+Practice retains modes, hand selection/playback and visual feedback, with Hand assignment in an expandable disclosure. A status line at the top of the Practice popup summarizes mode, practiced hands and an enabled loop range by reading the existing controls. The toolbar button remains a single line matching neighboring buttons; it does not write settings or orchestrate playback. The experimental simple synth switch is in Audio / Routing, using its original ID and handler. Routing labels are Assigned hands and Accompaniment (performance roles, not engraving staves).
 
-Settings lists MIDI and LED setup before About; Debug is in Advanced. Tempo and Loop appear in More only at widths where their direct toolbar buttons are hidden (1060px and below). Menu top/max-height follows the actual wrapped toolbar bounds so phone controls remain reachable. This only positions menus; OSMD layout/feedback geometry is unchanged.
+Settings lists MIDI and LED setup before About. Debug is in Advanced. Toolbar panels follow the actual toolbar height, including after rotation.
 
 LED Setup places WLED colors between Brightness and Calibration. Expand **Customize colors** to edit or reset the strip palette. The black-key checkbox enables the two additional hand colors. [Palette and persistence](MIDI_AUDIO_LED.md#optional-black-key-colors)
 
@@ -111,6 +113,8 @@ Opening a toolbar panel by keyboard moves focus to its first visible enabled con
 Validate desktop and phone menus, disclosures, summary updates after mode, hand and loop changes, and keyboard dismissal of dialogs. The [library drawer browser checks](../tests/library-drawer-browser.cjs) cover recent-score opening, scoped search, selection focus, responsive layout and PDF replacement.
 
 ## Fullscreen practice
+
+**Display → Hide toolbar during playback** gives the score the height of the toolbar from the start of count-in through playback. The blue Pause button beside fullscreen pauses and restores the toolbar in Realtime, Wait and Follow. Natural completion and Reset also restore it. Playing with the toolbar hidden leaves score taps and PDF navigation available. The preference starts off and is saved independently of fullscreen in settings backups under `pt_hideToolbarDuringPlayback`.
 
 The score's fullscreen button and **Full Screen on Play** use the app's fullscreen layout on iPad, iPhone and in MIDIWeb. In MIDIWeb the toolbar sits below the browser's top controls. Desktop browsers use native fullscreen when available.
 

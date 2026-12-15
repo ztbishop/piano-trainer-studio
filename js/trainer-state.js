@@ -203,6 +203,7 @@ const PDF_ZOOM_STORAGE_KEY = 'pt_pdfZoom';
 const TRAINER_AUTOSCROLL_STORAGE_KEY = 'pt_autoScroll';
 const TRAINER_KEYBOARD_STORAGE_KEY = 'pt_virtualKeyboardVisible';
 const TRAINER_FULLSCREEN_ON_PLAY_STORAGE_KEY = 'pt_fullscreenOnPlay';
+const HIDE_TOOLBAR_STORAGE_KEY = 'pt_hideToolbarDuringPlayback';
 const SETTINGS_DEBUG_STORAGE_KEY = 'pt_debugEnabled';
 const MIDI_IN_ID_STORAGE_KEY = 'pt_savedMidiIn';
 const MIDI_OUT_ID_STORAGE_KEY = 'pt_savedMidiOut';
@@ -316,6 +317,7 @@ const RESETTABLE_PREFERENCE_KEYS = [
     TRAINER_AUTOSCROLL_STORAGE_KEY,
     TRAINER_KEYBOARD_STORAGE_KEY,
     TRAINER_FULLSCREEN_ON_PLAY_STORAGE_KEY,
+    HIDE_TOOLBAR_STORAGE_KEY,
     SETTINGS_DEBUG_STORAGE_KEY,
     VISUAL_PULSE_STORAGE_KEY,
     PLAY_COUNT_IN_STORAGE_KEY,
@@ -479,7 +481,7 @@ function validateSettingsBackupPayload(payload) {
         'pt_midiOutHands', 'pt_midiOutOther', 'pt_midiOutInstrument', 'pt_midiOutVirtualKeyboard',
         'pt_inputVelocityEnabled', 'pt_liveLowLatencyMonitoringEnabled', 'pt_lowLatencyPlaybackEnabled',
         'pt_expressivePlaybackEnabled',
-        'pt_autoScroll', 'pt_virtualKeyboardVisible', 'pt_fullscreenOnPlay', 'pt_debugEnabled',
+        'pt_autoScroll', 'pt_virtualKeyboardVisible', 'pt_fullscreenOnPlay', HIDE_TOOLBAR_STORAGE_KEY, 'pt_debugEnabled',
         PLAY_COUNT_IN_STORAGE_KEY, RESUME_COUNT_IN_STORAGE_KEY, LOOP_COUNT_IN_STORAGE_KEY,
         'pt_visualPulseEnabled', 'pt_metronomeMidiOutEnabled', 'pt_accentedDownbeatEnabled'
     ];
