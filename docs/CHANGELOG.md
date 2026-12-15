@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Hand assignment for crossing voices
+
+**Practice → Hand assignment → Voice** now offers **Fill from staff** and **Undo fill**. The manual action can assign shorter voices and voices that cross too often for the existing Staff suggestion. [Assignment rules](SCORES_AND_STORAGE.md#handvoice-roles) and [Chrome checks](DEVELOPMENT.md#filling-voice-assignments-from-staves)
+
 ## December 15, 2026 — Count-in, results and PDF rests
 
 - Tempo remembers Play and Resume independently. Loop Count-in remains in Loop. Each setting applies across songs. Click options work during count-in alone, and keystrokes during the count are ungraded.

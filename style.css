@@ -5310,8 +5310,10 @@ input[type="range"] {
 /* Score-specific assignment controls, contained within the existing Practice panel. */
 #practice-popup .practice-hand-staff-row { grid-template-columns: 150px minmax(0, 1fr); }
 .assignment-body { min-width: 0; display: grid; gap: 10px; }
-.assignment-mode-label { display: flex; align-items: center; gap: 12px; margin: 0; }
+.assignment-mode-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.assignment-mode-label label { margin: 0; }
 .assignment-mode-label select { min-width: 100px; }
+#assignment-fill { margin-left: auto; padding-inline: 6px; text-decoration: none; }
 .assignment-item { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 12px; margin: 0; }
 .assignment-item span { overflow-wrap: anywhere; }
 #assignment-details { display: grid; gap: 8px; }
@@ -5323,6 +5325,8 @@ input[type="range"] {
 #practice-popup { max-height: calc(100dvh - 150px); overflow-y: auto; }
 @media (max-width: 760px) {
     #practice-popup .practice-hand-staff-row { grid-template-columns: 1fr; }
+    .assignment-mode-label { column-gap: 8px; }
+    .assignment-mode-label select { padding-inline: 10px; }
     .assignment-item { grid-template-columns: minmax(0, 1fr) 150px; }
     #assignment-compact { display: flex; flex-wrap: wrap; }
 }

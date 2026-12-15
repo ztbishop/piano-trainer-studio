@@ -134,7 +134,11 @@ There is no cross-origin/browser/device cloud sync. Hostname, scheme, and port d
 
 `HandAssignment.initialize()` matches score-partwise XML parts to OSMD instruments and builds global staff identities. It defaults a unique recognized two-staff piano part to RH/LH when available, otherwise the first two staves; extras default to Ignore. Piano recognition uses the part name or MIDI program 1–8.
 
-Voice keys combine part ID and XML voice ID. Only voices unambiguously matched to OSMD within their part appear as selectable voice mappings. Voice mode falls back to staff roles for unmapped/unavailable voices. Cross-staff suggestions require at least 8 notes and 90% concentration on one staff; applying them is an explicit user action.
+Voice keys combine part ID and XML voice ID. Only voices unambiguously matched to OSMD within their part appear as selectable voice mappings. Voice mode falls back to staff roles for unmapped or unavailable voices.
+
+- **Staff** offers **Use suggested voice mapping** for a voice that crosses between roles when at least 8 notes and at least 90% of its pitches are on one hand’s staff. Opening a score never applies that suggestion automatically.
+- **Voice → Fill from staff** appears when a voice set to **Follow staff** has more than half of its written pitches on one staff assigned to a hand. It uses that staff’s current hand, even for short voices. The count excludes hidden pitches, cue notes and grace notes. Even splits, voices without a majority, and those whose main staff is set to Accompaniment or Ignore stay on **Follow staff**.
+- Fill leaves explicit voice choices alone. The results save with the score like individual assignments. **Undo fill** restores the previous choices until another assignment edit or score load. To reconsider a saved choice, set that voice back to **Follow staff**.
 
 Roles are left, right, accompaniment, or ignore. Accompaniment has a separate enable flag and uses the Other audio/MIDI routing bucket. A visible mute hint can offer to enable local accompaniment output. Role changes pause active playback, clear pending audio/visuals/reservations, invalidate preview, and rebuild the current group.
 

@@ -4,6 +4,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] Offer a manual voice assignment from staff choices without changing the default or adding controls to Staff mode. [Duet and Moonlight Sonata checks](DEVELOPMENT.md#filling-voice-assignments-from-staves). Musical fit on the player’s own scores and physical MIDI and LED response remain unverified.
+- [ ] At phone width, Realtime shows an extra empty **App plays** row. Reproduced at 390 pixels on `23f57ad` and during voice assignment checks. The [mobile practice row rule](../style.css#L5346) gives the hidden status row a grid layout.
+
 - [x] Split Play and Resume in Tempo, keep the repeat count in Loop and align results Reset with the toolbar. Follow PDF rests while preserving held notes. [Regression and replay evidence](DEVELOPMENT.md#count-in-results-and-pdf-rests)
 - [ ] Check on a physical keyboard that the selected counts are audible on start, resume and loop repeat, including with MIDI click output. Confirm the first played note and the moving rest cue at playing speed.
 
@@ -183,7 +186,7 @@ These are maintenance or product recommendations, not confirmed runtime failures
 
 - [ ] **Large library reads.** Opening Scores still reads and sorts all records. First search extracts embedded titles. Profile large MXL collections before considering a separate metadata index or a storage migration. [Local measurements](DEVELOPMENT.md#startup-and-large-library-checks)
 
-- [ ] **Regression fixtures and remaining coverage (ENG-001/ENG-002).** Expand timing-math coverage and add redistributable MusicXML fixtures for repeats/endings, one-hand gaps, reused part voice IDs/cross-staff voices, hidden notes, unisons, clef changes, dots and long ties. The original request to establish focused regressions is fulfilled for loop gating, callback ownership, transpose octaves and server handling; see [existing checks](DEVELOPMENT.md#checks-available-today).
+- [ ] **Regression fixtures and remaining coverage (ENG-001/ENG-002).** Expand timing-math coverage and add redistributable MusicXML fixtures for repeats/endings, one-hand gaps, hidden notes, unisons, clef changes, dots and long ties. The [voice fill duet](../tests/voice-fill-browser.cjs) now covers cross-staff voices and reused part voice IDs. The original request to establish focused regressions is fulfilled for loop gating, callback ownership, transpose octaves and server handling; see [existing checks](DEVELOPMENT.md#checks-available-today).
 - [ ] **MIDI helper consolidation (ENG-003).** Consider removing duplicate global output helpers after channel, velocity, echo, routing and note-off coverage protects their behavior.
 - [ ] **Diagnostic cleanup (ENG-004).** Correct misleading success-at-error-level logging; review the apparently unused synth-cleanup reference, legacy help fragments and stale comments before removing anything.
 - [ ] **Vendor inventory (ENG-005).** Record bundled versions, sources, modifications and referenced notice files before vendor updates. The historical packaging observation is not a legal-compliance determination.

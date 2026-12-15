@@ -363,7 +363,9 @@ A successful import replaces global preferences; omitted globals return to defau
 
 Use **Tab** to reach a menu and **Enter** or **Space** to open it. **Escape** dismisses the current panel and returns focus to its launcher. While editing a loop boundary, **Enter** applies the measure number and **Escape** cancels the edit. On narrow screens, Tempo and Loop move into **More**.
 
-Expand **Practice → Hand assignment** for staff and voice mapping. **More → Audio / Routing** puts the volume controls first. Expand the routing controls to choose sounds for each output, or **Playback sound** for expressive playback and the experimental simple synth. Choose a MIDI output in **Settings** to make its routing options available. Settings also groups **LED Setup**, **Settings backup & restore** and **Advanced**.
+If a melody crosses staves but stays in one hand, open **Practice → Hand assignment**, set **Assign by** to **Voice**, then choose **Fill from staff**. A voice mostly on the upper staff keeps that staff’s hand even when it dips to the lower staff. Fill keeps your existing choices. Review the result, then adjust individual voices or choose **Undo fill** before your next edit. [How the trainer chooses a hand](docs/SCORES_AND_STORAGE.md#handvoice-roles)
+
+**More → Audio / Routing** puts the volume controls first. Expand the routing controls to choose sounds for each output, or **Playback sound** for expressive playback and the experimental simple synth. Choose a MIDI output in **Settings** to make its routing options available. Settings also groups **LED Setup**, **Settings backup & restore** and **Advanced**.
 
 ---
 

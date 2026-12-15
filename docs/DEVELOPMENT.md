@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Filling voice assignments from staves
+
+December 15, 2026. Run `node tests/voice-fill-browser.cjs` with Playwright, Chrome and a local server. The CC0 duet uses voice 1 in both instruments. The piano’s opening D stayed on the lower staff while its practice hand and key color changed. The test passed for the evenly divided voice, hidden pitch, cue, ignored violin, manual accompaniment, Undo fill, renamed score and custom staff roles. Inspected the Practice popup at 1280, 390 and 320 pixels, including dark mode at 320.
+
+In isolated Chrome the bundled *Moonlight Sonata* showed no Staff prompt. Voices 1 and 2 had 268 of 379 and 364 of 545 counted notes on the upper staff. Fill assigned both to the right hand and voices 5 and 6 to the left. Engraved paths stayed identical. In a separate score, a voice with 9 of 10 notes on the upper staff triggered the existing suggestion. A 2–2 split with the other voice ID omitted offered no fill.
+
+In a copy of the repeat study with the first C4 on staff 2, simulated right-hand MIDI earned one correct note, advanced to D4 on staff 1 and returned to C4 on seek in Realtime, Wait for Me and Follow Me at default tempo. Filling during Wait paused playback and cleared the queue. Settings export, undo, import and reopen restored the filled roles. These checks do not establish the intended fingering of every edition or physical MIDI and LED response.
+
 ## Count-in, results and PDF rests
 
 December 15, 2026. In isolated Chrome, use `tests/count-in-browser.cjs` to check Play and Resume independently in Realtime, Wait for Me and Follow Me. Check start, Pause, seek, cancelled counts, completion, resetting a score or loop, fake MIDI clicks and independent repeat counts. Also run `tests/practice-ui-browser.cjs`, `tests/menu-appearance-browser.cjs`, `tests/transport-recovery-browser.cjs`, `tests/practice-history-browser.cjs` and `tests/speed-trainer-browser.cjs`.

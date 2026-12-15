@@ -852,9 +852,11 @@
 
                 <details class="practice-hand-assignment menu-section"><summary>Hand assignment <span class="menu-value" id="practice-assignment-summary"></span></summary>
                     <div class="assignment-body">
-                    <label class="assignment-mode-label">Assign by
+                    <div class="assignment-mode-label">
+                        <label for="assignment-mode">Assign by</label>
                         <select id="assignment-mode" disabled><option value="staff">Staff</option><option value="voice">Voice</option></select>
-                    </label>
+                        <button type="button" id="assignment-fill" class="assignment-link" hidden>Fill from staff</button>
+                    </div>
                     <div class="practice-hand-staff-controls" id="assignment-compact">
                         <label class="practice-hand-staff-control">Left ✋
                             <select id="assign-lh"><option value="2">Staff 2</option></select>

@@ -6,6 +6,7 @@ window.HandAssignment = (() => {
     let storageKey = null;
     let staffInfo = [];
     let voices = [];
+    let voicesBeforeFill = null;
     let defaults = {};
     let noteVoices = new WeakMap();
     const tabPairs = new Map();
@@ -80,6 +81,7 @@ window.HandAssignment = (() => {
         storageWarning = '';
         staffInfo = [];
         voices = [];
+        voicesBeforeFill = null;
         noteVoices = new WeakMap();
         tabPairs.clear();
         roleExamples.clear();
@@ -113,10 +115,17 @@ window.HandAssignment = (() => {
                 const localStaff = Number(note.querySelector('staff')?.textContent || 1);
                 const staffId = ids[localStaff - 1];
                 if (!staffId) return;
-                if (!stats.has(voice)) stats.set(voice, { key: voiceKey(partId, voice), voice, name, counts: {}, total: 0 });
+                if (!stats.has(voice)) stats.set(voice, {
+                    key: voiceKey(partId, voice), voice, name, counts: {}, total: 0, visibleCounts: {}
+                });
                 const item = stats.get(voice);
                 item.counts[staffId] = (item.counts[staffId] || 0) + 1;
                 item.total++;
+                // Keep the existing Staff prompt's counts. For a manual fill, count
+                // written pitches once, without hidden notes or optional decorations.
+                if (note.getAttribute('print-object') === 'no' || note.querySelector('cue, grace, type[size="cue"]') ||
+                    note.querySelector('notehead')?.textContent.trim() === 'none') return;
+                item.visibleCounts[staffId] = (item.visibleCounts[staffId] || 0) + 1;
             });
             partMetadata.push({ partId, ids, stats, piano: /piano|grand|klavier/i.test(name) || (program >= 1 && program <= 8) });
         });
@@ -185,6 +194,30 @@ window.HandAssignment = (() => {
         // Conservative suggestion only; never silently switches assignment mode.
         return count >= 8 && count / v.total >= 0.9 ? state.staff[staff] : null;
     }
+    function fillHand({ key, visibleCounts }) {
+        if (state.voice[key]) return null;
+        const total = Object.values(visibleCounts).reduce((sum, count) => sum + count, 0);
+        const staff = Object.keys(visibleCounts).find(id => visibleCounts[id] > total / 2);
+        const role = state.staff[staff];
+        return role === 'left' || role === 'right' ? role : null;
+    }
+    function toggleVoiceFill() {
+        if (state?.mode !== 'voice') return;
+        if (voicesBeforeFill) {
+            state.voice = voicesBeforeFill;
+            saveAndRefresh();
+            return;
+        }
+        const changes = {};
+        for (const voice of voices) {
+            const hand = fillHand(voice);
+            if (hand) changes[voice.key] = hand;
+        }
+        if (!Object.keys(changes).length) return;
+        const previous = state.voice;
+        state.voice = { ...previous, ...changes };
+        saveAndRefresh(previous);
+    }
     function roleForStaff(id) { return state ? (state.staff[id] || 'ignore') : null; }
     function roleForNote(note) {
         const key = noteVoices.get(note);
@@ -198,7 +231,9 @@ window.HandAssignment = (() => {
             if (el(role === 'left' ? 'assign-lh' : 'assign-rh')) el(role === 'left' ? 'assign-lh' : 'assign-rh').value = AppState.hands[role] ?? '';
         }
     }
-    function saveAndRefresh() {
+    function saveAndRefresh(previousVoices = null) {
+        // Undo covers just the last fill. Later assignment edits take precedence.
+        voicesBeforeFill = previousVoices;
         try { if (storageKey) appLocalStorage.setItem(storageKey, JSON.stringify(state)); }
         catch (_) { storageWarning = 'Assignments work for this session; browser storage is unavailable.'; }
         syncLegacyHands();
@@ -240,6 +275,11 @@ window.HandAssignment = (() => {
         el('assignment-mode').disabled = !state;
         el('assignment-mode').value = state?.mode || 'staff';
         el('assignment-mode').querySelector('[value="voice"]').disabled = !voices.length;
+        const fill = el('assignment-fill');
+        fill.hidden = state?.mode !== 'voice' || (!voicesBeforeFill && !voices.some(fillHand));
+        fill.textContent = voicesBeforeFill ? 'Undo fill' : 'Fill from staff';
+        fill.title = voicesBeforeFill ? 'Restore the voice choices from before this fill'
+            : 'Use the hand assigned to the staff with most of each voice’s notes';
         const compact = !state || (state.mode === 'staff' && staffInfo.length <= 2 && !Object.values(state.staff).includes('accompaniment') && new Set(Object.values(state.staff)).size === staffInfo.length);
         el('assignment-compact').hidden = !compact;
         el('assignment-advanced').hidden = !state || state.mode !== 'staff' || !compact;
@@ -263,7 +303,9 @@ window.HandAssignment = (() => {
             if (state.mode === 'voice') {
                 const help = document.createElement('p');
                 help.className = 'assignment-help';
-                help.textContent = 'Voices keep their hand when they cross staves. Unassigned or missing voices follow the staff assignments.';
+                help.textContent = !fill.hidden && !voicesBeforeFill
+                    ? 'Fill changes only voices set to Follow staff. It uses the staff with more than half of each voice’s notes.'
+                    : 'Assigned voices keep the same hand across staves. Follow staff uses the hand assigned to each note’s staff.';
                 host.append(help);
             }
         }
@@ -307,6 +349,7 @@ window.HandAssignment = (() => {
     }
     // The ordered loader runs after the control markup is present.
     if (el('assignment-mode')) {
+        el('assignment-fill').addEventListener('click', toggleVoiceFill);
         el('assignment-mode').addEventListener('change', event => { if (state) { state.mode = event.target.value; saveAndRefresh(); } });
         el('assignment-advanced').addEventListener('click', event => {
             const expanded = event.target.getAttribute('aria-expanded') !== 'true';
