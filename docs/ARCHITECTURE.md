@@ -57,7 +57,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/numeric-controls.js` = presentation-only coarse numeric buttons; existing modules retain setting application. See [Menu controls](UI_CONTROLS.md).
 - `js/scores-ui.js` = score browser UI shell
 - `js/score-library.js` = library persistence, backup validation, identity-based merge planning and atomic commit; see Scores and storage for merge semantics
-- `js/led.js` = LED simulator, calibration, and hardware/WLED output
+- `js/led.js` = LED framebuffer, calibration, and hardware/WLED output
 - `js/midi.js` = WebMIDI setup, selectors, and connection state wiring
 - `js/midi-import.js` loads the [versioned webmscore package](../assets/vendor/webmscore/SOURCE.md) on demand for MIDI, MuseScore and Guitar Pro files. Only MIDI file imports apply the [concert-pitch adjustment](SCORES_AND_STORAGE.md#import-paths-and-source-identity) before saving MusicXML.
 - `js/hand-assignment.js` = score-specific staff/voice performance roles, [written note and measure overrides](SCORES_AND_STORAGE.md#handvoice-roles), suggestions and persistence

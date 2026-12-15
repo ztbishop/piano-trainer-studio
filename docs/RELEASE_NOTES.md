@@ -15,7 +15,7 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 - Start a demo from the welcome screen or drop in a score. On a small screen, **⋯ More** holds the tools that do not fit. Try hiding the toolbar during playback and tap the floating **Pause** to bring it back.
 - Use **Practice → Hand assignment → Preview/Edit** to see which hand plays each note. Follow a voice across staves, make exceptions for a measure or a single note, or use **Reset hands** to start over.
 - Save a loop with each score. Finish a MIDI attempt to see your results and review difficult measures. Your library backup now carries saved loops, hand edits and recent practice history. Folder exports leave out history.
-- The metronome keeps ticking through long notes and rests. You can set separate count-ins for Play, Resume and loops. A note shared by both hands at the same instant needs one key press.
+- The metronome keeps ticking through long notes and rests. Looping the final measure now restarts on time after a short last note or rest. You can set separate count-ins for Play, Resume and loops. A note shared by both hands at the same instant needs one key press.
 
 ## Practice with a printed edition
 
@@ -26,6 +26,7 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 ## Setup and recovery
 
 - **Settings → Connection check** shows MIDI input and output, the last received note, audio monitoring, lighting and browser storage. A missing piano or unreadable score now has a more specific recovery message.
+- When you change MIDI Out, held score notes finish on the original device and channel. The next notes follow your new selection. Switching MIDI lights clears the previous strip.
 - Windows and Mac launchers wait for the server to start before opening the browser. The Wi-Fi launcher now shows locally generated QR codes and MIDIWeb instructions. Reopen the codes from **Help & Guide** on the host computer.
 - The Musette title and PianoXML credit now sit above the first staff, including on saved copies of the same edition.
 - Desktop WLED guidance checks the DDP helper after switching transports. If it stops, check for HTTP JSON fallback and try **Re-send LEDs**. Reset and switching away from WLED clear held notes. Stop Test also handles late packets. Use HTTP JSON on iPad.

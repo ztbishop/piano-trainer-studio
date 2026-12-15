@@ -2288,48 +2288,30 @@ const LED_PROTOCOL = {
 
 const virtualKeys = new Map();
 
-function updateLEDHardware(midi, newClass, oldClass) {
-    if (AppState.ledOutputMode !== 'midi') return;
-    if (!midiAccess) return;
-    const lightsOutId = document.getElementById('midi-lights').value;
-    if (lightsOutId === 'none') return;
-    const output = midiAccess.outputs.get(lightsOutId);
-    if (!output || output.state === 'disconnected') return;
+function releaseMidiLight(midi, { output, offStatus }) {
+    // A selection change has already updated the controls. Release the actual
+    // destination of this note, even when the new selection is None.
+    AppState.hardwareLEDState.delete(midi);
+    if (output.state === 'disconnected') return;
+    rememberOutgoingMidiMessage(offStatus, midi, 0);
+    output.send([offStatus, midi, 0]);
+}
 
-    const noteWasLit = isMidiLedRenderableState(oldClass);
-    const noteShouldBeLit = isMidiLedRenderableState(newClass);
-    const noteOnStatus = getMidiLightsStatus(0x90);
-    const noteOffStatus = getMidiLightsStatus(0x80);
+function updateLEDHardware(midi, state, output) {
+    const active = AppState.hardwareLEDState.get(midi);
+    const light = output && isMidiLedRenderableState(state);
+    if (active && (!light || active.output !== output)) releaseMidiLight(midi, active);
+    if (!light || active?.output === output) return;
 
-    if (noteWasLit && !noteShouldBeLit) {
-        rememberOutgoingMidiMessage(noteOffStatus, midi, 0);
-        output.send([noteOffStatus, midi, 0]);
-        return;
-    }
-
-    if (noteShouldBeLit) {
-        const velocity = LedEngine.getMidiVelocityForState(newClass || 'expected-r');
-        rememberOutgoingMidiMessage(noteOnStatus, midi, velocity);
-        output.send([noteOnStatus, midi, velocity]);
-    }
+    const status = getMidiLightsStatus(0x90);
+    const velocity = LedEngine.getMidiVelocityForState(state);
+    rememberOutgoingMidiMessage(status, midi, velocity);
+    output.send([status, midi, velocity]);
+    AppState.hardwareLEDState.set(midi, { output, offStatus:getMidiLightsStatus(0x80) });
 }
 
 function wipeHardwareLEDs() {
-    if (AppState.ledOutputMode !== 'midi') return;
-    if (!midiAccess) return;
-    const lightsOutId = document.getElementById('midi-lights').value;
-    if (lightsOutId === 'none') return;
-    const output = midiAccess.outputs.get(lightsOutId);
-    if (!output || output.state === 'disconnected') return;
-
-    const noteOffStatus = getMidiLightsStatus(0x80);
-    AppState.hardwareLEDState.forEach((colorClass, midi) => {
-        if (isMidiLedRenderableState(colorClass)) {
-            rememberOutgoingMidiMessage(noteOffStatus, midi, 0);
-            output.send([noteOffStatus, midi, 0]);
-        }
-    });
-    AppState.hardwareLEDState.clear();
+    AppState.hardwareLEDState.forEach((target, midi) => releaseMidiLight(midi, target));
 }
 
 
@@ -2483,22 +2465,14 @@ function renderVirtualKeyboard(currentEntries = null, currentMeasureIdx = null, 
     LedEngine.renderFromStates(displayStates);
     LedEngine.renderOutputs();
 
+    const lightsId = AppState.ledOutputMode === 'midi' && !window.MidiLedTestController?.isRunning
+        ? document.getElementById('midi-lights').value : 'none';
+    const lights = lightsId !== 'none' ? midiAccess?.outputs.get(lightsId) : null;
+    const output = lights?.state === 'disconnected' ? null : lights;
     for (let i = 21; i <= 108; i++) {
         const desiredClass = displayStates.get(i) || null;
-        
         updateVirtualKeyVisual(i, desiredClass);
-
-        const hardwareDesiredClass = desiredStates.get(i) || null;
-        const currentHardwareClass = AppState.hardwareLEDState.get(i) || null;
-        if (currentHardwareClass !== hardwareDesiredClass) {
-            updateLEDHardware(i, hardwareDesiredClass, currentHardwareClass);
-            
-            if (hardwareDesiredClass) {
-                AppState.hardwareLEDState.set(i, hardwareDesiredClass);
-            } else {
-                AppState.hardwareLEDState.delete(i);
-            }
-        }
+        if (output || AppState.hardwareLEDState.size) updateLEDHardware(i, desiredStates.get(i), output);
     }
 }
 
@@ -2858,8 +2832,7 @@ function sendMidiOutExpressionLevel(value = AppState.midiOutVolume) {
     return true;
 }
 
-function sendMidiOutNoteOn(midi, velocity = 100) {
-    const output = getSelectedMidiOutOutput();
+function sendMidiOutNoteOn(midi, velocity = 100, output = getSelectedMidiOutOutput()) {
     if (!output) return false;
     const status = getMidiOutStatus(0x90);
     const finalVelocity = normalizeLiveVelocity(velocity).midi;
@@ -2883,9 +2856,15 @@ function schedulePlaybackForDestinations(midi, durationMs, velocity = 100, optio
         playScheduledPlaybackNote(midi, velocity, durationMs, options);
     }
 
-    if (options.toMidiOut && sendMidiOutNoteOn(midi, velocity)) {
+    if (options.toMidiOut) {
+        // A route change applies to future attacks. This note still belongs
+        // to the port and channel where it started.
+        const output = getSelectedMidiOutOutput();
+        if (!sendMidiOutNoteOn(midi, velocity, output)) return;
+        const note = {midi, output, offStatus:getMidiOutStatus(0x80)};
+        activeScoreMidiNotes.add(note);
         schedulePlaybackTimeout(() => {
-            sendMidiOutNoteOff(midi);
+            if (activeScoreMidiNotes.delete(note)) sendMidiOutNoteOff(midi, output, note.offStatus);
         }, durationMs);
     }
 }
@@ -3371,6 +3350,7 @@ function consumeImmediateResumeStartFlag() {
 let playbackRunId = 0;
 const playbackTimeouts = new Set();
 const playbackFrames = new Set();
+const activeScoreMidiNotes = new Set();
 let playbackStartPending = false;
 
 function cancelPlaybackRun() {
@@ -3674,6 +3654,18 @@ function silencePlaybackOutputsImmediately() {
         console.warn('Could not release Tone.js playback voices immediately.', err);
     }
 
+    // Pause and Reset cancel the scheduled note-offs. The controller messages
+    // below silence the current route only, so release any earlier routes too.
+    if (activeScoreMidiNotes.size) {
+        const output = getSelectedMidiOutOutput();
+        const offStatus = getMidiOutStatus(0x80);
+        for (const note of activeScoreMidiNotes) {
+            if (note.output !== output || note.offStatus !== offStatus) {
+                sendMidiOutNoteOff(note.midi, note.output, note.offStatus);
+            }
+        }
+        activeScoreMidiNotes.clear();
+    }
     if (midiAccess) {
         const outId = document.getElementById('midi-out')?.value;
         if (outId && outId !== 'none') {
@@ -4753,19 +4745,21 @@ function playbackLoop(startScoreClock = false) {
     }
 
     const trainingEventTime = globalThis.SpeedTrainer?.active ? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue : null;
+    // OSMD clears the outgoing entries in place when the iterator advances.
+    const noteLength = entries[0]?.Notes?.[0]?.Length?.RealValue;
     osmd.cursor.Iterator.moveToNext();
     
     const nextMeasureIdx = osmd.cursor.Iterator.CurrentMeasureIndex;
     let nextTimestamp = osmd.cursor.Iterator.currentTimeStamp.RealValue;
     const isEndReached = osmd.cursor.Iterator.EndReached;
     
-    let fallbackLength = 1;
-    if (entries && entries[0] && entries[0].Notes && entries[0].Notes.length > 0) {
-        fallbackLength = entries[0].Notes[0].Length.RealValue;
-    }
-
     if (isEndReached) {
-        nextTimestamp = currentTimestamp + fallbackLength;
+        // The final event runs to the written bar end, including any remaining
+        // sustain in another voice. Use the note only if bar timing is absent.
+        const barEnd = currentMeasure?.AbsoluteTimestamp?.RealValue + currentMeasure?.Duration?.RealValue;
+        nextTimestamp = Number.isFinite(barEnd) && barEnd > currentTimestamp
+            ? barEnd
+            : currentTimestamp + (noteLength || 1);
     }
 
     const beatsToWait = window.PTTiming.getTraversalBeatsToWait({
@@ -4773,7 +4767,6 @@ function playbackLoop(startScoreClock = false) {
         currentTimestamp,
         nextMeasureIdx,
         nextTimestamp,
-        fallbackLength,
         getMeasureTimingInfo
     });
     const currentRunningBpm = AppState.baseBpm * AppState.speedPercent;

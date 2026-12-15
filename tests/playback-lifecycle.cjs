@@ -29,7 +29,8 @@ const queued=[...timers.values(),...frames.values()];context.cancelPlaybackRun()
 context.schedulePlaybackTimeout(()=>advances++,10);drain();assert.equal(advances,1);
 // Prior-run note-off cannot cut a repeated pitch in a fresh run.
 let ons=0,offs=0;
-Object.assign(context,{sendMidiOutNoteOn(){ons++;return true;},sendMidiOutNoteOff(){offs++;},playScheduledPlaybackNote(){}});
+Object.assign(context,{getSelectedMidiOutOutput:()=>({}),getMidiOutStatus:base=>base,
+ sendMidiOutNoteOn(){ons++;return true;},sendMidiOutNoteOff(){offs++;},playScheduledPlaybackNote(){}});
 vm.runInContext(section('function schedulePlaybackForDestinations(', '// MIDI access,'),context);
 context.schedulePlaybackForDestinations(60,100,100,{toMidiOut:true});const oldOff=[...timers.values()];context.cancelPlaybackRun();context.schedulePlaybackForDestinations(60,100,100,{toMidiOut:true});oldOff.forEach(fn=>fn());assert.equal(offs,0);drain();assert.equal(ons,2);assert.equal(offs,1);
 // Actual Wait/Follow advance callbacks must not advance the next run's cursor.

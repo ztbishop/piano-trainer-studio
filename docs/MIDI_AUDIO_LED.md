@@ -12,7 +12,7 @@ Selected channel 0 means Any, otherwise channels are one-based 1–16. Note-On w
 
 The outgoing echo list records status/pitch/velocity for approximately 120 ms and is bounded. Input with exactly matching recent bytes is suppressed to prevent feedback loops. This is a heuristic, not physical-device attribution: legitimate matching input during the window can also be suppressed. Preserve/measure this distinction before tuning the window.
 
-Input changes detach the old handler and release its live notes through the same path. Changing the channel filter releases only excluded channels. The trainer tracks live input channels and virtual keys separately for each pitch, so `pressedKeys` and held feedback remain active until the last source releases. Releasing a monitored note uses its original output and channel. This applies to live playing only. Score playback retains its existing output scheduling.
+Input changes detach the old handler and release its live notes through the same path. Changing the channel filter releases only excluded channels. The trainer tracks live input channels and virtual keys separately for each pitch, so `pressedKeys` and held feedback remain active until the last source releases. Releasing a monitored note uses its original output and channel.
 
 ## Virtual input and playable range
 
@@ -81,7 +81,7 @@ Input boost affects local MIDI monitoring velocity. MIDI output volume is CC11 e
 
 Saved MIDI output restoration applies the current CC11 expression level after selecting the available destination. Preference initialization runs before asynchronous WebMIDI access, so its earlier volume update alone cannot initialize a device. Restoration now sends the level on startup and device repopulation/reconnection; manual output/channel changes retain their existing sends. Missing/disconnected/None outputs receive no message, and restoring only an LED destination does not send playback expression. See `tests/midi-output-init.cjs` and the [issue #17 change record](CHANGELOG.md#2026-10-20-saved-midi-output-volume-initialization-no-application-release). Physical loudness remains device-dependent and needs acceptance separately from captured MIDI bytes.
 
-Pause/reset attempts local release-all and MIDI CC64=0, CC123=0, and CC120=0. Scheduled score MIDI note-offs and sampled-score releases are now run-owned and cancelled on stop, preventing a previous run from releasing the next run's repeated pitch. Short channel-10 metronome note-offs still complete against their captured output to release clicks. See [playback lifecycle](PRACTICE_ENGINE.md#stopreset-boundaries-and-verification). Output-device/channel changes during a scheduled note still need acceptance checks on the old and new destinations.
+Pause/reset attempts local release-all and MIDI CC64=0, CC123=0, and CC120=0. Scheduled score MIDI note-offs and sampled-score releases are now run-owned and cancelled on stop, preventing a previous run from releasing the next run's repeated pitch. Short channel-10 metronome note-offs still complete against their captured output to release clicks. See [playback lifecycle](PRACTICE_ENGINE.md#stopreset-boundaries-and-verification). Scheduled score notes retain the original port and channel until their release. When the route changes, Pause and Reset also release pending notes on earlier destinations. [Simulated output tests](DEVELOPMENT.md#simulated-devices-and-final-measures) cover these transitions. Physical devices still need a listening check.
 
 `getSelectedMidiOutOutput()`, `sendMidiOutNoteOn()`, and `sendMidiOutNoteOff()` are declared in both `midi.js` and the later core script. Classic-script load order means the core declarations win at runtime. Consolidating them requires deliberate comparison of velocity/channel/echo behavior, not deleting a seemingly unused duplicate blindly.
 
@@ -102,7 +102,7 @@ Separate successive crescendos without ending dynamics do accumulate the chosen 
 
 ## LED pipeline and mapping
 
-The core computes desired key states; `LedEngine` maps them to an RGB framebuffer and simulator/MIDI/WLED output. Mapping uses MIDI position within the derived player range, optional reverse, rounded LED index, and per-key calibration offsets clamped to strip length. Brightness and future brightness are separate multipliers; current preview depth is one despite legacy depth-2 fields/colors.
+The core computes desired key states. `LedEngine` maps them to an RGB framebuffer used for WLED. The former simulator display is disabled. The [virtual strip test](../tests/wled-practice-browser.cjs) reads the live frame and compares it to outgoing packets. Mapping uses MIDI position within the derived player range, optional reverse, rounded LED index, and per-key calibration offsets clamped to strip length. Brightness and future brightness are separate multipliers. Preview shows one upcoming event.
 
 | State | RGB intent |
 | --- | --- |
@@ -112,7 +112,7 @@ The core computes desired key states; `LedEngine` maps them to an RGB framebuffe
 | Future | Dimmer hand color |
 | Calibration | White |
 
-MIDI light output sends supported expected-hand states through its configured device/channel; it does not reproduce the full WLED RGB palette. Low-velocity mode uses velocity 1 instead of 100. The LED test controller retains a selected test output and active-note set for stop cleanup.
+MIDI lights receive the expected keys as note messages on the selected channel. WLED receives the full RGB palette. Low-velocity mode uses velocity 1 instead of 100. Active lights and the strip test retain the output and channel that received their note-ons. Changing devices or channels releases the old lights before showing the current targets on the new destination.
 
 ### Optional black-key colors
 

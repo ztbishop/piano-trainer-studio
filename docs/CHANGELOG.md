@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Final measure timing and MIDI destinations
+
+Loops through the last bar use its written duration. Score playback releases each note on its original MIDI destination. Switching LED modes, ports or channels clears the previous MIDI lights and sends current guidance to the selected strip. Added [simulated device and timing checks](DEVELOPMENT.md#simulated-devices-and-final-measures), including a comparison of WLED packets with the shared RGB frame.
+
 ## December 15, 2026 — WLED cleanup and PDF matching
 
 Switching away from WLED and resetting with keys held now clear stale lighting. Stopping a strip test waits for late packets. New MIDI imports keep the converter’s page spacing for notation and exclude it from PDF note placement. Existing library entries remain unchanged. [Candidate checks](DEVELOPMENT.md#candidate-checks-on-december-15)

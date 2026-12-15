@@ -154,6 +154,8 @@ async function setupMIDI() {
     midiAccess.onstatechange = () => {
         populateMIDIDevices();
         refreshConnectionStatuses();
+        // The reconnected LED device can have the same ID but a new port.
+        if (AppState.ledOutputMode === 'midi') renderVirtualKeyboard();
     };
     populateMIDIDevices();
     refreshConnectionStatuses();
@@ -354,6 +356,7 @@ const MidiLedTestController = {
     activeNotes: new Set(),
     waitToken: 0,
     currentOutput: null,
+    currentChannel: 1,
 
     getSelectedOutput() {
         if (!midiAccess) return null;
@@ -390,14 +393,14 @@ const MidiLedTestController = {
         const velocity = typeof LedEngine?.getMidiVelocityForState === 'function'
             ? LedEngine.getMidiVelocityForState('active')
             : 127;
-        const status = getMidiStatus(0x90, getSelectedMidiLightsChannel());
+        const status = getMidiStatus(0x90, this.currentChannel);
         rememberOutgoingMidiMessage(status, note, velocity);
         output.send([status, note, velocity]);
         this.activeNotes.add(note);
     },
 
     sendNoteOff(output, note) {
-        const status = getMidiStatus(0x80, getSelectedMidiLightsChannel());
+        const status = getMidiStatus(0x80, this.currentChannel);
         rememberOutgoingMidiMessage(status, note, 0);
         output.send([status, note, 0]);
         this.activeNotes.delete(note);
@@ -413,7 +416,9 @@ const MidiLedTestController = {
     async stop({ statusText = 'MIDI LED test stopped.' } = {}) {
         this.cancelRequested = true;
         this.waitToken += 1;
-        const output = this.currentOutput || this.getSelectedOutput();
+        // A destination change stops the previous sweep. Never send its
+        // all-notes-off message to a newly selected device or channel.
+        const output = this.currentOutput;
         if (output) {
             for (const note of [...this.activeNotes]) {
                 try {
@@ -423,7 +428,7 @@ const MidiLedTestController = {
                 }
             }
             try {
-                output.send([getMidiStatus(0xB0, getSelectedMidiLightsChannel()), 123, 0]);
+                output.send([getMidiStatus(0xB0, this.currentChannel), 123, 0]);
             } catch (err) {
                 console.warn('MIDI LED test all-notes-off error', err);
             }
@@ -432,7 +437,6 @@ const MidiLedTestController = {
         this.currentOutput = null;
         this.isRunning = false;
         this.updateButton();
-        AppState.hardwareLEDState.clear();
         if (typeof renderVirtualKeyboard === 'function') renderVirtualKeyboard();
         this.setStatus(statusText);
     },
@@ -469,6 +473,7 @@ const MidiLedTestController = {
 
         this.cancelRequested = false;
         this.currentOutput = output;
+        this.currentChannel = getSelectedMidiLightsChannel();
         this.isRunning = true;
         this.updateButton();
         this.setStatus('Running MIDI LED strip test…');
@@ -484,11 +489,11 @@ const MidiLedTestController = {
                 this.sendNoteOn(output, note);
                 this.setStatus(`Testing MIDI LED note ${note} (${i + 1}/${notes.length}).`);
                 const keepGoing = await this.wait(holdMs);
-                if (!keepGoing || this.cancelRequested) break;
+                if (!keepGoing || this.cancelRequested) return;
                 this.sendNoteOff(output, note);
                 if (stepMs > holdMs) {
                     const continueAfterGap = await this.wait(stepMs - holdMs);
-                    if (!continueAfterGap || this.cancelRequested) break;
+                    if (!continueAfterGap || this.cancelRequested) return;
                 }
             }
 

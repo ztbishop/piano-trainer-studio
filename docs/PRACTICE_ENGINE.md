@@ -105,6 +105,8 @@ The [navigation comparison](../tests/score-navigation-browser.cjs) loads identic
 
 `PTTiming.getTraversalBeatsToWait()` uses playable current-measure remainder for backward timestamp movement and jumps over more than one measure. Ordinary progression uses the timestamp difference. `getRemainingMeasureWaitWhole()` prefers actual cached measure length, then nominal meter, then a fallback if data is unavailable. Keep those units distinct.
 
+At the end of the score, the iterator has no next event for computing the wait. `playbackLoop()` uses the written end of the final measure, including the rest of a sustain in another voice. It captures the outgoing note duration as a fallback before OSMD clears the entries. The [final-measure checks](DEVELOPMENT.md#simulated-devices-and-final-measures) cover both a shorter last note and a rest.
+
 `rebuildMeasureTimingCache()` derives event starts and observed next starts while traversing the score, with meter fallback. Pickup measures, long rests, repeat topology, and empty measures require real-score tests; nominal meter alone is insufficient.
 
 `getCombinedTieLength()` follows the current note's successor in OSMD's ordered shared `NoteTie.Notes` array, with explicit next-note links as a fallback. It sums each visited same-pitch segment once, stops at a pitch mismatch and guards against cycles. Real bundled scores confirmed the former helper returned to the start after two segments, truncating longer ties. The fix changes only traversal, not cursor advancement or scheduling policy.

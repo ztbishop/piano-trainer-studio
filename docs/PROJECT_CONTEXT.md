@@ -30,7 +30,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 - Sampled local piano audio, optional low-latency playback, MIDI output, input/output channel selection, and separate routing/volume controls.
 - Optional expressive score playback (off by default): staccato, ordinary accents, fixed dynamics and crescendos/diminuendos through existing audio/MIDI routing. Current-source MusicXML supplies hairpin boundaries independently of OSMD engraving; gradual dynamics change successive note velocities, with a modest default when no suitable ending dynamic is present. See [scope and limitations](MIDI_AUDIO_LED.md#optional-expressive-score-playback).
 - [Five bundled demos](VENDOR_INVENTORY.md#starter-scores) include Five White Keys for Quick start, a two-hand scale and chord progression in C major, and the Expressive Playback Demo with a [listening guide](MIDI_AUDIO_LED.md#expression-comparison-demo). The browser library supports search, folders, saved-score downloads, folder exports, bulk import, backup/restore and key/semitone transposition/reset.
-- Optional LED simulator, WLED HTTP JSON/DDP, MIDI LED devices, strip tests, brightness settings, and calibration.
+- Optional WLED HTTP JSON/DDP, MIDI LED devices, strip tests, brightness settings, and calibration. [Virtual strip checks](DEVELOPMENT.md#simulated-devices-and-final-measures) run without displaying a simulator.
 - Cloudflare Web Analytics and Google Analytics tags in `index.html`. No custom practice-event instrumentation was found in the reviewed application code.
 
 ## Hand assignment decisions

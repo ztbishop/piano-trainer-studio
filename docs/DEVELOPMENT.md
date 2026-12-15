@@ -52,6 +52,24 @@ Run these with Playwright, Chrome and the local server. Use `PT_TEST_ORIGIN` for
 - [WLED shutdown](../tests/wled-shutdown-browser.cjs) intercepts HTTP JSON and DDP requests. Switching outputs with keys held previously left the last lit packet on the strip. Reset could clear and immediately resend it. Test both paths, Stop Test with a delayed packet, key release during the test, rapid reactivation and loss of the helper. A separate loopback run with the real Node helper and a UDP receiver checked 88 and 500 LEDs, the direction and endpoints, repeated clears, stale sequences and fallback. Helper loss can take a few seconds to detect. Packet capture cannot confirm what a physical strip displays.
 - [PDF cursor](../tests/pdf-score-cursor-browser.cjs) pairs a MIDI repetition of the opening bar with a PDF that changes after bar one. webmscore 1.2.1 supplied new spacing that led to 87 suggestions. Only seven were justified. A fresh import now finds those seven, keeps them on reopen and leaves later bars empty. The genuine MusicXML study still finds all 126 positions. MIDI hands, file drops, PDF attachments, library merge and transpose reset passed in Chrome. All 45 PDF module tests passed with Playwright available.
 
+### Simulated devices and final measures
+
+Follow-up to `730c08f`, December 15, 2026. Chrome 159 used disposable browser profiles, simulated MIDI ports, muted audio and intercepted WLED requests. Run the linked browser scripts individually with Node, Playwright and the [local server](#alternative-local-server-and-launchers). Set `PT_TEST_ORIGIN` if the port differs.
+
+- **MIDI input.** Connection check reported A0, C4 and C8 at velocities 1 and 127 on channel 3. Input channels 1 and 16 were filtered. Velocity-zero releases, unplugging a held key, reconnecting with the saved IDs and keeping the monitoring route across practice modes passed. Live monitoring already released held notes on their original destinations.
+- **Score playback.** [MIDI output switching](../tests/midi-output-switch-browser.cjs) changes the device or channel during a two-note chord. The original notes previously lost their releases. All 12 combinations of a different port, different channel, None or unchanged routing with natural release, Pause or Reset passed. The next attack follows the selected route.
+- **MIDI lights.** [Simulated MIDI strips](../tests/midi-lights-browser.cjs) previously kept six notes lit after a mode change. Switching ports or channels could leave six lit on each. Confirmed the previous destination now receives releases. Reconnection, both velocities and interrupting the strip test also passed.
+- **WLED.** [Practice with a virtual strip](../tests/wled-practice-browser.cjs) checks all 88 RGB values independently against both `LedEngine.frame` and the outgoing HTTP JSON or DDP helper request. It plays simulated MIDI into C Major Chords in Wait for Me. Tested direction, calibration, current and upcoming hands, one wrong key, a partial chord, advancement, Pause and Reset. The isolated [palette diagnostic](diagnostics/led-colors.html) passed 227 checks at both 1100 and 390 px.
+- **Final measure.** The [metronome test](../tests/metronome-browser.cjs) now loops through the last rest in 6/8. In Realtime with both count-ins off, the Expressive Playback Demo at 96 BPM, loop 8–8, took 2,509 ms from the last attack to the restart before the fix. Afterward the local sampler schedule measured 629 ms against 625 ms expected. C Major Scale, loop 4–4, changed from 3,331 ms to 1,669 ms at 72 BPM. The [repeat study](../tests/fixtures/grand-staff-repeat.musicxml) at 80% with two count-in beats restarted after 2,505 ms against 2,500 ms expected. Written repeats, alternate endings and a loop ending before the final bar kept time.
+
+**Zoom comparison.** Musette in D is a demo piece. The same zoom control and engraving code ran for each score. In a single 1280 × 820 session at the opening Wait for Me chord, moving the slider to 115%, 85% and 100% gave the following times from the change event through two animation frames. The earlier 3.67 s gap occurred during the longer session under concurrent load.
+
+| Score | Measures | Rendered noteheads | Zoom time |
+| --- | ---: | ---: | ---: |
+| Musette in D | 28 | 243 | 108–192 ms |
+| Dense three-note chords | 28 | 1,344 | 226–291 ms |
+| Dense three-note chords | 100 | 4,800 | 1,104–1,285 ms |
+
 ## Player guides and Quick start
 
 Edit [the README](../README.md) and [LED setup](LED-Setup.md) directly. Help renders the README between the exact heading `## Quick start` and the next level-two heading. Keep the steps short. Heading text also supplies the reader's fragment links, including the desktop PDF setup link from the app. Check incoming links before renaming a section. The readers load only trusted, checked-in documents from the list in [quick-start-content.js](../js/quick-start-content.js).

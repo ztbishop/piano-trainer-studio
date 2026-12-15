@@ -163,6 +163,24 @@ async function main() {
         await page.waitForFunction(() => log.midi.length >= 10);
         await el('btn-play').click();
         checkBeats(await page.evaluate(() => log.midi), [...bar,...bar.slice(0,4)], 500, '6/8 Wait and rapid input');
+
+        // The 6/8 score ends with a quarter rest. The next pass must start
+        // two eighths after that rest starts, even though OSMD clears the
+        // previous voice entries when its iterator reaches the end.
+        await choose('realtime');
+        await el('btn-tempo').click();
+        await el('check-play-countin').uncheck();
+        await el('btn-looper').click();
+        await el('check-looper').check();
+        await el('check-loop-countin').uncheck();
+        await el('val-loop-min').fill('2');
+        await el('val-loop-min').press('Tab');
+        await el('btn-reset').click();
+        await page.evaluate(() => { log.midi.length = 0; });
+        await el('btn-play').click();
+        await page.waitForFunction(() => log.midi.length > 6);
+        await el('btn-play').click();
+        checkBeats(await page.evaluate(() => log.midi.slice(0,7)), [...bar,75], 250, '6/8 final rest and loop restart');
         assert.deepEqual(errors,[]);
         console.log('Steady local, MIDI and visual metronome through count-in, subdivisions, syncopation, holds and rests.');
     } finally { await browser.close(); }
