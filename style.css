@@ -5302,6 +5302,8 @@ input[type="range"] {
 #hand-preview :focus-visible, #hand-preview-header :focus-visible { outline: 2px solid #4c9fea; outline-offset: 0; }
 @media (max-width: 990px) {
     .hand-preview-hint { display: none; }
+}
+@media (max-width: 1100px) {
     .hand-preview-tools { flex-wrap: wrap; }
     #hand-preview-context { order: 1; flex: 1 0 100%; padding: 0; border: 0; }
 }
@@ -5310,8 +5312,11 @@ input[type="range"] {
     #hand-preview { padding-inline: 8px; }
     #hand-preview-items { gap: 8px; }
 }
-@media (max-width: 480px) {
+@media (max-width: 550px) {
     .hand-preview-tools label { position:absolute; clip-path:inset(100%); }
+    #hand-preview .hand-preview-tools #hand-preview-done { padding-inline: 10px; }
+}
+@media (max-width: 480px) {
     #hand-preview-header { font-size: 13px; gap: 8px; }
     .hand-preview-legend { gap: 8px; font-size: 13px; }
     .hand-preview-legend span::before { margin-right: 4px; }
@@ -5326,9 +5331,14 @@ input[type="range"] {
 }
 @media (max-width: 360px) {
     #hand-preview-header > strong { display: none; }
-    #hand-preview .hand-preview-tools :is(select,button) { padding-inline: 4px; }
+}
+@media (max-width: 375px) {
+    #hand-preview .hand-preview-tools :is(#hand-preview-fill, #hand-preview-reset) { padding-block: 2px; }
+    #hand-preview-fill { flex-basis: 65px; }
+    #hand-preview-fill:not([hidden]) + #hand-preview-reset { flex-basis: min-content; }
 }
 @media (max-width: 410px) {
+    #hand-preview .hand-preview-tools :is(select,button) { padding-inline: 4px; }
     #hand-preview-header { gap: 5px; }
     #hand-preview-header #hand-overrides-open { font-size: 12px; padding-inline: 5px; }
     #hand-preview-header:has(#hand-overrides-open:not([hidden])) output { display: none; }

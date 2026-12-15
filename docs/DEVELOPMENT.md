@@ -22,6 +22,8 @@ December 15, 2026. Run [practice transfers](../tests/practice-transfer-browser.c
 
 In both *Clair de Lune* MXL files, saved the [measure 27 and A♭3 test choices](#hand-override-checks). Exported both under the same title with a second copy of the duet. The library backup contained two assignment records for three scores. A folder export of the duet contained only its assignment. After importing the full backup in a fresh profile, all three entries reopened with the original roles and both overrides. Inspected the confirmation at 1280 and 320 px and the import dialog and report at 390 px.
 
+To check **Reset hands**, downloaded a full library backup and reset each edition separately in the same Chrome profile. Checked the original piano roles and the ignored violin in the duet, Undo reset, Escape and Done. Each import reported one assignment to add, one local assignment kept and zero new scores. Reopening restored the exact voice, measure and note choices. Inspected the editor at widths from 320 to 1280 px. The browser tests above also cover a stored assignment identical to the defaults, Cancel, clearing overrides alone, new edits after reset, failed removal, and preservation of other assignments, loops and history.
+
 ## Hand override checks
 
 December 15, 2026. Run [hand overrides](../tests/hand-overrides-browser.cjs) with a local server, Playwright and Chrome. It covers adjacent chord pitches, note priority over a measure, unrelated voices, single-hand targets, a tie across the barline, repeats, reopen, review and clearing. [Settings backup](../tests/settings-backup.cjs) checks optional override keys, round trips and rejection before writing. See the [assignment rules](SCORES_AND_STORAGE.md#handvoice-roles).

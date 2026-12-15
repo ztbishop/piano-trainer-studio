@@ -101,6 +101,10 @@ window.HandAssignment = (() => {
         return assignmentStorageKey(validScoreXml(xml, doc) ? xml : null, score.rawData);
     }
 
+    function defaultAssignment() {
+        return { mode: 'staff', staff: { ...defaults }, voice: {}, playAccompaniment: true };
+    }
+
     async function initialize(xml, rawSource = null) {
         state = null;
         storageKey = null;
@@ -186,7 +190,7 @@ window.HandAssignment = (() => {
         osmd.cursor.reset();
         voices = partMetadata.flatMap(p => [...p.stats.values()]).filter(v => v.available);
         indexAttacks();
-        state = { mode: 'staff', staff: { ...defaults }, voice: {}, playAccompaniment: true };
+        state = defaultAssignment();
         try {
             storageKey = await assignmentStorageKey(hasXml ? xml : null, rawSource);
             if (!hasXml) storageWarning = storageKey
@@ -346,9 +350,12 @@ window.HandAssignment = (() => {
     function beginPreview() {
         if (!state) return null;
         const original = state;
-        const draft = { ...state, staff: { ...state.staff }, voice: { ...state.voice } };
+        let draft = { ...state, staff: { ...state.staff }, voice: { ...state.voice } };
         if (state.overrides) draft.overrides = { ...state.overrides };
         let undo = voicesBeforeFill && { ...voicesBeforeFill };
+        let beforeReset = null;
+        // If the player customizes the defaults again, save the new choices normally.
+        const resetPending = () => !!beforeReset && JSON.stringify(draft) === JSON.stringify(defaultAssignment());
         return {
             get mode() { return draft.mode; },
             hasVoices: voices.length > 0,
@@ -373,6 +380,17 @@ window.HandAssignment = (() => {
                 }
             },
             clearOverrides() { delete draft.overrides; },
+            get resetPending() { return resetPending(); },
+            toggleReset() {
+                if (resetPending()) {
+                    ({draft, undo} = beforeReset);
+                    beforeReset = null;
+                } else {
+                    beforeReset = {draft, undo};
+                    draft = defaultAssignment();
+                    undo = null;
+                }
+            },
             keyForNote: note => draft.mode === 'voice' ? noteVoices.get(note)
                 : getResolvedStaffAssignmentIdFromNote(note),
             setMode(mode) { draft.mode = mode; },
@@ -391,9 +409,13 @@ window.HandAssignment = (() => {
                 } else undo = fillFromStaff(draft);
             },
             commit() {
-                if (state !== original || JSON.stringify(draft) === JSON.stringify(original)) return null;
+                if (state !== original) return null;
+                // Even a record matching the defaults prevents a library merge
+                // from restoring this score's assignments until it is removed.
+                const reset = resetPending();
+                if (!reset && JSON.stringify(draft) === JSON.stringify(original)) return null;
                 state = draft;
-                return saveAndRefresh(undo);
+                return saveAndRefresh(undo, reset);
             }
         };
     }
@@ -404,12 +426,15 @@ window.HandAssignment = (() => {
             if (el(role === 'left' ? 'assign-lh' : 'assign-rh')) el(role === 'left' ? 'assign-lh' : 'assign-rh').value = AppState.hands[role] ?? '';
         }
     }
-    function saveAndRefresh(previousVoices = null) {
+    function saveAndRefresh(previousVoices = null, removeSaved = false) {
         // Undo covers just the last fill. Later assignment edits take precedence.
         voicesBeforeFill = previousVoices;
         let saved = false;
-        try { if (storageKey) saved = appLocalStorage.setItem(storageKey, JSON.stringify(state)); }
-        catch (_) { storageWarning = 'Assignments work for this session; browser storage is unavailable.'; }
+        try {
+            if (storageKey) saved = removeSaved
+                ? appLocalStorage.removeItem(storageKey)
+                : appLocalStorage.setItem(storageKey, JSON.stringify(state));
+        } catch (_) { storageWarning = 'Assignments work for this session; browser storage is unavailable.'; }
         syncLegacyHands();
         // Stop queued notes and clear old hand colors before rebuilding the current frame.
         if (AppState.isPlaying) pausePlaybackFromToolbar();

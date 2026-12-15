@@ -51,6 +51,7 @@ async function main() {
         const el = id => page.locator('#' + id);
         const hint = el('score-file-hint');
         const scope = el('hand-preview-scope');
+        const reset = el('hand-preview-reset');
         const list = el('hand-overrides-open');
         const hand = page.locator('.hand-preview-item:has(button[aria-pressed="true"]) select');
         const snapshot = () => page.evaluate(() => ({
@@ -130,6 +131,27 @@ async function main() {
         await open();
         await el('hand-preview-done').click();
         assert.equal(await hint.textContent(), '', 'No confirmation on Done without edits');
+
+        // Reset also clears a selected local scope. Undo recovers the pending
+        // edit, while Cancel preserves the saved version of the score.
+        await open();
+        await pick(1, 62);
+        await scope.selectOption('note');
+        await hand.selectOption('left');
+        await reset.press('Enter');
+        assert.equal(await reset.innerText(), 'Undo reset');
+        assert.equal(await el('hand-preview-mode').inputValue(), 'staff');
+        assert(await scope.isHidden() && await list.isHidden());
+        await expectInk(1, 60, 'right');
+        await expectInk(1, 62, 'right');
+        assert.deepEqual(await snapshot(), applied);
+        await reset.click();
+        assert.equal(await el('hand-preview-mode').inputValue(), 'voice');
+        await expectInk(1, 60, 'left', 'measure');
+        await expectInk(1, 62, 'left', 'note');
+        await reset.click();
+        await el('hand-preview-cancel').click();
+        assert.deepEqual(await snapshot(), applied);
 
         // Exercise both one-hand filters on the actual chord, then restore both.
         await el('btn-practice').click();
@@ -214,8 +236,40 @@ async function main() {
         assert.equal(await hint.textContent(), 'Hand assignments applied for this session only.');
         assert.deepEqual((await snapshot()).saved, cleared.saved);
         assert.deepEqual(await targets(), [[43,'left'], [60,'left'], [62,'right']]);
+
+        // Reload to remove the simulated write failure. New choices after
+        // Reset must be saved, not discarded along with the old roles.
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await load('cleared.musicxml');
+        assert.deepEqual(await snapshot(), cleared);
+        await open();
+        await reset.click();
+        await pick(1, 60);
+        await hand.selectOption('left');
+        assert.equal(await reset.innerText(), 'Reset hands');
+        await el('hand-preview-done').click();
+        const customized = await snapshot();
+        assert.deepEqual(customized.saved, {...original.state, staff:{1:'left',2:'left'}});
+        assert.deepEqual(customized.state, customized.saved);
+
+        // A failed removal must not claim the old assignment is gone.
+        await open();
+        await reset.click();
+        await page.evaluate(() => {
+            const key = HandAssignment.scoreIdentity();
+            const remove = Storage.prototype.removeItem;
+            Storage.prototype.removeItem = function(name) {
+                if (this === localStorage && name === key) throw new DOMException('Test denial', 'SecurityError');
+                return remove.call(this, name);
+            };
+        });
+        await el('hand-preview-done').click();
+        assert.equal(await hint.textContent(), 'Hand assignments applied for this session only.');
+        assert.deepEqual(await snapshot(), {state:original.state, saved:customized.saved});
+        assert.deepEqual(await targets(), [[43,'left'], [60,'right'], [62,'right']]);
         assert.deepEqual(errors, []);
-        console.log('Hand override scopes, chord, ties, repeats, single hands, persistence, save feedback, Cancel and clearing passed.');
+        console.log('Hand overrides, chord, ties, repeats, single hands, persistence, save feedback, Reset, Undo, Cancel and clearing passed.');
     } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

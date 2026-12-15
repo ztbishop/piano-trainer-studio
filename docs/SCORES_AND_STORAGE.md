@@ -87,6 +87,8 @@ Only a full backup includes up to 50 personal practice summaries across all scor
 
 On import, Piano recomputes each referenced score's identity from its original source, including extracted MXL XML when available. It checks the supplied identity, validates loop bounds and applies the settings backup rules to assignments. Identical copies share one loop and one assignment. A local assignment wins as a whole, including its overrides. A local loop wins even when disabled. Reopen the score to use restored preferences.
 
+To restore hands from an earlier backup, choose **Practice → Hand assignment → Preview/Edit → Reset hands → Done**, then **Scores → Library backup & restore → Import Library (Merge)** and reopen the score. Reset removes the shared assignment for that score, even if the saved choices already matched the defaults. Loops, history and other scores' assignments stay intact. Making new hand choices before importing saves a new local assignment that takes priority again.
+
 The merge preview counts additions, local preferences kept and skipped records. After the score transaction succeeds, the importer checks local data again, adds missing preferences and merges validated summaries by exact equality, keeping the newest 50. Different attempt IDs or timestamps preserve identical performances. History refreshes immediately. Malformed optional records are skipped. If storage fails, the report identifies skipped loops or assignments and session-only history. A successful library import stands. Older backups without assignments leave local assignments alone.
 
 ### Settings backup validation and compatibility

@@ -185,7 +185,8 @@
             <strong>Editing hands</strong>
             <p>Select a name below to highlight its notes. Select a notehead to find its staff or voice. Tap again to cycle through overlapping voices or clear the highlight.</p>
             <p>Choose <b>This note</b> or <b>This measure</b>, then change the highlighted hand below. A measure change affects only that voice. Tied notes follow their first attack.</p>
-            <p>Amber marks show overrides. Open <b>Overrides</b> to find or clear them. <b>Done</b> saves your edits.</p>
+            <p>Amber marks show overrides. Use <b>Overrides → Clear all</b> to remove them and keep your staff and voice choices.</p>
+            <p><b>Reset hands</b> restores the original staff assignments and clears all voice choices and overrides. Choose <b>Done</b> to apply the reset or <b>Cancel</b> to discard your edits.</p>
         </div>
         <section id="hand-overrides" popover aria-label="Hand overrides">
             <div class="hand-overrides-title">
@@ -1038,6 +1039,7 @@
                     <option value="voice">Voice</option>
                 </select>
                 <button type="button" id="hand-preview-fill" hidden>Fill from staff</button>
+                <button type="button" id="hand-preview-reset">Reset hands</button>
                 <div id="hand-preview-context" hidden>
                     <span id="hand-preview-location"></span>
                     <label for="hand-preview-scope">Apply to</label>

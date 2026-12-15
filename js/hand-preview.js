@@ -5,6 +5,7 @@ window.HandPreview = (() => {
     const header = el('hand-preview-header');
     const mode = el('hand-preview-mode');
     const fill = el('hand-preview-fill');
+    const reset = el('hand-preview-reset');
     const strip = el('hand-preview-items');
     const scope = el('hand-preview-scope');
     const clear = el('hand-preview-clear');
@@ -12,6 +13,7 @@ window.HandPreview = (() => {
     const reviewButton = el('hand-overrides-open');
     const reviewList = el('hand-overrides-list');
     const savedHint = 'Changes saved for this score.';
+    const resetHint = 'Hands reset for this score.';
     const temporaryHint = 'Hand assignments applied for this session only.';
     let editor, pinned, hovered, selectedNote, location, localKey;
 
@@ -62,6 +64,10 @@ window.HandPreview = (() => {
         fill.hidden = editor.mode !== 'voice' || (!editor.canUndo && !editor.canFill);
         fill.disabled = !!localKey;
         fill.textContent = editor.canUndo ? 'Undo fill' : 'Fill from staff';
+        const resetting = editor.resetPending;
+        reset.textContent = resetting ? 'Undo reset' : 'Reset hands';
+        reset.title = resetting ? 'Restore your choices from before the reset'
+            : 'Restore default staves and clear voice assignments and overrides when you choose Done';
         for (const row of strip.children) {
             const label = row.querySelector('button');
             const choice = row.querySelector('select');
@@ -207,7 +213,7 @@ window.HandPreview = (() => {
 
     function open() {
         if (editor || activeScoreLoads || !hasPlayableScore || !HandAssignment.ready()) return;
-        if ([savedHint, temporaryHint].includes(el('score-file-hint').textContent)) showScoreFileHint('');
+        if ([savedHint, resetHint, temporaryHint].includes(el('score-file-hint').textContent)) showScoreFileHint('');
         if (AppState.isPlaying || playbackStartPending) pausePlaybackFromToolbar();
         hideToolbarPanels(true);
         document.body.classList.add('previewing-hands');
@@ -241,12 +247,18 @@ window.HandPreview = (() => {
         InstrumentVisibility.sync();
         window.CompanionPDF?.refreshView();
         el('btn-practice').focus({preventScroll:true});
-        if (saved) showScoreFileHint(savedHint, 2500);
+        if (saved) showScoreFileHint(draft.resetPending ? resetHint : savedHint, 2500);
         else if (saved === false) showScoreFileHint(temporaryHint);
     }
 
     mode.onchange = () => { editor.setMode(mode.value); buildItems(); };
     fill.onclick = () => { editor.toggleFill(); update(); };
+    reset.onclick = () => {
+        editor.toggleReset();
+        selectedNote = null;
+        mode.value = editor.mode;
+        buildItems();
+    };
     el('assignment-preview').onclick = open;
     el('hand-preview-done').onclick = () => close(true);
     el('hand-preview-cancel').onclick = () => close(false);

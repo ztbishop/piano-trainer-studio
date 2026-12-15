@@ -48,6 +48,7 @@ function createPreferenceStorage(getStorage, label) {
         removeItem(key) {
             memory.set(key, null);
             if (!failure) try { getStorage().removeItem(key); } catch (error) { unavailable(error); }
+            return !failure;
         },
         keys() {
             try { return Object.keys(requireStorage()); }

@@ -35,6 +35,12 @@ async function main() {
         await el('file-input').setInputFiles({name:'Study.musicxml',mimeType:'application/xml',buffer:Buffer.from(text)});
         await page.waitForFunction(data=>!activeScoreLoads && AppState.currentScoreData===data,text);
     };
+    const openEditor = async () => {
+        if (!await page.locator('#practice-popup.is-open').count()) await click('btn-practice');
+        const section = page.locator('.practice-hand-assignment');
+        if (!await section.evaluate(n=>n.open)) await section.locator('summary').click();
+        await click('assignment-preview');
+    };
     const restore = payload=>page.evaluate(data=>ScoreLibrary.importBackup(data),payload);
     const snapshot = () => page.evaluate(()=>({
         history:PracticeHistory.recent(),
@@ -57,10 +63,9 @@ async function main() {
         await profile();
         await restore(legacy);
         await load(xml);
+        const defaults = await page.evaluate(()=>HandAssignment.snapshot().state);
         // Save real editor output, including a note that takes precedence over its measure.
-        await click('btn-practice');
-        await page.locator('.practice-hand-assignment summary').click();
-        await click('assignment-preview');
+        await openEditor();
         await el('hand-preview-mode').selectOption('voice');
         await page.locator('[data-hand-preview-role="right"]').first().click();
         const hand = page.locator('.hand-preview-item:has(button[aria-pressed="true"]) select');
@@ -214,6 +219,39 @@ async function main() {
         assert.deepEqual(await page.evaluate(()=>[AppState.looper,document.querySelector('#review-loop-actions').hidden]),
             [{enabled:true,min:3,max:4},true]);
         console.log('Fresh full and folder restore, preview, temporary loop, history controls, speed, focus and mobile passed.');
+
+        await profile();
+        await restore(full);
+        const reopen = async () => {
+            await page.evaluate(()=>ScoresUI.openScore({id:'s0'}));
+            assert.equal(await page.evaluate(()=>AppState.currentScoreLibraryId),'s0');
+            return page.evaluate(()=>HandAssignment.snapshot().state);
+        };
+        const resetHands = async expected => {
+            assert.deepEqual(await reopen(),expected);
+            const before = await snapshot();
+            assert.deepEqual(before.hands[identity],expected);
+            await openEditor();
+            await click('hand-preview-reset');
+            assert.equal(await el('hand-preview-mode').inputValue(),'staff');
+            assert.deepEqual(await snapshot(),before,'Reset stays in the draft until Done');
+            await click('hand-preview-done');
+            assert.deepEqual(await page.evaluate(()=>HandAssignment.snapshot().state),defaults);
+            assert.deepEqual(await snapshot(),{...restored,hands:{[otherIdentity]:staff}},
+                'Remove only this score’s assignment, keeping other hands, loops and history');
+        };
+        await resetHands(assignment);
+        const merged = await restore(full);
+        assert.equal(merged.added,0);
+        assert.match(merged.practice,/Hand assignments added: 1\. Local assignments kept: 1/);
+        assert.deepEqual(await snapshot(),restored);
+        assert.deepEqual(await reopen(),assignment,'Reopen restores the voice, measure and note choices');
+
+        // An older save may have stored the default values explicitly. Even
+        // though the preview looks unchanged, that record would block a merge.
+        await page.evaluate(({identity,defaults})=>localStorage.setItem(identity,JSON.stringify(defaults)),{identity,defaults});
+        await resetHands(defaults);
+        console.log('Reset hands, saved defaults and restoring assignments to an existing score passed.');
 
         await profile();
         const malformed = structuredClone(full);
