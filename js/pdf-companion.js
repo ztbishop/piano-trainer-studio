@@ -455,6 +455,10 @@ function initPdfCompanion() {
     return {boxes, mapping, noteAnchors, showMeasureBoxes, showBeatGuide, showAutomaticNotes};
   }
   function updateMarkerControls() {
+    const tools = byId('advanced');
+    if (tools.querySelector('summary').hidden !== !pdf) tools.open = !pdf;
+    tools.querySelector('summary').hidden = !pdf;
+    byId('clear-boxes').hidden = !pdf;
     byId('marker-controls').hidden = !pdf;
     pagesRoot.classList.toggle('hide-measure-boxes', !showMeasureBoxes);
     pagesRoot.classList.toggle('hide-beat-guide', !showBeatGuide);
@@ -465,7 +469,7 @@ function initPdfCompanion() {
     showBeats.checked = !showBeats.disabled && showBeatGuide;
     showNotes.disabled = showBoxes.disabled && !guides.length;
     byId('clear-notes').disabled = !guides.length;
-    byId('resume-positions').textContent = guides.length ? 'Edit note positions…' : 'Adjust note positions…';
+    byId('resume-positions').textContent = guides.length ? 'Edit note positions…' : 'Add note positions…';
     byId('edit-positions').hidden = byId('clear-notes').hidden = !guides.length;
     byId('reuse').hidden = !scanXml;
     showNotes.checked = (!showBoxes.disabled && showAutomaticNotes) || guides.some(box=>box.highlights.enabled !== false);

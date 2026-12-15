@@ -154,7 +154,7 @@ async function main() {
         const shortcut = await restore.boundingBox();
         assert(shortcut.height >= 44 && shortcut.y + shortcut.height < (await page.locator('.pdf-zoom-control').boundingBox()).y);
         await restore.tap();
-        assert.equal(await el('pdf-resume-positions').textContent(), 'Adjust note positions…');
+        assert.equal(await el('pdf-resume-positions').textContent(), 'Add note positions…');
         assert.equal(await page.locator('.pdf-boxes .current').evaluate(b => getComputedStyle(b).backgroundColor),
             'rgba(61, 164, 226, 0.14)');
         console.log('MIDI import and PDF box geometry', await page.evaluate(() => ({
@@ -361,7 +361,11 @@ async function main() {
         const stripColor = () => strip.evaluate(b => getComputedStyle(b).backgroundColor);
         assert((await strip.boundingBox()).y < (await box(1).boundingBox()).y);
         assert.equal((await strip.boundingBox()).height, 14);
-        assert.equal(await strip.evaluate(mark => getComputedStyle(mark).left), '0px');
+        assert(await strip.evaluate(mark => {
+            const bounds=mark.getBoundingClientRect(),box=mark.parentElement.getBoundingClientRect();
+            return mark.hasAttribute('data-estimated') && getComputedStyle(mark).outlineStyle==='dashed' &&
+                Math.abs(bounds.left-box.left)<1 && bounds.width>0 && bounds.width<box.width/4;
+        }), 'An uncertain opening has a compact, dashed marker at the measure start');
         await el('check-feedback').evaluate(input => input.click());
         assert.equal(await stripColor(), 'rgba(15, 75, 155, 0.23)');
         await el('check-feedback').evaluate(input => input.click());
@@ -559,6 +563,7 @@ async function main() {
         await el('btn-play').click();
         const reviewMeasures = () => page.locator('.pdf-beat-mark').evaluateAll(marks => marks.map(mark => {
             if (!mark.classList.contains('missed-event')) throw Error('Unexpected clean or active strip in review');
+            if (mark.offsetWidth>=mark.parentElement.offsetWidth/4) throw Error('Review marker extends across the beat');
             return Number(mark.parentElement.dataset.measure);
         }).sort());
         assert.deepEqual(await reviewMeasures(), [1,3]);
@@ -599,7 +604,8 @@ async function main() {
                         measure.AbsoluteTimestamp.RealValue + measure.Duration.RealValue;
                     CompanionPDF.beginBeat(measure, timestamp, 4 * (end - timestamp));
                     const mark = document.querySelector('.pdf-beat-mark.active-event');
-                    starts.push(parseFloat(getComputedStyle(mark).left) / mark.parentElement.clientWidth);
+                    const rect=mark.getBoundingClientRect(),frame=mark.parentElement.getBoundingClientRect();
+                    starts.push((rect.left+rect.width/2-frame.left)/frame.width);
                 }
                 CompanionPDF.cancelBeat();
                 return starts;

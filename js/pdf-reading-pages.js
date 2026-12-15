@@ -234,7 +234,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     if (!box) return;
     const data = evidence.get(box);
     const match = data?.spots?.get(timeKey(start));
-    // The horizontal location is independent of the cursor checkbox.
+    // The horizontal location is independent of the vertical cursor checkbox.
     // A saved gap still suppresses the vertical cursor for that attack.
     let position;
     if (tie) {
@@ -249,12 +249,13 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     const target = position?.target || box;
     if (mark.parentElement !== target) target.append(mark);
     delete mark.dataset.printedPosition;
+    mark.toggleAttribute('data-estimated', !position);
     if (position) {
       if (mode && (tie || spot || mode==='automatic')) mark.dataset.printedPosition = tie ? 'tie' : mode;
       const width = Math.min(evidence.get(target).headWidth, .8*(position.limit ?? 1));
       return placePrintedMark(mark,position.x-width/2,width);
     }
-    // With no trusted location only the timed horizontal guide is available.
+    // Timing gives an approximate onset, never a saved position or vertical cursor.
     let inset = 0;
     if (data?.box && !opening?.priorPrintedNote) {
       inset = data.rows ? rasterInset(data.box, data.rows, opening)
@@ -264,10 +265,9 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     // maps to the space between that notehead and the barline.
     const origin = inset ? opening?.fraction || 0 : 0;
     const scale = (1-inset)/(1-origin);
-    const left = inset+(start-origin)*scale;
-    const width = (end-start)*scale;
-    mark.style.left = 100*left+'%';
-    mark.style.width = 100*width+'%';
+    const onset = inset+(start-origin)*scale;
+    const width = Math.min(data.headWidth, .8*(end-start)*scale);
+    placePrintedMark(mark,Math.max(0,Math.min(1-width,onset-width/2)),width);
   }
   // Reuse the previous position only, never its feedback or event history.
   function tieCursor(number, start, end, previous) {

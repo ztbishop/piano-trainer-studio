@@ -103,6 +103,7 @@ async function main() {
     }
     async function forget(accept) {
         await openPdfMenu(page);
+        await require('./pdf-menu.cjs').showAdvancedTools(page);
         const button = el('pdf-forget');
         const bounds = await button.boundingBox();
         assert(bounds && bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width);

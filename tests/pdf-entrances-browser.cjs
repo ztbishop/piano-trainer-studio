@@ -149,8 +149,9 @@ async function main(){
       const offsets=[0,.125,.25,.375,.5,.625,.75,.875];
       const expected=m===1?offsets.slice(1).concat(offsets.slice(1)):m===5?offsets.filter(t=>t!==.125):offsets;
       assert.deepEqual(row.map(e=>e.t),expected);
-      // A timed fallback starts near the opening. Matched strips center on it.
-      const position = e => e.kind ? e.center : e.x;
+      // Both matched and approximate marks are centered on an onset.
+      assert(row.every(e=>e.width>0 && e.width<25),'No feedback extends across a beat');
+      const position = e => e.center;
       for(const entry of row.filter(e=>e.t===expected[0]))assert(Math.abs(position(entry)-first)<6,JSON.stringify(entry));
       console.log('Measure',m,'first strip',position(row[0]).toFixed(1),'expected',first,'attacks',row.length);
     }

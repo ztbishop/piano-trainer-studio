@@ -51,6 +51,10 @@ function showToolbarPanel(panel, launcher = document.activeElement) {
     if (!panel.classList.contains('hidden') && panel.classList.contains('is-open')) return;
 
     panel.classList.remove('hidden', 'is-closing');
+    if (panel === practicePopup || panel === optionsOverlay || panel === audioPopup) {
+        panel.scrollTop = 0;
+        updatePracticeSummary();
+    }
     requestAnimationFrame(() => {
         if (panel.classList.contains('hidden') || panel.classList.contains('is-closing')) return;
         panel.classList.add('is-open');
@@ -118,7 +122,7 @@ document.addEventListener('click', event => {
     if (!event.target.closest('.scores-tools')) closeScoreTools();
 });
 scoresPanel?.addEventListener('click', event => {
-    const menu = event.target.closest('.scores-tools-list button')?.closest('details');
+    const menu = event.target.closest('.scores-tools-list button')?.closest('.scores-tools');
     if (menu) {
         menu.open = false;
         if (scoresPanel.classList.contains('is-open')) menu.querySelector('summary').focus();
@@ -350,6 +354,17 @@ function updatePracticeSummary() {
     const hands = checked('practice-lh') && checked('practice-rh') ? 'Both hands' : checked('practice-lh') ? 'Left hand' : checked('practice-rh') ? 'Right hand' : 'No hands';
     const loop = checked('check-looper') ? ` · Loop ${AppState.looper.min}–${AppState.looper.max}` : '';
     summary.textContent = `${mode} · ${hands}${loop}`;
+    const setSummary = (id, text) => {
+        const label = document.getElementById(id);
+        if (label && label.textContent !== text) label.textContent = text;
+    };
+    const feedback = [checked('check-feedback') && 'Staff', checked('check-correct-highlight') && 'Keyboard',
+        checked('check-future-preview') && 'Next notes'].filter(Boolean);
+    setSummary('practice-feedback-summary', feedback.join(' · ') || 'Off');
+    setSummary('practice-assignment-summary', document.getElementById('assignment-mode').selectedOptions[0]?.textContent || '');
+    setSummary('led-setup-summary', document.getElementById('led-output-mode').selectedOptions[0]?.textContent || 'None');
+    const sound = checked('check-low-latency-playback') ? 'Simple synth' : 'Piano';
+    setSummary('playback-sound-summary', checked('check-expressive-playback') ? sound + ' · Expressive' : sound);
     window.PracticeUI?.sync();
 }
 document.addEventListener('change', () => requestAnimationFrame(updatePracticeSummary));

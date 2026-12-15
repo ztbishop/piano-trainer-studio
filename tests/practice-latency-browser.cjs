@@ -253,6 +253,7 @@ async function main() {
         if (view !== 'notation') await attachBenchmarkPdf(page);
         await page.locator('#btn-practice').click();
         await page.locator('#mode-' + mode).check();
+        await page.locator('#practice-feedback > summary').click();
         await page.locator('#check-feedback').setChecked(feedback === 'on');
         const count = measures * 16, perChord = mode === 'follow' ? 2 : 3;
         await page.evaluate(instrument, {count,interval,chords,mode,pacing,mistakes,view,workerCode:'(' + playerClock.toString() + ')()'});

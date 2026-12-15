@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## PDF placement and menu checks
+
+December 14, 2026. For automatic placement, attach a matching PDF and map its measures. Try **Find notes automatically**, review the proposed locations and save. Reopen **Edit note positions…**, correct one point, then search again. Check that it keeps the correction and fills the remaining gaps. Check that cancelling leaves the saved points alone. Try **Place manually…** as well. Check the independent cursor and beat marker switches during playback, pause and review. A dashed mark indicates estimated timing.
+
+- All 44 checks in `node --test tests/pdf*.mjs` passed. Chrome coverage included `pdf-score-cursor`, `pdf-entrances`, `companion-pdf`, `pdf-marker-controls`, `library-pdf` and `score-images` under `tests/*-browser.cjs`. With print spacing removed, the 16-measure fixture yielded 126 of 126 positions. A repeat search kept one saved correction and supplied the other 125. Converted MIDI matched all seven starts in the matching bar and left the 15 deliberately mismatched bars empty.
+- Checked Practice mode and hand choices including Follow Me, measure highlighting, the library drawer and menu appearance in Chrome at desktop and phone widths, including dark mode. Additional checks covered numeric controls, output initialization, expressive playback and backup. Timing benchmarks were outside this run.
+- Pending owner checks include physical MIDI and LEDs, tablet reading, and a fresh Audiveris conversion. Counts describe placement coverage only. [Player workflow](COMPANION_PDF.md#place-notes-without-audiveris)
+
 ## Run with VS Code Live Server
 
 1. Open this repository folder in VS Code.
@@ -354,7 +362,7 @@ The marker-controls and highlight-review tests exercise all four combinations of
 
 The marker-controls check steps between two marked measures using buttons and arrow keys, checks the missing counts after edits, and follows **Next missing** across measures and back to the first gap. It checks that the slider keeps its own arrow keys and that the review controls fit at a width of 390 pixels. During playback at a saved gap, it checks that switching the measure box off hides the horizontal guide and that switching it back on restores it. The test also reopens an incomplete saved position, previews a stored suggestion, tests both Cancel and Save, and checks the resting PDF cursor’s color, opacity and soft edges. The PDF-first piano check accepts an incomplete scan, reopens it from Notation view, edits the printed position and verifies it after another library reopen with the converter unavailable.
 
-Run `node tests/pdf-marker-controls-browser.cjs` against the local server with Chrome. It opens a legacy repeat fixture and checks the visible box, horizontal beat line and vertical cursor in all four switch combinations during Wait for Me. It grades clean and wrong inputs, checks feedback visibility during playback and paused mistake review, and compares the score across switch changes. It also tests library save, separate clears, backup restore and redrawing a box around existing note positions. Pass a single-score library backup with Audiveris positions in measure one to repeat the checks on a real score.
+Run `node tests/pdf-marker-controls-browser.cjs` against the local server with Chrome. It opens a legacy repeat fixture and checks the visible box, beat markers and vertical cursor in all four switch combinations during Wait for Me. It grades clean and wrong inputs, checks feedback visibility during playback and paused mistake review, and compares the score across switch changes. It also tests library save, separate clears, backup restore and redrawing a box around existing note positions. Pass a single-score library backup with Audiveris positions in measure one to repeat the checks on a real score.
 
 Run `node tests/audiveris-note-cursor-browser.cjs <score> <six-page-Arirang.pdf> <audiveris.mxl>` with Chrome and the local server. The test replays the actual converter output into **Analyze PDF with Audiveris**. It starts with an unmarked PDF, saves the positions, checks that the cursor crosses the staff and moves within the first measure, and reopens the saved score. Use either the generated MXL or the original Arirang MusicXML for the score.
 

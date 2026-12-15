@@ -109,6 +109,7 @@ async function main() {
     assert.equal(submissions,0);
     await openPdfMenu(page);
     page.once('dialog',d=>d.accept());
+    await require('./pdf-menu.cjs').showAdvancedTools(page);
     await page.locator('#pdf-forget').click();
     await require('./pdf-menu.cjs').openCursorSetup(page);
     await page.getByRole('button',{name:'Use existing scan'}).click();

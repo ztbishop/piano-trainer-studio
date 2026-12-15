@@ -100,6 +100,7 @@ async function main() {
     await reopen();
     await p.setViewportSize({width:390,height:810});
     await openPdfMenu(p);
+    await require('./pdf-menu.cjs').showAdvancedTools(p);
     await el('pdf-cleanup').click();
     await ready();
     assert(await field('warning').isVisible());

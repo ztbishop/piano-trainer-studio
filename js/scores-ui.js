@@ -787,7 +787,7 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
         const addFilesBtn = document.createElement('button');
         addFilesBtn.type = 'button';
         addFilesBtn.className = 'scores-toolbar-button';
-        addFilesBtn.textContent = 'Add File(s)';
+        addFilesBtn.textContent = 'Import to library…';
         addFilesBtn.addEventListener('click', openScoresImportPicker);
         actions.appendChild(addFilesBtn);
 

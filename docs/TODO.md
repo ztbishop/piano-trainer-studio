@@ -80,6 +80,8 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 ## Things still to test or investigate
 
+- [ ] Try automatic PDF placement on another matching MIDI arrangement and a scanned edition with uneven print. Check saved corrections, dashed gaps and paused mistakes on a tablet. Confirm the updated Practice and Settings menus with a physical keyboard and LEDs, then check a fresh Audiveris conversion. [December 14 checks](DEVELOPMENT.md#pdf-placement-and-menu-checks)
+
 - Check the [PDF beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
   - Four scanned grand-staff openings now pass in Chrome, including bass first and a repeated leading rest. Check additional editions and physical playing feel. [Study and regression](diagnostics/PDF_BEAT_POSITION_STUDY.md)
   - [x] Import optional Audiveris MXL positions and save reviewed corrections with the PDF. Chrome verified the photographed Träumerei after library reopen, including repeats and original-score grading. Cropped phone photos and human review time remain open. [Acceptance check](DEVELOPMENT.md#audiveris-pdf-highlight-import)
@@ -184,6 +186,8 @@ These are maintenance or product recommendations, not confirmed runtime failures
 Maintenance evidence: [review recommendations](CODE_REVIEW_2026-10-20.md#maintenance-recommendations). Longer-term scales, triads, arpeggios, chord progressions and bundled desktop runtimes remain [unapproved product ideas](PROJECT_CONTEXT.md#future-ideas-not-implementation-requests).
 
 ## Completed or superseded work
+
+- [x] Offer automatic and manual note placement for every playable format, label PDF grading feedback and group advanced PDF tools. Reorganize Practice, Audio / Routing, Settings, Tempo and library actions. [Coverage](DEVELOPMENT.md#pdf-placement-and-menu-checks)
 
 - **[Start screen](UI_CONTROLS.md#menu-organization-and-status).** Placed the Guitar Trainer Studio link below the file formats with a short note about stringed instruments and multimedia sync. Checked its new-tab target in Chrome at 320, 390 and 1280 px.
 

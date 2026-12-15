@@ -71,6 +71,8 @@ async function main() {
         for (const state of [false,true]) {
             await el('check-metronome').setChecked(state);
             assert.equal(await el('check-visual-pulse').isEnabled(),state);
+            assert.equal(await el('metronome-options').isVisible(),state);
+            if (state) await page.locator('#metronome-options > summary').click();
             await audit('tempo-popup',state?'tempo-on':'tempo-off');
         }
         await el('btn-looper').click();
@@ -80,14 +82,23 @@ async function main() {
         await audit('looper-popup','loop-on');
         await el('btn-practice').click();
         await page.locator('.practice-hand-assignment summary').click();
+        await page.locator('#practice-feedback > summary').click();
         for (const mode of ['wait','follow','realtime']) {
             await el('mode-'+mode).check();
+            assert.equal(await el('enable-staff-lh').isVisible(),mode==='realtime');
+            assert.equal(await el('practice-wait-note').isVisible(),mode!=='realtime');
             await audit('practice-popup',mode);
         }
         for (const name of ['display','audio','transpose','help']) {
             await el('btn-more').click();
             if (name==='display') await audit('more-popup');
             await el('btn-more-'+name).click();
+            if (name==='audio') {
+                assert(await el('slider-midiout-vol').isHidden());
+                assert(await el('trainer-midi-out-summary-hint').isVisible());
+                await page.locator('.routing-options > summary').first().click();
+                await page.locator('#playback-sound > summary').click();
+            }
             await audit(name==='help'?'help-overlay':name+'-popup');
             if (name==='transpose') {
                 await el('transpose-mode').selectOption('semitone');
@@ -96,7 +107,9 @@ async function main() {
         }
         await el('btn-help-close').click();
         await el('btn-options').click();
-        await page.locator('#settings-advanced summary').first().click();
+        for (const id of ['settings-led','settings-backup','settings-advanced']) {
+            await page.locator('#'+id+' > summary').click();
+        }
         await audit('options-overlay');
         await el('btn-options').click();
         await audit('static-menu');
@@ -135,12 +148,14 @@ async function main() {
                 });
                 return {x:bounds.x,right:bounds.right,overflow:menu.scrollWidth-menu.clientWidth,centers};
             });
-            const [box,clear,beat,notes,edit] = data.centers;
+            const [edit,box,beat,notes] = data.centers;
             if (data.x<0 || data.right>width || data.overflow>1 ||
-                !(box<beat && beat<notes) || (width>500 && (Math.abs(box-clear)>1 || Math.abs(notes-edit)>1))) issues[width]=data;
+                !(edit<box && box<beat && beat<notes)) issues[width]=data;
         }
         await el('pdf-resume-positions').click();
         await audit('pdf-cursor-setup');
+        assert(await el('pdf-cursor-setup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        assert.equal((await el('pdf-from-score').boundingBox()).y,(await el('pdf-place-manually').boundingBox()).y);
         await el('pdf-close-setup').click();
         await page.keyboard.press('Escape');
         await page.setViewportSize({width:390,height:844});

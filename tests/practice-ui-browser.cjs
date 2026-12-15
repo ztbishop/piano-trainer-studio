@@ -12,10 +12,66 @@ async function openTrainer(browser, options, errors) {
     return page;
 }
 
+async function checkCompactMenus(browser, errors) {
+    const page = await openTrainer(browser, { viewport: {width:320, height:760} }, errors);
+    const el = id => page.locator('#' + id);
+    const click = id => el(id).click();
+    const expand = id => el(id).locator(':scope > summary').click();
+    const fits = async id => assert(await el(id).evaluate(node => {
+        const r = node.getBoundingClientRect();
+        return r.x >= 0 && r.right <= innerWidth + 1 && node.scrollWidth <= node.clientWidth + 1;
+    }), id + ' fits at 320px');
+    await click('btn-practice');
+    await el('mode-realtime').check();
+    await el('enable-staff-rh').uncheck();
+    await el('mode-follow').check();
+    await el('practice-lh').check();
+    assert.match(await el('practice-wait-note').innerText(), /Right hand/);
+    await el('practice-rh').check();
+    assert.match(await el('practice-wait-note').innerText(), /Left hand/);
+    await el('mode-wait').check();
+    assert(await el('enable-staff-rh').isHidden());
+    assert.match(await el('practice-wait-note').innerText(), /off/i);
+    assert(await el('check-feedback').isHidden());
+    await expand('practice-feedback');
+    await el('check-feedback').uncheck();
+    await page.waitForFunction(() => !document.getElementById('practice-feedback-summary').textContent.includes('Staff'));
+    await fits('practice-popup');
+    await el('mode-realtime').check();
+    assert(await el('enable-staff-rh').isVisible());
+    assert(!await el('enable-staff-rh').isChecked(), 'mode changes preserve the Realtime playback choice');
+    await click('btn-options');
+    assert(await el('midi-in').isVisible());
+    for (const id of ['settings-led','settings-backup','settings-advanced']) await expand(id);
+    for (const id of ['led-output-mode','btn-import-settings','btn-reset-preferences']) assert(await el(id).isVisible());
+    await fits('options-overlay');
+    await click('btn-more');
+    await click('btn-more-audio');
+    assert(await el('slider-piano-vol').isVisible());
+    assert(await el('slider-midiout-vol').isHidden());
+    await page.locator('.routing-options > summary').first().click();
+    await expand('playback-sound');
+    assert(await el('enable-hand-staves').isVisible());
+    assert(await el('check-expressive-playback').isVisible());
+    await fits('audio-popup');
+    await click('btn-more');
+    await click('btn-more-tempo');
+    await el('check-metronome').check();
+    await expand('metronome-options');
+    await fits('tempo-popup');
+    const toggle = await page.locator('.metro-enable').boundingBox();
+    const label = await el('tempo-metro-volume-label').boundingBox();
+    assert(toggle.x + toggle.width < label.x, 'Metronome and Volume labels do not overlap');
+    await el('check-metronome').uncheck();
+    assert(await el('metronome-options').isHidden());
+    await page.close();
+}
+
 async function main() {
     const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
     try {
         const errors = [];
+        await checkCompactMenus(browser, errors);
         const page = await openTrainer(browser, { viewport: {width:1280, height:800} }, errors);
         const el = id => page.locator('#' + id);
         const samples = () => page.evaluate(() => performance.getEntriesByType('resource')

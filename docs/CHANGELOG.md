@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 14, 2026 — PDF note placement and clearer menus
+
+- **Scores → PDF** offers separate automatic and manual placement for mapped measures in all supported playable formats, including converted MIDI. The menu says **Add note positions…** before the first save and **Edit note positions…** afterward. Saved corrections take priority. **Beat markers & feedback** explains live and paused grading marks. Short dashed markers show estimates.
+- Grouped advanced PDF actions and library backup tools. Practice now shows hand choices relevant to the mode, with separate hand assignment and visual feedback sections. Put volume first in Audio / Routing, grouped settings and metronome options, and clarified how to reset a transposition.
+- [Automated evidence and outstanding device checks](DEVELOPMENT.md#pdf-placement-and-menu-checks). No changes to scoring or LED rules.
+
 ## December 14, 2026 — Guitar notation and tablature
 
 The automatic PDF guides and note editor can follow guitar notation above TAB. Playing a doubled note once now satisfies both copies in practice. [PDF workflow](COMPANION_PDF.md#place-notes-without-audiveris) and [validation](DEVELOPMENT.md#notation-and-tab-checks)

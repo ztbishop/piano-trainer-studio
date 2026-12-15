@@ -3193,8 +3193,8 @@ function applyModeSettings() {
     if (midiOutOtherToggle) midiOutOtherToggle.disabled = isWait || !getSelectedMidiOutOutput();
 
     let modeNote = '';
-    if (isWait) modeNote = 'Audio playback is unavailable in Wait mode.';
-    else if (isFollow) modeNote = 'Playback is automatically set to the opposite hand in Follow Me.';
+    if (isWait) modeNote = 'Score playback off';
+    else if (isFollow) modeNote = AppState.playback.left ? 'Left hand automatically' : 'Right hand automatically';
     waitNoteRow?.classList.toggle('is-hidden', !modeNote);
     waitNoteRow?.classList.toggle('is-disabled-context', playbackDisabled && !!modeNote);
     if (waitNote) {

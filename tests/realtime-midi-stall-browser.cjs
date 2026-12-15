@@ -46,6 +46,7 @@ async function trial(browser, originals, scenario) {
         if (originals) await page.locator('#btn-play').evaluate(button => { button.disabled = false; });
         await page.locator('#btn-practice').click();
         await page.locator('#mode-realtime').check();
+        await page.locator('#practice-feedback > summary').click();
         await page.locator('#check-feedback').setChecked(true);
         await page.evaluate(async ({code,scenario}) => {
             const url = URL.createObjectURL(new Blob([code],{type:'text/javascript'}));

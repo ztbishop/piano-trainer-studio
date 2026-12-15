@@ -6,6 +6,22 @@ const {openCursorSetup} = require('./pdf-menu.cjs');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 const fixture = ext => path.join(__dirname,'fixtures','piano-entrances.'+ext);
 
+// Repeat only the first printed measure. Later measures must stay unplaced.
+function firstMeasureMidi() {
+  const track=[0,0xc0,0];
+  for (let bar=0;bar<16;bar++) {
+    let delay=48; // Opening eighth rest at 96 ticks per quarter
+    for (const pitch of [50,52,53,55,53,52,50]) {
+      track.push(delay,0x90,pitch,92,0,0x90,pitch+24,92,48,0x80,pitch,0,0,0x80,pitch+24,0);
+      delay=0;
+    }
+  }
+  track.push(0,0xff,0x2f,0);
+  const buffer=Buffer.concat([Buffer.from('MThd'),Buffer.from([0,0,0,6,0,0,0,1,0,96]),
+    Buffer.from('MTrk'),Buffer.from([0,0,track.length>>8,track.length&255]),Buffer.from(track)]);
+  return {name:'first.mid',mimeType:'audio/midi',buffer};
+}
+
 async function main() {
   const browser = await chromium.launch({channel:'chrome',args:['--mute-audio']});
   try {
@@ -24,17 +40,19 @@ async function main() {
     const review = el('pdf-highlight-review');
     const field = name => review.locator('[data-field="'+name+'"]');
     const snapshot = () => page.evaluate(()=>CompanionPDF.attachment().pdf);
-    async function openPair() {
+    async function openPair(score=fixture('musicxml')) {
       await page.goto(origin);
       await page.evaluate(()=>window.__PT_READY__);
-      await el('file-input').setInputFiles(fixture('musicxml'));
-      await page.waitForFunction(()=>AppState.currentScoreFileName==='piano-entrances.musicxml' && !document.querySelector('#pdf-attach').disabled);
+      await el('file-input').setInputFiles(score);
+      // Imported MIDI is stored as a converted MusicXML file.
+      const name=typeof score==='string' ? path.basename(score) : score.name.replace(/\.mid$/,'.musicxml');
+      await page.waitForFunction(name=>AppState.currentScoreFileName===name && !document.querySelector('#pdf-attach').disabled,name);
       await el('pdf-file').setInputFiles(fixture('pdf'));
       await page.waitForFunction(()=>!!window.CompanionPDF?.attachment());
     }
-    async function fromScore() {
+    async function fromScore(automatic=false) {
       await openCursorSetup(page);
-      await el('pdf-from-score').click();
+      await el(automatic ? 'pdf-from-score' : 'pdf-place-manually').click();
       await review.waitFor();
       await field('bar').selectOption('1');
       await field('attack').selectOption('0');
@@ -43,12 +61,20 @@ async function main() {
     await openPair();
     await openCursorSetup(page);
     assert(await el('pdf-from-score').isDisabled(),'Mark measures first');
+    assert(await el('pdf-place-manually').isDisabled());
+    assert.equal(await el('pdf-from-score').innerText(),'Find notes automatically');
     for (const id of ['pdf-analyze','pdf-import-positions']) assert(await el(id).isVisible());
     await el('pdf-close-setup').click();
     await el('pdf-find').click();
     await el('pdf-use-score').click();
     const original = await snapshot();
     assert.equal(Object.keys(original.boxes).length,16);
+
+    await fromScore(true);
+    assert.match(await field('summary').textContent(),/Found 126 positions/);
+    assert.equal(await field('markers').locator('i').count(),7);
+    await field('cancel').click();
+    assert.deepEqual(await snapshot(),original,'Automatic matches are a draft');
 
     await fromScore();
     assert.equal(await field('bar').locator('option').count(),16,'Repeats share written measures');
@@ -83,6 +109,12 @@ async function main() {
 
     await openPair();
     assert.deepEqual(await snapshot(),saved,'Reopening the pair restores the partial save');
+    assert.equal(await el('pdf-resume-positions').textContent(),'Edit note positions…');
+    await fromScore(true);
+    assert.match(await field('summary').textContent(),/Found 125 positions.*Kept 1 saved/);
+    assert.equal(await field('markers').locator('i').count(),7);
+    await field('cancel').click();
+    assert.deepEqual(await snapshot(),saved,'Finding notes again retained the saved point');
     await fromScore();
     assert.equal(await field('markers').locator('i.selected').count(),1,'Preparing again retains the manual position');
     await field('clear').click();
@@ -101,8 +133,24 @@ async function main() {
       return (r.left+parseFloat(line.left)-box.left)/box.width;
     });
     assert(Math.abs(column-x)<.01,'Wait for Me paints the vertical line at the saved chord');
+    await el('btn-reset').click();
+
+    // MIDI has no MusicXML layout. Use the live reader's printed head matches
+    // and never promote time-only estimates to saved note positions.
+    await openPair(firstMeasureMidi());
+    await el('pdf-find').click();
+    await el('pdf-use-score').click();
+    await fromScore(true);
+    assert.match(await field('summary').textContent(),/Found 7 positions/);
+    assert.equal(await field('markers').locator('i').count(),7);
+    await field('save').click();
+    await review.waitFor({state:'hidden'});
+    const midi=(await snapshot()).boxes;
+    assert.equal(midi[1].highlights.points.filter(p=>p.x!==null).length,7);
+    assert(Math.abs(midi[1].highlights.points[0].x-x)<.01);
+    assert(Object.values(midi).slice(1).every(box=>!box.highlights?.points.some(p=>p.x!==null)));
     assert.equal(analyses,0);
-    console.log('Passed manual PDF note marking, partial save, reopen and Wait for Me cursor without Audiveris.');
+    console.log('Passed automatic and manual PDF marking, partial save, reopen and Wait for Me cursor without Audiveris.');
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error); process.exitCode=1;});

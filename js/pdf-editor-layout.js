@@ -25,16 +25,22 @@ export function mountPdfEditor(view) {
               <button id="pdf-use" type="button">Use page boxes</button><button id="pdf-cancel" type="button">Cancel</button></span></span>
           </div>
           <dialog id="pdf-cursor-setup" aria-labelledby="pdf-cursor-title">
-            <h2 id="pdf-cursor-title">Precise note cursor</h2>
+            <h2 id="pdf-cursor-title">Note positions</h2>
             <p id="pdf-cursor-help"></p>
             <button id="pdf-edit-positions" type="button" hidden>Review saved positions</button>
-            <button id="pdf-from-score" type="button">Place notes from score…</button>
-            <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
-            <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
-            <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
-            <input id="pdf-position-file" type="file" accept=".mxl" hidden>
-            <button id="pdf-clear-notes" type="button" hidden>Clear saved positions…</button>
+            <div class="pdf-placement-actions">
+              <button id="pdf-from-score" type="button">Find notes automatically</button>
+              <button id="pdf-place-manually" type="button">Place manually…</button>
+            </div>
             <p id="pdf-cursor-status" role="status" hidden></p>
+            <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
+            <details id="pdf-scan-tools">
+              <summary>Audiveris options</summary>
+              <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
+              <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
+              <input id="pdf-position-file" type="file" accept=".mxl" hidden>
+            </details>
+            <button id="pdf-clear-notes" type="button" hidden>Clear saved positions…</button>
             <button id="pdf-close-setup" type="button">Close</button>
           </dialog>
           <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">

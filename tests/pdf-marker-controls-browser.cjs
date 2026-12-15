@@ -47,6 +47,7 @@ async function main() {
       await menu();
       p.once('dialog',d=>accept?d.accept():d.dismiss());
       if (kind==='notes') await p.locator('#pdf-resume-positions').click();
+      else await require('./pdf-menu.cjs').showAdvancedTools(p);
       await p.locator('#pdf-clear-'+kind).click();
     }
     async function play() {
@@ -381,6 +382,7 @@ async function main() {
     await open(title);
     await p.setViewportSize({width:390,height:844});
     await menu();
+    await require('./pdf-menu.cjs').showAdvancedTools(p);
     for (const id of ['pdf-show-boxes','pdf-show-notes','pdf-clear-boxes','pdf-resume-positions']) {
       const rect = await p.locator('#'+id).boundingBox();
       assert(rect && rect.x>=0 && rect.x+rect.width<=390);

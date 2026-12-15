@@ -48,6 +48,7 @@ async function main() {
         assert.equal(await mark.count(),0);
         await el('btn-practice').click();
         await el('mode-wait').check();
+        await page.locator('#practice-feedback > summary').click();
         await el('check-feedback').uncheck();
         assert.equal(await page.locator('#practice-popup #check-measure-highlight').count(), 0);
         await openDisplay();

@@ -412,7 +412,7 @@ fieldset label {
 }
 .scores-tools summary::-webkit-details-marker { display: none; }
 .scores-tools summary::after { content: '▾'; }
-.scores-tools[open] summary::after { transform: rotate(180deg); }
+.scores-tools[open] > summary::after, #pdf-advanced[open] > summary::after { transform: rotate(180deg); }
 .scores-tools-list {
     position: absolute;
     z-index: 3;
@@ -5434,6 +5434,7 @@ input[type="range"] {
         grid-template-columns: minmax(0, 1fr) auto !important;
     }
     #fs-tempo-popup .metro-row.number-step-row > label { grid-column: auto; }
+    #fs-tempo-popup .metro-row.number-step-row > .metro-volume-label { justify-self: end; }
 }
 
 /* Paint-only appearance and library search. No filters or layout transforms on notation. */
@@ -5543,6 +5544,111 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 
 #practice-summary { white-space: normal; }
 
+/* Practice and setup menus share compact, keyboard-accessible disclosures. */
+.menu-section { min-width: 0; border-top: 1px solid #8497ab66; }
+.menu-section[open] { padding-bottom: 10px; }
+details.menu-section > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    font-size: .92rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+.menu-section > summary::-webkit-details-marker { display: none; }
+.menu-section > summary::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: 0 4px 0 2px;
+    flex-shrink: 0;
+    border: solid var(--menu-muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+.menu-section[open] > summary::before { transform: rotate(45deg); }
+.menu-section > summary:focus-visible { outline: 2px solid #328bce; outline-offset: 1px; }
+.menu-section .menu-value {
+    color: var(--menu-muted);
+    margin-left: auto;
+    text-align: end;
+    font-weight: 400;
+    font-size: .82rem;
+}
+#options-overlay #settings-led { order: 1; }
+#options-overlay #settings-backup { order: 2; }
+#settings-backup .settings-action-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+#settings-advanced #btn-reset-preferences { margin-top: 12px; }
+#scores-library-tools { text-align: center; overflow-wrap: anywhere; }
+#fs-practice-popup .practice-mode-group { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; }
+#fs-practice-popup .practice-mode-option {
+    display: flex;
+    position: relative;
+    padding: 0;
+    align-items: stretch;
+}
+#fs-practice-popup .practice-mode-option input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+#fs-practice-popup .practice-mode-title {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 2px;
+    box-sizing: border-box;
+    border: 1px solid #8497ab;
+    background: var(--score-paper);
+    text-align: center;
+}
+#fs-practice-popup .practice-mode-desc { margin-top: 3px; font-size: .76rem; font-weight: 400; opacity: 1; }
+.practice-mode-option:first-child .practice-mode-title { border-radius: 8px 0 0 8px; }
+.practice-mode-option:last-child .practice-mode-title { border-radius: 0 8px 8px 0; }
+#fs-practice-popup input:checked + .practice-mode-title { background: #156593; color: white; border-color: #156593; }
+#fs-practice-popup input:checked + .practice-mode-title .practice-mode-desc { color: white; }
+#fs-practice-popup input:focus-visible + .practice-mode-title { outline: 2px solid #328bce; outline-offset: 1px; z-index: 1; pointer-events: none; }
+#fs-practice-popup .practice-playback-row.is-disabled { display: none; }
+#fs-practice-popup #practice-wait-note { color: var(--menu-muted); opacity: 1; }
+#fs-practice-popup .practice-row-label { text-transform: none; font-size: .92rem; letter-spacing: normal; }
+#fs-practice-popup .practice-feedback-list { padding: 0; margin: 0; }
+#fs-practice-popup .practice-feedback-list label { min-height: 40px; white-space: normal; }
+#fs-practice-popup .practice-feedback-list input { flex-shrink: 0; }
+#fs-audio-popup .routing-grid { align-items: start; }
+#fs-audio-popup .routing-card { min-width: 0; }
+#fs-audio-popup .routing-source-grid label { white-space: normal; }
+#fs-audio-popup .routing-card-subtitle { overflow-wrap: anywhere; }
+#trainer-midiout-card.is-disabled :is(.routing-volume-row,.routing-options,#trainer-midi-out-summary) { display: none !important; }
+#trainer-midiout-card.is-disabled :is(.routing-card-title,.routing-card-subtitle) { color: var(--menu-muted); opacity: 1; }
+#fs-audio-popup #playback-sound { margin-top: 12px; }
+#playback-sound .practice-inline-note { color: var(--menu-muted); opacity: 1; }
+#fs-tempo-popup:not(:has(#check-metronome:checked)) #metronome-options { display: none; }
+#fs-tempo-popup #metronome-options .tempo-row { display: flex; flex-wrap: wrap; gap: 0 10px; }
+#metronome-options .tempo-row-spacer { display: none; }
+#fs-tempo-popup #metronome-options label { min-height: 40px !important; margin: 0 !important; }
+@media (max-width: 760px) {
+    #fs-practice-popup .practice-mode-desc { display: none; }
+    #fs-practice-popup .practice-mode-title { font-size: .82rem; }
+    #fs-practice-popup .practice-row { grid-template-columns: 6rem minmax(0,1fr); }
+    #fs-practice-popup .practice-row .inline-checkboxes { gap: 8px !important; }
+    #fs-audio-popup .routing-source-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 450px) {
+    #fs-practice-popup .practice-row { grid-template-columns: minmax(0,1fr); }
+    #fs-practice-popup .practice-rows .menu-value { max-width: 50%; }
+    #fs-audio-popup .routing-source-grid { grid-template-columns: minmax(0,1fr); }
+}
+
 #btn-scores-save-current[hidden], #btn-scores-save-copy[hidden] { display: none !important; }
 
 .scores-merge-dialog { width: 640px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); box-sizing: border-box; }
@@ -5598,33 +5704,45 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
 #pdf-reading-controls[hidden], #pdf-reading-controls [hidden] { display: none !important; }
 #pdf-reading-controls label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem; }
 #pdf-reading-controls select { min-width: 0; max-width: 70%; }
-#pdf-marker-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .35rem; margin: 0; min-width: 0; padding: .4rem; }
-#pdf-marker-controls[hidden] { display: none; }
-#pdf-beat-help { grid-column: 1 / -1; color: var(--menu-muted); line-height: 1.35; }
+#pdf-marker-controls {
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 2px;
+    margin: 4px 0; min-width: 0; padding: 4px 0 10px; border: 0;
+    border-block: 1px solid #87929c80;
+}
+#pdf-marker-controls[hidden], #pdf-advanced > [hidden] { display: none; }
+#pdf-marker-controls legend { font-weight: 600; padding: 0 6px; }
+#pdf-marker-controls label { display: flex; align-items: center; gap: .45rem; min-height: 38px; cursor: pointer; }
+#pdf-marker-controls small { padding-left: 1.75rem; color: var(--menu-muted); line-height: 1.35; }
+#pdf-menu { padding: 8px; max-height: 64dvh; overflow: auto; overscroll-behavior: contain; }
+#pdf-menu:has(#pdf-marker-controls:not([hidden])) { width: min(28rem, calc(75vw - 4rem)); }
+#pdf-advanced > button { width: 100%; margin-top: 4px; }
+#pdf-advanced > summary, #pdf-scan-tools > summary {
+    min-height: 44px; align-content: center; font-size: .9rem; cursor: pointer;
+}
+#pdf-advanced > summary { justify-content: space-between; padding-inline: .65rem; }
+#pdf-advanced > #pdf-clear-boxes { margin-top: .8rem; }
 #pdf-cursor-setup {
-    max-width: min(26rem, 92vw); max-height: 92dvh; box-sizing: border-box;
+    width: min(30rem, 92vw); max-height: 92dvh; overflow: auto; box-sizing: border-box;
     padding: 1.1rem; border: 1px solid #87929c; border-radius: .6rem;
 }
 #pdf-cursor-setup::backdrop { background: rgb(20 29 42 / 45%); }
 #pdf-cursor-setup h2 { margin: 0; font-size: 1.2rem; }
+#pdf-cursor-setup p { line-height: 1.4; margin: .6rem 0; }
 #pdf-cursor-setup button:not([hidden]) {
-    display: block; width: 100%; margin-top: .5rem; min-height: 42px; padding: .5rem;
+    display: block; width: 100%; margin-top: .5rem; min-height: 44px; padding: .5rem;
     border: 1px solid #87929c; border-radius: .4rem;
 }
-#pdf-cursor-setup button:not([hidden]):first-of-type,
-#pdf-cursor-setup #pdf-edit-positions[hidden] + button:enabled,
-#pdf-cursor-setup #pdf-from-score:disabled + button { background: #185d97; color: #fff; }
+.pdf-placement-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
+#pdf-cursor-setup #pdf-from-score:enabled, #pdf-cursor-setup:has(#pdf-from-score:disabled) #pdf-analyze {
+    background: #185d97; color: #fff;
+}
+#pdf-scan-tools { margin-top: .6rem; border-top: 1px solid #87929c80; }
 #pdf-cursor-setup #pdf-close-setup { margin-top: 1rem; }
-#pdf-marker-controls label { display: flex; align-items: center; gap: .3rem; }
-#pdf-marker-controls label:has(#pdf-show-beats) { grid-column: 1 / -1; }
-.scores-tools-list:has(#pdf-marker-controls:not([hidden])) {
-    width: min(28rem, calc(75vw - 4rem)); max-height: 64dvh; overflow: auto;
-}
 @media (max-width: 560px) {
-    .scores-tools-list:has(#pdf-marker-controls:not([hidden])) { width: min(28rem, calc(100vw - 4rem)); }
+    #pdf-menu, #pdf-menu:has(#pdf-marker-controls:not([hidden])) { width: min(28rem, calc(100vw - 4rem)); }
 }
-@media (max-width: 500px) {
-    #pdf-marker-controls { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 380px) {
+    #pdf-menu .pdf-placement-actions { grid-template-columns: minmax(0,1fr); }
 }
 #pdf-target { font-size: .85rem; padding: .25rem; }
 #pdf-view:not(.editing) #pdf-order:not([open]) { display: none; }
@@ -5678,6 +5796,10 @@ body > .toolbar-popup, #practice-popup, #options-overlay {
     bottom: calc(100% + 2px);
     height: 14px;
     background: rgb(var(--pdf-event-color, 15 75 155) / 23%);
+}
+.pdf-beat-mark[data-estimated] {
+    outline: 1px dashed rgb(var(--pdf-event-color, 15 75 155) / 80%);
+    outline-offset: -1px;
 }
 .pdf-beat-mark.live-correct,
 .pdf-beat-mark.correct-event { --pdf-event-color: 16 131 63; }
