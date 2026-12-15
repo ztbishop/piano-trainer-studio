@@ -5829,6 +5829,8 @@ details.menu-section > summary {
     height: 14px;
     background: rgb(var(--pdf-event-color, 15 75 155) / 23%);
 }
+.pdf-beat-mark.pdf-over-result:not([data-printed-position]),
+.pdf-beat-mark.pdf-over-result[data-printed-position]::before { display: none; }
 .pdf-beat-mark.active-event[data-printed-position]::after {
     content: '';
     position: absolute;

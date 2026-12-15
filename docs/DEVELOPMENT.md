@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## PDF cursor during sustained notes
+
+December 14, 2026. The owner reported disappearing marks on the eight-page violin and piano *Clair de Lune*. The earlier tie fix covered written continuations. A separate interruption occurred when the score stepped through rests in another voice, hidden notes or the ignored violin while the piano was still sounding. Reproduced in the owner's Chrome session with saved positions, 70 BPM, both piano hands, Violin set to Ignore, 70% PDF zoom and both guides on. Reloaded the local update, reopened the saved entry, played measures 5–8, observed the held line and reset playback to the beginning.
+
+Compared every playback column with commit `20ea715` in separate Chrome profiles. In the duet, 60 missing cursor positions during holds fell to zero. There were 24 rest columns and 36 inactive entries, including seven violin-only steps during measure 7. In the solo version, 17 fell to zero, including 11 rests under holds and six hidden subdivisions in measure 26. Automatic and saved runs agreed. Both editions cleared the vertical cursor during the opening rest and the last two rests. All 730 duet piano starts and 773 solo starts retained their times, pitches, positions and simulated feedback. No physical keyboard or LEDs were tested.
+
+Run the PDF unit suite with Chrome available and the browser checks for PDF entrances, marker controls, score cursors and hidden notes. All 45 PDF tests and the four browser checks passed. The entrance fixture now covers unequal voices, a rest during the longer note, a hidden subdivision, a real rest and a discontinuity.
+
 ## PDF placement and menu checks
 
 December 14 follow-up. Checked scrolling to the second page before entering Mark measures, direct access to the scan and clear actions, independent confirmations and full reset, library persistence, and responsive light and dark menus. The four Chrome suites were `companion-pdf`, `pdf-marker-controls`, `library-pdf` and `menu-appearance` under `tests/*-browser.cjs`. Check the brief beat hint on first accepting measure boxes and confirm that reopening corrections leaves it out. No hardware or fresh Audiveris conversion was needed for these menu checks.

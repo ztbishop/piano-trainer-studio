@@ -13,7 +13,7 @@ import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positi
 import {followScore} from './pdf-generated-scan.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
-import {printedColumnKind, printedSources} from './pdf-written-beats.js';
+import {printedColumn, printedSources} from './pdf-written-beats.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 import {isScoreImage, prepareScoreImages} from './score-images.js';
 
@@ -359,13 +359,22 @@ function initPdfCompanion() {
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) return;
     // A tie-only column moves both guides without opening a graded event.
     const xml = scanLayout?.beats?.[visits[currentVisit].measure-1];
-    const column = printedColumnKind(measure, timestamp, xml?.staffCount===3 ? practiced : null);
-    if (column === 'hidden') return;
-    if (column === 'tie') {
-      const adjacent = prior && Math.abs(prior.nextTime - timestamp)<1e-7;
+    const {kind,duration} = printedColumn(measure, timestamp, xml?.staffCount===3 ? practiced : null);
+    const adjacent = prior && Math.abs(prior.nextTime - timestamp)<1e-7;
+    const nextTime = timestamp + beats/4;
+    // Follow the last played part through subdivisions in another voice.
+    // Keep its original position, including a saved gap, and never grade a hold.
+    if ((kind === 'rest' || kind === 'hidden') && adjacent &&
+        prior.visit === currentVisit && prior.until > timestamp + 1e-7) {
+      tieLine = reader.sustainCursor(prior.node);
+      previousCursor = {...prior,nextTime};
+      return;
+    }
+    if (kind === 'hidden') return;
+    if (kind === 'tie') {
       tieLine = reader.tieCursor(number,start,end,adjacent ? prior.node : null);
       if (tieLine) {
-        previousCursor = {node:tieLine,nextTime:timestamp+beats/4};
+        previousCursor = {node:tieLine,nextTime,visit:currentVisit,until:timestamp+duration};
         if (!view.hidden && autoScroll.checked && tieLine.parentElement.dataset.measure===String(number))
           reader.followBeat(tieLine);
       }
@@ -400,7 +409,7 @@ function initPdfCompanion() {
       }
     }
     beat = {number, start, end, opening, spot, node, wrong:false};
-    previousCursor = {node,nextTime:timestamp+beats/4};
+    previousCursor = {node,nextTime,visit:currentVisit,until:timestamp+duration};
     updateBeatColor();
     if (!view.hidden && autoScroll.checked) reader.followBeat(node);
   }
@@ -1316,6 +1325,7 @@ function initPdfCompanion() {
     feedbackChanged: () => {
       if (!AppState.feedbackEnabled) {
         reader.clearBeatMarks();
+        tieLine?.classList.remove('pdf-over-result');
         wrongKeys.clear();
         mistakes.clear();
         for (const visit of recentVisits) visit.events.clear();

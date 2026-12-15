@@ -273,6 +273,14 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   function tieCursor(number, start, end, previous) {
     return addBeatMark(number,start,end,null,null,{held:marks.get(previous)?.position});
   }
+  // Reuse the original location, never a new notehead in a different part.
+  // A finished grade already supplies its horizontal mark.
+  function sustainCursor(previous) {
+    const {number,start,end,opening,spot,tie} = marks.get(previous);
+    const mark = addBeatMark(number,start,end,opening,spot,tie);
+    if (previous.isConnected) mark?.classList.add('pdf-over-result');
+    return mark;
+  }
   function addBeatMark(number, start, end, opening, spot, tie) {
     const target = targets.get(number);
     if (!target) return;
@@ -288,5 +296,5 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   function refreshNotePositions() {
     root.querySelectorAll('.pdf-beat-mark').forEach(layoutMark);
   }
-  return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, tieCursor, clearBeatMarks, refreshNotePositions};
+  return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, tieCursor, sustainCursor, clearBeatMarks, refreshNotePositions};
 }

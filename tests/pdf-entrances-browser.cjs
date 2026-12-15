@@ -192,17 +192,34 @@ async function main(){
       const aligned=cursor()==null && Math.abs(r.left+r.width/2-x)<.1;
       toggle.click();
       const mixed=play(3,tied,note);
-      attack();
-      const rest=play(1,{isRest:()=>true});
+      // A shorter voice can rest or have a hidden playback note under
+      // the longer chord. Neither one creates a new marker or a grade.
+      const restNote={isRest:()=>true};
+      const location=()=>{
+        const lines=document.querySelectorAll('.pdf-beat-mark.active-event[data-printed-position]');
+        if(lines.length!==1)return;
+        const r=lines[0].getBoundingClientRect();
+        return r.left+r.width/2;
+      };
+      play(0,{...note,Length:{RealValue:step}},{...note,Length:{RealValue:3*step}});
+      play(1,restNote);
+      const underRest=location();
+      play(2,{...note,PrintObject:false,Length:{RealValue:10*step}});
+      const underHidden=location();
+      play(3,restNote);
+      const silence=location();
+      play(0,{...note,Length:{RealValue:step}});
+      const rest=play(1,restNote);
       const afterRest=play(2,tied);
       attack();
       const gap=play(2,tied);
       attack();
       play(1,tied);
       CompanionPDF.cancelBeat();
-      return [single,neutral,aligned,Math.abs(first-x)<.1,Math.abs(second-x)<.1,mixed,rest,afterRest,gap,cursor()];
+      return [single,neutral,aligned,Math.abs(first-x)<.1,Math.abs(second-x)<.1,
+        Math.abs(underRest-x)<.1,Math.abs(underHidden-x)<.1,silence,mixed,rest,afterRest,gap,cursor()];
     });
-    assert.deepEqual(hold,[true,true,true,true,true,undefined,undefined,undefined,undefined,undefined]);
+    assert.deepEqual(hold,[true,true,true,true,true,true,true,undefined,undefined,undefined,undefined,undefined,undefined]);
   }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

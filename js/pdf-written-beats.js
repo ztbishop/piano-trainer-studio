@@ -6,9 +6,15 @@ import {xmlBeatStrips} from './pdf-xml-beats.js';
 // The live iterator has already advanced by the time the PDF is updated.
 // An accompaniment attack may coincide with a tie in the practiced part.
 export function printedColumnKind(measure, timestamp, practiced) {
+  return printedColumn(measure,timestamp,practiced).kind;
+}
+
+// The iterator can stop for the other hand or an ignored part while
+// notes at the most recent printed position are still sounding.
+export function printedColumn(measure, timestamp, practiced) {
   const local = timestamp - measure.AbsoluteTimestamp.RealValue;
   const column = measure.VerticalSourceStaffEntryContainers?.find(c=>Math.abs(c.Timestamp.RealValue-local)<1e-7);
-  let kind = 'rest';
+  let kind = 'rest', duration = 0;
   for (const staff of column?.StaffEntries || []) {
     for (const voice of staff?.VoiceEntries || []) {
       for (const note of voice.Notes) {
@@ -17,13 +23,16 @@ export function printedColumnKind(measure, timestamp, practiced) {
           if (kind === 'rest') kind = 'hidden';
           continue;
         }
-        if (isRenderableAttackNote(note)) return 'attack';
-        if (!isPlaybackOnlyNote(note)) kind = 'tie';
-        else if (kind === 'rest') kind = 'hidden';
+        if (isPlaybackOnlyNote(note)) {
+          if (kind === 'rest') kind = 'hidden';
+          continue;
+        }
+        duration = Math.max(duration,note.Length?.RealValue || 0);
+        if (kind !== 'attack') kind = isRenderableAttackNote(note) ? 'attack' : 'tie';
       }
     }
   }
-  return kind;
+  return {kind,duration};
 }
 
 // Each box may be visited repeatedly. If different written measures share it,
