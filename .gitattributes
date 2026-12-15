@@ -1,0 +1,4 @@
+*.command text eol=lf
+# Retain historical references in Git without shipping duplicate players.
+"assets/js/OSMD - old versions" export-ignore
+assets/vendor/webmscore/*.url export-ignore

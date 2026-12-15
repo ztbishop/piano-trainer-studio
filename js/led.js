@@ -66,12 +66,12 @@ function isLikelyBrowserAccessIssue(err) {
 }
 
 function getMidiPermissionHelpText() {
-    return 'MIDI access appears blocked or unavailable. Allow MIDI/device access in your browser, then refresh. MIDI only works on the device running this browser.';
+    return 'MIDI access is unavailable. Allow MIDI in your browser’s site settings, reload and select your piano under MIDI In. You can still play the on-screen keys.';
 }
 
 function getWledPermissionHelpText(kind = 'wled') {
     if (kind === 'helper') {
-        return 'DDP helper access failed. Allow local device access in your browser, then refresh. If access is already allowed, start the helper on this same device.';
+        return 'If the DDP helper is already running, allow local network access for this site and reload.';
     }
     return 'Browser access to local devices may be blocked. Allow local network or local device access for this site, then refresh and try WLED again.';
 }
@@ -687,7 +687,6 @@ function syncWledTransportControls() {
     const ddpDebugRow = document.getElementById('row-wled-ddp-debug');
 
     const selectedTransport = normalizeWledTransport(AppState.wledTransport);
-    const activeTransport = normalizeWledTransport(AppState.wledActiveTransport || 'http-json');
     const helperAvailable = !!AppState.wledHelperAvailable;
 
     if (transportSelect) transportSelect.value = selectedTransport;
@@ -719,23 +718,23 @@ function syncWledTransportControls() {
 
     if (transportHint) {
         transportHint.textContent = selectedTransport === 'ddp'
-            ? 'DDP may require a local sender in browser mode.'
+            ? 'Run WLED Helper - Low Latency (DDP) on this computer. On iPad, choose HTTP JSON.'
             : '';
         transportHint.classList.toggle('hidden', selectedTransport !== 'ddp');
     }
 
     if (runtimeNote) {
+        let message = 'Active: HTTP JSON';
         if (selectedTransport === 'ddp') {
             if (!helperAvailable) {
-                runtimeNote.textContent = 'Active: HTTP JSON (DDP fallback active)';
+                message = 'Active: HTTP JSON (DDP fallback active)';
             } else if (AppState.wledActiveTransport === 'ddp' && AppState.wledDdpLastSendOk) {
-                runtimeNote.textContent = 'Active: DDP';
+                message = 'Active: DDP';
             } else {
-                runtimeNote.textContent = 'Active: DDP (awaiting frame confirm)';
+                message = 'Active: DDP (awaiting confirmation)';
             }
-        } else {
-            runtimeNote.textContent = 'Active: HTTP JSON';
         }
+        if (runtimeNote.textContent !== message) runtimeNote.textContent = message;
     }
 
     if (helperNote) {
@@ -769,19 +768,12 @@ function setWledTransport(value, { save = true } = {}) {
         armWledIfNeeded(AppState.wledTransport === 'ddp' ? 'WLED ready. DDP selected.' : 'WLED ready.');
         renderVirtualKeyboard();
 
-        if (AppState.wledTransport === 'ddp') {
-            Promise.resolve().then(async () => {
-                const helperReady = await WLEDController.checkLocalHelperAvailability({ force: true });
-                if (!helperReady) {
-                    WLEDController.markDisconnected('DDP helper unavailable. Using HTTP JSON fallback.');
-                    return;
-                }
-                WLEDController.clearLastSignature();
-                await WLEDController.resendCurrentFrame({ preferCurrentTransport: true });
-            }).catch((err) => {
-                console.warn('WLED DDP transport switch recovery failed', err);
-            });
-        } else if (previousTransport === 'ddp') {
+        // Match setup by IP or output mode. The monitor replaces its old interval,
+        // shares this first check and re-sends the current lights when the helper returns.
+        clearWledPermissionHelp();
+        WLEDController.checkLocalHelperAvailability({ force: true }).catch(() => {});
+        WLEDController.startHealthCheck();
+        if (previousTransport === 'ddp' && AppState.wledTransport === 'http-json') {
             Promise.resolve().then(async () => {
                 WLEDController.clearLastSignature();
                 await WLEDController.resendCurrentFrame({ preferCurrentTransport: true });
@@ -801,8 +793,8 @@ function confirmAndSetWledTransport(value) {
 
     const confirmed = window.confirm(
         'DDP is experimental.\n\n' +
-        'It may require a local sender or standalone build and may not work directly in browser mode.\n\n' +
-        'Switch to DDP anyway?'
+        'Start WLED Helper - Low Latency (DDP) on this computer. If the helper is unavailable, the trainer uses HTTP JSON.\n\n' +
+        'Switch to DDP?'
     );
 
     if (!confirmed) {
@@ -1560,13 +1552,8 @@ const WLEDController = {
                     helperData = await response.json().catch(() => ({}));
                     available = !!helperData?.ok;
                 }
-            } catch (err) {
-                available = false;
-                if (isLikelyBrowserAccessIssue(err)) {
-                    showWledPermissionHelp(getWledPermissionHelpText('helper'));
-                }
-            }
-
+            } catch (_) { /* Fall back to HTTP JSON when the helper is unreachable. */ }
+            if (!this.helperIsNeeded()) return false;
             this.helperLastCheckedAt = Date.now();
             AppState.wledHelperAvailable = available;
             if (available) {
@@ -1578,16 +1565,15 @@ const WLEDController = {
                     ? `Helper: Connected on localhost. Last frame ${lastTransport.toUpperCase()} ${lastOutcome}.`
                     : 'Helper: Connected on localhost.';
             } else {
-                if (this.getSelectedTransport() === 'ddp') {
-                    showWledPermissionHelp(getWledPermissionHelpText('helper'));
-                }
+                showWledPermissionHelp(getWledPermissionHelpText('helper'));
+                if (wasAvailable) setWledStatus('DDP helper disconnected. Choose Re-send LEDs to check HTTP JSON.');
                 AppState.wledHelperStatus = 'Helper: Not detected.';
                 AppState.wledDdpLastSendOk = false;
             }
             AppState.wledActiveTransport = this.getActiveTransport();
             syncWledTransportControls();
 
-            if (!wasAvailable && available && this.getSelectedTransport() === 'ddp' && AppState.ledOutputMode === 'wled') {
+            if (!wasAvailable && available) {
                 this.clearLastSignature();
                 requestAnimationFrame(() => {
                     if (!this.ensureConfigured() || this.getSelectedTransport() !== 'ddp') return;

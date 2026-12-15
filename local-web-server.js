@@ -62,7 +62,7 @@ function send(res, status, body, contentType = "text/plain; charset=utf-8") {
   res.end(body);
 }
 
-function getLanAddresses() {
+function getLanAddresses(port) {
   const interfaces = os.networkInterfaces();
   const results = [];
 
@@ -71,7 +71,7 @@ function getLanAddresses() {
     for (const entry of entries) {
       if (!entry || entry.internal) continue;
       if (entry.family !== "IPv4") continue;
-      results.push({ name, address: entry.address, url: `http://${entry.address}:${PORT}/` });
+      results.push({ name, address: entry.address, url: `http://${entry.address}:${port}/` });
     }
   }
 
@@ -83,9 +83,9 @@ function getLanAddresses() {
   });
 }
 
-function renderConnectionInfoPage() {
-  const lanEntries = getLanAddresses();
-  const localhostUrl = `http://127.0.0.1:${PORT}/`;
+function renderConnectionInfoPage(port) {
+  const lanEntries = getLanAddresses(port);
+  const localhostUrl = `http://127.0.0.1:${port}/`;
   const lanPrimaryUrl = lanEntries.length ? lanEntries[0].url : "LAN address unavailable";
   const lanList = lanEntries.length
     ? lanEntries.map((entry) => `\n        <li><strong>${entry.name}</strong>: <code>${entry.url}</code></li>`).join("")
@@ -127,9 +127,14 @@ function renderConnectionInfoPage() {
       color: #7dd3fc;
       word-break: break-all;
     }
+    li { overflow-wrap: anywhere; }
     .primary code {
-      font-size: 1.15rem;
+      font-size: clamp(.875rem, 4.5vw, 1.15rem);
       color: #86efac;
+    }
+    @media (max-width: 400px) {
+      .wrap, .card { padding: 12px; }
+      .card ul { padding-left: 16px; }
     }
     a {
       color: #7dd3fc;
@@ -142,7 +147,7 @@ function renderConnectionInfoPage() {
   <div class="wrap">
     <div class="card primary">
       <h1>Open this on your iPad</h1>
-      <p class="muted">Type this address into Safari on the iPad while both devices are on the same Wi-Fi network:</p>
+      <p class="muted">Connect both devices to the same Wi-Fi network. For a MIDI piano, enter this address in MIDIWeb on your iPad. For the on-screen keys, you can also use Safari.</p>
       <p><code>${lanPrimaryUrl}</code></p>
     </div>
 
@@ -154,7 +159,7 @@ function renderConnectionInfoPage() {
 
     <div class="card">
       <h2>This computer only</h2>
-      <p>Use this address only on the host computer:</p>
+      <p>Use this address only on the computer running the launcher.</p>
       <p><code>${localhostUrl}</code></p>
       <p><a href="/">Open Piano Trainer on this computer</a></p>
     </div>
@@ -162,9 +167,9 @@ function renderConnectionInfoPage() {
     <div class="card">
       <h2>Quick checklist</h2>
       <ol>
-        <li>Keep this launcher window open.</li>
-        <li>Make sure the computer and iPad are on the same Wi-Fi network.</li>
-        <li>Open the LAN address above on the iPad.</li>
+        <li>Keep the Wi-Fi launcher window open on your computer.</li>
+        <li>Include <code>http://</code> and the port number. If the first address fails, try another LAN address above.</li>
+        <li>In MIDIWeb, choose your keyboard in Settings → MIDI Setup → MIDI In. <a href="/README.html#ipad-and-iphone">iPad and iPhone guide</a></li>
       </ol>
     </div>
   </div>
@@ -220,7 +225,7 @@ const server = http.createServer((req, res) => {
   if (resolved.type === "bad-request") return send(res, 400, "Bad request");
 
   if (resolved.type === "connection-info") {
-    return send(res, 200, renderConnectionInfoPage(), "text/html; charset=utf-8");
+    return send(res, 200, renderConnectionInfoPage(req.socket.localPort), "text/html; charset=utf-8");
   }
 
   const filePath = resolved.fullPath;
@@ -252,21 +257,45 @@ server.on('error', (error) => {
   process.exitCode = 1;
 });
 
-server.listen(PORT, HOST, () => {
-  const localhostUrl = `http://127.0.0.1:${PORT}/`;
-  const lanUrls = getLanAddresses().map((entry) => entry.url);
+// Only the desktop and Wi-Fi shortcuts request a browser. An occupied port
+// must never send the user to a different server that happens to be there.
+function openBrowser(localhostUrl) {
+  const { spawn } = require("node:child_process");
+  const windows = process.platform === "win32";
+  const command = windows ? "powershell.exe" : "open";
+  const args = windows
+    ? ["-NoProfile", "-WindowStyle", "Hidden", "-Command", `Start-Process '${localhostUrl}'`]
+    : [localhostUrl];
+  const child = spawn(command, args, { stdio: "ignore", windowsHide: true });
+  const manual = () => console.log(`Open this address in your browser: ${localhostUrl}`);
+  child.once("error", manual);
+  child.once("exit", code => { if (code !== 0) manual(); });
+}
 
-  console.log(`Piano Trainer app server listening on http://${HOST}:${PORT}`);
+function onListening() {
+  const { port } = server.address();
+  const localhostUrl = `http://127.0.0.1:${port}/`;
+
+  console.log(`Piano Trainer app server listening on http://${HOST}:${port}`);
   console.log(`Serving site files from ${SITE_DIR}`);
   console.log(`Host computer access: ${localhostUrl}`);
 
   if (HOST === "0.0.0.0") {
+    const lanUrls = getLanAddresses(port).map((entry) => entry.url);
     if (lanUrls.length) {
       console.log("LAN access:");
       lanUrls.forEach((lanUrl) => console.log(`  ${lanUrl}`));
-      console.log(`Connection info page: http://127.0.0.1:${PORT}/connection-info`);
+      console.log(`Connection info page: ${localhostUrl}connection-info`);
     } else {
       console.log("LAN access unavailable: no non-internal IPv4 address detected.");
     }
   }
-});
+  if (process.argv.includes("--open")) openBrowser(localhostUrl);
+}
+
+if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
+  console.error("Choose a valid port for PIANO_TRAINER_APP_PORT or remove the override to use 5500.");
+  process.exitCode = 1;
+} else {
+  server.listen(PORT, HOST, onListening);
+}

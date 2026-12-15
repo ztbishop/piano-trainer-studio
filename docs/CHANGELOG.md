@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Release rehearsal
+
+The desktop and Wi-Fi launchers wait for the server to start. A returning browser loads matching versions of the PDF modules. Settings shows a connection check, MIDI and file opening errors offer recovery steps, and changing to DDP starts helper monitoring. Updated the [vendor notices](VENDOR_INVENTORY.md), [test evidence](DEVELOPMENT.md#release-rehearsal), [draft release notes](RELEASE_NOTES.md) and [remaining checks](RELEASE_CHECKLIST.md). The app version remains 1.61.
+
 ## December 15, 2026 — Player guides and Quick start
 
 Help now opens the README’s five-step demo. The [player guide](../README.md) and [LED setup](LED-Setup.md) have updated screenshots, a shared local reader, section navigation and phone layouts. Both are available from Help and Settings. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start) · [Remaining release checks](TODO.md#before-the-next-release)

@@ -15,7 +15,7 @@ async function main(){
     const page=await browser.newPage({viewport:{width:1280,height:900}});
     await page.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
     // Inject two offsetting detection errors. The total alone still looks correct.
-    await page.route('**/js/pdf-measure-detection.js',r=>r.fulfill({contentType:'application/javascript',body:`
+    await page.route(/\/js\/pdf-measure-detection\.js(?:\?v=[^#]+)?$/,r=>r.fulfill({contentType:'application/javascript',body:`
       export * from './pdf-measure-detection.js?original';
       import {detectPdfScore as scan} from './pdf-measure-detection.js?original';
       export async function detectPdfScore(...args){

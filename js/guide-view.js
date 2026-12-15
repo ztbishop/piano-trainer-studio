@@ -6,10 +6,8 @@ const phone = matchMedia('(max-width: 840px)');
 const key = document.body.dataset.guide === 'led' ? 'led'
     : new URLSearchParams(location.search).get('guide') || 'piano';
 
-try {
-    const appearance = localStorage.getItem('pt_appearance');
-    if (appearance) document.documentElement.dataset.theme = appearance === 'dark' ? 'dark' : 'light';
-} catch { /* The system theme works without browser storage. */ }
+const appearance = typeof appLocalStorage !== 'undefined' && appLocalStorage.getItem('pt_appearance');
+if (appearance) document.documentElement.dataset.theme = appearance === 'dark' ? 'dark' : 'light';
 
 function addNavigation() {
     const nav = contents.querySelector('nav');

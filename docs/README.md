@@ -13,6 +13,7 @@ The October 20, 2026 review used local revision `b40e412` (application version 1
 | Assess which Audiveris workflows Guitar Trainer can reuse | [Audiveris handoff, menus, commits and regression cases](AUDIVERIS_GUITAR_HANDOFF.md) |
 | Change menu sliders, numeric buttons, layout, or their setting handlers | [Menu numeric controls](UI_CONTROLS.md) |
 | Run locally, test, prepare an update | [Development](DEVELOPMENT.md) |
+| Prepare the release after v1.61 | [Checklist](RELEASE_CHECKLIST.md) · [Draft release notes](RELEASE_NOTES.md) · [Bundled software and notices](VENDOR_INVENTORY.md) |
 | Find requested enhancements, outstanding fixes, and investigations | [To-do list](TODO.md) |
 | Change modes, grading, repeats, loops, early input, or metronome timing | [Practice engine](PRACTICE_ENGINE.md) |
 | Change import, library, backups, preferences, or hand assignment | [Scores and storage](SCORES_AND_STORAGE.md) |

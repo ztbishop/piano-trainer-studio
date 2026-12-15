@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../local-web-server.js'), 'utf8');
 function load(root, paths, httpModule, fileSystem = fs) {
     const context = vm.createContext({
-        __dirname: root, process: { env: { PIANO_TRAINER_APP_PORT: '0' } }, console: { log() {} },
+        __dirname: root, process: { argv: [], env: { PIANO_TRAINER_APP_PORT: '0' } }, console: { log() {} },
         require(name) {
             if (name === 'http') return httpModule;
             if (name === 'path') return paths;
@@ -121,6 +121,9 @@ function request(port, requestPath, method = 'GET') {
         }
         const head = await request(port, '/index.html', 'HEAD');
         assert.equal(head.status, 200); assert.equal(head.body, '');
+        const info = (await request(port, '/connection-info')).body;
+        assert(info.includes(`http://127.0.0.1:${port}/`));
+        assert(info.includes('MIDIWeb') && info.includes('README.html#ipad-and-iphone'));
         console.log('Server regressions passed: Windows/POSIX paths, controlled 400 + recovery, traversal/allowlist rejection, real HTTP assets/MIME/index/connection-info/HEAD.');
         console.log(realLink ? 'Physical junction/symlink rejection passed.' : 'Canonical link-target rejection passed with mocked realpath; physical junction creation unavailable (EPERM/EACCES).');
     } finally {

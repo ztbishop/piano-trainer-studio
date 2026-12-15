@@ -4,19 +4,18 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Before the next release
 
-Use this list to decide when to ship the current trainer. Record results, device and browser in the [manual regression checklist](DEVELOPMENT.md#manual-regression-checklist) and update the relevant [open checks](#acceptance-of-implemented-changes). Keep the current engraving and playback baseline for this release.
+See the [owner checklist](RELEASE_CHECKLIST.md) for the remaining tests and [release rehearsal](DEVELOPMENT.md#release-rehearsal) for the scope and limits of the local checks. Keep the current engraving and playback baseline for this release.
 
-- [x] **Refresh the player and LED guides, screenshots and in-app Quick start.** Both readers and the first practice steps now use the project Markdown. [Local Chrome checks and hardware limits](DEVELOPMENT.md#player-guides-and-quick-start)
-- [ ] **Check the first session.** Follow the [player guide](../README.md#quick-start) with fresh browser storage in an isolated profile. Try the demo, a personal score and a physical piano. Check names across Help, menus, tooltips and errors. Deny MIDI permission, disconnect and reconnect, try an unsupported conversion and stop the LED helper. Each message should explain the next step.
-- [ ] **Test the extracted ZIP on Windows and Mac.** Run the desktop and Wi-Fi [launchers](DEVELOPMENT.md#alternative-local-server-and-launchers) from a folder containing spaces. Check missing Node, a busy port and double-clicking Mac `.command` files (tracked as `100644`). Verify the browser opens only after the intended server starts. The current fixed delay could open another service on a busy port. Preserve Piano’s `127.0.0.1:5500` for existing libraries. Check the LAN address in `/connection-info` and clarify its Safari instructions for players who need MIDIWeb.
-- [ ] **Rehearse an upgrade from 1.61.** In separate test profiles, restore both [backups](../README.md#library-and-backups) and check saved scores, PDFs and markings, hand overrides, loops, history, routing and calibration. Revisit a cached install and the hosted site. Check the version, lazy-loaded PDF tools, both guides and Help. Never clear a user's site data.
-- [ ] **Play a full practice session.** Try Realtime, Wait for Me and Follow Me with a physical MIDI piano. Listen through count-ins, repeats, alternate endings, tempo changes and loop restarts. Pause and reset with keys held. Check for stuck sound or lights and increasing delay on a long score. Resize and zoom during practice and check the feedback stays on the notes.
-- [ ] **Check iPad and lighting on real devices.** In MIDIWeb, rotate in fullscreen, show and hide the toolbar, use floating Pause, try PDF and split view, and export a backup. Follow the [LED guide](LED-Setup.md) to test HTTP JSON on iPad and desktop, DDP on desktop, helper fallback, calibration and reconnect.
-- [ ] **Review the release contents.** Check credits, license notices and unused assets including older OSMD files against the vendor inventory (ENG-005 below). Confirm references before removing anything. Prepare release notes with backup steps, changes since 1.61 and known limitations. Follow the [version and release policy](DEVELOPMENT.md#version-and-release-policy) when a release is requested.
+- [x] Refresh the [player guide](../README.md), [LED setup](LED-Setup.md), screenshots and in-app Quick start. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
+- [x] Check the first session in isolated Chrome. Verify menu labels and Help, opening a local file, MIDI denial and reconnect, conversion errors, and HTTP JSON fallback after switching to DDP. Add **Settings → Connection check**. [First-session test](../tests/first-session-browser.cjs)
+- [x] Make the Windows and Mac launchers wait for the correct server. Check Windows paths with spaces, missing Node and occupied ports. Record executable permissions and LF for active Mac launchers. Keep the existing desktop origin and show MIDIWeb directions on the Wi-Fi page. [Launcher checks](DEVELOPMENT.md#alternative-local-server-and-launchers)
+- [x] Rehearse opening a cached v1.61 profile and importing its two backups into a fresh profile. Cover newer loops, hand overrides and history separately. [Upgrade test](../tests/release-upgrade-browser.cjs)
+- [x] Audit the bundled software and credits, exclude the redundant OSMD files and obsolete shortcut from Git archives, and draft [release notes](RELEASE_NOTES.md).
+- [ ] **Resolve distribution questions.** Confirm demo edition permissions, particularly *Ecossaise in G*, and review webmscore sources, embedded fonts and notices before publishing. [Evidence](VENDOR_INVENTORY.md#release-review)
+- [ ] **Complete the [device checks](RELEASE_CHECKLIST.md#on-your-piano).** Native Mac launch, browser handoff, backup of real scores, long-session playing and listening, physical MIDI and WLED, iPad and Wi-Fi remain open.
+- [ ] **Check the final version.** When a release is requested, follow the [version policy](DEVELOPMENT.md#version-and-release-policy). Verify the hosted build, installed shortcut and final ZIP including Help and a saved PDF in a returning profile.
 
-### Optional polish
-
-- [ ] Consider a small connection summary for MIDI input and output, last note, piano audio, active LED transport and helper, and storage availability. Consider a QR code for the Wi-Fi launcher's LAN address.
+**Optional Wi-Fi QR code deferred.** The address is readable and selectable. Confirm how a scan hands a local HTTP address to MIDIWeb on a real iPad before adding an encoder. Keep LAN addresses local.
 
 ## After the next release
 
@@ -236,7 +235,7 @@ These are maintenance or product recommendations, not confirmed runtime failures
 - [ ] **Regression fixtures and remaining coverage (ENG-001/ENG-002).** Expand timing-math coverage and add redistributable MusicXML fixtures for repeats/endings, one-hand gaps, hidden notes, unisons, clef changes, dots and long ties. The [voice fill duet](../tests/voice-fill-browser.cjs) now covers cross-staff voices and reused part voice IDs. The original request to establish focused regressions is fulfilled for loop gating, callback ownership, transpose octaves and server handling; see [existing checks](DEVELOPMENT.md#checks-available-today).
 - [ ] **MIDI helper consolidation (ENG-003).** Consider removing duplicate global output helpers after channel, velocity, echo, routing and note-off coverage protects their behavior.
 - [ ] **Diagnostic cleanup (ENG-004).** Correct misleading success-at-error-level logging; review the apparently unused synth-cleanup reference, legacy help fragments and stale comments before removing anything.
-- [ ] **Vendor inventory (ENG-005).** Record bundled versions, sources, modifications and referenced notice files before vendor updates. The historical packaging observation is not a legal-compliance determination.
+- [x] **Vendor inventory (ENG-005).** Recorded [bundled versions, source comparisons and notices](VENDOR_INVENTORY.md). Distribution review is tracked [before release](#before-the-next-release).
 - [ ] **Helper version guidance (ENG-006).** Reconcile package/runtime version reporting and document app versus helper/protocol version policy.
 
 Maintenance evidence: [review recommendations](CODE_REVIEW_2026-10-20.md#maintenance-recommendations). Longer-term scales, triads, arpeggios, chord progressions and bundled desktop runtimes remain [unapproved product ideas](PROJECT_CONTEXT.md#future-ideas-not-implementation-requests).

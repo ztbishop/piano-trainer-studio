@@ -151,10 +151,7 @@
             };
         } catch (err) {
             console.error('Converted score import failed', err);
-            throw new Error(
-                `Could not convert "${file.name || 'that file'}". ` +
-                'Some MIDI, MuseScore, or Guitar Pro files may need cleanup in MuseScore before importing.'
-            );
+            throw new Error('Conversion failed. Export MusicXML from a compatible editor and open the exported score.');
         } finally {
             if (score && typeof score.destroy === 'function') {
                 try { score.destroy(); } catch (_) {}

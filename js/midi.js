@@ -10,6 +10,8 @@
 let midiAccess = null;
 let activeMidiInput = null;
 let midiActivityTimer;
+// The connection check reads a single note, never a history of the performance.
+let lastInputNote = null;
 
 function showToolbarMidi(active = false) {
     const label = document.getElementById('toolbar-midi');
@@ -139,7 +141,7 @@ function isRecentOutgoingMidiEcho(status, note, velocity) {
 
 async function setupMIDI() {
     if (!navigator.requestMIDIAccess) {
-        showMidiPermissionHelp('Web MIDI is unavailable here. Open the app over HTTPS or localhost in a browser with MIDI support, or play the virtual keyboard.');
+        showMidiPermissionHelp('Web MIDI is unavailable here. Use HTTPS or localhost in desktop Chrome, or try MIDIWeb on iPad. You can still play the on-screen keys.');
         return;
     }
     try {
@@ -187,12 +189,6 @@ function populateMIDIDevices() {
         option.value = input.id; option.text = input.name;
         midiInSelect.appendChild(option);
     }
-    if (midiInSelect.options.length === 1 && typeof showMidiPermissionHelp === 'function') {
-        showMidiPermissionHelp('No MIDI inputs detected. Connect a keyboard to this device or play the virtual keyboard.');
-    } else if (typeof clearMidiPermissionHelp === 'function') {
-        clearMidiPermissionHelp();
-    }
-    
     for (let output of midiAccess.outputs.values()) {
         const optOut = document.createElement('option');
         optOut.value = output.id; optOut.text = output.name;
@@ -211,6 +207,13 @@ function populateMIDIDevices() {
         bindMidiInput(restoredInput);
     } else {
         bindMidiInput(null);
+    }
+    if (midiInSelect.options.length === 1 && typeof showMidiPermissionHelp === 'function') {
+        showMidiPermissionHelp('No MIDI inputs detected. Connect your piano and check MIDI In, or use the on-screen keys.');
+    } else if (savedIn && savedIn !== 'none' && !activeMidiInput) {
+        showMidiPermissionHelp('Your saved piano is disconnected. Reconnect it or choose another device under MIDI In.');
+    } else if (typeof clearMidiPermissionHelp === 'function') {
+        clearMidiPermissionHelp();
     }
     if (savedOut && [...midiOutSelect.options].some(o => o.value === savedOut)) {
         midiOutSelect.value = savedOut;
@@ -238,6 +241,7 @@ function bindMidiInput(input) {
         releaseMidiInputNotes();
     }
     activeMidiInput = input;
+    lastInputNote = null;
     showToolbarMidi();
     if (!input) return;
     input.onmidimessage = msg => {
@@ -250,7 +254,10 @@ function bindMidiInput(input) {
         if (selectedChannel && channel !== selectedChannel) return;
         if (isRecentOutgoingMidiEcho(status, note, vel)) return;
         triggerVirtualKey(note, cmd === 0x90 && vel > 0, 'midi', vel, msg.timeStamp, channel);
-        if (cmd === 0x90 && vel > 0) showToolbarMidi(true);
+        if (cmd === 0x90 && vel > 0) {
+            lastInputNote = {note, channel, velocity:vel};
+            showToolbarMidi(true);
+        }
     };
 }
 
@@ -263,6 +270,7 @@ document.getElementById('midi-in').addEventListener('change', (e) => {
         appLocalStorage.removeItem(MIDI_IN_NAME_STORAGE_KEY);
     }
     bindMidiInput(e.target.value === 'none' ? null : midiAccess?.inputs.get(e.target.value) || null);
+    if (activeMidiInput) clearMidiPermissionHelp();
     syncMidiInputConfigVisibility();
     updateConnectionStatuses();
 });
@@ -271,6 +279,7 @@ document.getElementById('midi-in-channel').addEventListener('change', (e) => {
     const nextChannel = normalizeMidiInputChannel(e.target.value, 0);
     e.target.value = String(nextChannel);
     if (nextChannel) releaseMidiInputNotes(nextChannel);
+    lastInputNote = null;
     AppState.midiInChannel = nextChannel;
     appLocalStorage.setItem(MIDI_IN_CHANNEL_STORAGE_KEY, String(nextChannel));
 });

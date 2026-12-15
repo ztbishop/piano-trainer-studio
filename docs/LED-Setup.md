@@ -65,7 +65,7 @@ If the lights lag with HTTP JSON, try **DDP**, an experimental option for Window
    - Windows — `Windows Launchers/WLED Helper - Low Latency (DDP).bat`
    - Mac — `Mac Launchers/WLED Helper - Low Latency (DDP).command`
 3. In **Settings → LED Setup**, switch **Transport** to **DDP (lower latency, experimental)**, confirm the prompt and run **Test LED Strip**.
-4. Look for **Active: DDP** and check the strip itself. If the helper is unavailable, the trainer falls back to HTTP JSON.
+4. Look for **Active: DDP** and check the strip itself. If the helper stops, wait for HTTP JSON fallback and choose **Re-send LEDs**. Restart the helper and verify DDP returns. You can also check the current transport under **Settings → Connection check**.
 
 **On iPad or iPhone**, use HTTP JSON and test it on your network. The Wi-Fi launcher shares the app with your tablet. The DDP helper is available only on its own computer.
 

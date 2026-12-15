@@ -1,0 +1,35 @@
+# Piano Trainer Studio • Release notes draft
+
+Changes since [v1.61](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.61)
+
+## Before updating
+
+Open the trainer where your songs are saved. Download **Scores → Library backup & restore → Backup Library** and **Settings → Settings backup & restore → Backup All Settings**. In v1.61, look for **Library tools** under Scores and **Advanced** in Settings. Keep both files outside the app folder.
+
+If you run locally, extract the entire new ZIP into its own folder and start the new launcher. Keep the same browser profile and address. The desktop address is still `http://127.0.0.1:5500/`. If the library looks empty, check the address and port first. **Do not clear site data.** To move your data, use **Import Library (Merge)** and **Import Settings**. Importing settings replaces preferences and reloads the app.
+
+## New ways to practice
+
+- Start a demo from the welcome screen or drop in a score. On a small screen, **⋯ More** holds the tools that do not fit. Try hiding the toolbar during playback and tap the floating **Pause** to bring it back.
+- Use **Practice → Hand assignment → Preview/Edit** to see which hand plays each note. Follow a voice across staves, make exceptions for a measure or a single note, or use **Reset hands** to start over.
+- Save a loop with each score. Finish a MIDI attempt to see your results and review difficult measures. Your library backup now carries saved loops, hand edits and recent practice history. Folder exports leave out history.
+- The metronome keeps ticking through long notes and rests. You can set separate count-ins for Play, Resume and loops. A note shared by both hands at the same instant needs one key press.
+
+## Practice with a printed edition
+
+- Attach a PDF, paste a screenshot or import page photos alongside your digital score. Straighten a scan and check suggested measure boxes before saving.
+- Choose a measure highlight, beat feedback or a precise note cursor. Try automatic placement, review the suggestions and fill in missing positions by hand.
+- Have only the PDF? The desktop launcher can use a separately installed Audiveris to create an **experimental** practice score. Compare the transcription with the print before trusting the grades. The digital score drives timing and grading.
+
+## Setup and recovery
+
+- **Settings → Connection check** shows MIDI input and output, the last received note, audio monitoring, lighting and browser storage. A missing piano or unreadable score now has a more specific recovery message.
+- Windows and Mac launchers wait for the server to start before opening the browser. The Wi-Fi connection page includes MIDIWeb instructions for iPad.
+- Desktop WLED guidance checks the DDP helper after switching transports. If it stops, check for HTTP JSON fallback and try **Re-send LEDs**. Use HTTP JSON on iPad.
+- Open **Help & Guide** for a five-step demo. The two guides now work through a local launcher without downloading a Markdown renderer.
+
+## Known limitations
+
+Practice data stays in this browser on this device. File conversion and scanned note detection can miss details. MusicXML or MXL remains the best starting point. A small number of feedback markers on ornamented notes can land beside the notehead. Report a score issue with the edition, measure, practice mode and steps to reproduce.
+
+[Player guide](https://pianotrainerstudio.com/README.html) · [LED setup](https://pianotrainerstudio.com/docs/LED-Setup.html) · [Report a problem](https://github.com/ztbishop/piano-trainer-studio/issues)

@@ -1424,7 +1424,12 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
             catch (_) { /* Parsed OSMD metadata remains the fallback. */ }
         }
-        await renderer.load(osmdLoadPayload);
+        try {
+            await renderer.load(osmdLoadPayload);
+        } catch (cause) {
+            // OSMD can interpret a short malformed XML file as a URL and report an unrelated HTTP error.
+            throw new Error('The score could not be read. Try a fresh MusicXML or MXL export.', { cause });
+        }
         // OSMD resets zoom on load. Restore the display scale before the first engraving.
         renderer.zoom = AppState.zoom;
         ScoreTies.bindSource(renderer.Sheet, sourceMusicXml);

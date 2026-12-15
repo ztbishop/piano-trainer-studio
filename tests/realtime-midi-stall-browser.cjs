@@ -28,8 +28,12 @@ async function trial(browser, originals, scenario) {
         await page.route(/^https?:/, r => {
             const u = new URL(r.request().url());
             if (u.origin !== origin) return r.abort();
-            const source = originals?.get(u.pathname);
-            return source ? r.fulfill({body:source,contentType:'application/javascript'}) : r.continue();
+            const file = u.pathname.slice(1) || 'index.html';
+            if (!originals?.has(file)) return r.continue();
+            const body = execFileSync('git',['show','adb0c69:' + file]);
+            const contentType = file === 'index.html' ? 'text/html' :
+                file === 'style.css' ? 'text/css' : 'application/javascript';
+            return r.fulfill({body,contentType});
         });
         await page.addInitScript(() => {
             localStorage.setItem('pt_firstRunIntroSeen','true');
@@ -42,11 +46,9 @@ async function trial(browser, originals, scenario) {
         await page.waitForFunction(() => typeof window.input.onmidimessage === 'function');
         await page.locator('#file-input').setInputFiles({name:'stall.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)});
         await page.waitForFunction(() => AppState.currentScoreFileName === 'stall.musicxml');
-        // The historical core predates the initially disabled transport in today's HTML.
-        if (originals) await page.locator('#btn-play').evaluate(button => { button.disabled = false; });
         await page.locator('#btn-practice').click();
         await page.locator('#mode-realtime').check();
-        await page.locator('#practice-feedback > summary').click();
+        if (!originals) await page.locator('#practice-feedback > summary').click();
         await page.locator('#check-feedback').setChecked(true);
         await page.evaluate(async ({code,scenario}) => {
             const url = URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
@@ -120,10 +122,10 @@ async function trial(browser, originals, scenario) {
 }
 
 (async () => {
-    const originals = new Map(['trainer-core','feedback-engine','midi','pdf-companion','trainer-state'].map(n =>
-        ['/js/' + n + '.js',execFileSync('git',['show','adb0c69:js/' + n + '.js'])]));
-    // The current results menu reads globals that did not exist in the old core.
-    originals.set('/js/practice-ui.js', '// Historical transport has no practice results menu.');
+    // The old core expects its own menu elements. Mixing current HTML and old
+    // scripts can fail before the score loads, long before the simulated stall.
+    const originals = new Set(execFileSync('git',['ls-tree','-r','--name-only','adb0c69','--',
+        'index.html','style.css','js'],{encoding:'utf8'}).trim().split(/\r?\n/));
     const browser = await chromium.launch({channel:'chrome',args:['--mute-audio']});
     try {
         await trial(browser,originals,'on-time');

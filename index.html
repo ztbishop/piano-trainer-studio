@@ -19,7 +19,6 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
 
-    <link rel="modulepreload" href="js/pdf-companion.js">
     <style>
         html[data-starting] body > :not(#startup-status) { visibility: hidden !important; }
         #startup-status { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; margin: 0;
@@ -43,6 +42,32 @@
             const release = typeof manifest?.version === 'string' ? manifest.version.trim() : '';
             window.__PT_ASSET_VERSION__ = release || FALLBACK_ASSET_VERSION;
             const version = '?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__);
+
+            // Relative imports drop their parent's query string. Give the entire
+            // reader (including lazy photo review) one version before preloading.
+            const imports = {};
+            for (const name of [
+                'pdf-audiveris', 'pdf-barline-controls', 'pdf-beat-anchors', 'pdf-beat-placement',
+                'pdf-box-review', 'pdf-column-match', 'pdf-desktop-analysis', 'pdf-editor-layout',
+                'pdf-generated-scan', 'pdf-highlight-review', 'pdf-measure-detection', 'pdf-omr-layout',
+                'pdf-pitch-match', 'pdf-reading-pages', 'pdf-reference-staff', 'pdf-scan-hints',
+                'pdf-scan-layout', 'pdf-scan-octaves', 'pdf-scan-review', 'pdf-score-positions',
+                'pdf-tab-beats', 'pdf-tab-digits', 'pdf-view-layout', 'pdf-visits', 'pdf-written-beats',
+                'pdf-xml-beats', 'score-images', 'score-image-cleanup', 'score-image-review',
+                'quick-start-content'
+            ]) {
+                const path = './js/' + name + '.js';
+                imports[path] = path + version;
+            }
+            const map = document.createElement('script');
+            map.type = 'importmap';
+            map.textContent = JSON.stringify({imports});
+            document.head.append(map);
+            const pdfUrl = 'js/pdf-companion.js' + version;
+            const preload = document.createElement('link');
+            preload.rel = 'modulepreload';
+            preload.href = pdfUrl;
+            document.head.append(preload);
 
             function load(element) {
                 return new Promise((resolve, reject) => {
@@ -113,7 +138,7 @@
 
             const pdf = document.createElement('script');
             pdf.type = 'module';
-            pdf.src = 'js/pdf-companion.js';
+            pdf.src = pdfUrl;
             await load(pdf);
             document.getElementById('startup-status').remove();
             document.documentElement.removeAttribute('data-starting');
@@ -383,7 +408,7 @@
                         </label>
                     </div>
                 </div>
-                <div id="midi-permission-help" class="setting-note permission-note hidden"></div>
+                <div id="midi-permission-help" class="setting-note permission-note hidden" role="status"></div>
             </fieldset>
 
             <details id="settings-led" class="menu-section">
@@ -441,8 +466,8 @@
                                 </select>
                             </label>
                         </div>
-                        <div id="wled-transport-hint" class="setting-note hidden">DDP may require a local sender in browser mode.</div>
-                        <div id="wled-transport-runtime" class="setting-note">Active: HTTP JSON</div>
+                        <div id="wled-transport-hint" class="setting-note hidden"></div>
+                        <div id="wled-transport-runtime" class="setting-note" role="status">Active: HTTP JSON</div>
                         <div id="wled-helper-status" class="setting-note hidden">Helper: Not detected.</div>
                         
                         <div class="connection-inline-controls">
@@ -499,6 +524,18 @@
                     <div class="setting-note">Opens a small live calibration bar so you can still see the keyboard and LEDs.</div>
                 </div>
                 </fieldset>
+            </details>
+
+            <details id="connection-check" class="menu-section">
+                <summary>Connection check</summary>
+                <dl>
+                    <dt>MIDI In</dt><dd id="connection-in"></dd>
+                    <dt>Last note</dt><dd id="connection-note"></dd>
+                    <dt>MIDI Out</dt><dd id="connection-out"></dd>
+                    <dt>App Audio</dt><dd id="connection-audio"></dd>
+                    <dt>LED Lights</dt><dd id="connection-led"></dd>
+                    <dt>Storage</dt><dd id="connection-storage"></dd>
+                </dl>
             </details>
 
             <details id="settings-backup" class="menu-section">

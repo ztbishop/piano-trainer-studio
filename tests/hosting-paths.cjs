@@ -27,12 +27,12 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 
 async function checkBoot(href, options = {}) {
     const {body = {}, expected = release, failure, streaming, vendorLast, failAsset} = options;
-    const window = {}, requests = [], nodes = [], listeners = [], errors = [];
+    const window = {}, requests = [], nodes = [], listeners = [], errors = [], moduleSetup = [];
     const status = {textContent: 'Loading', remove() { this.removed = true; }};
     let starting = true, timeout, settled = false;
     const document = {
         baseURI: href, readyState: streaming ? 'loading' : 'complete',
-        head: {appendChild(node) { nodes.push(node); }},
+        head: {appendChild(node) { nodes.push(node); }, append(node) { moduleSetup.push(node); }},
         createElement: tag => ({tag, async: true}),
         addEventListener(name, fn) { assert.equal(name, 'readystatechange'); listeners.push(fn); },
         getElementById: id => id === 'startup-status' && document.readyState !== 'loading' ? status : null,
@@ -68,6 +68,19 @@ async function checkBoot(href, options = {}) {
     if (expected !== release) assert.equal(window.__PT_APP_MANIFEST__.version, body.version);
 
     const asset = file => new URL(file + '?v=' + encodeURIComponent(expected), href).href;
+    const [map, preload] = moduleSetup;
+    assert.equal(map.type, 'importmap');
+    assert.equal(preload.rel, 'modulepreload');
+    assert.equal(new URL(preload.href, href).href, asset('js/pdf-companion.js'));
+    const {imports} = JSON.parse(map.textContent);
+    // New reader imports should fail this check until they share the same cache key.
+    const pending = new Set(['pdf-companion.js','toolbar-ui.js']);
+    for (const name of pending) {
+        for (const [, file] of read('js/' + name).matchAll(/(?:from\s+|import\()['"]\.\/([\w.-]+\.js)['"]/g)) {
+            assert.equal(new URL(imports['./js/' + file],href).href,asset('js/' + file),file);
+            pending.add(file);
+        }
+    }
     const scripts = () => nodes.filter(el => el.tag === 'script');
     const sources = () => scripts().map(el => new URL(el.src, href).href);
     const styles = nodes.filter(el => el.rel === 'stylesheet');
@@ -110,7 +123,7 @@ async function checkBoot(href, options = {}) {
             await turn();
             const pdf = scripts().at(-1);
             assert.equal(pdf.type, 'module');
-            assert.equal(new URL(pdf.src, href).href, new URL('js/pdf-companion.js', href).href);
+            assert.equal(pdf.src, preload.href);
             assert(!settled && starting && !status.removed, 'App stays covered until PDF is ready');
             if (failAsset === 'pdf') pdf.onerror();
             else pdf.onload();

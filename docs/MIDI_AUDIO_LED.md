@@ -6,6 +6,8 @@ Sources: [midi.js](../js/midi.js), audio/input/preview functions in [trainer-cor
 
 `setupMIDI()` requests Web MIDI and subscribes to connection changes. Settings → MIDI Setup distinguishes an unavailable browser API, a rejected access request and an empty list of inputs. A saved port ID is retained through disconnection. When that port returns, the app binds the current input object, including a replacement with the same ID.
 
+The connection check reads only the last note-on that passed the selected channel and echo filters, after the normal `triggerVirtualKey()` call. Its note, channel and velocity live in memory and reset on a port or channel change. The panel reads existing state every half second while open. An open library or available preference store does not guarantee space for a future save.
+
 Selected channel 0 means Any, otherwise channels are one-based 1–16. Note-On with velocity above zero calls `triggerVirtualKey()` with the original event timestamp and input channel. Note-Off and velocity-zero Note-On call its release path. Other MIDI commands are not practice input. In particular, incoming sustain CC and pitch bend do not implement a pedal-aware grading model here.
 
 The outgoing echo list records status/pitch/velocity for approximately 120 ms and is bounded. Input with exactly matching recent bytes is suppressed to prevent feedback loops. This is a heuristic, not physical-device attribution: legitimate matching input during the window can also be suppressed. Preserve/measure this distinction before tuning the window.
@@ -125,6 +127,8 @@ Changes save locally in `pt_ledPalette` and travel with settings export/import. 
 `WLEDController` deduplicates frame signatures, keeps the newest queued frame, schedules flushes by animation frame, handles HTTP/helper timeouts, clears/reconnects the strip, and maintains status. Local `LedEngine.renderOutputs()` is also called continuously by the core's animation-frame loop. Frame deduplication limits network sends; animation-frame invocation does not mean every frame was sent to hardware.
 
 ## Transport contract
+
+Selecting DDP with WLED configured starts the same helper monitor as configuring a controller address. On helper loss check **Active** and **Helper** in LED Setup. HTTP JSON handles subsequent updates. After recovery the helper receives the current frame. Switching to HTTP JSON or disabling WLED stops the periodic helper check. [Simulated loss and recovery](../tests/first-session-browser.cjs)
 
 | Path | Implementation |
 | --- | --- |

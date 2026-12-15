@@ -30,6 +30,8 @@ On a wide screen, the metronome, repeat arrows, speaker, monitor, sharps and fla
 
 The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. **Quick start** and **Help & Guide** open the same [first practice steps](../README.md#quick-start). Both Help and **Settings → About** link to the [player guide](../README.md) and [LED setup](LED-Setup.md). Play and Reset stay disabled until a playable score is ready.
 
+**Settings → Connection check** shows the active MIDI input and output, last note and velocity, App Audio volume and input monitoring, lighting transport, and storage status. The panel reads existing state while open. Closing Settings stops updates. [Input and LED behavior](MIDI_AUDIO_LED.md#midi-input-and-device-lifecycle)
+
 **Recently opened** shows the latest one to three library entries with folder names. The welcome screen adjusts to the space left by the keyboard and toolbar. Short landscape views place the shortcuts alongside the opening controls. The list refreshes when Scores closes with no score loaded. The complete library remains in Scores.
 
 **Settings** shows **MIDI offline** without a selected connected input, **MIDI ready** with one, and **MIDI active** for 300 ms after an accepted note-on. Compact layouts can show just the gear and MIDI dot. The status remains the button's accessible description. The score and PDF use 12 px corners and the keyboard uses 7 px corners. Their 1 px outlines ignore pointer events and preserve pane and key dimensions.

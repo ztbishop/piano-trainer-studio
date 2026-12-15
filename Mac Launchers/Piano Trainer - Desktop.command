@@ -26,8 +26,6 @@ if [ -z "$ROOT" ]; then
   exit 1
 fi
 
-PORT="${PIANO_TRAINER_APP_PORT:-5500}"
-
 if ! command -v node >/dev/null 2>&1; then
   echo
   echo "Node.js is required to run this launcher."
@@ -43,10 +41,8 @@ echo "Piano Trainer - This Computer"
 echo "Starts the Piano Trainer app on this computer only."
 echo "Node.js is required for this launcher."
 echo
-(
-  sleep 2
-  open "http://127.0.0.1:${PORT}/"
-) &
-node "$ROOT/local-web-server.js"
-
-if [ $? -ne 0 ]; then read -r -p "Press Enter to exit..."; fi
+export PIANO_TRAINER_APP_HOST=127.0.0.1
+if ! node "$ROOT/local-web-server.js" --open; then
+  read -r -p "Press Enter to exit..."
+  exit 1
+fi

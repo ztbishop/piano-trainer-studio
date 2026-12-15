@@ -118,6 +118,14 @@ async function main() {
         }
         assert.deepEqual(await page.evaluate(() => [AppState.score.correct,AppState.score.wrong]),[4,0]);
         await click('#btn-play');
+        // Denied preferences should still leave the guide and navigation usable.
+        await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Blocked in this test', 'SecurityError'); }
+        }));
+        await guide('/docs/LED-Setup.html#connect-piano-trainer');
+        await checkJump('connect-piano-trainer');
+        await click('#storage-warning button');
+        await at('#storage-warning').waitFor({state:'hidden'});
         assert.deepEqual(errors,[]);
         console.log('Guides, ' + links.size + ' local links, narrow layouts, Help retry and four demo notes passed.');
     } finally {

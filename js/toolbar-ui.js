@@ -18,6 +18,7 @@ const audioPopup = document.getElementById('audio-popup');
 const displayPopup = document.getElementById('display-popup');
 const transposePopup = document.getElementById('transpose-popup');
 const helpOverlay = document.getElementById('help-overlay');
+const connectionCheck = document.getElementById('connection-check');
 const popupPanels = [scoresPanel, optionsOverlay, tempoPopup, practicePopup, looperPopup, morePopup, audioPopup, displayPopup, transposePopup, helpOverlay].filter(Boolean);
 const POPUP_ANIMATION_MS = 180;
 const panelButtonMap = new Map([
@@ -84,6 +85,7 @@ function showToolbarPanel(panel, launcher = document.activeElement) {
 function closeToolbarPanel(panel, immediate = false) {
     if (!panel || panel.classList.contains('hidden')) return;
     if (panel === practicePopup) document.getElementById('practice-history').open = false;
+    if (panel === optionsOverlay) connectionCheck.open = false;
     if (panel === scoresPanel) {
         closeScoreTools();
         if (!AppState.currentScoreData) window.PracticeUI?.refreshRecent();
@@ -369,6 +371,45 @@ function updatePracticeSummary() {
 }
 document.addEventListener('change', () => requestAnimationFrame(updatePracticeSummary));
 document.addEventListener('click', () => requestAnimationFrame(updatePracticeSummary));
+
+// Read existing device state only while the check is visible. Do not send
+// test notes, start audio, contact a controller or write a storage probe.
+let connectionTimer;
+connectionCheck.addEventListener('toggle', async () => {
+    clearInterval(connectionTimer);
+    if (!connectionCheck.open) return;
+    const show = (field, value) => {
+        const row = document.getElementById('connection-' + field);
+        if (row.textContent !== value) row.textContent = value;
+    };
+    const text = id => document.getElementById(id).textContent;
+    function refresh() {
+        const input = activeMidiInput;
+        const output = getSelectedMidiOutOutput();
+        const note = lastInputNote;
+        show('in', input ? input.name + ' · ' + (AppState.midiInChannel ? 'Ch ' + AppState.midiInChannel : 'All channels') : 'No input selected');
+        show('note', note ? (getSamplerNoteName(note.note) || note.note) + ' · Ch ' + note.channel + ' · Velocity ' + note.velocity
+            : input ? 'Press a key on your piano' : 'Waiting for MIDI In');
+        show('out', output ? output.name + ' · Ch ' + AppState.midiOutChannel : 'No output selected');
+        const volume = document.getElementById('slider-piano-vol').value;
+        show('audio', volume + '% · MIDI In monitoring ' + (AppState.audioEnabled.instrument ? 'on' : 'off'));
+        let led = 'Off';
+        if (AppState.ledOutputMode === 'wled') {
+            led = AppState.wledIp ? text('wled-transport-runtime') : 'Enter a WLED IP address';
+            if (AppState.wledIp && AppState.wledTransport === 'ddp') led += ' · ' + text('wled-helper-status');
+        } else if (AppState.ledOutputMode === 'midi') {
+            led = 'MIDI · ' + document.getElementById('midi-lights').selectedOptions[0].textContent;
+        }
+        show('led', led);
+    }
+    refresh();
+    connectionTimer = setInterval(refresh, 500);
+    let preferences = 'Settings available';
+    try { appLocalStorage.requireStorage(); } catch { preferences = 'Settings are session-only'; }
+    show('storage', preferences + ' · Checking library…');
+    const db = await ScoreLibrary.dbPromise?.catch(() => null);
+    show('storage', preferences + (db ? ' · Library open' : ' · Open Scores to check library'));
+});
 
 // Count only visible toolbar buttons, including after leaving hand preview.
 new ResizeObserver(() => {

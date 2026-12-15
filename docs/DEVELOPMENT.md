@@ -4,6 +4,26 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Release rehearsal
+
+December 15, 2026. [Owner checklist](RELEASE_CHECKLIST.md) · [Draft notes](RELEASE_NOTES.md) · [Packaging and unresolved distribution questions](VENDOR_INVENTORY.md#release-review)
+
+**Returning users.** Extract an archive of tag `v1.61` (commit `3b9bf0a`) outside the app. Run [`node tests/release-upgrade-browser.cjs "path to v1.61" "path to candidate"`](../tests/release-upgrade-browser.cjs) with Playwright and Chrome. The candidate defaults to the working tree. The loopback fixture keeps JS and CSS fresh in Chrome's cache for one hour and serves a synthetic next version for the candidate. It uses disposable contexts without MIDI or external requests. No version files are edited.
+
+Before the fix the old PDF module failed while binding to the updated page. Reusing a browser profile now loads the candidate reader and dependencies. The grand staff repeat score, PDF bytes, measure box, mapping, hand change, dark appearance, routing, volume and LED calibration survived. A second profile restored both v1.61 payloads through the import controls. Run `practice-transfer-browser` and `library-pdf-browser` separately to cover current hand overrides, history, loops, merge behavior, storage faults and PDF adjustments. Keep the release version and fallback synchronized when publishing. A synthetic version cannot test a live CDN or an installed shortcut.
+
+**First session.** With the local server running, use `node tests/first-session-browser.cjs`. The desktop and 390 px checks covered menu labels, denied MIDI permission, no devices, a lost and restored input, the last accepted key, DDP helper loss and recovery, HTTP JSON fallback, and a valid MIDI import after rejected files. Requests to the helper and controller were intercepted. The score stayed usable after failed opens. The guide test also covers denied storage. The MIDI stall comparison now loads the original application scripts with their matching HTML and CSS. The old miss reproduced, and the current on-time, late, untimestamped and expired cases passed.
+
+**Practice.** Chrome 159, simulated MIDI at 120 BPM, feedback enabled. Run `node tests/practice-latency-browser.cjs` with each set of arguments. Each trial included one intentional extra note. All three finished with the expected grades. These are controlled short sessions with muted browser output.
+
+| Arguments | Correct | Wrong |
+| --- | ---: | ---: |
+| `realtime 32 120 on fixed one notation` | 1,536 | 1 |
+| `wait 8 120 on cued one pdf` | 384 | 1 |
+| `follow 8 120 on cued one split` | 256 | 1 |
+
+**Reflow.** Used the inspection function in [the geometry comparison](../tests/staff-geometry-comparison-browser.cjs) on the current build at 1280 × 820 and 100%, then 740 × 820 and 125%, then back. Feedback painting left beam paths unchanged. Für Elise measures 1, 2, 6 and 15 returned to identical marker coordinates. Moonlight Sonata measures 1, 2, 15, 40, 52 and 60 showed a first-return vertical difference up to 0.8492 SVG units across 97 marks. All 300 beam shapes matched after accounting for vertical translation. The 568 endpoints close enough to compare to stems shifted by less than 0.00043 SVG units relative to them. The other 32 were outside the proximity check. The second cycle matched the preceding layouts exactly. Keep the [separate notehead investigation](FEEDBACK_AND_OSMD_PLAN.md) and real long-session checks open.
+
 ## Player guides and Quick start
 
 Edit [the README](../README.md) and [LED setup](LED-Setup.md) directly. Help renders the README between the exact heading `## Quick start` and the next level-two heading. Keep the steps short. Heading text also supplies the reader's fragment links, including the desktop PDF setup link from the app. Check incoming links before renaming a section. The readers load only trusted, checked-in documents from the list in [quick-start-content.js](../js/quick-start-content.js).
@@ -146,7 +166,9 @@ Default app URL: `http://127.0.0.1:5500/`. Node is needed for this server and th
 - Windows LAN: `Windows Launchers/Piano Trainer - iPad (Wi-Fi).bat`
 - Mac equivalents: `Mac Launchers/Piano Trainer - Desktop.command` and `Mac Launchers/Piano Trainer - iPad (Wi-Fi).command`
 - Server configuration: `PIANO_TRAINER_APP_HOST` and `PIANO_TRAINER_APP_PORT`.
-- LAN hosting binds the app to `0.0.0.0`; `/connection-info` lists available addresses. For iPad MIDI practice, use the documented MIDIWeb workflow rather than the server page's generic Safari wording.
+- LAN hosting binds the app to `0.0.0.0`. The connection page at `/connection-info` lists addresses and explains when to use MIDIWeb for an iPad piano.
+
+The shortcuts pass `--open`. The server launches the browser after listening and uses the assigned port. Direct Node startup leaves the browser closed. Run `node tests/launcher-addresses.cjs` and `node tests/local-web-server.cjs`. On December 15, 2026, both Windows launchers ran from an extracted ZIP in a folder with spaces. Missing Node and a busy port produced no browser request. A successful start served the app and requested one loopback tab. The opener and LAN interfaces were simulated. Chrome checked the connection page at 320, 390, 1024 and 1280 px. The active Mac scripts passed Bash syntax checks. Verify native Mac launch, default browser handoff and physical network access separately.
 
 The optional server returns HTTP 400 for malformed URL encoding/parsing or decoded NUL paths, and 404 for disallowed/missing files or paths escaping the site root. It treats URL/Windows separators consistently, checks the normalized path against both the site boundary and existing root allowlist, and checks the actual file's canonical path before reading (including directory indexes and junction/symlink targets). Root names sharing the site's prefix do not count as contained. Normal asset query strings, MIME types and `/connection-info` remain supported. These checks belong to `local-web-server.js`; they do not change VS Code Live Server or the separate WLED helper.
 

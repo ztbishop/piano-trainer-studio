@@ -146,6 +146,8 @@ The experimental DDP helper runs on the computer where you open the trainer. The
 
 ## Troubleshooting
 
+Open **Settings → Connection check** and press a piano key. Check the input, note and velocity, output, audio monitoring, lights and storage. The last note is kept in memory and resets when you switch inputs or channels.
+
 | Problem | What to try |
 | --- | --- |
 | MIDI indicator stays offline | Use desktop Chrome or MIDIWeb on iPad. Check MIDI permissions, reconnect the device and select **MIDI In** again. Then check the input channel. |
@@ -161,9 +163,11 @@ The experimental DDP helper runs on the computer where you open the trainer. The
 
 For guitar, tablature and synchronized media, try [Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/).
 
-Piano Trainer Studio uses OpenSheetMusicDisplay, Tone.js, webmscore and PDF.js. Thanks to WLED, MIDIWeb, MuseTrainer, Node.js and Audiveris.
+OpenSheetMusicDisplay and VexFlow draw the score. Tone.js plays the piano, webmscore converts imported scores, PDF.js displays pages and Marked renders the guides. See [bundled software and notices](docs/VENDOR_INVENTORY.md) for versions, sources and licenses.
 
-The piano samples come from **Salamander Grand Piano** by Alexander Holm, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
+The [Salamander Grand Piano samples](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander) by Alexander Holm are licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
+
+Thanks to WLED, MIDIWeb, MuseTrainer, Node.js and Audiveris.
 
 ### Support
 
