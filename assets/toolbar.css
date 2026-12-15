@@ -29,6 +29,16 @@
 }
 /* Keep taps immediate on controls and leave score gestures to the reader. */
 #static-menu button, #more-popup button, #btn-floating-pause { touch-action:manipulation; }
+/* Keep the translucent fullscreen target beside Pause. Outline the light
+   glyph so it remains readable over printed pages as well as dark notation. */
+:root[data-appearance=dark] #btn-score-fullscreen {
+  color:#f4f8fd !important;
+  text-shadow:0 0 2px #102032, 0 0 3px #102032;
+}
+:root[data-appearance=dark] #btn-score-fullscreen .fullscreen-corners {
+  color:inherit;
+  filter:drop-shadow(0 0 1px #102032) drop-shadow(0 0 1px #102032);
+}
 #more-popup button[data-tool] {
   display: flex; align-items: center; justify-content: flex-start; gap: 8px;
 }
@@ -85,7 +95,7 @@
   gap:6px;
   color:#f4f8fd;
   background:transparent;
-  border:1px solid transparent;
+  border:1px solid #748da4;
   border-radius:8px;
   box-shadow:none;
   font:600 14px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
@@ -95,16 +105,18 @@
   transform:none;
 }
 #static-menu button[data-tool]:is(:hover,:focus-visible,.is-open,[aria-expanded=true]):enabled {
-  background:#ffffff21;
+  background:#ffffff21; border-color:#94d6ff;
 }
 #static-menu button[data-tool]:focus-visible { outline:2px solid #94d6ff; outline-offset:2px; }
 #static-menu button[data-tool]:disabled { cursor:default; opacity:.58; }
-#static-menu button:is([data-tool=scores],[data-tool=view],[data-tool=guitar],[data-tool=piano],[data-tool=gear]) {
+/* Outline every tap area, keeping the toolbar visible through ordinary icons.
+   Labeled controls share the result button's darker fill. */
+#static-menu button:is([data-tool=scores],[data-tool=view],[data-tool=guitar],[data-tool=piano],[data-tool=gear],[data-tool=result]) {
   --icon-size:19px;
-  color:#293f54; background:#eff2f5; border-color:#ffffff91;
+  color:#fff; background:#23374d;
 }
-#static-menu button:is([data-tool=scores],[data-tool=view],[data-tool=guitar],[data-tool=piano],[data-tool=gear]):is(:hover,:focus-visible,[aria-expanded=true]):enabled {
-  background:#fff; border-color:#74bcff; box-shadow:0 0 0 2px #74bcff66;
+#static-menu button:is([data-tool=scores],[data-tool=view],[data-tool=guitar],[data-tool=piano],[data-tool=gear],[data-tool=result]):is(:hover,:focus-visible,.is-open,[aria-expanded=true]):enabled {
+  background:#182c41;
 }
 #static-menu #btn-scores { width:100px; }
 #static-menu button[data-tool=view] { width:76px; }
@@ -116,7 +128,13 @@
 #static-menu button[data-tool=play] {
   width:56px; background:#1263a0; border-color:#75b6e5; color:#fff;
 }
-#static-menu button[data-tool=play]:hover:enabled { background:#0e76be; }
+#static-menu button[data-tool=play]:is(:hover,:focus-visible):enabled { background:#0e76be; }
+/* Keep the metronome visible through the entire beat. */
+@keyframes tempo-beat { from { background-color:#14679f; box-shadow:0 0 0 3px #80ceff; } }
+#static-menu #btn-tempo.metronome-pulse { animation:tempo-beat 170ms ease-out; }
+@media (prefers-reduced-motion:reduce) {
+  #static-menu #btn-tempo.metronome-pulse { animation:none; background:#14679f; }
+}
 #static-menu #btn-looper {
   --icon-size:20px;
   width:104px;
@@ -127,6 +145,9 @@
   color:#d4efff; background:#184566; border-color:#7fc7f8;
 }
 #more-popup button.is-loop-enabled { background:#d9edfc; color:#1c4e70; border-color:#2994d0; }
+:root[data-appearance=dark] #more-popup button.is-loop-enabled {
+  background:#184566 !important; color:#d4efff !important; border-color:#7fc7f8 !important;
+}
 #static-menu [data-tool=sound] {
   margin-left:calc(2 * (var(--group-gap) - var(--tool-gap)) + var(--tool-gap) + 1px);
   position:relative;
@@ -139,10 +160,9 @@
   flex-direction:column; gap:2px; padding:0;
 }
 #static-menu #practice-status {
-  width:144px; background:#23374d; color:white; border-color:#748da4;
+  width:144px;
   font-size:13px; line-height:1.1;
 }
-#static-menu #practice-status:hover:enabled { background:#182c41; }
 #static-menu #practice-status :is(#toolbar-score-value,#live-score,#status-loop,#session-loop) { color:#adf6e1; }
 #static-menu #practice-status :is(.status-tempo,#session-detail) { font-size:12px; font-weight:400; }
 #static-menu #btn-options { --icon-size:15px; width:110px; font-size:13.5px; }
@@ -151,9 +171,12 @@
   margin:0; width:auto; pointer-events:none;
 }
 #static-menu #toolbar-midi { font-size:11px; font-weight:600; }
-#static-menu #toolbar-midi::before { margin:0; width:7px; height:7px; flex:none; }
-#static-menu #toolbar-midi[data-status=ready]::before { background:#007e65; }
-#static-menu #toolbar-midi[data-status=active]::before { background:#00ac71; }
+#static-menu #toolbar-midi::before {
+  content:""; margin:0; width:7px; height:7px; flex:none;
+  border-radius:50%; background:#ffbc70;
+}
+#static-menu #toolbar-midi[data-status=ready]::before { background:#5adbb7; }
+#static-menu #toolbar-midi[data-status=active]::before { background:#8affbd; box-shadow:0 0 0 3px #54ebb552; }
 #static-menu button:is([data-tool=media],[data-tool=more]):has(.sync-warning:not([hidden])) {
   flex-direction:column; gap:1px; color:#ffda95; --icon-size:18px;
 }

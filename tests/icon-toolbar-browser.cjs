@@ -86,6 +86,21 @@ async function main() {
                 await tap('btn-more-display');
             } else if (!await page.locator('#display-popup.is-open').count()) await tap('btn-display');
             await page.locator('#display-popup.is-open').waitFor();
+            const theme = Math.max(width,height) === 1194 ? 'light' : Math.max(width,height) === 1366 ? 'soft-light' : 'dark';
+            await el('appearance').selectOption(theme);
+            await page.waitForFunction(expected => {
+                const result = getComputedStyle(document.getElementById('practice-status'));
+                return document.documentElement.dataset.appearance === expected &&
+                    [...document.querySelectorAll('#btn-scores,#pdf-toggle,#btn-practice,#btn-options')].every(b => {
+                        const style = getComputedStyle(b);
+                        return style.backgroundColor === result.backgroundColor && style.color === result.color &&
+                            style.borderTopColor === result.borderTopColor;
+                    }) &&
+                    [...document.querySelectorAll('#btn-reset,#btn-tempo,#btn-audio,#btn-transpose,#btn-help')].every(b => {
+                        const style = getComputedStyle(b);
+                        return style.borderTopColor === result.borderTopColor && style.backgroundColor === 'rgba(0, 0, 0, 0)';
+                    });
+            },theme);
             await play.tap();
             await pause.waitFor();
             assert(await bar.isHidden());

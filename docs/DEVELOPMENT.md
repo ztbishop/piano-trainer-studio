@@ -6,6 +6,8 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## Toolbar and floating Pause
 
+In Light, Soft Light and Dark, Scores, View, Practice and Settings use the results button colors. The other icons share the thin outline over the toolbar color. Play stays blue, and the metronome pulses blue so the icon stays visible. The tablet regression checks the controls with a companion PDF. Check the amber offline, mint ready and bright green active MIDI light on hardware. In Dark, check the pale fullscreen icon next to Pause over the notation and PDF.
+
 December 15, 2026. Run [icon toolbar](../tests/icon-toolbar-browser.cjs) and [fullscreen practice](../tests/fullscreen-practice-browser.cjs) with Chrome and Playwright against the local server. Use `PT_TEST_ORIGIN` for a different port.
 
 Both passed with isolated profiles. The Grand staff repeat study with an attached PDF in Split view covered 320–1440 px, a four-digit loop label, 44 px touch targets, private browser settings, keyboard focus, overflow and taps. Coarse pointer tests with hover off checked 1194 × 834, 1366 × 1024 and 1376 × 1032 and each portrait orientation. At 834 px the speaker, monitor, Transpose and Help move into **⋯ More**. All six tablet layouts used one 66 px toolbar row. Play and the floating Pause worked in each orientation. Verified count-in cancellation, Wait, Follow, Realtime at the score tempo and natural completion. The fullscreen checks include native Chrome and simulated iPad and MIDIWeb profiles.
