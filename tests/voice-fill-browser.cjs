@@ -26,11 +26,12 @@ const xml = `<?xml version="1.0"?>
         ${line(1, 'D4', [2,1,1,1])}${backup}${line(2, 'G4', [1,2,1,1])}${backup}${line(5, 'C3', [2,2,2,2])}
     </measure></part></score-partwise>`;
 
-// Two more measures bring piano voice 1 to 11/12 on its main staff.
+// Piano voice 1 meets the suggestion threshold (11/12 upper).
+// Voice 5 only meets the fill threshold (10/12 lower).
 const longerDuet = xml.replace(/<\/part>/g, (_, offset) => {
     const piano = offset > xml.indexOf('<part id="P">');
     const upper = line(1, piano ? 'D4' : 'A4', [1,1,1,1]);
-    const lower = piano ? backup + line(5, 'C3', [2,2,2,2]) : '';
+    const lower = piano ? backup + line(5, 'C3', [1,2,2,2]) : '';
     return [2,3].map(n => `<measure number="${n}">${upper}${lower}</measure>`).join('') + '</part>';
 });
 
@@ -84,7 +85,8 @@ async function main() {
         await page.setViewportSize({width:320, height:844});
         await page.waitForFunction(() => !scoreRenderWidthChanged());
         if (await el('practice-popup').isHidden()) await el('btn-practice').click();
-        const bass = page.locator('.assignment-item').filter({hasText:'Piano — Voice 5'}).locator('select');
+        const voice = label => page.locator('.assignment-item').filter({hasText:label}).locator('select');
+        const bass = voice('Piano — Voice 5');
         await bass.selectOption('accompaniment');
         assert(await el('practice-popup').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
         assert(await fill.evaluate(btn => Math.abs(btn.offsetTop - document.getElementById('assignment-mode').offsetTop) < 2),
@@ -103,7 +105,7 @@ async function main() {
         // The current staff choices, including non-hand roles, control the next fill.
         if (!await page.locator('#practice-popup.is-open').count()) await el('btn-practice').click();
         await bass.selectOption('');
-        await page.locator('.assignment-item').filter({hasText:'Piano — Voice 1'}).locator('select').selectOption('');
+        await voice('Piano — Voice 1').selectOption('');
         await el('assignment-mode').selectOption('staff');
         const staff = page.locator('.assignment-item select');
         await staff.nth(1).selectOption('left');
@@ -133,8 +135,26 @@ async function main() {
         assert.equal(await el('assignment-mode').inputValue(), 'voice');
         assert(await el('assignment-mode').evaluate(node => node === document.activeElement));
         assert.deepEqual(await firstD(), [3, 'right', 'expected-r']);
+        const strong = {'["V","1"]':'ignore', '["P","1"]':'right'};
+        const combined = {...strong, '["P","5"]':'left'};
+        assert.deepEqual(await roles(), combined, 'One action also fills the less concentrated bass voice');
+        assert.equal(await fill.innerText(), 'Undo fill');
+        await fill.click();
+        assert.deepEqual(await roles(), strong, 'Undo keeps the strong suggestions');
+        await fill.click();
+        assert.deepEqual(await roles(), combined, 'Manual fill produces the same choices');
+
+        await voice('Violin — Voice 1').selectOption('accompaniment');
+        await voice('Piano — Voice 1').selectOption('left');
+        await bass.selectOption('ignore');
+        const manual = await roles();
         await el('assignment-mode').selectOption('staff');
         assert(await notice.isVisible());
+        await el('use-suggested-voices').click();
+        assert.deepEqual(await roles(), manual, 'Neither pass replaces explicit voice choices');
+        assert.deepEqual(await firstD(), [3, 'left', 'expected-l']);
+        assert(await fill.isHidden(), 'No undo when the fill added nothing');
+        await el('assignment-mode').selectOption('staff');
         await load('short-duet.musicxml', xml.replace('CC0', 'CC0 study'));
         assert.equal(await practice.getAttribute('aria-describedby'), null, 'Switching scores clears the marker');
         assert(await notice.isHidden());

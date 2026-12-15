@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Shared piano keys and voice suggestions
+
+One press satisfies both hands when they share a key in the same part at the same instant. Each printed note keeps its feedback position. **Use suggested voices** now includes **Fill from staff**, preserves manual assignments and offers **Undo fill** for the extra choices. [Checks on both Clair de Lune editions](DEVELOPMENT.md#clair-de-lune-voice-comparison)
+
 ## December 15, 2026 — Cross-staff notice in Practice
 
 An amber dot on **Practice** points to a suggestion above the mode selector. **Use suggested voices** opens the assigned voices for review. Narrow screens show one **App plays** row per mode. [Menu checks and piano cache measurements](DEVELOPMENT.md#practice-notice-and-piano-sample-reuse)

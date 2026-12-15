@@ -10,6 +10,7 @@ window.HandAssignment = (() => {
     let defaults = {};
     let noteVoices = new WeakMap();
     const tabPairs = new Map();
+    const handParts = new Map();
     // A voice can cross staves. Keep one example of each possible role for
     // the visibility controls without walking the playback iterator on changes.
     const roleExamples = new Map();
@@ -68,6 +69,30 @@ window.HandAssignment = (() => {
         }
     }
 
+    // One physical attack can belong to both hands in a single part.
+    // Keep separate instruments, same-hand staves and ambiguous TAB copies independent.
+    function mergePracticeUnisons(groups, combine, combineTab = combine) {
+        if (!state || groups.size < 2) return;
+        mergeTabCopies(groups, combineTab);
+        if (!AppState.practice.left || !AppState.practice.right || groups.size < 2) return;
+        const byPitch = new Map();
+        for (const [key, note] of groups) {
+            const part = handParts.get(note.staffId);
+            if (!part) continue;
+            const id = part + '|' + note.midi;
+            if (!byPitch.has(id)) byPitch.set(id, []);
+            byPitch.get(id).push({ key, note });
+        }
+        for (const matches of byPitch.values()) {
+            const first = matches[0].note;
+            if (!matches.some(item => item.note.handRole !== first.handRole)) continue;
+            for (const { key, note } of matches.slice(1)) {
+                combine?.(first, note);
+                groups.delete(key);
+            }
+        }
+    }
+
     // Derive transfer identities without touching the loaded sheet or its assignments.
     async function sourceIdentity(score) {
         const xml = await getCanonicalMusicXmlForTranspose(score.rawData, score);
@@ -84,6 +109,7 @@ window.HandAssignment = (() => {
         voicesBeforeFill = null;
         noteVoices = new WeakMap();
         tabPairs.clear();
+        handParts.clear();
         roleExamples.clear();
         const doc = new DOMParser().parseFromString(xml || '', 'application/xml');
         const hasXml = validScoreXml(xml, doc);
@@ -103,10 +129,9 @@ window.HandAssignment = (() => {
                 staffInfo.push({ id, name, partId, local: localIndex + 1 });
                 return id;
             });
-            if (part && part.getAttribute('id') === instrument.IdString) {
-                const pair = tabPartner(part, ids);
-                if (pair) tabPairs.set(...pair);
-            }
+            const pair = part && part.getAttribute('id') === instrument.IdString && tabPartner(part, ids);
+            if (pair) tabPairs.set(...pair);
+            else for (const id of ids) handParts.set(id, partId);
             const stats = new Map();
             part?.querySelectorAll('measure > note').forEach(note => {
                 if (!note.querySelector('pitch')) return;
@@ -205,11 +230,14 @@ window.HandAssignment = (() => {
     function useSuggestedVoices() {
         if (!hasCrossingSuggestion()) return;
         for (const voice of voices) {
+            if (state.voice[voice.key]) continue;
             const role = suggestion(voice);
             if (validRole(role)) state.voice[voice.key] = role;
         }
         state.mode = 'voice';
-        saveAndRefresh();
+        // Undo only the additional fill, keeping the suggestions and prior choices.
+        const beforeFill = fillFromStaff();
+        saveAndRefresh(beforeFill);
         // The suggestion disappears. Leave the player at the resulting choices.
         const mode = el('assignment-mode');
         const assignment = mode.closest('details');
@@ -224,6 +252,17 @@ window.HandAssignment = (() => {
         const role = state.staff[staff];
         return role === 'left' || role === 'right' ? role : null;
     }
+    function fillFromStaff() {
+        const changes = {};
+        for (const voice of voices) {
+            const hand = fillHand(voice);
+            if (hand) changes[voice.key] = hand;
+        }
+        if (!Object.keys(changes).length) return null;
+        const previous = state.voice;
+        state.voice = { ...previous, ...changes };
+        return previous;
+    }
     function toggleVoiceFill() {
         if (state?.mode !== 'voice') return;
         if (voicesBeforeFill) {
@@ -231,15 +270,8 @@ window.HandAssignment = (() => {
             saveAndRefresh();
             return;
         }
-        const changes = {};
-        for (const voice of voices) {
-            const hand = fillHand(voice);
-            if (hand) changes[voice.key] = hand;
-        }
-        if (!Object.keys(changes).length) return;
-        const previous = state.voice;
-        state.voice = { ...previous, ...changes };
-        saveAndRefresh(previous);
+        const beforeFill = fillFromStaff();
+        if (beforeFill) saveAndRefresh(beforeFill);
     }
     function roleForStaff(id) { return state ? (state.staff[id] || 'ignore') : null; }
     function roleForNote(note) {
@@ -382,7 +414,7 @@ window.HandAssignment = (() => {
         render();
     }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
-        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments, mergeTabCopies,
+        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments, mergePracticeUnisons,
         playAccompaniment: () => state?.playAccompaniment !== false,
         snapshot: () => JSON.parse(JSON.stringify({ state, voices, staffInfo })) };
 })();

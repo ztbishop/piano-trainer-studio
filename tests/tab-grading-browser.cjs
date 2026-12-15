@@ -38,10 +38,12 @@ function score(kind) {
         });
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
-        for (const kind of ['tab','alternate','piano']) {
-            const name = kind + '.musicxml';
-            await page.locator('#file-input').setInputFiles({name, mimeType:'application/xml', buffer:Buffer.from(score(kind))});
+        async function load(name, xml) {
+            await page.locator('#file-input').setInputFiles({name, mimeType:'application/xml', buffer:Buffer.from(xml)});
             await page.waitForFunction(n => AppState.currentScoreFileName === n && !activeScoreLoads, name);
+        }
+        for (const kind of ['tab','alternate','piano']) {
+            await load(kind + '.musicxml', score(kind));
             const notes = await page.evaluate(() => {
                 const columns = osmd.Sheet.SourceMeasures[0].VerticalSourceStaffEntryContainers;
                 const scan = () => columns.map(column => {
@@ -66,10 +68,10 @@ function score(kind) {
                 Object.assign(AppState.practice, practice);
                 return {both, right, left};
             });
-            assert.deepEqual(notes, {both:[kind === 'piano' ? [60,60] : [60],[64],[65,67]],
+            assert.deepEqual(notes, {both:[[60],[64],[65,67]],
                 right:[[60],[],[65]], left:[[60],[64],[67]]}, kind);
-            if (kind !== 'alternate') continue;
-            for (const mode of ['wait','realtime','follow']) {
+            if (kind === 'tab') continue;
+            for (const mode of kind === 'piano' ? ['wait','realtime'] : ['wait','realtime','follow']) {
                 await page.locator('#btn-reset').click();
                 if (mode === 'follow') {
                     // Both copies assigned to the practiced right hand.
@@ -84,8 +86,10 @@ function score(kind) {
                 await page.waitForFunction(() => AppState.isPlaying && AppState.expectedNotes.length);
                 if (mode !== 'realtime') {
                     const anchors = await page.evaluate(() => {
+                        GeometryEngine.invalidate();
                         refreshExpectedNoteAnchors();
                         const [target] = AppState.expectedNotes;
+                        if (!target.tabCopy) return target.anchors.map(anchor => anchor.staffIndex);
                         return [target.anchor?.staffIndex, target.tabCopy?.anchor?.staffIndex];
                     });
                     assert.deepEqual(anchors, [0,1]);
@@ -103,7 +107,44 @@ function score(kind) {
                     mode === 'realtime' ? [0,4] : [4,0]);
             }
         }
+
+        // Two voices share the upper C, then the same key must be played again.
+        const shared = score('piano').replace(note(2,'C'), note(2,'C').replace('<staff>2', '<staff>1'))
+            .replace(note(2,'E'), note(2,'C'));
+        await load('shared.musicxml', shared);
+        await page.locator('#assignment-mode').selectOption('voice', {force:true});
+        await page.locator('.assignment-item').filter({hasText:'Voice 2'}).locator('select').selectOption('left', {force:true});
+        const carried = await page.evaluate(() => {
+            const columns = osmd.Sheet.SourceMeasures[0].VerticalSourceStaffEntryContainers;
+            const build = i => buildExpectedNotesFromEntries(columns[i].StaffEntries.flatMap(s => s?.VoiceEntries || []),
+                0, columns[i].Timestamp.RealValue);
+            AppState.mode = 'wait';
+            AppState.practice.left = AppState.practice.right = true;
+            const correct = AppState.score.correct;
+            AppState.earlyGraceReservations.set(60, {measureIndex:0, timestamp:0, allowTapCarry:true});
+            build(0);
+            const [first] = AppState.expectedNotes;
+            const result = [AppState.expectedNotes.length, first.sourceNotes.map(HandAssignment.roleForNote).sort(),
+                first.hit, AppState.score.correct - correct, AppState.earlyGraceReservations.size];
+            build(1);
+            return [...result, AppState.expectedNotes.map(n => [n.midi,n.hit])];
+        });
+        assert.deepEqual(carried, [1,['left','right'],true,1,0,[[60,false]]]);
+
+        // Independent instruments playing a unison keep independent targets.
+        const separate = score('piano')
+            .replace('</part-list>', '<score-part id="P2"><part-name>Second</part-name></score-part></part-list>')
+            .replace('<staves>2</staves>', '')
+            .replace('<clef number="2"><sign>G</sign><line>2</line></clef>', '')
+            .replace('<backup><duration>3</duration></backup>', '</measure></part><part id="P2"><measure number="1">' +
+                '<attributes><divisions>1</divisions><clef><sign>G</sign><line>2</line></clef></attributes>')
+            .replaceAll('<staff>2</staff>', '<staff>1</staff>');
+        await load('parts.musicxml', separate);
+        assert.deepEqual(await page.evaluate(() => {
+            buildExpectedNotesFromEntries(osmd.cursor.Iterator.CurrentVoiceEntries, 0, 0);
+            return AppState.expectedNotes.map(n => [n.midi,n.handRole]);
+        }), [[60,'right'],[60,'left']]);
         assert.deepEqual(errors, []);
-        console.log('TAB grading passed for doubled, cue-sized, one-hand, distinct and ordinary piano notes.');
+        console.log('TAB and shared piano pitches passed for cue, hand, feedback, carry, reattack and separate part cases.');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

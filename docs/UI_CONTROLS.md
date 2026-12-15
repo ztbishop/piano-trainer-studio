@@ -68,7 +68,7 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 Change roles in **Practice → Hand assignment**. Assigning a hidden instrument to an active hand brings it back immediately. When it leaves practice, the saved view applies again. Switching modes preserves the Custom list for that score.
 
-An amber dot on **Practice** means the score has a [cross-staff suggestion](SCORES_AND_STORAGE.md#handvoice-roles). The notice above the mode selector explains why the hand color may change. **Use suggested voices** switches to Voice and opens Hand assignment for review. Check any voices still set to **Follow staff**. You can set them individually or use **Fill from staff**.
+An amber dot on **Practice** means the score has a [cross-staff suggestion](SCORES_AND_STORAGE.md#handvoice-roles). The notice above the mode selector explains why the hand color may change. **Use suggested voices** switches to Voice, includes **Fill from staff** and opens Hand assignment for review. Choose **Undo fill** to keep only the stronger suggestions and prior choices, or adjust a voice individually.
 
 **More → Display → Key size** remembers **Fit all keys** or **Large keys**. Large keys initially center the keyboard and expose buttons to show lower or higher notes. This preference is separate from the [playable pitch range](MIDI_AUDIO_LED.md#virtual-input-and-playable-range) in Settings.
 

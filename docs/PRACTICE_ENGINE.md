@@ -68,9 +68,11 @@ Wait's UI says score playback is unavailable and disables accompaniment routing 
 
 `buildExpectedNotesFromEntries()` uses hand roles and enabled practice hands. It excludes rests, tie continuations, hidden notes, cues, written grace notes, and notes outside the configured player range. Out-of-range targets are tracked separately rather than blocking a smaller keyboard.
 
-Playable groups use `staffId|handRole|midi` for one credit or missed-note penalty per group. Each group keeps every per-note cached anchor in `anchors`. Its primary `anchor` controls matching proximity. Correct, early-carried and missed feedback paints each distinct position once, including side-shifted unisons.
+Playable notes first group by `staffId|handRole|midi`. At each iterator stop, `HandAssignment.mergePracticeUnisons` combines a pitch assigned to both active hands within the same part. This gives one credit or one missed-note penalty. Either hand can practice the pitch independently. Successive attacks, separate parts and same-hand unisons across ordinary staves stay independent. The first group supplies the single key and preview color, with the longer visual duration.
 
-Separate staves and roles retain separate targets except for an explicit notation and TAB pair in the same part. After role, visibility, cue and tie filtering, `HandAssignment.mergeTabCopies` combines an unambiguous pair at the same pitch and iterator stop. Both copies retain their own feedback anchors through resize. A pitch playable on only one staff remains required. The preview follows the same rule. [Checks](DEVELOPMENT.md#notation-and-tab-checks)
+Each shared target keeps all original `sourceNotes` and cached `anchors`. For sources on another staff, `sourceStaffIds` preserves their staff for geometry refresh, diagnostics and trills. The primary `anchor` controls matching proximity. Correct, early-carried and missed feedback paint each distinct position once, including side-shifted unisons. [Both Clair de Lune editions](DEVELOPMENT.md#clair-de-lune-voice-comparison)
+
+Explicit notation and TAB pairs use their own rule. After role, visibility, cue and tie filtering, only an unambiguous pair at the same pitch and iterator stop combines. Both copies retain their own feedback anchors through resize. A pitch playable on only one staff remains required. The preview follows the same rule. [Checks](DEVELOPMENT.md#notation-and-tab-checks)
 
 `findExpectedMatchForMidi()` chooses an unhit matching pitch; if multiple candidates exist, rendered anchor proximity to cursor X breaks ties. A key attack can:
 

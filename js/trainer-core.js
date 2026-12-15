@@ -2029,7 +2029,7 @@ function collectRenderablePreviewNotesFromEntries(entries, previewDepthIndex) {
         });
     });
 
-    HandAssignment.mergeTabCopies?.(mergedNotes);
+    HandAssignment.mergePracticeUnisons?.(mergedNotes);
     return Array.from(mergedNotes.values());
 }
 

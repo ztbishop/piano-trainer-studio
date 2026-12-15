@@ -104,7 +104,8 @@ const ScoreOrnaments = (() => {
         }
         for (const target of AppState.expectedNotes) {
             for (const note of target.sourceNotes || []) {
-                const upper = neighbor(note, target.staffId - 1, ctx.measureIndex);
+                const staffId = target.sourceStaffIds?.get(note) ?? target.staffId;
+                const upper = neighbor(note, staffId - 1, ctx.measureIndex);
                 if (!upper) continue;
                 const length = note.Length.RealValue;
                 ctx.trills.push({target, upper, end:ctx.timestamp + length,

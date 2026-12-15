@@ -46,8 +46,10 @@ function scoreRenderWidthChanged() {
 function refreshExpectedNoteAnchors() {
     function refresh(expected) {
         if (!expected.sourceNotes) return;
-        expected.anchors = [...new Set(expected.sourceNotes.map(note =>
-            GeometryEngine.getNoteAnchor(note, expected.mIdx, expected.staffId - 1)).filter(Boolean))];
+        expected.anchors = [...new Set(expected.sourceNotes.map(note => {
+            const staffId = expected.sourceStaffIds?.get(note) ?? expected.staffId;
+            return GeometryEngine.getNoteAnchor(note, expected.mIdx, staffId - 1);
+        }).filter(Boolean))];
         expected.anchor = expected.anchors[0] || null;
     }
     for (const expected of AppState.expectedNotes) {
@@ -1162,7 +1164,7 @@ function drawFeedbackNote(midi, isCorrect, targetStaffId, forceMIdx = null, anch
     });
 }
 
-// Unison targets keep their existing matching identity and every cached note anchor.
+// A single hit can paint several distinct noteheads, even on different staves.
 function drawExpectedNoteFeedback(expected, isCorrect, measureIndex = expected.mIdx) {
     const anchors = expected.anchors?.length ? expected.anchors : [expected.anchor];
     const painted = new Set();
@@ -1170,7 +1172,8 @@ function drawExpectedNoteFeedback(expected, isCorrect, measureIndex = expected.m
         const key = anchor ? `${anchor.x}|${anchor.y}` : 'fallback';
         if (painted.has(key)) continue; // Shared glyph: avoid stacking marker opacity.
         painted.add(key);
-        drawFeedbackNote(expected.midi, isCorrect, expected.staffId, measureIndex, anchor);
+        const staffId = anchor?.staffIndex != null ? anchor.staffIndex + 1 : expected.staffId;
+        drawFeedbackNote(expected.midi, isCorrect, staffId, measureIndex, anchor);
     }
     if (expected.tabCopy) drawExpectedNoteFeedback(expected.tabCopy, isCorrect, measureIndex);
 }
@@ -1403,14 +1406,22 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
         }
     }));
 
-    // The notation and its TAB copy share one hit/miss, but each still
-    // owns its original staff's source notes and feedback anchors.
-    HandAssignment.mergeTabCopies?.(mergedExpected, (note, tab) => { note.tabCopy = tab; });
-    HandAssignment.mergeTabCopies?.(mergedVisuals, (note, tab) => {
-        note.durationMs = Math.max(note.durationMs, tab.durationMs);
-        if (Number.isFinite(tab.endTimestamp)) note.endTimestamp = Math.max(note.endTimestamp, tab.endTimestamp);
+    // Merge only after hand filtering. Either hand can still practice a shared
+    // pitch alone. Retain every original note for resume, ornaments and feedback.
+    HandAssignment.mergePracticeUnisons?.(mergedExpected, (target, other) => {
+        if (target.staffId !== other.staffId) {
+            target.sourceStaffIds ??= new Map();
+            for (const note of other.sourceNotes) target.sourceStaffIds.set(note, other.staffId);
+        }
+        target.sourceNotes.push(...other.sourceNotes);
+        target.anchors.push(...other.anchors);
+        target.anchor ??= other.anchor;
+    }, (note, tab) => { note.tabCopy = tab; });
+    HandAssignment.mergePracticeUnisons?.(mergedVisuals, (note, other) => {
+        note.durationMs = Math.max(note.durationMs, other.durationMs);
+        if (Number.isFinite(other.endTimestamp)) note.endTimestamp = Math.max(note.endTimestamp, other.endTimestamp);
     });
-    HandAssignment.mergeTabCopies?.(mergedOutOfRange);
+    HandAssignment.mergePracticeUnisons?.(mergedOutOfRange);
     AppState.expectedNotes = Array.from(mergedExpected.values());
     AppState.visualNotesToStart = Array.from(mergedVisuals.values());
     AppState.outOfRangeCurrentNotes = Array.from(mergedOutOfRange.values());
