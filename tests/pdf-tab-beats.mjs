@@ -42,6 +42,27 @@ test('refuse missing, ambiguous or conflicting text, unrelated staves and change
   assert.equal(gap({attacks:[...attacks.slice(0,2),{...attacks[2],start:1}]}),null);
 });
 
+test('overprinted TAB keeps separate attacks and rejects isolated or conflicting copies',()=>{
+  const read=text=>fillTabGaps(page,box,text,bar,attacks,null);
+  const overprint=text=>text.flatMap(g=>[g,{...g,x:g.x+.0004}]).sort((a,b)=>a.x-b.x);
+  const doubled=overprint(glyphs);
+  // Two text positions can give the same printed width a tiny rounding difference.
+  doubled[1].span+=1e-16;
+  assert.deepEqual(centers(read(doubled)),[200,500,800]);
+  assert.equal(read([...glyphs,{...glyphs[0],x:glyphs[0].x+.0004}].sort((a,b)=>a.x-b.x)),null);
+  for (const change of [{tokens:['1']},{x:glyphs[0].x+.002},{height:.011},{span:.007},{y:glyphs[0].y+.001}]) {
+    const conflict=doubled.map((g,i)=>i===1?{...g,...change}:g);
+    assert.equal(read(conflict),null);
+  }
+  // A later attack on the same string and fret still needs its own column.
+  const repeat={...glyphs[0],x:.267};
+  const four=[attacks[0],{...attacks[0],start:1/6},...attacks.slice(1)];
+  const points=[bar.points[0],{...bar.points[0],start:1/8},...bar.points.slice(1)];
+  const text=overprint([...glyphs,repeat]);
+  assert.equal(read(text),null);
+  assert.deepEqual(centers(fillTabGaps(page,box,text,{...bar,points},four,null)),[200,270,500,800]);
+});
+
 test('a single onset requires a corroborated chord, never a lone fret',()=>{
   const shared=glyphs.map(g=>({...g,x:.497}));
   const chord={start:0,pitches:new Set([38,59,66])};

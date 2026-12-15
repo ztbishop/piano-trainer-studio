@@ -20,6 +20,23 @@ export function sameTabPitches({notes}) {
   return upper.size>0 && upper.size===lower.size && [...upper].every(p=>lower.has(p));
 }
 
+// Some PDFs thicken TAB digits by drawing them twice a fraction of a
+// string space apart. Only collapse a repeated pattern on the same row.
+// readBeatGlyphs supplies the items in increasing horizontal order.
+function singlePrintItems(items,gap) {
+  const last=new Map(), copies=new Set();
+  for (const item of items) {
+    const prev=last.get(item.y);
+    if (prev && item.x>prev.x && item.x-prev.x<.1*gap &&
+        Math.abs(item.span-prev.span)<1e-6 && item.height===prev.height &&
+        item.tokens.length===1 && prev.tokens.length===1 && item.tokens[0]===prev.tokens[0]) {
+      copies.add(item);
+      last.delete(item.y);
+    } else last.set(item.y,item);
+  }
+  return copies.size>=2 ? items.filter(item=>!copies.has(item)) : items;
+}
+
 // Only read fret text in a paired notation/TAB system. The text layer is
 // page-relative, while the digit reader also needs pixels between the lines.
 function fretColumns(page,box,glyphs) {
@@ -34,7 +51,7 @@ function fretColumns(page,box,glyphs) {
     if (!g.tokens || g.y*height<staff.top-staff.gap || g.y*height>staff.bottom+staff.gap) continue;
     items.push({tokens:g.tokens,x:g.x*width,y:g.y*height,span:g.span*width,height:g.height*width});
   }
-  const groups=systemChords(staff,items,pixels,width).filter(g=>g.x>left && g.x<right);
+  const groups=systemChords(staff,singlePrintItems(items,staff.gap),pixels,width).filter(g=>g.x>left && g.x<right);
   if (groups.some(g=>!g.notes)) return;
   return {groups,gap:rows[0].gap};
 }

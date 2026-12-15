@@ -15,6 +15,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 - [x] **Group connected ensemble staves into one box per written measure.** [Scanner checks](DEVELOPMENT.md#automatic-measure-boxes) cover the violin and piano arrangement, unlabeled staves, independent rows and TAB.
 - [x] Follow the active practice lines across a single staff and a grand staff. [Three-staff checks](DEVELOPMENT.md#three-staff-beat-and-cursor-checks) cover the duet, hidden instrument labels, ties and saved corrections.
 - [ ] Check additional duet editions with missing or reordered accompaniment. Verify that uncertain matches keep the timing fallback.
+- [x] Recognize overprinted fret numbers on notation-plus-TAB PDFs while preserving repeated attacks. [Comparison and limits](DEVELOPMENT.md#overprinted-tab-digits)
 - [x] Match guitar notation above TAB and grade a doubled pitch once. [Notation and TAB checks](DEVELOPMENT.md#notation-and-tab-checks) cover the automatic cursor, saved review and Wait input.
 - [ ] Investigate the imported F♯ onset in measure 59 of Arirang separately from [verified PDF positions](DEVELOPMENT.md#notation-and-tab-checks). Verify more image-only editions and physical MIDI input.
 

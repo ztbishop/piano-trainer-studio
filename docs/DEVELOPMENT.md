@@ -504,6 +504,22 @@ These are browser animation-frame intervals for the same loop. Piano Trainer has
 
 The companion, library PDF, Speed Trainer and split-practice Chrome regressions passed. The real-score resize, clef and notehead diagnostics completed 173, 716 and 175 checks respectively. The notehead comparison recorded two differences above one SVG unit between its diagnostic positions and production anchors. The split-view tests used injected key events. Physical piano, LED and iPad acceptance remain open.
 
+### Overprinted TAB digits
+
+December 14, 2026. Some digital guitar PDFs draw a second copy of a fret number at a slight horizontal offset. The old TAB check rejected the entire measure as two frets on the same string. In isolated Chrome we loaded the original *All of Me* PDF and supplied the four pitched starts in measure 1 to the TAB gap reader. The previous reader at `2fea6df` returned 0 of 4. The updated reader returned all four. This isolates the PDF match using known pitches. It does not test Guitar Pro conversion or add muted strokes as piano targets.
+
+Compared the previous and updated guides in isolated Chrome. Replayed the digital score's practice starts, including repeats, and simulated misses. Each event retained the same pitches, timing, live marker, precise cursor and feedback position. Counts below cover precise cursor placement.
+
+| Score and PDF | Before | After |
+| --- | ---: | ---: |
+| Chopin Nocturne, guitar TAB | 546/546 | 546/546 |
+| Arirang, eight-page TAB | 1,695/1,695 | 1,695/1,695 |
+| Arirang, six-page scan | 1,662/1,695 | 1,662/1,695 |
+| Clair de Lune, piano | 773/773 | 773/773 |
+| Clair de Lune, violin and piano, default selection | 730/730 | 730/730 |
+
+All 45 checks in `node --test tests/pdf*.mjs` passed, including a decimal width difference, isolated and conflicting copies and a repeated fret. The Chrome tests for PDF entrances, TAB grading and score cursor editing also passed. Physical MIDI and owner review remain pending.
+
 ### Notation and TAB checks
 
 December 14, 2026. In fresh Chrome sessions, load the guitar MXL and matching PDF, accept boxes and check **Precise note cursor** with no saved positions. Compare the beat line, precise cursor and simulated missed-note centers with the corresponding upper-staff noteheads on the correct page and bar. The Chopin Nocturne went from 0 to 546 of 546 precise positions. The eight-page Arirang went from 13 to 1,695 of 1,695 including repeats. **Place notes from score…** saved all 546 and 1,316 written starts without changing the mappings. The separate image-only Arirang PDF provided 1,662 positions across 1,695 starts. Its centers lack an independent reference.
