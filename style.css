@@ -1222,8 +1222,8 @@ fieldset {
 .welcome-actions, .welcome-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 20px; }
 .welcome-actions button, #recent-list button { font: inherit; font-weight: 600; border: 1px solid #a8b9c9; }
 .welcome-actions button { min-height: 46px; min-width: min(166px, 42vw); padding: 9px 12px; box-shadow: 0 2px 4px #2341; }
-#welcome-open, #retry-practice { background: #165d9f; border-color: #165d9f; color: white; }
-#welcome-open:hover, #retry-practice:enabled:hover { background: #0e4e88; }
+#welcome-open, #reset-practice { background: #165d9f; border-color: #165d9f; color: white; }
+#welcome-open:hover, #reset-practice:enabled:hover { background: #0e4e88; }
 .welcome-links button { background: none; border: 0; padding: 5px; font: inherit; font-weight: 600; font-size: .91rem; color: #15578e; }
 .welcome-links button:hover { text-decoration: underline; }
 .score-empty-content .welcome-guitar { margin-top: 10px; font-size: .9rem; }
@@ -1295,7 +1295,7 @@ fieldset {
     #recent-scores:not([hidden]) + .welcome-links { grid-row: 3; }
 }
 :root[data-appearance='dark'] .welcome-name { color: #9ccfff; }
-:root[data-appearance='dark'] :is(#welcome-open,#retry-practice) { background:#14578f !important; }
+:root[data-appearance='dark'] :is(#welcome-open,#reset-practice) { background:#14578f !important; }
 
 .score-overlay-controls {
     position: absolute;
@@ -2394,18 +2394,20 @@ body.app-fullscreen-active .score-overlay-controls {
 }
 
 
-/* Metronome-dependent controls */
-#fs-tempo-popup:has(#check-metronome:not(:checked)) .tempo-accented-downbeat-toggle,
-#fs-tempo-popup:has(#check-metronome:not(:checked)) .tempo-visual-pulse-toggle {
-    pointer-events: none;
-    cursor: default;
+#fs-tempo-popup .tempo-count-in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
 }
 
-#fs-tempo-popup:has(#check-metronome:not(:checked)) .tempo-accented-downbeat-toggle input,
-#fs-tempo-popup:has(#check-metronome:not(:checked)) .tempo-accented-downbeat-toggle label,
-#fs-tempo-popup:has(#check-metronome:not(:checked)) .tempo-visual-pulse-toggle input,
-#fs-tempo-popup:has(#check-metronome:not(:checked)) .tempo-visual-pulse-toggle label {
-    cursor: default;
+#fs-tempo-popup .tempo-count-in label {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding-inline: 2px;
+    gap: 6px;
+    min-height: 40px;
 }
 
 
@@ -3682,14 +3684,14 @@ input[type="range"] {
 
 .tempo-divider {
     height: 1px !important;
-    background: rgba(0,0,0,0.14) !important;
+    background: #8497ab66 !important;
     margin: 4px 0 3px 0 !important;
 }
 
 .metro-row {
     margin: 0 !important;
     padding: 0 !important;
-    grid-template-columns: auto 66px minmax(0, 1fr) auto !important;
+    grid-template-columns: auto max-content minmax(0, 1fr) auto !important;
     column-gap: 8px !important;
 }
 
@@ -3748,7 +3750,7 @@ input[type="range"] {
     color: var(--menu-muted) !important;
 }
 
-#fs-tempo-popup:has(#check-metronome:not(:checked)) #slider-metro-vol {
+#fs-tempo-popup #slider-metro-vol:disabled {
     opacity: 0.55;
 }
 
@@ -5475,7 +5477,7 @@ input[type="range"] {
     #fs-audio-popup .routing-card.is-disabled :is(.routing-card-title,.routing-card-subtitle,.routing-source-group-label,label,span,.routing-readonly-note),
     #fs-audio-popup .is-disabled, #trainer-midiout-card input[type=number]:disabled,
     .toolbar-popup .number-step-button:disabled, #static-menu button:disabled,
-    #scores-panel button:disabled, #retry-practice:disabled, .review-loop-options button:disabled) {
+    #scores-panel button:disabled, #reset-practice:disabled, .review-loop-options button:disabled) {
     opacity: 1;
     color: var(--menu-muted) !important;
 }
@@ -5484,7 +5486,7 @@ input[type="range"] {
 :root[data-appearance='dark'] .settings-doc-link:hover { background: #405166; }
 :root[data-appearance='dark'] :is(.routing-card.is-disabled,.transpose-status) { background: var(--score-paper); }
 :root[data-appearance='dark'] #transpose-status.is-error { color: #ffabab; border-color: #ba6464; }
-:root[data-appearance='dark'] #retry-practice:disabled { background: #344150 !important; }
+:root[data-appearance='dark'] #reset-practice:disabled { background: #344150 !important; }
 
 /* Library feedback and focused menu cleanup. Existing rendering styles are unchanged. */
 #scores-panel .scores-drawer-header {
@@ -5632,7 +5634,6 @@ details.menu-section > summary {
 #trainer-midiout-card.is-disabled :is(.routing-card-title,.routing-card-subtitle) { color: var(--menu-muted); opacity: 1; }
 #fs-audio-popup #playback-sound { margin-top: 12px; }
 #playback-sound .practice-inline-note { color: var(--menu-muted); opacity: 1; }
-#fs-tempo-popup:not(:has(#check-metronome:checked)) #metronome-options { display: none; }
 #fs-tempo-popup #metronome-options .tempo-row { display: flex; flex-wrap: wrap; gap: 0 10px; }
 #metronome-options .tempo-row-spacer { display: none; }
 #fs-tempo-popup #metronome-options label { min-height: 40px !important; margin: 0 !important; }
@@ -5820,6 +5821,14 @@ details.menu-section > summary {
     height: 100%;
     background: transparent;
 }
+.pdf-rest-cursor {
+    position: absolute;
+    inset: 0 auto 0 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.pdf-rest-cursor.approximate::before { outline: 1px dashed rgb(15 75 155 / 80%); outline-offset: -1px; }
+.pdf-rest-cursor::before,
 .pdf-beat-mark.active-event[data-printed-position]::before {
     content: '';
     position: absolute;
@@ -5831,6 +5840,7 @@ details.menu-section > summary {
 }
 .pdf-beat-mark.pdf-over-result:not([data-printed-position]),
 .pdf-beat-mark.pdf-over-result[data-printed-position]::before { display: none; }
+.pdf-rest-cursor.vertical::after,
 .pdf-beat-mark.active-event[data-printed-position]::after {
     content: '';
     position: absolute;
@@ -5841,6 +5851,9 @@ details.menu-section > summary {
     background: rgb(var(--pdf-event-color, 77 174 234) / 40%);
     -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
     mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
+}
+.pdf-rest-cursor.approximate.vertical::after {
+    background: repeating-linear-gradient(to bottom, rgb(77 174 234 / 40%) 0 8px, transparent 8px 12px);
 }
 #pdf-pages .pdf-boxes button.pdf-box {
     pointer-events: auto; border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0;
@@ -5871,7 +5884,7 @@ details.menu-section > summary {
 #pdf-pages.hide-measure-boxes .pdf-boxes button.pdf-box:hover:not(:focus-visible) { outline: none; }
 #pdf-pages .pdf-box.pdf-note-frame { border: 0; background: transparent; pointer-events: none; --pdf-box-border: 0px; }
 :is(#pdf-pages.hide-measure-boxes, #pdf-pages.hide-beat-guide, .pdf-notes-only) .pdf-beat-mark:not(.active-event[data-printed-position]),
-:is(#pdf-pages.hide-measure-boxes, #pdf-pages.hide-beat-guide, .pdf-notes-only) .pdf-beat-mark::before { display: none; }
+:is(#pdf-pages.hide-measure-boxes, #pdf-pages.hide-beat-guide, .pdf-notes-only) :is(.pdf-beat-mark, .pdf-rest-cursor)::before { display: none; }
 #pdf-highlight-review { width: min(46rem, 92vw); max-height: 90vh; box-sizing: border-box; padding: 1.1rem; overflow: auto; border: 1px solid #87929c; border-radius: .6rem; }
 #pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
 #pdf-highlight-review[open] { display: flex; flex-direction: column; overflow: hidden; max-height: 92dvh; }
@@ -5991,7 +6004,7 @@ details.menu-section > summary {
     #static-menu .menu-center button { padding-inline:6px; }
     #static-menu .menu-center, #static-menu .menu-group { gap:5px; }
 }
-#static-menu button:disabled, #retry-practice:disabled { cursor:default; opacity:.58; }
+#static-menu button:disabled, #reset-practice:disabled { cursor:default; opacity:.58; }
 #static-menu button[hidden] { display:none; }
 #static-menu #practice-status {
     display:flex; flex-direction:column; align-items:center; gap:1px; padding:2px 7px;

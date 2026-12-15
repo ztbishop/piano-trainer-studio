@@ -35,6 +35,36 @@ export function printedColumn(measure, timestamp, practiced) {
   return {kind,duration};
 }
 
+// Bound a group of rests by the nearest written notes. Don't turn an
+// unplaced attack, a hidden subdivision or another voice's rest into silence.
+export function restSpan(measure,start) {
+  const key = timeKey(start), duration = measure.Duration.RealValue;
+  let before, after, until = 0;
+  const rests = [];
+  for (const column of measure.VerticalSourceStaffEntryContainers || []) {
+    const time = column.Timestamp.RealValue, t = timeKey(time/duration);
+    let note = false, rest = false;
+    for (const staff of column.StaffEntries || []) {
+      for (const voice of staff?.VoiceEntries || []) {
+        for (const n of voice.Notes) {
+          if (n.isRest()) rest = true;
+          else {
+            note = true;
+            until = Math.max(until,time+(n.Length?.RealValue || 0));
+          }
+        }
+      }
+    }
+    if (note) {
+      if (t > key) { after = t; break; }
+      before = t;
+      rests.length = 0;
+    } else if (rest && time+1e-7 >= until) rests.push(t);
+  }
+  const index = rests.indexOf(key);
+  if (index >= 0) return {before,after,index,count:rests.length};
+}
+
 // Each box may be visited repeatedly. If different written measures share it,
 // stay with the time-based guide rather than borrowing another visit's pitches.
 export function printedSources(mapping, visits) {

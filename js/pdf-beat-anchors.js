@@ -31,6 +31,14 @@ export async function readBeatGlyphs(page, viewport) {
   return glyphs.sort((a, b) => a.x - b.x);
 }
 
+export function printedRestCenters(box, glyphs, width) {
+  const xs = glyphs.filter(({text,x,y}) => rest.test(text) &&
+    x>=box.x && x<box.x+box.w && y>=box.y && y<=box.y+box.h)
+    .map(({x})=>(x-box.x)/box.w).sort((a,b)=>a-b);
+  // Stacked staves often print the same symbol more than once.
+  return xs.filter((x,i)=>!i || x-xs[i-1]>width*.4);
+}
+
 export function beatInset(box, glyphs, leadingRest = false) {
   const row = glyphs.filter(({x, y}) =>
     x >= box.x && x < box.x + box.w && y >= box.y && y <= box.y + box.h);

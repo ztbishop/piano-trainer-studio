@@ -13,7 +13,7 @@ import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positi
 import {followScore} from './pdf-generated-scan.js';
 import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
-import {printedColumn, printedSources} from './pdf-written-beats.js';
+import {printedColumn, printedSources, restSpan} from './pdf-written-beats.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 import {isScoreImage, prepareScoreImages} from './score-images.js';
 
@@ -282,7 +282,7 @@ function initPdfCompanion() {
   };
   const pagesRoot=byId('pages');
   const renderCorrections=scanReviewControls({byId,pagesRoot,scroll,goPage,refresh:describeReview});
-  let beat, previousCursor, tieLine, reviewingBeats = false;
+  let beat, previousCursor, guideLine, reviewingBeats = false;
   const recentVisits = [];
   const openings = new WeakMap();
   const mistakes = new Set();
@@ -297,8 +297,8 @@ function initPdfCompanion() {
     beatMark.classList.toggle('live-correct', AppState.feedbackEnabled && AppState.heldCorrectNotes.size > 0);
   }
   function clearCursor() {
-    tieLine?.remove();
-    tieLine = previousCursor = undefined;
+    guideLine?.remove();
+    guideLine = previousCursor = undefined;
   }
   function cancelBeat() {
     clearCursor();
@@ -344,7 +344,7 @@ function initPdfCompanion() {
     } else mistakes.clear();
   }
   const practiced = note => AppState.practice[HandAssignment.roleForNote(note)];
-  function beginBeat(measure, timestamp, beats) {
+  function beginBeat(measure, timestamp, beats, remainingMs) {
     if (!pdf || editing) return;
     const prior = previousCursor;
     cancelBeat();
@@ -366,17 +366,26 @@ function initPdfCompanion() {
     // Keep its original position, including a saved gap, and never grade a hold.
     if ((kind === 'rest' || kind === 'hidden') && adjacent &&
         prior.visit === currentVisit && prior.until > timestamp + 1e-7) {
-      tieLine = reader.sustainCursor(prior.node);
+      guideLine = reader.sustainCursor(prior.node);
       previousCursor = {...prior,nextTime};
       return;
     }
     if (kind === 'hidden') return;
+    if (kind === 'rest') {
+      const span = restSpan(measure,start);
+      if (!span) return;
+      const guide = noteGuide(number);
+      guideLine = reader.restCursor(number,start,end,span,
+        guide?.source === visits[currentVisit].measure ? guide : null,remainingMs);
+      if (guideLine && !view.hidden && autoScroll.checked) reader.followBeat(guideLine);
+      return;
+    }
     if (kind === 'tie') {
-      tieLine = reader.tieCursor(number,start,end,adjacent ? prior.node : null);
-      if (tieLine) {
-        previousCursor = {node:tieLine,nextTime,visit:currentVisit,until:timestamp+duration};
-        if (!view.hidden && autoScroll.checked && tieLine.parentElement.dataset.measure===String(number))
-          reader.followBeat(tieLine);
+      guideLine = reader.tieCursor(number,start,end,adjacent ? prior.node : null);
+      if (guideLine) {
+        previousCursor = {node:guideLine,nextTime,visit:currentVisit,until:timestamp+duration};
+        if (!view.hidden && autoScroll.checked && guideLine.parentElement.dataset.measure===String(number))
+          reader.followBeat(guideLine);
       }
       return;
     }
@@ -1325,7 +1334,7 @@ function initPdfCompanion() {
     feedbackChanged: () => {
       if (!AppState.feedbackEnabled) {
         reader.clearBeatMarks();
-        tieLine?.classList.remove('pdf-over-result');
+        guideLine?.classList.remove('pdf-over-result');
         wrongKeys.clear();
         mistakes.clear();
         for (const visit of recentVisits) visit.events.clear();

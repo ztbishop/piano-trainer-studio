@@ -128,6 +128,8 @@ function applyPersistedTrainerAndSettingsPreferences() {
     setStoredBool(TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY, true);
     AppState.visualPulseEnabled = getStoredBool(VISUAL_PULSE_STORAGE_KEY, true);
     AppState.accentedDownbeatEnabled = getStoredBool(ACCENTED_DOWNBEAT_STORAGE_KEY, true);
+    AppState.playCountInEnabled = getStoredBool(PLAY_COUNT_IN_STORAGE_KEY, true);
+    AppState.resumeCountInEnabled = getStoredBool(RESUME_COUNT_IN_STORAGE_KEY, true);
     AppState.loopCountInEnabled = getStoredBool(LOOP_COUNT_IN_STORAGE_KEY, true);
     AppState.metronomeMidiOutEnabled = getStoredBool(METRONOME_MIDIOUT_STORAGE_KEY, false);
 
@@ -234,12 +236,15 @@ function applyPersistedTrainerAndSettingsPreferences() {
 
     const loopCountInCheckbox = document.getElementById('check-loop-countin');
     if (loopCountInCheckbox) loopCountInCheckbox.checked = AppState.loopCountInEnabled;
+    document.getElementById('check-play-countin').checked = AppState.playCountInEnabled;
+    document.getElementById('check-resume-countin').checked = AppState.resumeCountInEnabled;
 
     const metronomeMidiOutCheckbox = document.getElementById('check-metronome-midiout');
     if (metronomeMidiOutCheckbox) metronomeMidiOutCheckbox.checked = AppState.metronomeMidiOutEnabled;
 
     const metronomeVolume = getClampedNumber(METRONOME_VOL_STORAGE_KEY, 0, 100, 25);
     updateMetroVolume(metronomeVolume, { save: false });
+    syncTempoMetronomeDependentUi();
 }
 
 function restoreDefaultPreferences({ reloadDevices = true } = {}) {
@@ -337,6 +342,10 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     const accentedDownbeatCheckbox = document.getElementById('check-accented-downbeat');
     if (accentedDownbeatCheckbox) accentedDownbeatCheckbox.checked = true;
 
+    AppState.playCountInEnabled = true;
+    AppState.resumeCountInEnabled = true;
+    document.getElementById('check-play-countin').checked = true;
+    document.getElementById('check-resume-countin').checked = true;
     AppState.loopCountInEnabled = true;
     const loopCountInCheckbox = document.getElementById('check-loop-countin');
     if (loopCountInCheckbox) loopCountInCheckbox.checked = true;
@@ -735,7 +744,7 @@ function playMetronomeClick(isDownbeat, timeSec = null) {
         const clickSpec = getMetronomeMidiClickSpec(isDownbeat);
         const delayMs = pulseTime == null ? 0 : Math.max(0, ((pulseTime - Tone.now()) * 1000) - 2);
         schedulePlaybackTimeout(() => {
-            if (!document.getElementById('check-metronome')?.checked) return;
+            if (!AppState.countInActive && !document.getElementById('check-metronome')?.checked) return;
             sendMidiOutMetronomeClick(clickSpec.note, clickSpec.velocity);
         }, delayMs);
         triggerTempoVisualPulse(pulseTime);
@@ -2910,7 +2919,8 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
             return;
         }
         
-        if (AppState.isPlaying) {
+        // Keep monitoring and key releases live during the count, without grading.
+        if (AppState.isPlaying && !AppState.countInActive) {
             if (source === 'midi' && AppState.mode === 'realtime' && Number.isFinite(eventTime) &&
                 creditQueuedRealtimeAttack(midi, eventTime)) {
                 renderVirtualKeyboard();
@@ -3316,6 +3326,7 @@ document.querySelectorAll('input[name="practice-mode"]').forEach((radio) => {
 // Replaying iterator steps restores OSMD's own repeat/ending state.
 function seekCompanionVisit(step) {
     pausePlaybackFromToolbar();
+    AppState.resumePending = false;
     globalThis.PracticeHistory?.interrupt();
     osmd.cursor.reset();
     for (let i = 0; i < step && !osmd.cursor.Iterator.EndReached; i++) {
@@ -3452,6 +3463,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
         }
 
         Tone.Transport.stop();
+        AppState.resumePending = false;
 
         osmd.cursor.reset();
         while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < targetMeasureIdx) {
@@ -3625,7 +3637,8 @@ async function startPlaybackFromToolbar() {
 
         applyToneLatencyProfileForMode();
 
-        doCountInAndStart(() => {
+        function startScore() {
+            AppState.resumePending = false;
             osmd.cursor.show();
             handleAutoScroll(false, isFullscreenActive());
             Tone.Transport.bpm.value = AppState.baseBpm * AppState.speedPercent;
@@ -3635,7 +3648,10 @@ async function startPlaybackFromToolbar() {
             }
             globalThis.PracticeHistory?.begin(osmd.cursor.Iterator.CurrentMeasureIndex);
             playbackLoop(AppState.mode !== 'wait');
-        });
+        }
+        const countIn = AppState.resumePending ? AppState.resumeCountInEnabled : AppState.playCountInEnabled;
+        if (countIn) doCountInAndStart(startScore);
+        else startScore();
     } finally {
         if (runId === playbackRunId) playbackStartPending = false;
         globalThis.PracticeUI?.sync();
@@ -3718,6 +3734,8 @@ function stopPlaybackState({ pauseTransport = true } = {}) {
 }
 
 function pausePlaybackFromToolbar() {
+    // Cancelling a count-in keeps the original Play or Resume choice.
+    if (AppState.isPlaying && !AppState.countInActive) AppState.resumePending = true;
     const finalTime = globalThis.SpeedTrainer?.takePausedBoundary();
     const target = AppState.currentExpectedContext;
     const interruptedLoop = AppState.isPlaying && target?.loopBoundary && document.getElementById('check-looper').checked;
@@ -3749,6 +3767,7 @@ function pausePlaybackFromToolbar() {
 }
 
 function resetPlaybackForLoadedScore() {
+    AppState.resumePending = false;
     stopPlaybackState({ pauseTransport: false });
 
     GeometryEngine.clearSvgFeedback();
@@ -3769,6 +3788,7 @@ if (playPauseButton) {
 document.getElementById('btn-reset').onclick = () => resetPlaybackToLoopStart(true);
 function resetPlaybackToLoopStart(fromToolbar) {
     if (!hasPlayableScore || !osmd.cursor?.Iterator) return;
+    AppState.resumePending = false;
     cancelPlaybackRun();
     AppState.isPlaying = false; 
     AppState.countInActive = false;
@@ -3959,7 +3979,10 @@ const speedInput = document.getElementById('val-speed');
 const bpmInput = document.getElementById('val-bpm');
 
 function syncTempoMetronomeDependentUi() {
-    const metronomeEnabled = !!document.getElementById('check-metronome')?.checked;
+    const clicksEnabled = document.getElementById('check-metronome').checked ||
+        AppState.playCountInEnabled || AppState.resumeCountInEnabled ||
+        (AppState.looper.enabled && AppState.loopCountInEnabled);
+    document.getElementById('metronome-options').hidden = !clicksEnabled;
     const hasMidiOut = !!getSelectedMidiOutOutput();
     const midiOutModeEnabled = !!document.getElementById('check-metronome-midiout')?.checked;
     const metroVolumeLabel = document.getElementById('tempo-metro-volume-label');
@@ -3973,21 +3996,21 @@ function syncTempoMetronomeDependentUi() {
     const midiOutHint = document.getElementById('tempo-midiout-metronome-hint');
 
     if (metroVolumeLabel) {
-        metroVolumeLabel.textContent = midiOutModeEnabled ? 'Level' : 'Volume';
-        metroVolumeLabel.setAttribute('aria-disabled', metronomeEnabled ? 'false' : 'true');
+        metroVolumeLabel.textContent = midiOutModeEnabled ? 'Click level' : 'Click volume';
+        metroVolumeLabel.setAttribute('aria-disabled', clicksEnabled ? 'false' : 'true');
     }
 
     for (const control of metroControls) {
         if (!control) continue;
-        control.disabled = !metronomeEnabled;
-        control.closest('label')?.classList.toggle('is-disabled', !metronomeEnabled);
+        control.disabled = !clicksEnabled;
+        control.closest('label')?.classList.toggle('is-disabled', !clicksEnabled);
     }
 
     if (midiOutHint) {
         midiOutHint.textContent = hasMidiOut
             ? 'Uses GM percussion on the selected MIDI Out device.'
             : 'Select a MIDI Out device to hear metronome clicks on Channel 10. Some keyboards require a drum (Ch 10) or multi-timbral mode to avoid piano sounds.';
-        midiOutHint.classList.toggle('is-disabled', !metronomeEnabled || !hasMidiOut);
+        midiOutHint.classList.toggle('is-disabled', !clicksEnabled || !hasMidiOut);
     }
 }
 
@@ -4360,6 +4383,7 @@ function syncLooperDependentUi() {
     const loopCountInCheckbox = document.getElementById('check-loop-countin');
     const loopCountInRow = document.getElementById('looper-countin-row');
     const loopEnabled = !!looperCheckbox?.checked;
+    syncTempoMetronomeDependentUi();
 
     if (loopCountInCheckbox) {
         loopCountInCheckbox.disabled = !loopEnabled;
@@ -4381,12 +4405,16 @@ looperCheckbox.addEventListener('change', () => {
     rememberScoreLoop();
 });
 
-const loopCountInCheckbox = document.getElementById('check-loop-countin');
-if (loopCountInCheckbox) {
-    loopCountInCheckbox.addEventListener('change', (e) => {
-        if (e.target.disabled) return;
-        AppState.loopCountInEnabled = e.target.checked;
-        setStoredBool(LOOP_COUNT_IN_STORAGE_KEY, AppState.loopCountInEnabled);
+for (const [id, field, key] of [
+    ['check-play-countin', 'playCountInEnabled', PLAY_COUNT_IN_STORAGE_KEY],
+    ['check-resume-countin', 'resumeCountInEnabled', RESUME_COUNT_IN_STORAGE_KEY],
+    ['check-loop-countin', 'loopCountInEnabled', LOOP_COUNT_IN_STORAGE_KEY]
+]) {
+    document.getElementById(id).addEventListener('change', ({target}) => {
+        if (target.disabled) return;
+        AppState[field] = target.checked;
+        setStoredBool(key, target.checked);
+        syncTempoMetronomeDependentUi();
     });
 }
 
@@ -4728,11 +4756,11 @@ function playbackLoop(startScoreClock = false) {
         fallbackLength,
         getMeasureTimingInfo
     });
-    globalThis.CompanionPDF?.beginBeat(currentMeasure, currentTimestamp, beatsToWait);
-
     const currentRunningBpm = AppState.baseBpm * AppState.speedPercent;
     const waitSeconds = beatsToWait * (60 / currentRunningBpm);
     const playbackWindowStartSec = AppState.mode === 'wait' ? Tone.now() : AppState.anchorTime;
+    globalThis.CompanionPDF?.beginBeat(currentMeasure, currentTimestamp, beatsToWait,
+        AppState.mode === 'wait' ? 0 : (playbackWindowStartSec + waitSeconds - Tone.now()) * 1000);
     if (AppState.mode === 'realtime') {
         // MIDIMessageEvent.timeStamp and performance.now() share a time origin.
         const start = performance.now() + (playbackWindowStartSec - Tone.now()) * 1000;

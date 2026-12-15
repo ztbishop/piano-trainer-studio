@@ -145,14 +145,14 @@ On the public website or with Live Server, open the PDF in standalone Audiveris,
 ### 5. Start practicing
 - Choose a mode in **Practice**, then select your part under **You play**. In Realtime, choose the parts to hear under **App plays**. Wait for Me keeps score playback silent. Follow Me plays the opposite hand. Click a measure to set the starting point, then press **Play**.
 - Select the mode and accuracy beside **Settings** to see **Practice results**, including note counts and up to three measures to review. Pause or finish, then choose a measure or range under **Loop to review**. This cues a temporary loop. Press **Play** when ready. In **Loop**, choose **Save this loop** or **Return to previous loop**.
-- Choose **Retry score** or **Retry loop** to restart and clear the current results. **Play** after a pause resumes the attempt.
+- Choose **Reset score** or **Reset loop** to clear this attempt, return to the start and wait for **Play**. Saved history stays intact. To continue the current attempt, press **Play** after pausing.
 - Choose **History** in results or expand **Practice → Practice history** to compare your last 50 completed MIDI attempts across scores. Each completed loop pass counts separately. Open the matching score and select the same hands to try a saved review suggestion. [What gets saved](docs/UI_CONTROLS.md#practice-history)
 
 <a id="optional-desktop-pdf-analysis"></a>
 
 ### Optional desktop PDF analysis
 
-For a vertical cursor, [mark measures](docs/COMPANION_PDF.md#place-notes-without-audiveris) and check **Scores → PDF → Precise note cursor**. To add or correct markers, choose **Add note positions…** or **Edit note positions…**. Choose **Find notes automatically** to review suggested positions or **Place manually…** to click each printed note or chord. Review the draft and use **Save positions** to keep it. You can leave gaps. **Cancel** discards the draft.
+For a vertical cursor, [mark measures](docs/COMPANION_PDF.md#place-notes-without-audiveris) and check **Scores → PDF → Precise note cursor**. The line stays on held notes and follows printed rests when identifiable. A dashed line estimates the position during uncertain rests and moves across fully silent measures. Rests need no keystrokes and add no grades. To add or correct markers, choose **Add note positions…** or **Edit note positions…**. Choose **Find notes automatically** to review suggested positions or **Place manually…** to click each printed note or chord. Review the draft and use **Save positions** to keep it. You can leave gaps. **Cancel** discards the draft.
 
 All supported digital score formats can try automatic placement. A clear staff and a matching arrangement help. The PDF supplies the display positions. The playable score supplies the timing, notes and grading.
 
@@ -351,8 +351,8 @@ A successful import replaces global preferences; omitted globals return to defau
 ## ⚙️ Key Controls
 
 - **Practice → Visual feedback** — choose staff and keyboard feedback. Green marks follow the current chord. Red marks stay through the current and previous measure in playback order. Pause or finish the song to review all red marks from that run.
-- **Tempo** shows the current BPM at your chosen speed. Open it to adjust speed or the metronome. Turn on the metronome to see **Metronome options**.
-- **Loop** — repeat a measure range. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
+- **Tempo** shows the current BPM at your chosen speed. Open it to adjust speed, count-in and the metronome. Under **Count-in**, select **Play** for fresh starts, including after Reset or a jump, and **Resume** for continuing after Pause. Both start on. Uncheck **Resume** to continue immediately. The metronome and count-in share **Click volume**. Click options stay available when either is active.
+- **Loop** — repeat a measure range. **Loop Count-in** controls only the count before each repeat. It starts on. All three count-in choices are remembered across songs. In Realtime, expand **Speed Trainer**, set Start, Target, Speed increase and Every, then choose **Enable speed training** and press **Play**. The defaults give you two complete passes at 60%, then two at 65%, continuing up to 100%. [Speed Trainer controls](docs/PRACTICE_ENGINE.md#speed-trainer)
 - **More → Display** — Choose Auto-fit, Book mode (use score line breaks), or Single line for notation. Adjust note spacing, appearance and zoom. [Notation layout](docs/RENDERING_AND_TRANSPOSE.md#notation-layout)
 - **More → Display → Visible tracks** — Choose **Practice tracks only**, **All tracks**, or **Custom**. Custom opens checkboxes for adding or hiding other instruments. Practice tracks stay visible. The app remembers the mode and Custom list for each score.
 - **More → Display → Key size** — With **Virtual Keyboard** enabled, choose **Fit all keys** or **Large keys**. Use the side arrows to reach lower or higher notes. The key count in Settings stays the same.

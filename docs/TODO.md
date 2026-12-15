@@ -4,6 +4,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Confirmed problems and limitations
 
+- [x] Split Play and Resume in Tempo, keep the repeat count in Loop and align results Reset with the toolbar. Follow PDF rests while preserving held notes. [Regression and replay evidence](DEVELOPMENT.md#count-in-results-and-pdf-rests)
+- [ ] Check on a physical keyboard that the selected counts are audible on start, resume and loop repeat, including with MIDI click output. Confirm the first played note and the moving rest cue at playing speed.
+
 - [x] Keep the PDF line on sustained notes under rests, hidden entries and ignored instruments. [Verified with both Clair de Lune scores](DEVELOPMENT.md#pdf-cursor-during-sustained-notes). A physical keyboard check remains open.
 
 - [x] Label practice generation experimental, flag incomplete scans and retry safe layout failures. Missing music still requires a corrected digital score. [Checks and limits](DEVELOPMENT.md#recovering-generated-practice-scores)

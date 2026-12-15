@@ -3,7 +3,7 @@
     const byId = id => document.getElementById(id);
     const status = byId('practice-status');
     const review = byId('practice-review');
-    const retry = byId('retry-practice');
+    const reset = byId('reset-practice');
     const summary = byId('session-summary');
     const grade = byId('live-score');
     const loopRanges = document.querySelectorAll('.loop-range');
@@ -156,12 +156,12 @@
         status.title = setup.join(' · ') + ' — View practice results';
         const results = score.correct + score.wrong > 0;
         summary.textContent = `${hand} · ${tempo}`;
-        retry.disabled = isPlaying || playbackStartPending || !results;
-        retry.textContent = loop ? 'Retry loop' : 'Retry score';
+        reset.disabled = byId('btn-reset').disabled;
+        reset.textContent = loop ? 'Reset loop' : 'Reset score';
         updateResults();
-        byId('review-hint').textContent = isPlaying ? 'Pause to set a loop or retry.' : !results
+        byId('review-hint').textContent = isPlaying ? 'Pause to set a review loop.' : !results
             ? 'Your accuracy will appear after the first graded note.'
-            : suggestions.hidden ? 'Retry starts a fresh attempt and clears these results.'
+            : suggestions.hidden ? 'Reset clears these results and keeps your saved history.'
             : 'Choose a temporary loop, then press Play. Save or return in Loop.';
     }
 
@@ -176,11 +176,9 @@
             sync();
         }
     });
-    retry.addEventListener('click', () => {
-        if (retry.disabled) return;
+    reset.addEventListener('click', () => {
         review.hidePopover();
         byId('btn-reset').click();
-        byId('btn-play').click();
     });
 
     let recentRequest = 0;

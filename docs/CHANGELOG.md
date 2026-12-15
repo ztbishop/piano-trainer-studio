@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 15, 2026 — Count-in, results and PDF rests
+
+- Tempo remembers Play and Resume independently. Loop Count-in remains in Loop. Each setting applies across songs. Click options work during count-in alone, and keystrokes during the count are ungraded.
+- Reset score and Reset loop use toolbar Reset without starting playback. Saved history remains available.
+- During silence, the PDF follows printed rests or shows a dashed estimate. The cursor moves across a silent bar without creating an extra note or grade. [Replay and test details](DEVELOPMENT.md#count-in-results-and-pdf-rests)
+
 ## December 14, 2026 — PDF note placement and clearer menus
 
 - Keep the PDF cursor on a held chord when another voice rests or an ignored part moves. [Clair de Lune checks](DEVELOPMENT.md#pdf-cursor-during-sustained-notes)

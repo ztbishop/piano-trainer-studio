@@ -38,7 +38,7 @@ The Scores drawer groups Open File, save actions, PDF and Library tools. **Manag
 
 The status button beside Settings shows mode and accuracy above hands and effective BPM, including while looping or paused. **Loop** shows the committed measure range while enabled. When Loop moves into **More**, a small ↻ beside BPM indicates an active loop and **More → Loop** shows the range.
 
-Open **Practice results** from the status button to see speed, loop range and note counts for the current attempt. Once notes have been graded, pause or finish to enable **Retry score** or **Retry loop**. Retry clears the previous results and restarts at the score or loop start. See [loop range and resume](PRACTICE_ENGINE.md#loop-range-and-resume).
+Open **Practice results** from the status button to see speed, loop range and note counts for the current attempt. Use **Reset score** or **Reset loop** to clear the current results and cue the start without playing. The toolbar Reset does the same thing. Both keep saved history. See [loop range and resume](PRACTICE_ENGINE.md#loop-range-and-resume).
 
 After a graded key press, results suggest up to three measures with the most wrong or missed notes. Repeated visits count toward the same measure. Ties favor earlier measures. The numbers match the Loop controls. A timestamped MIDI attack that recovers a miss also removes it from the suggestions. Separating wrong and missed notes leaves accuracy unchanged.
 
@@ -74,7 +74,7 @@ Change roles in **Practice → Hand assignment**. Assigning a hidden instrument 
 
 **More → Display → Highlight current measure** adds shading behind the digital cursor. It starts off. The browser saves this choice across scores in local storage under `pt_measureHighlightEnabled`. Feedback under Practice and the [companion PDF markers](COMPANION_PDF.md) have separate controls.
 
-**Tempo** opens the BPM and speed controls. Slider previews leave the status tempo unchanged until committed.
+**Tempo** opens BPM, speed, metronome and the separate **Play** and **Resume** count-in choices. The repeat count stays under **Loop → Loop Count-in**. Slider previews leave the status tempo unchanged until committed.
 
 **More → Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 

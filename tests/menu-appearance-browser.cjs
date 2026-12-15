@@ -68,6 +68,10 @@ async function main() {
         await el('pdf-find').click();
         await el('pdf-use-score').click();
         await el('btn-tempo').click();
+        assert(await el('metronome-options').isVisible(), 'count-in uses the same click controls');
+        await audit('tempo-popup','tempo-count-in');
+        await el('check-play-countin').uncheck();
+        await el('check-resume-countin').uncheck();
         for (const state of [false,true]) {
             await el('check-metronome').setChecked(state);
             assert.equal(await el('check-visual-pulse').isEnabled(),state);
@@ -75,6 +79,8 @@ async function main() {
             if (state) await page.locator('#metronome-options > summary').click();
             await audit('tempo-popup',state?'tempo-on':'tempo-off');
         }
+        await el('check-play-countin').check();
+        await el('check-resume-countin').check();
         await el('btn-looper').click();
         await el('training-summary').click();
         await audit('looper-popup');

@@ -19,7 +19,7 @@ The timing cache and LED preview timeline both temporarily reset and traverse th
 
 ## One playback event
 
-`startPlaybackFromToolbar()` resumes audio, optionally enters fullscreen, builds preview while preserving scroll, applies the mode latency profile, and starts count-in. Its callback starts Tone transport and `playbackLoop()`.
+`startPlaybackFromToolbar()` resumes audio, optionally enters fullscreen, builds preview while preserving scroll, applies the mode latency profile and selects the Play or Resume count-in. Both settings default on. A manual pause makes the next start a resume. Cancelling an unfinished count preserves the original choice. Reset, score replacement, completion and seeking to a new position select Play. Either path starts Tone transport and `playbackLoop()` once, immediately if the selected count is disabled. Input during the count cannot affect grading. The independent Loop Count-in setting controls repeat passes.
 
 For a nonempty event, `playbackLoop()`:
 
@@ -30,7 +30,7 @@ For a nonempty event, `playbackLoop()`:
 5. Handles loop boundaries, metronome scheduling, and mode-specific waiting.
 6. On advancement, processes missed notes, updates the visible cursor, scrolls if enabled, and enters the next event.
 
-Empty-entry traversal uses animation-frame continuation. **Play** and **Reset** become available after a playable score loads. Finishing the score without Loop pauses playback and leaves the attempt available for review. Pressing **Play** again starts a fresh attempt at the beginning with the usual count-in.
+Empty-entry traversal uses animation-frame continuation. **Play** and **Reset** become available after a playable score loads. Finishing the score without Loop pauses playback and leaves the attempt available for review. Pressing **Play** again starts a fresh attempt at the beginning using the Play count-in preference.
 
 ## Loop range and resume
 

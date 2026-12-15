@@ -68,6 +68,7 @@ const AppState = {
     wledDdpDebugEnabled: false,
     helperVersion: '',
     countInActive: false,
+    resumePending: false,
     lastLedPreviewEvents: [],
     ledPreviewTimeline: [],
     ledPreviewTimelineDirty: true,
@@ -93,6 +94,8 @@ const AppState = {
     ledCalibrationSelectedMidi: null,
     visualPulseEnabled: true,
     accentedDownbeatEnabled: true,
+    playCountInEnabled: true,
+    resumeCountInEnabled: true,
     loopCountInEnabled: true,
     metronomeMidiOutEnabled: false,
     currentScoreData: null,
@@ -209,6 +212,8 @@ const MIDI_OUT_CHANNEL_STORAGE_KEY = 'pt_savedMidiOutChannel';
 const MIDI_LIGHTS_CHANNEL_STORAGE_KEY = 'pt_savedMidiLightsChannel';
 const MIDI_LED_LOW_VELOCITY_STORAGE_KEY = 'pt_midiLedLowVelocity';
 const VISUAL_PULSE_STORAGE_KEY = 'pt_visualPulseEnabled';
+const PLAY_COUNT_IN_STORAGE_KEY = 'pt_playCountInEnabled';
+const RESUME_COUNT_IN_STORAGE_KEY = 'pt_resumeCountInEnabled';
 const LOOP_COUNT_IN_STORAGE_KEY = 'pt_loopCountInEnabled';
 const METRONOME_VOL_STORAGE_KEY = 'pt_metronomeVolume';
 const METRONOME_MIDIOUT_STORAGE_KEY = 'pt_metronomeMidiOutEnabled';
@@ -313,6 +318,8 @@ const RESETTABLE_PREFERENCE_KEYS = [
     TRAINER_FULLSCREEN_ON_PLAY_STORAGE_KEY,
     SETTINGS_DEBUG_STORAGE_KEY,
     VISUAL_PULSE_STORAGE_KEY,
+    PLAY_COUNT_IN_STORAGE_KEY,
+    RESUME_COUNT_IN_STORAGE_KEY,
     LOOP_COUNT_IN_STORAGE_KEY,
     METRONOME_VOL_STORAGE_KEY,
     METRONOME_MIDIOUT_STORAGE_KEY,
@@ -473,7 +480,8 @@ function validateSettingsBackupPayload(payload) {
         'pt_inputVelocityEnabled', 'pt_liveLowLatencyMonitoringEnabled', 'pt_lowLatencyPlaybackEnabled',
         'pt_expressivePlaybackEnabled',
         'pt_autoScroll', 'pt_virtualKeyboardVisible', 'pt_fullscreenOnPlay', 'pt_debugEnabled',
-        'pt_visualPulseEnabled', 'pt_loopCountInEnabled', 'pt_metronomeMidiOutEnabled', 'pt_accentedDownbeatEnabled'
+        PLAY_COUNT_IN_STORAGE_KEY, RESUME_COUNT_IN_STORAGE_KEY, LOOP_COUNT_IN_STORAGE_KEY,
+        'pt_visualPulseEnabled', 'pt_metronomeMidiOutEnabled', 'pt_accentedDownbeatEnabled'
     ];
     const jsonObject = (value, key) => {
         if (typeof value !== 'string') invalid(key, 'expected a JSON object encoded as text');

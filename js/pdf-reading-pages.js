@@ -1,11 +1,42 @@
 // Adapted from Guitar Trainer Studio 1e68d3 (AGPL-3.0), 2026-11-24.
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
-import {beatInset, readBeatGlyphs, rasterBeatRows, rasterInset} from './pdf-beat-anchors.js';
+import {beatInset, readBeatGlyphs, rasterBeatRows, rasterInset, printedRestCenters} from './pdf-beat-anchors.js';
 import {rasterStaves, readPdfRaster} from './pdf-measure-detection.js';
 import {printedBeats} from './pdf-written-beats.js';
 import {printedTiePositions} from './pdf-xml-beats.js';
 import {noteheadWidth} from './pdf-beat-placement.js';
 import {timeKey} from './pdf-audiveris.js';
+
+// Treat symbols as exact only when both neighbors and the whole group
+// agree. Empty bars use elapsed score time instead of a centered whole rest.
+export function restPosition({headWidth,rests=[]},{before,after,index,count},start,end,anchor,keys=[]) {
+  const margin = Math.min(.1,headWidth/2);
+  if (before == null && after == null) {
+    const place = t => margin+(1-2*margin)*t;
+    return {x:place(start),to:place(end),estimated:true};
+  }
+  const prev = anchor(before), next = anchor(after);
+  let left = prev ?? 0, right = next ?? 1;
+  let from = prev == null ? 0 : before/timeKey(1), to = next == null ? 1 : after/timeKey(1);
+  if ((before == null || prev != null) && (after == null || next != null)) {
+    const candidates = rests.filter(x=>x>left+margin/2 && x<right-margin/2);
+    if (candidates.length===count) return {x:candidates[index],estimated:false};
+  } else {
+    // Missing ties and gaps in saved points still have to respect the
+    // surrounding visible notes. Never use a wider gap for an exact match.
+    for (const key of keys) {
+      const t = key/timeKey(1), x = anchor(key);
+      if (x == null) continue;
+      if (prev == null && t<start && t>=from) { from=t; left=x; }
+      if (next == null && key>=timeKey(end) && t<=to) { to=t; right=x; }
+    }
+  }
+  if (!(left<right && from<to)) return {x:(start+end)/2,estimated:true};
+  const ratio = ((start+end)/2-from)/(to-from);
+  const pad = Math.min(margin,(right-left)/4);
+  const x = Math.max(left+pad, Math.min(right-pad,left+(right-left)*ratio));
+  return {x,estimated:true};
+}
 
 export function readingPages(scroll, root, onJump, onPage, onError, printedMeasure, anchorsReady, cursorMode, sourceFor, xmlBar) {
   let pages = [], width = 0, observer, active, range, scrollFrame = 0;
@@ -14,9 +45,11 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
   const evidence = new WeakMap(), marks = new WeakMap();
   function setBeatInset(el, box, p, spots = null, ties = [], headWidth = noteheadWidth(box)) {
     const inset = beatInset(box, p.beatGlyphs || []);
-    evidence.set(el, {box, inset, afterRest:beatInset(box,p.beatGlyphs || [],true), rows:p.rows,spots,ties,headWidth});
+    evidence.set(el, {box, inset, afterRest:beatInset(box,p.beatGlyphs || [],true), rows:p.rows,spots,ties,headWidth,
+      rests:printedRestCenters(box,p.beatGlyphs || [],headWidth)});
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
     for (const mark of el.querySelectorAll('.pdf-beat-mark')) layoutMark(mark);
+    for (const line of el.querySelectorAll('.pdf-rest-cursor')) layoutRest(line);
   }
   function prepareBeatAnchors(p) {
     if (p.beatScan || !p.beatBoxes.size || root.classList.contains('marking')) return;
@@ -293,8 +326,42 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     layoutMark(mark);
     return mark;
   }
+  function layoutRest(line) {
+    const {number,start,end,span,guide} = marks.get(line);
+    const data = evidence.get(line.parentElement);
+    const anchor = t => {
+      if (t == null) return;
+      if (guide) return guide.points.find(point=>point.t===t)?.x;
+      const strip = data.spots?.get(t);
+      if (strip && !strip.estimated) return (strip.start+strip.end)/2;
+      return data.ties?.find(point=>timeKey(point.start)===t)?.x;
+    };
+    const keys = guide ? guide.points.map(p=>p.t) : data.spots?.keys();
+    const position = restPosition(data,span,start,end,anchor,keys);
+    line.classList.toggle('vertical',!!cursorMode(number));
+    line.classList.toggle('approximate',position.estimated);
+    line.style.width = data.headWidth*100+'%';
+    // A later scan or visibility change must not restart a moving line.
+    if (!line.getAnimations().length) line.style.left = position.x*100+'%';
+    return position;
+  }
+  function restCursor(number,start,end,span,guide,remainingMs) {
+    const target = targets.get(number);
+    if (!target) return;
+    const line = document.createElement('span');
+    line.className = 'pdf-rest-cursor active-event';
+    line.setAttribute('aria-hidden','true');
+    target.append(line);
+    marks.set(line,{number,start,end,span,guide});
+    const {x,to} = layoutRest(line);
+    if (to != null && remainingMs > 0) {
+      line.animate([{left:x*100+'%'},{left:to*100+'%'}],{duration:remainingMs,fill:'forwards'});
+    }
+    return line;
+  }
   function refreshNotePositions() {
+    root.querySelectorAll('.pdf-rest-cursor').forEach(layoutRest);
     root.querySelectorAll('.pdf-beat-mark').forEach(layoutMark);
   }
-  return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, tieCursor, sustainCursor, clearBeatMarks, refreshNotePositions};
+  return {clear, load, resize, populate, preview, update, revealMeasure, followBeat, jump, placeEditor, addBeatMark, tieCursor, sustainCursor, restCursor, clearBeatMarks, refreshNotePositions};
 }

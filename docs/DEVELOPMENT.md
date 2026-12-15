@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Count-in, results and PDF rests
+
+December 15, 2026. In isolated Chrome, use `tests/count-in-browser.cjs` to check Play and Resume independently in Realtime, Wait for Me and Follow Me. Check start, Pause, seek, cancelled counts, completion, resetting a score or loop, fake MIDI clicks and independent repeat counts. Also run `tests/practice-ui-browser.cjs`, `tests/menu-appearance-browser.cjs`, `tests/transport-recovery-browser.cjs`, `tests/practice-history-browser.cjs` and `tests/speed-trainer-browser.cjs`.
+
+All six checks above passed, including switching songs and reloading with different count-in choices. The compact menu test reads both checkbox positions in one frame during the opening animation. Click volume controls both uses. The thin divider below the metronome group marks the separate Play and Resume settings. All 45 PDF unit tests passed, along with the companion PDF, entrances, marker controls, score cursor and hidden notes browser checks.
+
+The PDF entrance regression checks two visits to a leading rest, neighboring symbols, ambiguous estimates, silent-bar motion and the independent cursor switch. Compared with `03a27ab` in isolated Chrome, the two *Clair de Lune* editions each gained three neutral rest positions. The solo part had three matching symbols. In the duet with violin ignored, the opening was estimated and the final two matched. All 801 solo and 808 duet playback columns now showed the line with automatic or saved positions. All previously visible cursor locations, 773 and 730 pitched onsets and their simulated feedback were unchanged. The owner confirmed the earlier sustained-note fix in piano and violin. Physical timing, MIDI, LED output and owner acceptance of this change remain open.
+
 ## PDF cursor during sustained notes
 
 December 14, 2026. The owner reported disappearing marks on the eight-page violin and piano *Clair de Lune*. The earlier tie fix covered written continuations. A separate interruption occurred when the score stepped through rests in another voice, hidden notes or the ignored violin while the piano was still sounding. Reproduced in the owner's Chrome session with saved positions, 70 BPM, both piano hands, Violin set to Ignore, 70% PDF zoom and both guides on. Reloaded the local update, reopened the saved entry, played measures 5–8, observed the held line and reset playback to the beginning.

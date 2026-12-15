@@ -178,9 +178,9 @@
             <span id="review-loop-label">Loop to review</span>
             <div id="review-loop-options" class="review-loop-options"></div>
         </div>
-        <p id="review-hint">Pause to retry.</p>
+        <p id="review-hint"></p>
         <div class="review-actions">
-            <button type="button" id="retry-practice">Retry</button>
+            <button type="button" id="reset-practice">Reset score</button>
             <button type="button" id="review-history" aria-controls="practice-history">History</button>
             <button type="button" popovertarget="practice-review" popovertargetaction="hide">Close</button>
         </div>
@@ -218,7 +218,7 @@
                                     <button id="pdf-resume-positions" type="button" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
                                     <label><input id="pdf-show-boxes" type="checkbox"> Measure box</label>
                                     <label title="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."><input id="pdf-show-beats" type="checkbox" aria-description="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate." checked> Beat markers &amp; feedback</label>
-                                    <label title="The vertical line follows matched notes."><input id="pdf-show-notes" type="checkbox" aria-description="The vertical line follows matched notes."> Precise note cursor</label>
+                                    <label title="Follows matched notes and rests. A dashed line estimates the position during a rest."><input id="pdf-show-notes" type="checkbox" aria-description="Follows matched notes and rests. A dashed line estimates the position during a rest."> Precise note cursor</label>
                                     <label id="pdf-display-controls">Space above staff
                                         <select id="pdf-scroll-space">
                                             <option value="compact">Compact</option>
@@ -768,7 +768,7 @@
 
                 <div class="tempo-row metro-row">
                     <label class="metro-enable"><input type="checkbox" id="check-metronome"> Metronome</label>
-                    <label for="slider-metro-vol" id="tempo-metro-volume-label" class="tempo-label metro-volume-label">Volume</label>
+                    <label for="slider-metro-vol" id="tempo-metro-volume-label" class="tempo-label metro-volume-label" title="Controls both the metronome and count-in">Click volume</label>
                     <input type="range" id="slider-metro-vol" min="0" max="100" value="25">
                     <div class="value-suffix-group">
                         <input type="number" id="val-metro-vol" value="25" min="0" max="100" class="num-input"><span></span>
@@ -793,6 +793,13 @@
                         <div id="tempo-midiout-metronome-hint" class="tempo-inline-note">Uses GM percussion on the selected MIDI Out device.</div>
                     </div>
                 </details>
+
+                <div class="tempo-divider"></div>
+                <div class="tempo-count-in" role="group" aria-labelledby="count-in-label">
+                    <span class="tempo-label" id="count-in-label">Count-in</span>
+                    <label><input type="checkbox" id="check-play-countin" checked> Play</label>
+                    <label><input type="checkbox" id="check-resume-countin" checked> Resume</label>
+                </div>
             </div>
         </fieldset>
     </div>

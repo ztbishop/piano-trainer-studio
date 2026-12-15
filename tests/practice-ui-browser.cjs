@@ -56,6 +56,12 @@ async function checkCompactMenus(browser, errors) {
     await fits('audio-popup');
     await click('btn-more');
     await click('btn-more-tempo');
+    assert(await el('check-play-countin').isChecked());
+    assert(await el('check-resume-countin').isChecked());
+    // Measure both controls in the same frame while the menu slides into place.
+    const [playY, resumeY] = await page.locator('.tempo-count-in input').evaluateAll(
+        controls => controls.map(input => input.getBoundingClientRect().y));
+    assert(Math.abs(playY - resumeY) < 1, 'Count-in choices fit on one line');
     await el('check-metronome').check();
     await expand('metronome-options');
     await fits('tempo-popup');
@@ -63,7 +69,12 @@ async function checkCompactMenus(browser, errors) {
     const label = await el('tempo-metro-volume-label').boundingBox();
     assert(toggle.x + toggle.width < label.x, 'Metronome and Volume labels do not overlap');
     await el('check-metronome').uncheck();
+    assert(await el('metronome-options').isVisible());
+    assert(await el('slider-metro-vol').isEnabled());
+    await el('check-play-countin').uncheck();
+    await el('check-resume-countin').uncheck();
     assert(await el('metronome-options').isHidden());
+    assert(await el('slider-metro-vol').isDisabled());
     await page.close();
 }
 
@@ -165,9 +176,11 @@ async function main() {
         assert.match(await el('review-setup').innerText(), /96 BPM · 80% speed · Loop 1–2/);
         assert.equal(await el('review-accuracy').innerText(), '0%');
         assert.equal(await el('review-wrong').innerText(), '1');
-        assert.equal(await el('retry-practice').innerText(), 'Retry loop');
-        await el('retry-practice').click();
-        await page.waitForFunction(() => AppState.isPlaying && !AppState.score.wrong);
+        assert.equal(await el('reset-practice').innerText(), 'Reset loop');
+        await el('reset-practice').click();
+        assert.deepEqual(await page.evaluate(() => [AppState.isPlaying, playbackStartPending,
+            AppState.score.wrong, osmd.cursor.Iterator.CurrentMeasureIndex]), [false,false,0,0]);
+        assert(await el('check-looper').isChecked());
         assert.equal(await samples(), 30);
         await el('btn-reset').click();
         await el('btn-more').click();

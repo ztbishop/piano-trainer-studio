@@ -764,6 +764,7 @@ function enforceLooperBounds(followStart = false) {
     const current = osmd.cursor.Iterator.CurrentMeasureIndex + 1;
     
     if (followStart || current < minLoop || current > maxLoop) {
+        AppState.resumePending = false;
         osmd.cursor.reset();
         while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < minLoop - 1) {
             osmd.cursor.Iterator.moveToNext();
