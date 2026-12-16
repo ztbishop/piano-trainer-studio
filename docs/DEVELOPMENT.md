@@ -10,6 +10,18 @@ Run `node tests/score-collection-browser.cjs "path/to/scores" "new-report.jsonl"
 
 Each score uses the default practice selection. The runner walks the OSMD iterator, records the first 100 measure visits and checks tempo validity. It sends eligible optional pitches and every whole-number target through a simulated Web MIDI input in Realtime, advancing the score directly between steps. It checks the centers of actual green hits and separately painted red misses against individual VexFlow SVG paths within one CSS pixel, including repeat visits. It also looks for extra circles. TAB digits and unavailable paths are counted separately. The [written onset comparison](../tests/osmd-onset-audit-browser.cjs) uses the loaded XML, including the conversion output for GP. Its differences and unsupported inputs are independent of replay status. A clean replay cannot prove correct import, intended repeat order, physical latency or audible timing.
 
+### Score import and MIDI recheck
+
+The second December 16 run opened 1,540 of the same 1,548 files. The five unmarked UTF-16LE MuseScore exports and MozaChloSample.mxl now open. The [import regression](../tests/score-import-compat-browser.cjs) checks the bytes delivered to OSMD, recovery of the declared big-endian root, saved source identity and failed replacements. The initial run below remains the comparison baseline.
+
+LilyPond 01d previously waited for MIDI 58.5. All four scores with fractional pitches finished Wait in isolated Chrome after the fix. They kept 34 microtonal notes in the engraving and accepted the other 14 attacks with zero errors. The [mixed chord test](../tests/fractional-pitches-browser.cjs) exercises Wait, Follow and Realtime, including a deliberately wrong neighboring key. The collection report counts unsupported written pitches separately from impossible grading targets. This includes eight out-of-range visits in two converted high-pitch files.
+
+All 65,770 required inputs earned credit, 461 optional inputs added no errors and 152 files had no targets. All 64,990 measured notehead visits passed the green and red placement checks, including 6,326 repeat visits, 6,008 with accidentals and 2,018 with dots. The same 135 visits with measure-repeat signs lacked measurable heads. The scan also excluded 1,362 TAB digits.
+
+The 13 independent XML flags comprise five staff or voice identity differences, two backups before the bar start, two inconsistent rest lengths and four conflicts between duration and tuplet notation. These scores passed input replay. The flags do not establish a scheduler error. The comparison could not evaluate 64 other files.
+
+Eight inputs still fail. Three GP probes have unsupported headers. LilyPond 13a exceeds the supported key range, 33e uses invalid octave shifts and 33j connects dotted quarters with tremolo beams rejected by VexFlow. MuseScore testInvalidTimesig has an invalid meter and testOctaveShift requests a size 22 shift. These five notation errors now explain the relevant limit. The app preserves the prior score and does not rewrite the music to force rendering.
+
 ### December 16, 2026 collection run
 
 | External collection | Files | Opened | Graded inputs | Head visits checked |

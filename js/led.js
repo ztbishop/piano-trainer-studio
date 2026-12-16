@@ -1158,7 +1158,9 @@ function getPlayerPlayableRange() {
 
 function isMidiInPlayerRange(midi) {
     const range = getPlayerPlayableRange();
-    return Number(midi) >= range.minMidi && Number(midi) <= range.maxMidi;
+    // Microtones remain in the engraving but have no matching piano key.
+    const value = Number(midi);
+    return Number.isInteger(value) && value >= range.minMidi && value <= range.maxMidi;
 }
 
 function isCurrentOutOfRangeScoreNote(midi) {

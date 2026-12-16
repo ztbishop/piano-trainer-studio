@@ -33,6 +33,14 @@ Object.assign(context,{getSelectedMidiOutOutput:()=>({}),getMidiOutStatus:base=>
  sendMidiOutNoteOn(){ons++;return true;},sendMidiOutNoteOff(){offs++;},playScheduledPlaybackNote(){}});
 vm.runInContext(section('function schedulePlaybackForDestinations(', '// MIDI access,'),context);
 context.schedulePlaybackForDestinations(60,100,100,{toMidiOut:true});const oldOff=[...timers.values()];context.cancelPlaybackRun();context.schedulePlaybackForDestinations(60,100,100,{toMidiOut:true});oldOff.forEach(fn=>fn());assert.equal(offs,0);drain();assert.equal(ons,2);assert.equal(offs,1);
+// Never substitute a neighboring key for an unrepresentable score pitch.
+// Valid accompaniment can extend beyond the 88-key practice range.
+const local=[],midiOut=[];
+context.playScheduledPlaybackNote=midi=>local.push(midi);
+context.sendMidiOutNoteOn=midi=>{midiOut.push(midi);return true;};
+for(const m of [0,60.5,61,61.5,127,-1,128,NaN])
+ context.schedulePlaybackForDestinations(m,100,100,{toLocalAudio:true,toMidiOut:true});
+drain();assert.deepEqual(local,[0,61,127]);assert.deepEqual(midiOut,local);
 // Actual Wait/Follow advance callbacks must not advance the next run's cursor.
 Object.assign(context, {
  Tone: { now: () => 0 }, FOLLOW_ME_MIN_WAIT_RATIO: 0.6,

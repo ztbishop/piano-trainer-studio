@@ -25,7 +25,7 @@ function replay() {
     if (!svg?.querySelector('path') || !sheet?.SourceMeasures.length) throw Error('No rendered score');
     if (AppState.mode !== 'realtime' || !AppState.feedbackEnabled || !probe.onmidimessage) throw Error('Missing input or feedback');
     const result = {measures:sheet.SourceMeasures.length, steps:0, visits:0, route:[], targets:0,
-        hidden:0, graces:0, optionalPlayed:0, nonMidi:0, badTempo:0,
+        hidden:0, graces:0, optionalPlayed:0, nonMidi:0, unsupportedPitches:0, badTempo:0,
         checked:0, repeated:0, accidentals:0, dotted:0, shifted:0, unavailable:0, tab:0, missing:0,
         extraMarkers:0, examples:[]};
     const seen = new Set();
@@ -101,6 +101,10 @@ function replay() {
             const bpm=currentStepBpm();
             if (!Number.isFinite(bpm) || bpm<=0) result.badTempo++;
             const entries=it.CurrentVoiceEntries || [];
+            // Count written attacks separately from impossible grading targets.
+            for (const entry of entries) for (const note of entry.Notes || []) {
+                if (isRenderableAttackNote(note) && !valid(note.halfTone+12)) result.unsupportedPitches++;
+            }
             const ctx=AppState.currentExpectedContext={measureIndex:bar,timestamp,
                 enrolledTime:it.CurrentEnrolledTimestamp?.RealValue,inputStart:performance.now()};
             buildExpectedNotesFromEntries(entries,bar,timestamp);

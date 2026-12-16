@@ -10,9 +10,11 @@ Desktop file drops into the empty notation pane use the same selection path as *
 | --- | --- |
 | `.png`, `.jpg`, `.jpeg`, `.webp` | Open, attach, drop or paste images. [Prepare sheet music](COMPANION_PDF.md#photos-and-scans) makes one local PDF. Only that PDF goes through the normal attachment and backup flow. |
 | `.pdf` | Open File or a drop into empty notation offers confirmed desktop Audiveris conversion to MXL. A PDF can also be attached to the current digital score. The ordinary digital-score picker and attachment instructions are available when conversion is unavailable. |
-| `.xml`, `.musicxml` | Text MusicXML; normal OSMD load |
+| `.xml`, `.musicxml` | Text MusicXML. Detect UTF-16 from the byte order mark or the opening XML declaration bytes before reading text. |
 | `.mxl` | Original compressed `ArrayBuffer`/binary payload for OSMD; separate XML extraction for assignment/transpose and current-source expression metadata |
 | `.mid`, `.midi`, `.mscz`, `.mscx`, `.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gtp`, `.ptb` | `MidiImport.convertFileToScore()` lazily loads bundled webmscore and returns `.musicxml` text |
+
+OSMD always receives the original MXL first. If OSMD rejects it as unreadable MusicXML and the archive's declared root is big-endian UTF-16, the importer retries with that exact root decoded directly. This recovery leaves the original archive in storage. An older plain XML entry saved with damaged text needs a fresh import from the original file.
 
 Conversion runs locally with [webmscore 1.2.1](../assets/vendor/webmscore/SOURCE.md). Even a supported file can fail to convert. Check rhythms, hands and repeats against the original. MIDI files can lack the composer's engraving or hand assignments.
 

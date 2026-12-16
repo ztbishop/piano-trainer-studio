@@ -1092,6 +1092,15 @@ function getScoreDisplayTitle(fileName = '', fallback = 'Untitled Score') {
     return base.replace(/\.(musicxml|xml|mxl)$/i, '').trim() || fallback;
 }
 
+// XML declarations identify byte order even when an exporter omits the BOM.
+// ASCII files can also *claim* UTF-16. Only trust the actual byte signature.
+function utf16XmlEncoding(bytes) {
+    if ((bytes[0] === 0xfe && bytes[1] === 0xff) ||
+        (bytes[0] === 0 && bytes[1] === 60 && bytes[2] === 0 && bytes[3] === 63)) return 'utf-16be';
+    if ((bytes[0] === 0xff && bytes[1] === 0xfe) ||
+        (bytes[0] === 60 && bytes[1] === 0 && bytes[2] === 63 && bytes[3] === 0)) return 'utf-16le';
+}
+
 function readScoreFile(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1105,8 +1114,10 @@ function readScoreFile(file) {
             });
         };
 
-        if ((file.name || '').match(/\.(mxl)$/i)) reader.readAsArrayBuffer(file);
-        else reader.readAsText(file);
+        if (/\.mxl$/i.test(file.name)) reader.readAsArrayBuffer(file);
+        else file.slice(0, 4).arrayBuffer().then(prefix => {
+            reader.readAsText(file, utf16XmlEncoding(new Uint8Array(prefix)));
+        }).catch(reject);
     });
 }
 
@@ -1232,7 +1243,7 @@ async function inflateZipEntryData(compressedBytes, compressionMethod) {
     return new Uint8Array(inflatedBuffer);
 }
 
-async function extractZipEntryText(arrayBuffer, entry) {
+async function extractZipEntryText(arrayBuffer, entry, sourceInfo) {
     const bytes = new Uint8Array(arrayBuffer);
     const localSignature = 0x04034b50;
     const localOffset = entry.localHeaderOffset;
@@ -1247,6 +1258,13 @@ async function extractZipEntryText(arrayBuffer, entry) {
     const dataEnd = dataStart + entry.compressedSize;
     const compressedBytes = bytes.slice(dataStart, dataEnd);
     const inflatedBytes = await inflateZipEntryData(compressedBytes, entry.compressionMethod);
+    // OSMD 3.0.0 decodes a UTF-16BE root as little-endian and rejects it before
+    // onXMLRead. Leave extraction and saved identities for other archives alone.
+    if (utf16XmlEncoding(inflatedBytes) === 'utf-16be') {
+        const xml = new TextDecoder('utf-16be', {fatal:true}).decode(inflatedBytes);
+        if (sourceInfo) sourceInfo.utf16be = true;
+        return xml;
+    }
     return new TextDecoder('utf-8').decode(inflatedBytes);
 }
 
@@ -1278,7 +1296,7 @@ function chooseMusicXmlEntry(entries, containerPath = '') {
     })[0];
 }
 
-async function extractMusicXmlFromMxl(rawData) {
+async function extractMusicXmlFromMxl(rawData, sourceInfo) {
     const arrayBuffer = await rawDataToArrayBuffer(rawData);
     if (!arrayBuffer) return null;
 
@@ -1301,7 +1319,8 @@ async function extractMusicXmlFromMxl(rawData) {
         throw new Error('Could not find the embedded MusicXML inside this MXL file.');
     }
 
-    return await extractZipEntryText(arrayBuffer, xmlEntry);
+    // An inferred fallback entry may differ from the root OSMD tried to open.
+    return await extractZipEntryText(arrayBuffer, xmlEntry, xmlEntry.fileName === containerPath ? sourceInfo : null);
 }
 
 async function getCanonicalMusicXmlForTranspose(rawData, { fileName = 'Untitled Score', fileType = 'xml' } = {}) {
@@ -1405,6 +1424,23 @@ function combineOpeningGrandStaffClefs(xml) {
     return changed ? new XMLSerializer().serializeToString(document) : xml;
 }
 
+// Explain renderer rejections without rewriting pitches, meter or beam groups.
+function scoreNotationError(error, xml) {
+    const reason = String(error);
+    if (reason.includes('BadKeySignature')) return 'The notation reader cannot display this key signature. Check the key changes in the source score.';
+    if (reason.includes('BadTimeSignature')) return 'The notation reader cannot display this time signature. Check the beats and beat type in the source score.';
+    if (reason.includes('Beams can only be applied to notes shorter than a quarter note')) {
+        return 'The notation reader cannot display beams on quarter notes or longer notes. Check the beaming and tremolo markings in the source score.';
+    }
+    if (reason === 'ArgumentOutOfRangeException' && xml?.includes('<octave-shift')) {
+        const score = new DOMParser().parseFromString(xml, 'application/xml');
+        for (const shift of score.querySelectorAll('direction-type > octave-shift[size]')) {
+            const size = Number(shift.getAttribute('size'));
+            if (size !== 8 && size !== 15) return 'The notation reader supports octave shifts of size 8 or 15. Check the octave markings in the source score.';
+        }
+    }
+}
+
 // Count preparation as well as rendering. Reads, conversion and library lookup can
 // all yield while the notation pane still looks empty.
 let activeScoreLoads = 0;
@@ -1412,6 +1448,7 @@ let activeScoreLoads = 0;
 async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
     window.HandPreview?.cancel();
     activeScoreLoads++;
+    let sourceMusicXml;
     try {
         const replacement = AppState.currentScoreData != null ? prepareReplacement() : null;
         const renderer = replacement?.renderer || osmd;
@@ -1438,13 +1475,20 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
 
         const osmdLoadPayload = getOsmdLoadPayload(osmdSourceRawData, fileType, fileName);
         // Use the current source for expression timing, ornaments and ties, including after transposition.
-        let sourceMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
+        const sourceInfo = {};
+        sourceMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
         if (!sourceMusicXml && String(fileType).toLowerCase() === 'mxl') {
-            try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
+            try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData, sourceInfo); }
             catch (_) { /* Parsed OSMD metadata remains the fallback. */ }
         }
         try {
-            await renderer.load(osmdLoadPayload);
+            await renderer.load(osmdLoadPayload).catch(error => {
+                // Always try the original archive first. Recover only its declared
+                // UTF-16BE root, never converter output or a different ZIP entry.
+                if (sourceInfo.utf16be && sourceMusicXml?.trimStart().startsWith('<') &&
+                    error?.message?.includes('The file is not MusicXML')) return renderer.load(sourceMusicXml);
+                throw error;
+            });
         } catch (cause) {
             // OSMD can interpret a short malformed XML file as a URL and report an unrelated HTTP error.
             throw new Error('The score could not be read. Try a fresh MusicXML or MXL export.', { cause });
@@ -1514,6 +1558,8 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             });
         }
     } catch (err) {
+        const message = scoreNotationError(err?.cause || err, sourceMusicXml);
+        if (message) err = new Error(message, {cause:err});
         console.error('OSMD Load Error:', err);
         if (notifyOnError) alert(err?.message || 'Error loading score file.');
         throw err;
@@ -2872,7 +2918,9 @@ function sendMidiOutNoteOff(midi, output = getSelectedMidiOutOutput(), status = 
 }
 
 function schedulePlaybackForDestinations(midi, durationMs, velocity = 100, options = {}) {
-    if (!Number.isFinite(midi) || midi < 0) return;
+    // The sampler and MIDI port both need a discrete note. Accompaniment
+    // may still use valid pitches beyond the player's keyboard.
+    if (!Number.isInteger(midi) || midi < 0 || midi > 127) return;
     if (durationMs <= 0) return;
 
     if (options.toLocalAudio) {
