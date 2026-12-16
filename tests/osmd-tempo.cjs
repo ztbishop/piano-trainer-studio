@@ -16,14 +16,15 @@ function fixture(bpm) {
     const measure = {TempoInBPM:bpm, ActiveTimeSignature:{Numerator:2, Denominator:4}};
     const sheet = {HasBPMInfo:true, SourceMeasures:[measure]};
     const it = {CurrentMeasureIndex:0, CurrentBpm:bpm, CurrentTempoChangingExpression:{PlaybackTempoInBpm:bpm}};
-    const state = {mode:'wait', isPlaying:true, countInActive:false, baseBpm:bpm, speedPercent:1};
+    const state = {mode:'wait', isPlaying:true, countInActive:false, baseBpm:bpm, speedPercent:1,
+        waitTempo:{baseBpm:bpm,bpm}};
     const clicks = [], timers = new Map();
     let now = 0, id = 0;
     const ctx = vm.createContext({
         AppState:state, osmd:{Sheet:sheet, cursor:{Iterator:it}},
-        Tone:{now:() => now / 1000, Transport:{bpm:{}}},
+        Tone:{now:() => now / 1000, Transport:{bpm:{value:bpm}}},
         document:{getElementById:key => ({checked:key === 'check-metronome'})},
-        speedSlider:{}, speedInput:{}, bpmInput:{},
+        speedSlider:{}, speedInput:{}, bpmInput:{value:Math.round(bpm)},
         playMetronomeClick(accent) { clicks.push({at:now, count:state.countInActive, accent}); },
         setTimeout(fn, delay) { timers.set(++id, {fn, at:now + delay}); return id; },
         clearTimeout(key) { timers.delete(key); }
@@ -63,19 +64,19 @@ function fixture(bpm) {
     return {ctx, sheet, it, state, clicks, until, check, openStep};
 }
 
-test('Wait resumes its quarter-note pulse after a loop count-in at a different tempo', () => {
+test('Wait counts in and resumes at the chosen rate even when the loop starts at a different score tempo', () => {
     const f = fixture(80.5);
     f.ctx.startWaitModeMetronome(0);
     f.until(300);
     // Loop to a 160 BPM opening. The pending old click falls during the count.
     f.it.CurrentBpm = f.it.CurrentTempoChangingExpression.PlaybackTempoInBpm = 160;
     f.ctx.doCountInAndStart(f.openStep);
-    f.until(1900);
+    f.until(3300);
     assert.deepEqual(f.clicks.map(c => c.count), [false,true,true,false,false,false]);
-    f.check([0,300,675,1050,1425,1800], [true,true,false,true,false,true]);
+    f.check([0,...[0,1,2,3,4].map(i => 300 + i * 60000 / 80.5)], [true,true,false,true,false,true]);
 });
 
-test('Wait keeps the pending click through rapid tempo changes and uses the new BPM from that click', () => {
+test('Wait holds the selected BPM through score changes until a manual edit', () => {
     const f = fixture(120);
     f.ctx.startWaitModeMetronome(0);
     for (const [time,bpm] of [[75,114.8],[200,110],[325,105],[450,100],[700,150]]) {
@@ -83,15 +84,30 @@ test('Wait keeps the pending click through rapid tempo changes and uses the new 
         f.it.CurrentBpm = f.it.CurrentTempoChangingExpression.PlaybackTempoInBpm = bpm;
         f.openStep();
         assert.equal(f.state.baseBpm,bpm);
-        assert.equal(f.ctx.Tone.Transport.bpm.value,bpm);
-        assert.equal(f.ctx.bpmInput.value,Math.round(bpm));
+        assert.equal(f.ctx.Tone.Transport.bpm.value,120);
+        assert.equal(f.ctx.bpmInput.value,120);
     }
     f.until(1600);
-    f.check([0,500,1100,1500], [true,false,true,false]);
+    f.check([0,500,1000,1500], [true,false,true,false]);
     // A manual edit still restarts the click at the selected speed.
     f.ctx.updateTempo('percent',50);
-    f.until(2450);
-    f.check([0,500,1100,1500,1600,2400], [true,false,true,false,true,false]);
+    f.until(2650);
+    f.check([0,500,1000,1500,1600,2600], [true,false,true,false,true,false]);
+});
+
+test('A Wait loop count-in owns a coincident beat without silencing the preceding hold', () => {
+    const f = fixture(120);
+    f.state.loopCountInEnabled = true;
+    f.state.currentExpectedContext = {waitCountInAtSec:1.01};
+    f.ctx.startWaitModeMetronome(0);
+    f.until(1010);
+    f.ctx.doCountInAndStart(() => {
+        f.state.currentExpectedContext = {};
+        f.openStep();
+    });
+    f.until(2600);
+    f.check([0,500,1010,1510,2010,2510], [true,false,true,false,true,false]);
+    assert.deepEqual(f.clicks.map(c => c.count), [false,false,true,true,false,false]);
 });
 
 test('Unusable iterator tempos fall back to a written value, independently of the last visit', () => {

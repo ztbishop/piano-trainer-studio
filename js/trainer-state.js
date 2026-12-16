@@ -21,6 +21,7 @@ const AppState = {
     zoom: 1.0,
     baseBpm: 120, 
     speedPercent: 1.0,
+    waitTempo: null, // Session-only click setting, independent of played score steps.
     looper: { enabled: false, min: 1, max: 100 },
     hands: { left: 2, right: 1 },
     practice: { left: true, right: true },

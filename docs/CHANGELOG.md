@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Tempo interpretation and Wait click on codex/osmd3
+
+The [tempo checks](OSMD3_RESULTS.md#tempo-on-the-played-route) now cover unmarked endings, coda jumps, pass-specific sound tempos and mixed words and numbers. Wait keeps a steady metronome at the player's selected rate. A loop count-in owns a coincident click. Added whole-score tempo comparisons and simulated MIDI checks. The trainer still controls playback timing, grading and cursor advancement. No release, application version or deployment change.
+
 ## December 16, 2026 — Iterator tempo on codex/osmd3
 
 The [tempo trial](OSMD3_RESULTS.md#iterator-tempo-trial) reads OSMD 3's BPM at each cursor step. The trainer still schedules the beat, takes input and advances the cursor. Mozart measure 34 now changes tempo on the final eighth. Automatic changes preserve the pending Wait click. Added tests for fractional tempos, count-ins, default tempo, speed, resume and a first ending that slows before the repeat. No application version or deployment change.

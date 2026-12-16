@@ -154,7 +154,7 @@
         }
         const hand = selectedHands();
         const label = modes[mode];
-        const tempo = Math.round(baseBpm * speedPercent) + ' BPM';
+        const tempo = Math.round(AppState.waitTempo?.bpm ?? baseBpm * speedPercent) + ' BPM';
         const setup = [label, hand, tempo, Math.round(speedPercent * 100) + '% speed'];
         if (loop) setup.push('Loop ' + loop);
         byId('session-mode').textContent = label;

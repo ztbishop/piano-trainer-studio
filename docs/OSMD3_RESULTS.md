@@ -4,10 +4,43 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 
 ## Decisions and next checks
 
-- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. Resolve the same-pitch staff priority difference and check the tempo interpretation cases below before adoption.
-- **Tempo** — The [iterator tempo trial](#iterator-tempo-trial) corrected the Mozart 34 regression on this branch. Keep the trainer's beat calculations, input gates and step cursor.
+- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. Resolve the same-pitch staff priority difference and check the remaining cases below before adoption.
+- **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
-- **Next** — Check scores with unmarked second endings and tempo words mixed with numeric marks. Investigate printed measure 44 separately. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+- **Next** — Check real editions with pass-specific tempos and nested repeats. Investigate printed measure 44 separately. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Tempo on the played route
+
+December 16, 2026. Compared with `51ee916`. The earlier change fixed the one-tempo-per-measure problem throughout the trainer. Two other problems remained in the [iterator's lookup](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/src/MusicalScore/MusicParts/MusicPartManagerIterator.ts#L597-L630). A lookup by source timestamp can find a marking in an ending the player skipped. A tempo word can produce an estimated BPM even when the file gives no number for it.
+
+[ScoreTempo](../js/score-tempo.js) checks numeric instructions while the existing measure cache walks OSMD's actual route. Playback looks up exceptions at the current visit. There is no extra cursor traversal, playback-time XML parse or change to grading, beam layout or jump duration. [Tempo rules](PRACTICE_ENGINE.md#repeats-meter-ties-and-metronome)
+
+The [six Chrome studies](../tests/osmd-tempo-route-browser.cjs) used independently specified pitches, measure orders and rates. The raw iterator disagreed on 19 of 52 steps. All 52 played rates and reverse seeks now matched. Every Realtime grading window matched the expected duration within 0.01 ms. The simulated MIDI player scored 52 correct and zero wrong in each of Realtime, Wait and Follow. Inputs were cued 32 ms after each step opened, so this checks grading and traversal without measuring independent player drift.
+
+| Study | Raw discrepancy | Verified behavior |
+| --- | --- | --- |
+| Unmarked second ending | Two steps inherited 82 from the first ending | The second ending and next bar hold 132 until 148 |
+| D.S. al Coda | Two steps inherited 164 from skipped music | Restore 132 at the segno and carry 108 into the coda |
+| Words and marks | Five steps took word estimates | Start at 120, retain 140 through Adagio, honor an explicit 156 and convert eighth = 161 to 80.5 |
+| Coincident marks and offsets | Four steps lost a number to a word | Keep the number in either order, convert a dotted quarter, prefer explicit sound, honor playback offsets |
+| Note equation | Four steps used 130 or 260 after Allegro | Double 63 to 126, honor a negative sound offset and read 93.5 without a sound |
+| Pass-specific sound | Both 165 and 153 played on both visits | Play 142, 165, 165, 142, 153, 153 |
+
+The [whole-score audit](../tests/osmd-tempo-audit-browser.cjs) covered five demos, 18 fixtures and the owner's Mozart. All 1,864 steps across 302 measure visits kept the rates from `51ee916`. No invalid BPM occurred. The older measure policy differed on 78 steps, three in the tempo study and 75 in Mozart. All 38 numeric positions had a cursor step. Four in Mozart had no fresh playable attack, including both changes in measure 34. Scanning only new key presses would miss these.
+
+The original Mozart MXL took **6.357 s** in measure 34 against 6.341 s written. Internal measures 46, 79 and 80 retained the previous changes. The full simulated Wait replay scored 1,610 correct, zero wrong across 1,089 steps with the [same grading hash](#owners-mozart-k397). Both repeat studies scored 15/15 in Realtime and Wait and 6/6 in Follow. The slow backward jump took 628 ms against 625 ms expected. The forward ending skip took 498.3 ms against 500 ms.
+
+**Regression checks.** All 18 Node suites, seven browser diagnostics, indexed marker and beam checks, metronome, count-in, Speed Trainer, navigation, transport recovery, MIDI stall, practice UI and history tests passed. Both cached upgrades reopened the saved score, companion PDF, markings, hands, routing and calibration. During concurrent testing the practice transfer test twice saw the history loop button disabled immediately after switching scores. The button was enabled on inspection of both builds and the unchanged test passed twice serially. The cause remains unconfirmed. No history or backup logic changed.
+
+**Rendering sample.** In a serial Chrome run Musette rendered in 101 ms with a 36.5 ms median zoom render and 8.93 MiB JS heap increase. The dense score kept all 4,800 heads with a 316 ms render, 205.5 ms median zoom render and 30.90 MiB increase. Individual zooms reached 569 ms. These samples cannot establish a speed change. The earlier long MIDI stress matrix was not repeated for this adjustment. Physical MIDI, listening, LEDs and tablet use remain open.
+
+**Limits.** The [MusicXML pass list](https://www.w3.org/2021/06/musicxml40/musicxml-reference/data-types/time-only/) is applied only when the original partwise XML maps a sound uniquely by measure and BPM. Duplicate values, unavailable source XML and inconsistent measure counts leave the OSMD sound unrestricted. Nested repeat counters still need representative scores. A synthetic playback offset halfway between two steps was flagged and the next step took the new tempo. Existing sustained notes and ties keep their attack duration. No scheduling event was inserted between steps.
+
+### Wait metronome
+
+In the [simulated MIDI study](../tests/osmd-wait-metronome-browser.cjs), the previous code stretched a 500 ms beat to 996 ms after an automatic change. At 120 BPM, channel 10 gaps now measured 481–503 ms during fast playing, a wrong key, silence and score changes to 80.5 and 180. After manually entering 97 BPM, gaps measured 601–623 ms across a repeat, toggling and Resume. Pause and disabling stopped the click. Input credited seven intended notes and one deliberate mistake. The BPM field and practice summary stayed on the selected tempo. Switching back to Realtime restored the score rate at the selected speed.
+
+A loop test exposed coincident Wait and count-in clicks. Tone rejected the second start and stalled the count-in. The count-in now owns that beat while the loop still waits the full final duration. [Deterministic clock tests](../tests/osmd-tempo.cjs) cover a near collision and a longer hold. [Chrome checks](../tests/osmd-tempo-steps-browser.cjs) exercise the handoff with the real synth muted.
 
 ## Iterator tempo trial
 
@@ -58,7 +91,9 @@ The [same serial MIDI runs](#simulated-midi) used OSMD 3.0.0, Standard piano and
 
 All seven runs finished with the intended grades. Both stress runs peaked at 32 live reds with 1,024 in review. The previous late worker sends did not recur in this sample. Fixed Follow adjusted its clock once by 50 ms. The first early input was group 87 while 86 was still active. In total, 105 groups arrived outside the current target and all received credit. Cued Follow had zero such groups and no clock adjustments. These constant-tempo runs exercise responsiveness and grading. They cannot establish that a new tempo source resolved the previous latency outliers. Physical MIDI, LED and listening tests, real tablet behavior and multi-hour practice remain open.
 
-### Interpretation limits
+### Interpretation limits at 51ee916
+
+The [subsequent route checks](#tempo-on-the-played-route) address the first two findings.
 
 - A separate variation put a 140 BPM mark in the first ending of the 120 BPM repeat study and removed the second ending's mark. On pass two the iterator restored 120 at the repeat, then supplied 140 in the second ending even though the first ending was skipped. The measure field also showed 140. The marked second ending correctly supplied its own 150. The experiment preserves OSMD's interpretation. It does not infer an alternative from the performed route.
 - An unmarked score gave iterator 100 and a words-only Adagio gave 70. With no numeric BPM information the trainer kept 120 in both. With a numeric 140 followed by a bare Adagio in the same bar, OSMD reported 70 at the word and the trainer followed it. Check this behavior against real editions before adoption.
@@ -159,6 +194,11 @@ node tests/osmd-repeat-timing-browser.cjs
 # On the iterator tempo branch, add the original study and slower first ending.
 node tests/osmd-tempo.cjs
 node tests/osmd-tempo-steps-browser.cjs
+node tests/osmd-tempo-route-browser.cjs
+node tests/osmd-tempo-route-browser.cjs wait
+node tests/osmd-tempo-route-browser.cjs follow
+node tests/osmd-wait-metronome-browser.cjs
+node tests/osmd-tempo-audit-browser.cjs
 node tests/osmd-repeat-timing-browser.cjs --slow-ending
 node tests/osmd-render-browser.cjs
 # Optional PT_CONTROL_ORIGIN reads the 1.9.7 fixture record from a separate disposable page.
