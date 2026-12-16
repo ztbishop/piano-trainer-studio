@@ -860,6 +860,7 @@ function enforceLooperBounds(followStart = false) {
         while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < minLoop - 1) {
             osmd.cursor.Iterator.moveToNext();
         }
+        if (!AppState.isPlaying) syncStepTempo();
         osmd.cursor.update();
         handleAutoScroll(true);
     }

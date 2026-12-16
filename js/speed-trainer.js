@@ -29,11 +29,7 @@ window.SpeedTrainer = (() => {
     function end() { run = null; sync(); }
     function startPass() {
         // Count-in needs the written tempo at the loop entrance, including an inherited tempo.
-        const measures = osmd.Sheet.SourceMeasures;
-        let index = osmd.cursor.Iterator.CurrentMeasureIndex;
-        while (index > 0 && !measures[index]?.TempoInBPM) index--;
-        AppState.baseBpm = measures[index]?.TempoInBPM || 120;
-        updateTempo('percent', run.percent);
+        syncStepTempo(run.percent);
         run.startTime = osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue;
         run.partial = false;
         run.finalTime = null;

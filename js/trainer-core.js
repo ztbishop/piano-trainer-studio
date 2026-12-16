@@ -845,8 +845,6 @@ function scheduleNextWaitModeMetronomeTick(referenceTimeSec = null) {
     if (!AppState.isPlaying || AppState.countInActive || AppState.mode !== 'wait') return;
     if (!document.getElementById('check-metronome')?.checked) return;
 
-    const currentRunningBpm = Math.max(1, AppState.baseBpm * AppState.speedPercent);
-    const beatDurationSec = 60 / currentRunningBpm;
     const nowSec = Tone.now();
     const targetTimeSec = Number.isFinite(referenceTimeSec)
         ? Math.max(nowSec, referenceTimeSec)
@@ -864,6 +862,9 @@ function scheduleNextWaitModeMetronomeTick(referenceTimeSec = null) {
         const isDownbeat = waitMetronomeBeatCounter === 0;
         playMetronomeClick(isDownbeat);
 
+        // Preserve the pending pulse through score tempo changes. Use the
+        // latest step's rate for the interval that begins on this click.
+        const beatDurationSec = 60 / Math.max(1, AppState.baseBpm * AppState.speedPercent);
         waitMetronomeBeatCounter = (waitMetronomeBeatCounter + 1) % Math.max(1, waitMetronomeNumerator || 4);
         waitMetronomeNextClickAtSec = targetTimeSec + beatDurationSec;
         scheduleNextWaitModeMetronomeTick(waitMetronomeNextClickAtSec);
@@ -1744,13 +1745,7 @@ function initSongUI() {
         control.max = totalMeasures;
     }
     
-    if (osmd.Sheet.SourceMeasures.length > 0 && osmd.Sheet.SourceMeasures[0].TempoInBPM) {
-        AppState.baseBpm = osmd.Sheet.SourceMeasures[0].TempoInBPM;
-    } else {
-        AppState.baseBpm = 120; 
-    }
-    
-    updateTempo('percent', AppState.speedPercent * 100);
+    syncStepTempo(Math.round(AppState.speedPercent * 100));
     
     const stavesCount = osmd.GraphicSheet.MeasureList[0].length;
     const lhAssign = document.getElementById('assign-lh');
@@ -3333,6 +3328,7 @@ function seekCompanionVisit(step) {
         osmd.cursor.Iterator.moveToNext();
     }
     globalThis.SpeedTrainer?.seek();
+    syncStepTempo();
     osmd.cursor.update();
     clearVisuals();
     handleAutoScroll(true);
@@ -3393,7 +3389,40 @@ function schedulePlaybackFrame(callback) {
     playbackFrames.add(id);
 }
 
+// Read the outgoing step before playbackLoop advances the iterator. A measure's
+// TempoInBPM can already contain the tempo of its final eighth note.
+function currentStepBpm() {
+    const it = osmd.cursor.Iterator;
+    const bpm = it.CurrentBpm;
+    if (osmd.Sheet.HasBPMInfo && Number.isFinite(bpm) && bpm > 0) {
+        // Before the first tempo instruction OSMD supplies its own default (100).
+        return it.CurrentTempoChangingExpression ? bpm : 120;
+    }
+    // Keep the trainer's written/inherited tempo fallback for unmarked scores
+    // and renderers that lack a usable iterator BPM. Never inherit from a seek.
+    const measures = osmd.Sheet.SourceMeasures;
+    for (let index = it.CurrentMeasureIndex; index >= 0; index--) {
+        const written = measures[index]?.TempoInBPM;
+        if (Number.isFinite(written) && written > 0) return written;
+    }
+    return 120;
+}
+
+// Loading a score and starting a training pass also set the speed, even if
+// the new score position happens to have the same BPM as the previous one.
+function syncStepTempo(percent) {
+    const bpm = currentStepBpm();
+    if (bpm === AppState.baseBpm && percent == null) return;
+    AppState.baseBpm = bpm;
+    updateTempo('percent', percent ?? Math.round(AppState.speedPercent * 100), {fromScore:true});
+}
+
 function doCountInAndStart(callback) {
+    // On a loop the previous Wait pulse may still be pending. The first
+    // score step will start a fresh pulse after the count-in.
+    if (AppState.mode === 'wait') stopWaitModeMetronome();
+    AppState.countInActive = true;
+    syncStepTempo();
     const measures = osmd.Sheet.SourceMeasures;
     const measure = measures[osmd.cursor.Iterator.CurrentMeasureIndex];
     const meter = measure?.ActiveTimeSignature || measures[0]?.ActiveTimeSignature;
@@ -3401,11 +3430,9 @@ function doCountInAndStart(callback) {
     const denominator = Math.max(1, Number(meter?.Denominator) || 4);
     // Match the upcoming score beat. Wait ticks independently in quarter notes.
     const quartersPerClick = AppState.mode === 'wait' ? 1 : 4 / denominator;
-    const currentRunningBpm = (measure?.TempoInBPM || AppState.baseBpm) * AppState.speedPercent;
+    const currentRunningBpm = AppState.baseBpm * AppState.speedPercent;
     const beatDurationSeconds = quartersPerClick * 60 / currentRunningBpm;
     let beatCount = 0;
-    
-    AppState.countInActive = true;
 
     function tick() {
         if (!AppState.isPlaying) {
@@ -3470,6 +3497,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
         }
         globalThis.PracticeHistory?.interrupt();
         window.SpeedTrainer.seek();
+        syncStepTempo();
         osmd.cursor.update();
         handleAutoScroll(true);
         clearVisuals();
@@ -3613,6 +3641,7 @@ async function startPlaybackFromToolbar() {
         await ensureLiveAudioReady({ samples: needsSampledPlayback() });
         if (runId !== playbackRunId) return;
 
+        syncStepTempo();
         AppState.isPlaying = true;
         globalThis.CompanionPDF?.setBeatReview(false);
         renderFeedbackOverlay();
@@ -3833,6 +3862,7 @@ function resetPlaybackToLoopStart(fromToolbar) {
     }
     osmd.cursor.update();
     globalThis.SpeedTrainer?.reset();
+    syncStepTempo();
     globalThis.CompanionPDF?.resetBeats();
     handleAutoScroll(fromToolbar);
     AppState.ledPreviewTraversalIndex = -1;
@@ -4047,7 +4077,7 @@ function syncTempoPreviewFromPercent(value) {
     bpmInput.value = previewBpm;
 }
 
-function updateTempo(source, value) {
+function updateTempo(source, value, {fromScore = false} = {}) {
     let newPercent, newBpm;
     const baseBpm = AppState.baseBpm || 120;
 
@@ -4063,10 +4093,10 @@ function updateTempo(source, value) {
     speedInput.value = newPercent;
     bpmInput.value = newBpm;
     AppState.speedPercent = newPercent / 100;
-    Tone.Transport.bpm.value = newBpm;
+    Tone.Transport.bpm.value = fromScore ? baseBpm * AppState.speedPercent : newBpm;
     globalThis.PracticeUI?.sync();
 
-    if (AppState.isPlaying && !AppState.countInActive && AppState.mode === 'wait') {
+    if (!fromScore && AppState.isPlaying && !AppState.countInActive && AppState.mode === 'wait') {
         rebuildWaitModeMetronome(osmd?.cursor?.Iterator?.CurrentMeasureIndex ?? waitMetronomeActiveMeasureIndex);
     }
 }
@@ -4720,10 +4750,7 @@ function playbackLoop(startScoreClock = false) {
     
     const currentMeasure = osmd.Sheet.SourceMeasures[currentMeasureIdx];
     window.CompanionPDF?.position(osmd.cursor.Iterator);
-    if (currentMeasure && currentMeasure.TempoInBPM && currentMeasure.TempoInBPM !== AppState.baseBpm) {
-        AppState.baseBpm = currentMeasure.TempoInBPM;
-        updateTempo('percent', Math.round(AppState.speedPercent * 100));
-    }
+    syncStepTempo();
 
     const previousContext = AppState.currentExpectedContext;
     AppState.currentExpectedContext = {

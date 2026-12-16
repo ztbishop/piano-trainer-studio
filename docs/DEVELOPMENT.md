@@ -94,6 +94,8 @@ December 15, 2026. Isolated Chrome with external requests blocked loaded both gu
 
 ## Metronome timing
 
+On `codex/osmd3`, run `node tests/osmd-tempo.cjs` for the Wait pulse and invalid tempo fallback, then `node tests/osmd-tempo-steps-browser.cjs` for the [two-tempo study](../tests/fixtures/osmd-tempo-steps.musicxml). Repeat `node tests/osmd-repeat-timing-browser.cjs` with and without `--slow-ending`. [Results and Mozart checks](OSMD3_RESULTS.md#iterator-tempo-trial)
+
 December 15, 2026. Run [metronome-browser.cjs](../tests/metronome-browser.cjs) with Playwright and Chrome against a local server. The study starts with four sixteenths and a syncopated passage, then a half note, half rest and full rest. At 180 BPM the old scheduler produced seven clicks in three 4/4 bars. It multiplied offsets within notes by four, so later note changes cancelled beats that had yet to sound.
 
 Chrome recorded four count-in and twelve score clicks on the local synth, then twelve simulated MIDI channel 10 attacks at 80% speed (144 BPM). The Tempo pulse matched the counts. Follow kept all four beats in the silent bar. Wait ticked at the first note and stopped on Pause. The count-in, transport recovery, Speed Trainer, playback lifecycle and loop gate checks also passed. The optional MIDI stall comparison timed out with historical modules on current markup. Running its original page and scripts together reproduced the old result, and all four current cases passed separately.

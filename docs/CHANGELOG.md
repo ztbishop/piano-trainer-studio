@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Iterator tempo on codex/osmd3
+
+The [tempo trial](OSMD3_RESULTS.md#iterator-tempo-trial) reads OSMD 3's BPM at each cursor step. The trainer still schedules the beat, takes input and advances the cursor. Mozart measure 34 now changes tempo on the final eighth. Automatic changes preserve the pending Wait click. Added tests for fractional tempos, count-ins, default tempo, speed, resume and a first ending that slows before the repeat. No application version or deployment change.
+
 ## December 16, 2026 — Indexed feedback on codex/osmd3
 
 The [indexed marker trial](OSMD3_RESULTS.md#indexed-marker-trial) uses the rendered VexFlow head for correct and missed printed notes. The original geometry still decides which target receives credit and supplies fallback positions. Verified the double-sharp correction, forced fallback, same-pitch selection and the Mozart replay. The OSMD 3 timing issue remains open. No application version or deployment change.

@@ -1,9 +1,24 @@
 // Run serially against each complete app on its own PT_TEST_ORIGIN. Chrome
 // audio is muted. Times are sampler requests and MIDI sends, not audible sound.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
+const slowEnding = process.argv.includes('--slow-ending');
+
+function scoreFile() {
+    const fixture = path.join(__dirname,'fixtures/osmd-repeat-timing.musicxml');
+    if (!slowEnding) return fixture;
+    // Slow only the last beat of ending 1. The jump must finish at 96 BPM,
+    // return to 120, and skip to the 150 BPM second ending on the next pass.
+    const note = '<note><pitch><step>B</step><octave>3</octave>';
+    const original = fs.readFileSync(fixture,'utf8');
+    assert.equal(original.split(note).length,2);
+    const xml = original.replace(note, '<direction><direction-type><metronome><beat-unit>quarter</beat-unit>' +
+        '<per-minute>96</per-minute></metronome></direction-type><staff>2</staff><sound tempo="96"/></direction>' + note);
+    return {name:'slow-ending.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)};
+}
 
 // Independent performance script, one row per quarter. [measure, right, left].
 // The pickup is one beat. The E4 tie continuation and rests require no attack.
@@ -95,7 +110,7 @@ function verify(mode, {rows, counts, score}, script) {
         const played = mode === 'wait' ? [] : [left, mode === 'realtime' ? right : null].filter(Number.isFinite);
         for (const dest of ['audio','midi']) assert.deepEqual(row[dest].map(n => n.pitch).sort(),played, dest + ' at ' + i);
         if (i) assert.equal(row.move.bar,bar);
-        assert.equal(row.bpm,bar < 4 ? 120 : 150);
+        assert.equal(row.bpm,slowEnding && i === 4 ? 96 : bar < 4 ? 120 : 150);
         const expected = 60000 / row.bpm;
         if (mode === 'realtime') assert(Math.abs(row.windowMs - expected) < 0.01);
         if (mode !== 'wait') assert.deepEqual(row.clicks.map(c => c.pitch),[i && i % 2 === 0 ? 'C6' : 'G6']);
@@ -107,8 +122,8 @@ function verify(mode, {rows, counts, score}, script) {
             if (row[dest].length && next[dest].length) elapsed[dest] = gap(row[dest][0].ms,next[dest][0].ms);
         }
         if (i === 4 || i === 6) {
-            // The outgoing bass eighth lasts 250 ms. The treble half lasts to
-            // the barline, 500 ms away. The written ending skip spans 1500 ms.
+            // The bass eighth is half the remaining quarter. Neither its length
+            // nor the written gap to the second ending is the jump duration.
             assert.equal(row.firstLength,0.125);
             jumps.push({from:bar, to:next.bar, expectedMs:mode === 'wait' ? 'input' : expected, elapsed});
         }
@@ -130,7 +145,7 @@ async function main() {
             await page.addInitScript(devices,mode);
             await page.goto(origin);
             await page.evaluate(() => window.__PT_READY__);
-            await page.locator('#file-input').setInputFiles(path.join(__dirname,'fixtures/osmd-repeat-timing.musicxml'));
+            await page.locator('#file-input').setInputFiles(scoreFile());
             await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads && typeof keys.onmidimessage === 'function');
             if (mode !== 'wait') {
                 await page.locator('#btn-tempo').click();
