@@ -4,7 +4,8 @@ import {scoreVisits, sourceMeasureLabels} from '../../js/pdf-visits.js';
 
 const fixtures = [
     'feedback-noteheads.musicxml', 'beam-contours.musicxml', 'voice-layers.mxl',
-    'clef-crossings.musicxml', 'tied-phrases.musicxml', 'expressive-unison.musicxml'
+    'clef-crossings.musicxml', 'tied-phrases.musicxml', 'expressive-unison.musicxml',
+    'accidentals-and-dots.musicxml'
 ];
 let scores = [];
 
@@ -143,9 +144,10 @@ const selections = new WeakMap();
 function restorePreview() {
     const item = selections.get(GeometryEngine.getSvg());
     if (!item || !FeedbackDebug.isDebugEnabled() || AppState.isPlaying) return;
-    const {note, bar, staff, row} = item;
+    const {note, bar, staff, row, green} = item;
     FeedbackDebug.compareNotehead(note, getGraphicalNote(note, bar, staff - 1), bar, staff - 1, row.currentAnchor);
     FeedbackDebug.renderStickyDebug();
+    if (green) GeometryEngine.drawFeedbackMarker(row.currentAnchor, true, FeedbackDebug.getDebugGroup());
 }
 document.getElementById('check-debug').addEventListener('change', restorePreview);
 
@@ -156,14 +158,9 @@ async function preview(scoreIndex, rowIndex, green = false) {
     if (!isRenderableAttackNote(note)) throw Error('This source has no feedback target.');
     const staff = getResolvedStaffAssignmentIdFromNote(note);
     const row = inspectors()(note, bar, staff);
-    if (green && row.currentAnchor) {
-        AppState.feedbackEnabled = true;
-        const anchor = GeometryEngine.getNoteAnchor(note, bar, staff - 1);
-        drawFeedbackNote(note.halfTone + 12, true, staff, bar, anchor);
-    }
     FeedbackDebug.setDebugEnabled(true, {logChange: false});
     FeedbackDebug.clearNoteheadComparisons();
-    selections.set(GeometryEngine.getSvg(), {note, bar, staff, row});
+    selections.set(GeometryEngine.getSvg(), {note, bar, staff, row, green});
     restorePreview();
     const anchor = row.directAnchor || row.currentAnchor;
     if (!anchor) return {row, center: null};

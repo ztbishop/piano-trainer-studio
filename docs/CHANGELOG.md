@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — OSMD 3 experiment on codex/osmd3
+
+Recorded the 1.9.7 baseline and evaluated 3.0.0 with the existing feedback resolver. Added whole-score notehead comparison, paired marker previews, MIDI replay, timing and rendering probes. Adapted Book mode, Musette credits, cross-staff slurs, hand colors and saved split-chord choices. The [experiment log](OSMD3_RESULTS.md) records the remaining double-sharp error, changed tempo and staff selection, performance results and separate recommendations. No change to the application version, deployment or releases.
+
 ## December 15, 2026 — v1.62-rc.1
 
 The [release candidate](RELEASE_NOTES.md) brings together layered Salamander playback, hand editing, saved practice loops, companion PDFs, the new demo scores and setup improvements since v1.61. The website and candidate ZIP report 1.62-rc.1. GitHub Latest remains on v1.61. [Device checks before stable release](RELEASE_CHECKLIST.md)

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original diagnostic study dedicated to the public domain (CC0). -->
+<score-partwise version="4.0">
+  <work><work-title>Accidentals and dots</work-title></work>
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+      <note><rest/><duration>3</duration><type>eighth</type><dot/></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration><type>16th</type><stem>up</stem>
+        <notations><articulations><staccato/></articulations></notations></note>
+      <note><pitch><step>A</step><alter>1</alter><octave>4</octave></pitch><duration>6</duration><type>quarter</type><dot/><accidental>sharp</accidental><stem>up</stem>
+        <notations><articulations><accent/></articulations></notations></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type><accidental>natural</accidental><stem>up</stem>
+        <notations><articulations><staccato/></articulations></notations></note>
+      <note><pitch><step>E</step><alter>-1</alter><octave>5</octave></pitch><duration>4</duration><type>quarter</type><accidental>flat</accidental><stem>down</stem>
+        <notations><articulations><staccato/></articulations></notations></note>
+    </measure>
+    <measure number="2">
+      <note><pitch><step>C</step><alter>1</alter><octave>5</octave></pitch><duration>7</duration><type>quarter</type><dot/><dot/><accidental>sharp</accidental><stem>down</stem>
+        <notations><articulations><accent/></articulations></notations></note>
+      <note><chord/><pitch><step>D</step><alter>1</alter><octave>5</octave></pitch><duration>7</duration><type>quarter</type><dot/><dot/><accidental>sharp</accidental><stem>down</stem></note>
+      <note><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><type>16th</type><stem>down</stem>
+        <notations><articulations><staccato/></articulations></notations></note>
+      <note><pitch><step>C</step><alter>2</alter><octave>5</octave></pitch><duration>4</duration><type>quarter</type><accidental>double-sharp</accidental><stem>down</stem></note>
+      <note><pitch><step>B</step><alter>-2</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type><accidental>flat-flat</accidental><stem>up</stem></note>
+    </measure>
+    <measure number="3">
+      <attributes><clef><sign>F</sign><line>4</line></clef></attributes>
+      <note><pitch><step>A</step><alter>-1</alter><octave>2</octave></pitch><duration>6</duration><type>quarter</type><dot/><accidental>flat</accidental><stem>up</stem></note>
+      <note><chord/><pitch><step>B</step><alter>-1</alter><octave>2</octave></pitch><duration>6</duration><type>quarter</type><dot/><accidental>flat</accidental><stem>up</stem></note>
+      <note><pitch><step>F</step><alter>1</alter><octave>3</octave></pitch><duration>2</duration><type>eighth</type><accidental>sharp</accidental><stem>down</stem>
+        <notations><articulations><staccato/></articulations></notations></note>
+      <note><pitch><step>F</step><octave>3</octave></pitch><duration>8</duration><type>half</type><accidental>natural</accidental><stem>down</stem>
+        <notations><articulations><accent/></articulations></notations></note>
+    </measure>
+  </part>
+</score-partwise>

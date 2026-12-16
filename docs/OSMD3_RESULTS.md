@@ -2,11 +2,33 @@
 
 Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Keep the [protected cases and commands](FEEDBACK_AND_OSMD_PLAN.md) with this record. No site, release, application version or production feedback change is authorized by this study.
 
+## Decisions and next checks
+
+- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. The old selector still misses a double sharp. A real tempo regression in Mozart measure 34 and a change in same-pitch staff priority need resolution before adoption.
+- **Feedback** — Keep the engine. Test indexed placement for the drawing of printed attacks independently, including on 1.9.7. It found the intended heads in all four confirmed errors. Preserve the current selection as fallback, separate each printed source, keep the grading anchor independent and retain the clef-aware wrong-note path. Only diagnostics draw the indexed trial. There is no player-facing switch.
+- **Next** — Reproduce the two-tempo bar in a redistributable study. Compare the exact tempo event positions with the measure-level value used at seek, resume and each step. Investigate printed measure 44 separately. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
 ## Builds and method
 
 - **Control** — [v1.62-rc.1](https://github.com/ztbishop/piano-trainer-studio/tree/211c74ffd1f2e6f1bb1db7e04fa35e928e0da06d) from `codex/production`. Only three documentation files differ on the starting main. Served an archive of that commit on 127.0.0.1 port 5686 with the exact LF release bundle from the checkout. Windows archive conversion had added two CR bytes. Verified SHA-256 `8106ef86933153c333e3e8f223b8356a9a26b24579ca6e806f0b9fc951678907`. The original comparison page was kept separately when adding the diagnostic files.
 - **Candidate** — [3.0.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/3.0.0), November 21. GitHub latest release and npm latest agreed. Verified npm SHA-512 and the GitHub asset digest. The npm JS is identical through the final executable byte. GitHub appends a 54-byte source-map comment. Check the [upgrade guide](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/wiki/Upgrading) and [SVG changes](https://opensheetmusicdisplay.org/blog/opensheetmusicdisplay-2-3-0-released-13-faster-rendering-with-dramatically-less-memory/). Recheck merged path selectors, subtitle parsing, cached layout width, hidden staves, cursor restoration and split-chord source order.
 - Windows, Node 24.14.0, Playwright, Chrome 159.0.8154.59. Fresh profiles, no physical devices, muted audio, external requests blocked in the browser tests. No script substitution across builds. Set `PT_TEST_ORIGIN` to each server root without a trailing slash. Use the same test files for both. Run the benchmarks serially.
+- **Revisions** — `1e32ab4` keeps the old renderer with the initial test harness. `148474b` changes only the [pinned distribution and metadata](VENDOR_INVENTORY.md). `9ae0500` adds the compatibility changes. The performance runs used the working candidate as those changes landed. The stress study has neither split chords nor cross-staff slurs. To recover a control, serve a separate archive of the first revision with the latest comparison HTML, audit module and diagnostic fixtures. Keep original line endings identical for score hashes. Do not swap a vendor script into a running page.
+
+## Release review from 1.9.7
+
+Checked all 12 intervening releases including the candidate against GitHub's release records. The risks span several releases.
+
+| Upstream notes | Relevant changes and checks |
+| --- | --- |
+| [1.9.8](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/1.9.8), [1.9.9](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/1.9.9) | Repeats in later movements, grace octave shifts, trill lines, metronome marks and pickup lyrics. Keep ornaments and lyrics out of the marker candidates. |
+| [2.0.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.0.0) | Geometric collision calculations, rerender consistency, unisons, tuplets, cross-staff slurs and optional incremental rendering. Keep full rendering so every head exists for scanning. |
+| [2.1.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.1.0), [2.1.1](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.1.1) | Dotted voices, enharmonic ties, fingering order, repeat text and malformed slurs. |
+| [2.1.2](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.1.2), [2.1.3](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.1.3) | Glyph caching, tuplet duration, measure-local positioning and cursor stability. Leave optional extreme ledger beam adjustments at default. |
+| [2.2.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.2.0), [2.2.1](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.2.1) | Repeat navigation, metric modulation, directions, staggered voices, articulation placement and reflow. Compare actual visits and offsets, including after a resize. |
+| [2.3.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.3.0) | A single path may carry the notehead class directly. Indexed getters support both forms. Hidden notes, repeat counts, ending passes, quarter-note tempo conversion and fractional tempo preservation also changed. The tempo change matters in Mozart. |
+| [2.3.1](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/2.3.1) | Cross-staff beams enabled by default. Check stem attachment and center placement against the current engraving. Raw path counts alone cannot establish a defect. |
+| [3.0.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/3.0.0) | Changed load failures, retained zoom, instance state, array helpers, iterator cloning, hidden staves, second endings and optional automatic beaming. Keep explicit zoom, the existing resize owner and the trainer scheduler. No extra render callback. |
 
 ## Reproduce
 
@@ -24,6 +46,24 @@ node tests/osmd-cross-staff-browser.cjs
 
 Set `PT_TEST_SCREENSHOTS` to a separate output folder per build for screenshots and the notehead JSON. For additional scores, pass local .musicxml, .xml or .mxl paths to `osmd-noteheads-browser.cjs`. Keep private score data and crops local. Open [Feedback comparison](diagnostics/feedback-comparison.html) through the server to inspect individual differences.
 
+For the second scan, set `PT_REFERENCE_AUDIT` to the first `noteheads.json` and pass the same inputs. This rechecks the previously flagged heads even if the two methods now agree. It compares source hashes, measure labels, visits, staff, part, voice, onset, pitch and exclusion counts. Changed sources fail the paired run. Indistinguishable duplicates are counted separately. A flag prompts visual review against the plain crop. Agreement alone cannot prove that both methods picked the right head.
+
+```powershell
+# On both origins. Supply a path to the original score.
+node tests/osmd-noteheads-browser.cjs $mozart
+node tests/osmd-passage-browser.cjs $mozart 30,53,54,55,56,60,69
+# First set PT_TEST_MIDI_TRACE to a new private JSON path on the control.
+# Unset it and point PT_TEST_MIDI_REFERENCE at that trace on the candidate.
+node tests/osmd-midi-score-browser.cjs $mozart
+# Time the bar at zero-based iterator step 342, internal measure 34.
+node tests/osmd-measure-time-browser.cjs $mozart 342 34
+# Check cached scripts, library and settings on two separate starting versions.
+node tests/release-upgrade-browser.cjs $v161Directory
+$env:PT_OSMD_UPGRADE = '1'
+node tests/release-upgrade-browser.cjs $rcDirectory
+Remove-Item Env:PT_OSMD_UPGRADE
+```
+
 ## Baseline log
 
 The eleven isolated suites passed. Chrome passed staff review, layout, score navigation, count-in and metronome. Realtime matched the standalone iterator for backward repeats, both endings, D.S. al Coda and D.C. al Fine. In the [unequal-voice study](../tests/fixtures/osmd-repeat-timing.musicxml), a bass eighth ends before the sustained upper voice. The remaining quarter at 120 BPM lasts 500 ms across both jumps. The score includes a pickup, rests, a tie and a landing tempo of 150 BPM.
@@ -32,8 +72,10 @@ The eleven isolated suites passed. Chrome passed staff review, layout, score nav
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 1.9.7, 3 → 2 | 504.2 | 504.5 | 501.3 | 503.2 | 498.7 |
 | 1.9.7, 2 → 4 | 507.0 | 503.9 | 509.3 | 506.9 | 509.3 |
+| 3.0.0, 3 → 2 | 509.6 | 510.3 | 509.3 | 509.0 | 498.7 |
+| 3.0.0, 2 → 4 | 507.0 | 503.3 | 509.3 | 506.3 | 498.7 |
 
-Intervals in milliseconds, Realtime. Wait credited 15/15 and Follow 6/6. The cued player attacks after 35 ms. Wait advanced after 46.9 and 54.9 ms. Follow opened the next targets after 494.9 and 505.9 ms. Accompaniment in Follow waits for the right hand.
+Intervals in milliseconds, Realtime. On both builds Realtime and Wait credited 15/15 and Follow 6/6. The cued player attacks after 35 ms. Wait advanced after 46.9 and 54.9 ms on the control, 47.6 and 50.1 ms on the candidate. Follow opened the next targets after 494.9 and 505.9 ms versus 501.9 and 503.7 ms. Accompaniment in Follow waits for the right hand. Audio times measure sampler requests. Listening and hardware synchronization remain open.
 
 ## Simulated MIDI
 
@@ -47,8 +89,25 @@ Chrome at 1280 × 820, Debug off. Realtime and Wait use 64 measures at 180 BPM, 
 | 1.9.7 | Wait on | 3072 / 1 | 0.6 → 0.3 | 0.3 → 0.2 | 18.4 → 10.3 | 58.3 |
 | 1.9.7 | Follow fixed | 384 / 1 | 1.7 → 1.2 | 0.1 → 0 | 10.9 → 10.1 | 58.3 |
 | 1.9.7 | Follow cued | 384 / 1 | 1.4 → 1.2 | 0.3 → 0.3 | 9.0 → 11.1 | 33.4 |
+| 1.9.7 | Realtime on, each, repeat | 3064 / 1032 | 0.8 → 1.1 | 0.5 → 6.3 | 13.4 → 29.3 | 58.2 |
+| 3.0.0 | Realtime on | 3069 / 4 | 0.4 → 0.4 | 0.1 → 0.1 | 12.2 → 8.5 | 58.4 |
+| 3.0.0 | Realtime off | 3066 / 7 | 0.3 → 0.2 | 0.1 → 0.1 | 13.9 → 6.1 | 41.8 |
+| 3.0.0 | Realtime on, each | 3064 / 1032 | 0.9 → 0.5 | 0.3 → 0.2 | 11.2 → 9.9 | 58.3 |
+| 3.0.0 | Wait on, incomplete | 3060 / 12 | 0.5 → 0.4 | 0.2 → 0.2 | 12.5 → 12.2 | 58.3 |
+| 3.0.0 | Follow fixed | 384 / 1 | 1.3 → 0.3 | 0.3 → 0.3 | 13.1 → 4.9 | 41.7 |
+| 3.0.0 | Follow cued | 384 / 1 | 1.5 → 1.2 | 0.3 → 0.2 | 10.5 → 8.6 | 41.8 |
+| 3.0.0 | Realtime on, repeat | 3064 / 9 | 1.0 → 0.5 | 0.5 → 0.3 | 13.9 → 13.0 | 83.3 |
+| 3.0.0 | Realtime off, repeat | 3069 / 4 | 0.7 → 0.4 | 0.6 → 0.4 | 11.8 → 10.2 | 74.9 |
+| 3.0.0 | Realtime on, each, repeat | 3059 / 1037 | 1.3 → 1.0 | 0.4 → 1.1 | 33.5 → 26.3 | 66.6 |
+| 3.0.0 | Wait on, repeat | 3072 / 1 | 0.6 → 0.5 | 0.2 → 0.2 | 23.7 → 8.8 | 83.4 |
+| 3.0.0 | Follow fixed, repeat | 384 / 1 | 2.8 → 0.6 | 0.4 → 0.4 | 13.3 → 11.1 | 75 |
+| 3.0.0 | Realtime on, third run | 3060 / 13 | 1.0 → 0.6 | 2.0 → 1.8 | 23.9 → 34.2 | 83.3 |
 
-All six control runs completed with the intended grades and no attacks outside the target group. In the first stress run the live maximum was 32 reds. All 1,024 appeared at completion. A large frame gap occurred despite 7.7 ms maximum MIDI delivery delay, 4.7 ms maximum chord handling and no missing credits. Its cause is unknown.
+The first six control runs completed with the intended grades and no attacks outside the target group. In the first stress run the live maximum was 32 reds. All 1,024 appeared at completion. A large frame gap occurred despite 7.7 ms maximum MIDI delivery delay, 4.7 ms maximum chord handling and no missing credits. Its cause is unknown. On repeat the frame gap shrank but the player sent three groups late in measure 63, missing eight pitches. Peak live reds were 38 with 1,030 review markers.
+
+On 3.0.0 the first three Realtime runs missed groups in measures 63, 15 and 49 respectively. Worker timestamps put the missed attacks beyond their deadlines even with feedback disabled. The stress run reached 35 live reds and 1,027 review markers. The first Wait run fell out of step at group 121 (target 120), opening only 1,021 of 1,024 groups. Fixed Follow rebased by 106 ms and still credited all required notes, including early input. Cued Follow stayed on the correct target. The benchmark reports a successful process exit even if grading or completion differs. Read the JSON.
+
+The last four runs followed the functional tests. Wait finished with all expected credits. Follow again had early groups with correct final grades. Across the seven candidate Realtime runs, all 53 uncredited pitches in 19 groups had worker send timestamps outside their windows. The second stress run peaked at 38 live reds and 1,033 in review. Chord processing showed no consistent end-of-run growth. Late sends also occurred on the old renderer, but were more frequent across the candidate runs. The runs were sequential and machine load varied. The cause of the worker delays and the incomplete Wait run remains open. Repeat on a quiet machine with alternating builds and independently timestamped hardware before claiming equivalent latency.
 
 ## Rendering and heap
 
@@ -58,24 +117,66 @@ Each score starts on a fresh page at 1280 × 820. The first render is timed insi
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 1.9.7 | Musette MXL, 243 heads | 403 / 186 | 132.5 | 255 | 2849 | 6.89 |
 | 1.9.7 | Dense, 4800 heads | 2098 / 1514 | 1436 | 1667 | 35076 | 29.59 |
+| 3.0.0 | Musette MXL, 243 heads | 328 / 111 | 52 | 186 | 2219 | 8.61 |
+| 3.0.0 | Dense, 4800 heads | 826 / 345 | 198 | 440 | 20876 | 29.36 |
+
+The dense score rendered much faster and used about 40% fewer SVG descendants. Retained JS heap was similar on that score and higher on Musette. This is one run per score and build. It does not establish a general memory saving.
 
 ## Whole-score comparison
 
-Auto-fit, standard spacing, 1100 px frame, 100% zoom. Every attack is counted once by source identity with visits attached. All 494 eligible attacks compared on 1.9.7. The six fixtures contributed 15, 21, 39, 48, 12 and 2, respectively, in the order shown in [the scan](diagnostics/notehead-audit.mjs). Musette, Five White Keys, C Major Scale, C Major Chords and Expressive Playback Demo contributed 241, 24, 30, 30 and 32. There were 43 exclusions, no unavailable mappings and no candidate fallback. One deliberately missing mapping was counted separately in the test.
+Auto-fit, standard spacing, 1100 px frame, 100% zoom. Every attack is counted once by source identity with visits attached. The seven fixtures contributed 15, 21, 39, 48, 12, 2 and 13, respectively, in the order shown in [the scan](diagnostics/notehead-audit.mjs). Musette, Five White Keys, C Major Scale, C Major Chords and Expressive Playback Demo contributed 241, 24, 30, 30 and 32. The supplied Mozart file was scanned separately.
 
-Two discrepancies were confirmed against unmarked ink. Both are wrong sibling heads in [Feedback noteheads](diagnostics/fixtures/feedback-noteheads.musicxml), part P1, staff 1, voice 1, first attack, pass 1. Orange is current, cyan indexed. Coordinates use root SVG units and zero-based chord indices.
+| Per build | Compared / eligible | Excluded | Unavailable | Differences above 1 unit on 1.9.7 | On 3.0.0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seven fixtures and five demos | 507 / 507 | 44 | 0 | 3 | 1 |
+| Mozart K.397 | 1516 / 1516 | 315 | 0 | 1 | 0 |
+
+The paired reports had no changes in source groups or exclusion counts. One duplicated identity in the first fixture was left unpaired. Neither scan needed the current geometry fallback. The harness also deliberately removed a mapping and verified the unavailable count. The paired crops draw the same red marker in the isolated debug layer. They are distinct from the passage test using normal red and green feedback.
+
+The first two discrepancies are wrong sibling heads in [Feedback noteheads](diagnostics/fixtures/feedback-noteheads.musicxml), part P1, staff 1, voice 1, first attack, pass 1. Both aligned on 3.0.0. The last two rows show the same error on [Accidentals and dots](diagnostics/fixtures/accidentals-and-dots.musicxml), P1 staff 1 voice 1 at onset 1/2 on pass 1. Orange is current, cyan indexed. Coordinates use root SVG units and zero-based chord indices.
 
 | OSMD | Measure / visit | Note, index | Current | Indexed | ΔX, ΔY | Observation |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.9.7 | 2 / 2 | A4, 0 | 431.26, 287.61 | 419.99, 292.61 | −11.27, +5.00 | [A4 lands on B4](diagnostics/osmd3/1.9.7-A4.png) |
 | 1.9.7 | 3 / 3 | D5, 1 | 667.63, 272.61 | 656.36, 277.61 | −11.27, +5.00 | [D5 lands on E5](diagnostics/osmd3/1.9.7-D5.png) |
+| 1.9.7 | 2 / 2 | C𝄪5, 0 | 644.19, 181.51 | 658.22, 181.51 | +14.03, +0.00 | [Double sharp selected](diagnostics/osmd3/1.9.7-double-sharp.png) |
+| 3.0.0 | 2 / 2 | C𝄪5, 0 | 644.20, 181.51 | 658.23, 181.51 | +14.03, +0.00 | [Double sharp selected](diagnostics/osmd3/3.0.0-double-sharp.png) |
 
-The separate [beam study](diagnostics/fixtures/beam-contours.musicxml) yielded 21 green and 21 red centers per layout. All 16 beamed pitches stayed on their heads, including repeated pitches, and the 1.9.7 score paths and transforms survived painting and clearing. The dotted trill, accent, fingering, lyric and grace passage showed no disagreement. The owner's measure 60 remains unidentified.
+| Existing selector on 3.0.0 | Indexed drawing trial on 3.0.0 |
+| --- | --- |
+| ![Marker on double sharp](diagnostics/osmd3/3.0.0-current.png) | ![Marker on the printed head](diagnostics/osmd3/3.0.0-indexed.png) |
 
-The competing A4 test found a grading risk. At cursor X 199.67, the shifted chord's A4 at 210.95 loses to another part's A4 at 199.68. Indexed centers tie at 199.68 and would select the first part instead. Keep matching on its existing primary anchor during any future marker experiment.
+The separate [beam study](diagnostics/fixtures/beam-contours.musicxml) yielded 21 green and 21 red centers per layout on each build. All 16 beamed pitches stayed on their heads, including repeated pitches, and the score paths and transforms survived painting and clearing. No confirmed landing on an augmentation dot or accent in this corpus. The owner's original measure 60 remains unidentified.
+
+The competing A4 test found a grading risk. At cursor X 199.67 on 1.9.7, the shifted chord's A4 at 210.95 loses to another part's A4 at 199.68. Indexed centers tie at 199.68 and would select the first part. On 3.0.0 the existing resolver itself produces that tie and the unchanged matcher selects staff 1 instead of staff 2. The diagnostic never changes the chosen target within either build. A display-only change must leave the primary matching anchor intact.
 
 ### Owner's Mozart K.397
 
 Original MXL, SHA-256 `4a5703d8cefd6e81498465f984049e17e72c20347de8727d9a6d810a3f074e8a`, 111 measures. Keep the MXL and image crops local. The 1.9.7 scan compared 1,516 attacks, with 277 rests, 26 tie continuations, 11 hidden notes and one grace note excluded. No unavailable mappings or fallbacks.
 
 **Reproduced a staccato error.** Measure and visit 30, first pass, P1 staff 1 voice 1, A4 sixteenth at 7/16, chord index 0. The current center (375.20, 3160.45) is on the staccato dot below the head. The indexed center (375.20, 3150.47) moves by (0.00, −9.99). Verified against the unmarked rendering and XML. This was the sole difference over one unit. No discrepancy in 53–56, 60 or 69 at this layout. This file's measure 60 lacks a trill.
+
+**Beams and reflow.** Used the file picker and ordinary feedback drawing for printed 30, 53–56, 60 and 69. At 1100 → 740 → 1100 px and then 75 → 125 → 100% zoom, each layout yielded 99 green and 99 red markers per build, including repeat visits. Excluded 30 rests, three tie continuations, four hidden/cue and two grace occurrences. The staccato error appeared at initial load and 75% on the control. No differences above one unit in any candidate layout. Painting and clearing preserved all score paths and transforms. On the control the two round trips changed 429 and 448 of 457 beam path strings with maximum marker displacement 17.50 and 15.89 SVG units from the first layout. The five sampled points per beam retained their relative shape within 0.01. On the candidate all 447 tagged beam paths and all marker positions returned unchanged. The transition from bass to treble in measure 53 kept its stems attached in the inspected images.
+
+**MIDI replay.** Wait for Me through the simulated MIDI port, both hands, Standard, 1100 × 900. Recorded the control inputs and replayed those pitches on 3.0.0. Both scored 1,610 correct and zero wrong in 1,023 attack groups across 1,089 iterator steps. The 126 visits included internal jumps 64 → 57, 72 → 65 and 71 → 73. Pause and resume held the 1,053rd credit at internal 57 (printed 55) on pass two. Two additional measures in the file affect printed numbering. All step timestamps, pitches, lengths, roles, staves, voices and credited targets matched. Grading trace SHA-256 excluding tempo was `6e744960c209b6ac777a66afe4b3bf6dce9e2633a8ce3ef74f2845fab3c878e4`.
+
+**Timing blocker.** The same grades concealed different tempos. The control → candidate BPM pairs were 37 → 36.5 (444 steps), 55 → 27.5 (56), 107 → 107.9 (8), 86 → 85.9998 (3) and 80 → 79.9998 (68). OSMD's fractional values and quarter-note normalization account for changes in the input to the trainer. It currently reads one `TempoInBPM` per measure.
+
+In printed measure 34, XML sets 160 at the start and eighth = 55 (27.5 quarter notes per minute) after 672 divisions at 48 divisions per quarter. That leaves just the final eighth at the slower rate. Applying the written events gives about 6.34 seconds. A separate Realtime check at 100% with count-in disabled sought to visit step 342 and measured elapsed time between `playbackLoop` entries for measures 34 and 35. Both builds applied their final value to all 56 steps. Actual durations were **15.828 s at 55** on 1.9.7 and **31.645 s at 27.5** on 3.0.0. This is independent of the backward-repeat and ending tests. No scheduler change was made.
+
+The [repeatable Realtime test](../tests/osmd-measure-time-browser.cjs) confirmed **15.824 s** versus **31.646 s** in separate runs, with the same 56 steps. The next bar changed to 37 versus 36.5 BPM.
+
+**Existing grouping issue.** An independent read of the XML over the same repeats found 1,625 pitched attacks and 1,610 distinct onset/pitch inputs. It placed them in 1,036 groups. Outside printed 44, all 990 attack groups agreed with the recorded sequence. In printed 44 (internal 45), voice 5 begins with hidden durations of 384 and 24 divisions. Both builds start B♭3 at division 216 instead of 408 and group 13 bass attacks with earlier upper notes. The one-whole-note gap is consistent with a shortened hidden breve. The cause still needs isolation.
+
+## Compatibility and coverage
+
+| Observation on the unadapted renderer | Experimental branch and checks |
+| --- | --- |
+| A cross-staff slur crossed rising heads in Mozart 53 | Disable only OSMD's cross-staff slur rule, matching 1.9.7. Both builds drew 127 ordinary slur segments and zero cross-staff segments at the initial width. |
+| The Book mode SVG could clip an authored row on phones | Update the cached width in the existing single render. Verified the last bar fits the SVG, scrolling, spacing and layout choices. |
+| Musette's footer moved into a separate property | Match that exact combined credit. Six layouts and the original MXL checked. The reference comparison tolerates one pixel of whole-system rounding, with head and beam offsets required within 0.1 px of their staff. |
+| Hand preview lost color on single SVG paths | Style grouped and standalone heads. Verified clicks, draft roles, undo, cancellation, zoom and reopening. |
+| Staff traversal reordered a saved split-chord choice | Restore [written attack indices](SCORES_AND_STORAGE.md#handvoice-roles) on a temporary list with strict XML checks. Verified a control record on the candidate, 4/4 inputs, identical keys and the lower–upper–lower case. Ambiguous mappings still need real-score testing. |
+| Identical release numbers can reuse old scripts | Changed the asset query revision only. In disposable profiles both v1.61 and v1.62-rc.1 reopened cached scores and imported settings and library backups into fresh profiles. The same-version trial checked the renderer switch, matching scripts, stylesheet, hands, PDF markings, routing and LED calibration. |
+
+The 17 Node suites passed on the candidate, comprising the 11 baseline suites and settings backup, LED colors, expression source loading, hand identity, MIDI output initialization and transport guidance. All seven browser diagnostics passed, covering comparison, resize, unisons, clefs, ties and both expression studies. Candidate Chrome checks also passed staff review, hand overrides, original MXL file drop, hidden notes, instrument visibility, voice fill, transpose reset, ornaments, TAB grading, navigation, count-in, metronome, transport recovery, timestamped MIDI stalls, live input, MIDI output switching, simulated WLED, companion PDFs, divider reflow, split practice, practice transfer and the Salamander and Studio/Concert suites. The latter included simulated tablet handling. Device response, acoustic timing, actual tablet memory pressure, extended multi-hour sessions and other editions remain unverified.

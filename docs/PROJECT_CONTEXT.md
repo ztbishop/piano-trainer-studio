@@ -11,6 +11,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 - Public site: https://www.pianotrainerstudio.com/
 - GitHub Pages address: https://ztbishop.github.io/piano-trainer-studio/
 - The website deploys from `codex/production`. Development continues on `main`. See [website and release controls](DEVELOPMENT.md#version-and-release-policy) before publishing.
+- On `codex/osmd3` only, resume the [OSMD 3 experiment](OSMD3_RESULTS.md) from the latest findings and open checks. The shipped renderer remains 1.9.7. The experiment retains the feedback resolver and compares indexed noteheads in isolation.
 - The user develops in VS Code and uses Live Server for browser/WebMIDI testing.
 - The user authorized the assistant to commit and push completed updates on October 30, 2026. Review scope and validation first, report the resulting commit/push and outstanding checks, and follow the canonical policy in `../AGENTS.md`. Tags, merges and releases still need explicit authorization.
 - Earlier ChatGPT project history was titled **Piano Trainer**. Relevant decisions should be recorded here or in the appropriate current document so new chats do not depend on recovering that history.

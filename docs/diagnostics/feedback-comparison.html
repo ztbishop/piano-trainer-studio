@@ -10,7 +10,7 @@ body{font:15px system-ui;margin:16px}button{margin:0 6px 8px 0}pre{white-space:p
 <button id="run">Load isolated app</button><button id="checks" disabled>Run comparison checks</button>
 <button id="preview" disabled>Preview first difference</button><button id="desktop">Desktop width</button><button id="phone">Phone width</button>
 <label><input id="debug" type="checkbox" disabled> Existing Debug control</label>
-<p>Scan six fixtures and all demos or select local MusicXML, XML or MXL files instead. Counts cover written attacks across all hands. JSON includes every source, repeat visits, centers and reasons for gaps.</p>
+<p>Scan the fixtures and all demos or select local MusicXML, XML or MXL files instead. Counts cover written attacks across all hands. JSON includes every source, repeat visits, centers and reasons for gaps.</p>
 <label>Local scores <input type="file" multiple id="files" accept=".musicxml,.xml,.mxl"></label>
 <button id="scan" disabled>Scan scores</button><button id="save" disabled>Export JSON</button>
 <p>Inspect differences over one SVG unit, missing mappings and one agreement per score. Orange circles mark the current center and cyan diamonds mark the indexed head.</p>
@@ -114,7 +114,12 @@ async function runScan(first) {
                 }
             });
         }
-        if (first && choices.length) await show(true);
+        if (first && choices.length) {
+            await show(true);
+            if (!report.some(s => s.error || s.counts.different || s.counts.unavailable)) {
+                statusLine.textContent = 'No differences over one SVG unit. Showing an agreement. ' + statusLine.textContent;
+            }
+        }
     } catch (error) {
         statusLine.textContent = 'Scan failed. ' + error.message;
     } finally { busy(false); }

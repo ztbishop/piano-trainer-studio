@@ -6,7 +6,9 @@ Sources: [feedback-engine.js](../js/feedback-engine.js), [feedback-debug.js](../
 
 OSMD owns MusicXML interpretation and engraving through its bundled VexFlow renderer. Application geometry adapts to the existing rendered result. It must not become an independent notation layout engine.
 
-For the [PianoXML Musette](VENDOR_INVENTORY.md#starter-scores), OSMD reads a split italic credit and the footer as a four-line subtitle. Before the existing render, `formatMusetteCredits` matches that edition’s parsed title and subtitle, formats the notebook and PianoXML credit and reserves space above the first system. The adjustment also applies to renamed library copies and leaves the original MXL intact. [Regression checks](DEVELOPMENT.md#demo-and-diagnostic-fixtures)
+The [OSMD 3 experiment](OSMD3_RESULTS.md) keeps the existing render wrapper and feedback resolver. It disables `RenderSlursAcrossStaves` to preserve the 1.9.7 omission of cross-staff curves. With the new default a slur crosses noteheads in Mozart K.397. Ordinary slurs remain enabled. This setting does not change beam layout or source notes.
+
+For the [PianoXML Musette](VENDOR_INVENTORY.md#starter-scores), OSMD 1.9.7 reads a split italic credit and the footer as a four-line subtitle. OSMD 3 puts the footer in `CopyrightString`. Before rendering, `formatMusetteCredits` matches that edition’s parsed title and combined credit text, formats the notebook and PianoXML credit and reserves space above the first system. The adjustment also applies to renamed library copies and leaves the original MXL intact. [Regression checks](DEVELOPMENT.md#demo-and-diagnostic-fixtures)
 
 `renderScoreAndRefreshGeometry()` calls OSMD render, records the score container width used, invalidates geometry caches, refreshes active expected-note anchors from their original logical notes, and redraws feedback, loop shading, and optional sticky diagnostics. Resize is debounced by 300 ms in the core and only re-engraves when the score container width changed; duplicate/height-only events retain the existing SVG. Explicit load/zoom renders still run normally; zoom is constrained to 50–150%. No custom beam recalculation or second layout pass is introduced.
 
@@ -34,7 +36,7 @@ The app remembers both selections across scores and includes them in settings ba
 
 Width-only pane changes reuse the current Single line SVG and anchors. The strip's engraving is independent of viewport width. The divider and window-resize paths record the new pane width and reveal the current measure through existing scrolling. Explicit zoom, spacing and score changes still re-engrave.
 
-For authored rows, `renderAuthoredSystems()` configures the bundled OSMD system builder during a single synchronous render. Each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
+For authored rows, `renderAuthoredSystems()` configures the bundled OSMD system builder during a single synchronous render. Each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. OSMD 3 caches `layoutContainerWidth` before the authored width is known. Update it together with the element width or the SVG clips long rows on narrow screens. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
 
 - Geometry uses OSMD units converted at `unitsToPx: 10` and SVG coordinates, not raw screen pixels.
 - `clientPointToSvg()` converts through the SVG's viewBox and client rectangle. Click-to-measure and cursor comparisons must use that conversion.
@@ -79,6 +81,8 @@ Display offers Light, Soft Light (gray paper), and Dark (charcoal paper/light ne
 5. Retest the known Mozart/Chopin cases in `DEVELOPMENT.md`, plus a small score showing the new issue. Do not use historical replacement JS files as the baseline.
 
 ### Observational notehead comparison
+
+For a whole score, run the [isolated scanner](diagnostics/feedback-comparison.html). It enumerates written sources, associates every playback visit, records exclusions and uses independent caches for inspection. Its [browser runner](OSMD3_RESULTS.md#reproduce) can compare two reports and collect matching crops. No scan runs during practice.
 
 The existing Debug toggle also compares the production anchor with the bundled renderer's indexed notehead SVG (`graphicalNote.getNoteheadSVGs()[graphicalNote.vfnoteIndex]`). Orange rings show current anchors; cyan diamonds show the direct rendered-head centers. Magenta connectors and a delta label highlight differences greater than one SVG unit. That threshold is a diagnostic aid, not proof that either position is correct. Normal red/green feedback continues using the current resolver.
 
