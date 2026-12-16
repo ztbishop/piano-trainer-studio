@@ -255,8 +255,8 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     AppState.expressivePlaybackEnabled = false;
     const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
     if (expressivePlaybackToggle) expressivePlaybackToggle.checked = false;
-    AppState.pianoQuality = 'standard';
-    pianoQualitySelect.value = 'standard';
+    AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
+    pianoQualitySelect.value = AppState.pianoQuality;
     syncPianoSound();
 
     AppState.mode = 'realtime';
@@ -599,11 +599,14 @@ function loadPianoSample(note) {
     return pianoSampleLoads.get(note);
 }
 
-function prepareVirtualSample(midi) {
+function prepareVirtualSample(midi, playing = false) {
     // The bundled 88-key bank samples every third semitone from A0 to C8.
     // Use the same nearest pitch as the full sampler, including both endpoints.
     const nearest = Math.round(midi / 3) * 3;
-    return loadPianoSample(getSamplerNoteName(nearest));
+    const firstKey = loadPianoSample(getSamplerNoteName(nearest));
+    // A first key can sound immediately while the selected piano prepares.
+    if (playing && pianoSampler.status.state === 'idle') pianoSampler.setQuality(AppState.pianoQuality);
+    return firstKey;
 }
 
 let pianoSamplerReady = false;
@@ -611,6 +614,22 @@ let pianoSamplerReadyPromise = null;
 
 function ensurePianoSamplerLoaded({ standardOnly = false } = {}) {
     if (pianoSamplerReady || (!standardOnly && pianoSampler.layeredReady)) return Promise.resolve(true);
+    if (!standardOnly && pianoSampler.status.state === 'idle') {
+        // Keep the existing loading notice for the first score or MIDI session.
+        const status = document.getElementById('piano-loading');
+        status.textContent = 'Loading piano sounds…';
+        status.hidden = false;
+        pianoSampler.setQuality(AppState.pianoQuality);
+        const pending = pianoSampler.pending;
+        pending.then(() => {
+            if (!pianoSamplerReadyPromise) status.hidden = true;
+        });
+    }
+    if (!standardOnly && pianoSampler.status.state === 'loading') {
+        // Share the pending bank across score loads, Play and MIDI input.
+        // Recheck in case the user switched piano or loading failed.
+        return pianoSampler.pending.then(() => ensurePianoSamplerLoaded());
+    }
     if (!pianoSamplerReadyPromise) {
         const status = document.getElementById('piano-loading');
         status.textContent = 'Loading piano sounds…';
@@ -647,7 +666,7 @@ async function syncPianoSound() {
             }
         }
     }
-    // A second toggle while we waited takes precedence.
+    // A newer selection while we waited takes precedence.
     if (AppState.pianoQuality === quality) pianoSampler.setQuality(quality);
 }
 
@@ -2754,7 +2773,7 @@ function playLocalPianoNote(midi, velocity = 100, durationMs = null, options = {
 
     if (!pianoSamplerReady && !pianoSampler.layeredReady && !options.livePress?.sampleReady) {
         const singleKey = options.livePress?.source === 'ui' && !pianoSamplerReadyPromise;
-        const loading = singleKey ? prepareVirtualSample(midi) : ensurePianoSamplerLoaded();
+        const loading = singleKey ? prepareVirtualSample(midi, true) : ensurePianoSamplerLoaded();
         loading
             .then(() => {
                 // A live note may already have ended or been replaced while samples loaded.
@@ -4194,39 +4213,21 @@ if (lowLatencyPlaybackCheckbox) {
 
 const pianoQualitySelect = document.getElementById('piano-quality');
 // Never start a desktop-sized decode from a backup imported on a tablet.
-if (!LosslessPiano.isDesktop()) {
-    pianoQualitySelect.querySelector('[value="lossless"]').remove();
-    if (AppState.pianoQuality === 'lossless') AppState.pianoQuality = 'standard';
+if (!SalamanderPiano.isDesktop()) {
+    pianoQualitySelect.querySelector('[value="studio"]').remove();
+    if (AppState.pianoQuality === 'studio') AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
 }
 pianoQualitySelect.value = AppState.pianoQuality;
 
-function choosePianoQuality(quality) {
-    AppState.pianoQuality = quality;
-    pianoQualitySelect.value = quality;
-    appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, quality);
+pianoQualitySelect.addEventListener('change', () => {
+    AppState.pianoQuality = pianoQualitySelect.value;
+    appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, AppState.pianoQuality);
     syncPianoSound();
-}
-
-pianoQualitySelect.addEventListener('change', () => choosePianoQuality(pianoQualitySelect.value));
-document.getElementById('piano-quality-action').addEventListener('click', () => {
-    const { state } = pianoSampler.status;
-    if (!['available', 'downloading', 'error'].includes(state)) return;
-    pianoQualitySelect.focus({ preventScroll: true });
-    // On cancel, check the remaining files without permission to fetch more.
-    pianoSampler.setQuality(AppState.pianoQuality, state !== 'downloading');
 });
-document.getElementById('remove-piano-download').addEventListener('click', async event => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    try {
-        await LosslessPiano.remove();
-        if (AppState.pianoQuality === 'lossless') choosePianoQuality('standard');
-        pianoQualitySelect.focus({ preventScroll: true });
-    } catch (_) {
-        document.getElementById('piano-quality-status').textContent = 'Could not remove the downloaded piano. Check browser storage permissions.';
-    } finally {
-        button.disabled = false;
-    }
+document.getElementById('piano-quality-action').addEventListener('click', () => {
+    if (pianoSampler.status.state !== 'error') return;
+    pianoQualitySelect.focus({ preventScroll: true });
+    syncPianoSound();
 });
 
 const expressivePlaybackCheckbox = document.getElementById('check-expressive-playback');
@@ -5073,7 +5074,7 @@ LedEngine.init();
 WLEDController.clearLastSignature();
 initLedOutputControls();
 applyPersistedTrainerAndSettingsPreferences();
-if (AppState.pianoQuality !== 'standard') syncPianoSound();
+if (AppState.pianoQuality !== 'standard') pianoSampler.report('idle', AppState.pianoQuality);
 if (AppState.audioEnabled.instrument) preparePianoSounds();
 document.getElementById('virtual-keyboard').addEventListener('pointerover', event => {
     if (pianoSamplerReadyPromise || pianoSampler.layeredReady || !AppState.audioEnabled.virtual) return;

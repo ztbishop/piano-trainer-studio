@@ -15,6 +15,7 @@ async function main() {
             Object.defineProperty(navigator, 'requestMIDIAccess', {value:undefined});
             localStorage.setItem('pt_trainerMode', 'wait');
             localStorage.setItem('pt_keyboardSize', 'large');
+            localStorage.setItem('pt_pianoQuality', 'standard');
         });
         let releaseVersion, releaseStorage;
         const manifestGate = new Promise(resolve => { releaseVersion = resolve; });

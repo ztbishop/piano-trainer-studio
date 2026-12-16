@@ -1,6 +1,17 @@
 // Keep the playing piano active until the requested set is complete. The
 // actual output bus, score clock and MIDI routing stay in trainer-core.
 class SalamanderPiano {
+    static banks = {
+        standard: { takes: [], boundaries: [] },
+        enhanced: { takes: [3, 7, 11, 15], boundaries: [45, 69, 101], rate: 24000 },
+        studio: { takes: [1, 3, 5, 7, 9, 11, 13, 15], boundaries: [31, 41, 49, 61, 77, 93, 109], rate: 48000 }
+    };
+
+    static isDesktop() {
+        return !navigator.userAgentData?.mobile && !/Android|iPhone|iPad|iPod|MIDIWeb/i.test(navigator.userAgent) &&
+            !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
     constructor(output, roots, onStatus) {
         this.output = output;
         this.roots = roots;
@@ -10,6 +21,7 @@ class SalamanderPiano {
         this.active = 'standard';
         this.layers = null;
         this.request = null;
+        this.pending = null;
         this.voices = new Map();
         this.retired = new Set();
         this.report('off', 'standard');
@@ -20,9 +32,9 @@ class SalamanderPiano {
     get loaded() { return this.standard.loaded; }
     get layeredReady() { return this.layers !== null; }
 
-    report(state, quality, loaded = 0, saved = 0, message = '') {
-        const total = this.roots.length * (quality === 'lossless' ? 8 : 4);
-        this.status = { state, quality, active: this.active, loaded, total, saved, message };
+    report(state, quality, loaded = 0) {
+        const total = this.roots.length * SalamanderPiano.banks[quality].takes.length;
+        this.status = { state, quality, active: this.active, loaded, total };
         this.onStatus(this.status);
     }
 
@@ -38,56 +50,43 @@ class SalamanderPiano {
         this.request = null;
     }
 
-    async setQuality(quality, download = false) {
+    setQuality(quality) {
         this.cancel();
         if (quality === 'standard') {
             this.activate('standard', null);
             this.report('off', quality);
-            return;
+        } else if (quality === this.active) {
+            this.report('ready', quality, this.roots.length * this.layers.length);
+        } else {
+            this.request = new AbortController();
+            this.pending = this.loadLayers(quality, this.request);
         }
-        const lossless = quality === 'lossless';
-        const takes = lossless ? LosslessPiano.takes : [3, 7, 11, 15];
-        const total = takes.length * this.roots.length;
-        if (quality === this.active) {
-            this.report('ready', quality, total, lossless ? total : 0);
-            return;
-        }
-        const request = this.request = new AbortController();
-        const { signal } = request;
-        const layers = [];
-        // Bound simultaneous downloads and decodes, including on slow tablets.
-        const run = async (queue, task) => {
-            const worker = async () => {
-                while (!signal.aborted && queue.length) await task(queue.shift());
-            };
-            await Promise.all(Array.from({ length: 4 }, worker));
-        };
-        let bank, saved = 0;
-        try {
-            if (lossless) {
-                this.report('checking', quality);
-                bank = await LosslessPiano.open(signal);
-                if (signal.aborted) return;
-                const missing = bank.missing;
-                saved = total - missing.length;
-                if (missing.length && !download) {
-                    this.report('available', quality, 0, saved);
-                    return;
-                }
-                if (missing.length) {
-                    this.report('downloading', quality, 0, saved);
-                    await bank.checkSpace(missing);
-                    await run(missing, async file => {
-                        await bank.download(file, signal);
-                        if (!signal.aborted) this.report('downloading', quality, 0, ++saved);
-                    });
-                    if (signal.aborted) return;
-                }
-            }
+    }
 
-            this.report('loading', quality, 0, saved);
-            // Avoid upsampling the entire 24 kHz Enhanced piano to the output rate.
-            const decoder = new OfflineAudioContext(2, 1, lossless ? 48000 : 24000);
+    // Both pianos read the same MP3s. Only the Enhanced playback copy has
+    // shorter, faded tails and a lower sample rate to limit memory on tablets.
+    compactSample(decoder, audio, midi) {
+        const seconds = midi < 48 ? 12 : midi < 81 ? 9 : 6;
+        const frames = Math.min(audio.length, seconds * audio.sampleRate);
+        const fade = Math.min(2 * audio.sampleRate, Math.floor(frames / 2));
+        const copy = decoder.createBuffer(2, frames, audio.sampleRate);
+        for (let channel = 0; channel < 2; channel++) {
+            const samples = copy.getChannelData(channel);
+            samples.set(audio.getChannelData(channel).subarray(0, frames));
+            for (let i = 0; i < fade; i++) {
+                samples[frames - fade + i] *= Math.cos(i / (fade - 1) * Math.PI / 2) ** 2;
+            }
+        }
+        return copy;
+    }
+
+    async loadLayers(quality, request) {
+        const { signal } = request;
+        const { takes, rate } = SalamanderPiano.banks[quality];
+        const layers = [];
+        this.report('loading', quality);
+        try {
+            const decoder = new OfflineAudioContext(2, 1, rate);
             const queue = [];
             for (const take of takes) {
                 const sampler = new Tone.Sampler({ release: this.release }).connect(this.output);
@@ -95,35 +94,30 @@ class SalamanderPiano {
                 for (const note of this.roots) queue.push({ sampler, note, take });
             }
             let loaded = 0;
-            await run(queue, async ({ sampler, note, take }) => {
-                let buffer;
-                if (lossless) {
-                    buffer = await bank.decode(note, take, decoder, signal);
-                } else {
+            const worker = async () => {
+                while (!signal.aborted && queue.length) {
+                    const { sampler, note, take } = queue.shift();
                     const file = note.replace('#', 's') + 'v' + take + '.mp3';
-                    const response = await fetch('assets/audio/salamander-enhanced/' + file, { signal });
+                    const response = await fetch('assets/audio/salamander-studio/' + file, { signal });
                     if (!response.ok) throw new Error(file + ' HTTP ' + response.status);
-                    buffer = await decoder.decodeAudioData(await response.arrayBuffer());
+                    const audio = await decoder.decodeAudioData(await response.arrayBuffer());
+                    if (signal.aborted) return;
+                    if (audio.numberOfChannels !== 2 || audio.sampleRate !== rate) throw new Error('Invalid sample ' + file);
+                    const buffer = quality === 'enhanced'
+                        ? this.compactSample(decoder, audio, Tone.Frequency(note).toMidi()) : audio;
+                    sampler.add(note, buffer);
+                    this.report('loading', quality, ++loaded);
                 }
-                if (signal.aborted) return;
-                sampler.add(note, buffer);
-                this.report('loading', quality, ++loaded, saved);
-            });
+            };
+            await Promise.all(Array.from({ length: 4 }, worker));
             if (signal.aborted) return;
-            if (loaded !== total || layers.some(layer => !layer.loaded)) throw new Error('Incomplete Salamander piano');
+            if (loaded !== this.status.total || layers.some(layer => !layer.loaded)) throw new Error('Incomplete Salamander piano');
             this.activate(quality, layers);
-            this.report('ready', quality, loaded, saved);
+            this.report('ready', quality, loaded);
         } catch (error) {
             if (signal.aborted) return;
             request.abort();
-            if (bank) saved = total - bank.missing.length;
-            const message = {
-                QuotaExceededError: 'There is not enough browser storage for this piano.',
-                SecurityError: 'Allow local storage in this browser and retry.',
-                NotSupportedError: 'Use a desktop browser with HTTPS or the desktop launcher.',
-                EncodingError: 'This browser could not decode the recordings.'
-            }[error.name] || '';
-            this.report('error', quality, 0, saved, message);
+            this.report('error', quality);
             console.warn('Piano quality change failed.', error);
         } finally {
             if (this.request === request) this.request = null;
@@ -133,7 +127,7 @@ class SalamanderPiano {
 
     triggerAttack(note, time, gain, velocity, live) {
         // Use touch before monitoring boost. Each strike plays a single take.
-        const boundaries = this.active === 'lossless' ? [31, 41, 49, 61, 77, 93, 109] : [45, 69, 101];
+        const { boundaries } = SalamanderPiano.banks[this.active];
         let index = 0;
         while (index < boundaries.length && velocity >= boundaries[index]) index++;
         const sampler = this.layers ? this.layers[index] : this.standard;

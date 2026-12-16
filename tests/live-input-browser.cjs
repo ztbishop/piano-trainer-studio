@@ -6,6 +6,8 @@ const { chromium } = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 
 function installPorts() {
+    // The deferred single-key checks below exercise Standard's lazy sampler.
+    localStorage.setItem('pt_pianoQuality', 'standard');
     localStorage.setItem('pt_firstRunIntroSeen', 'true');
     localStorage.setItem('pt_savedMidiIn', 'piano');
     window.ports = { inputs: new Map(), outputs: new Map() };

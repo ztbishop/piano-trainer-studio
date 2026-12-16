@@ -9,6 +9,7 @@
 const APP_MANIFEST = window.__PT_APP_MANIFEST__ || {};
 const APP_REPO_SLUG = 'ztbishop/piano-trainer-studio';
 const APP_VERSION = String(window.__PT_ASSET_VERSION__ || APP_MANIFEST.version || 'dev').trim();
+const DEFAULT_PIANO_QUALITY = 'enhanced';
 
 const AppState = {
     mode: 'realtime',
@@ -105,7 +106,7 @@ const AppState = {
     inputVelocityEnabled: true,
     liveLowLatencyMonitoringEnabled: true,
     lowLatencyPlaybackEnabled: false,
-    pianoQuality: 'standard',
+    pianoQuality: DEFAULT_PIANO_QUALITY,
     expressivePlaybackEnabled: false,
     currentScoreFileType: '',
     currentScoreOriginalFileType: '',
@@ -194,7 +195,7 @@ const TRAINER_INPUT_VELOCITY_STORAGE_KEY = 'pt_inputVelocityEnabled';
 const TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY = 'pt_liveLowLatencyMonitoringEnabled';
 const TRAINER_LOW_LATENCY_PLAYBACK_STORAGE_KEY = 'pt_lowLatencyPlaybackEnabled';
 const TRAINER_PIANO_QUALITY_STORAGE_KEY = 'pt_pianoQuality';
-const TRAINER_PIANO_QUALITIES = Object.freeze(['standard', 'enhanced', 'lossless']);
+const TRAINER_PIANO_QUALITIES = Object.freeze(['standard', 'enhanced', 'studio']);
 const LEGACY_ENHANCED_PIANO_STORAGE_KEY = 'pt_enhancedPianoEnabled';
 const TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY = 'pt_expressivePlaybackEnabled';
 const TRAINER_PIANO_VOL_STORAGE_KEY = 'pt_trainerPianoVolume';
@@ -226,6 +227,7 @@ const ACCENTED_DOWNBEAT_STORAGE_KEY = 'pt_accentedDownbeatEnabled';
 
 const DEFAULT_PREFERENCES = Object.freeze({
     playerPianoType: 88,
+    pianoQuality: DEFAULT_PIANO_QUALITY,
     ledCount: 88,
     trainerPianoVolume: 80,
     trainerMidiOutVolume: 65,
@@ -342,9 +344,16 @@ function legacyPianoQuality(value) {
     return null;
 }
 
+function canonicalPianoQuality(value) {
+    // Preserve the eight-layer choice from the earlier desktop download.
+    return value === 'lossless' ? 'studio' : value;
+}
+
 function getStoredPianoQuality() {
-    return appLocalStorage.getItem(TRAINER_PIANO_QUALITY_STORAGE_KEY) ??
-        legacyPianoQuality(appLocalStorage.getItem(LEGACY_ENHANCED_PIANO_STORAGE_KEY));
+    const quality = appLocalStorage.getItem(TRAINER_PIANO_QUALITY_STORAGE_KEY);
+    if (quality !== null) return canonicalPianoQuality(quality);
+    const legacy = appLocalStorage.getItem(LEGACY_ENHANCED_PIANO_STORAGE_KEY);
+    return legacy === null ? null : legacyPianoQuality(legacy) ?? 'standard';
 }
 
 function normalizeLedCount(value) {
@@ -521,7 +530,7 @@ function validateSettingsBackupPayload(payload) {
     }
     for (const key of RESETTABLE_PREFERENCE_KEYS) {
         if (!owns(raw, key) || raw[key] === null) continue; // Legacy null entries mean absent.
-        const value = raw[key];
+        const value = key === TRAINER_PIANO_QUALITY_STORAGE_KEY ? canonicalPianoQuality(raw[key]) : raw[key];
         if (owns(enums, key)) {
             if (!['string', 'number'].includes(typeof value) || !enums[key].includes(String(value))) invalid(key, 'unsupported choice');
             normalized[key] = String(value);
@@ -659,7 +668,7 @@ AppState.ledReverse = getStoredBool(LED_REVERSE_STORAGE_KEY, false);
 AppState.inputVelocityEnabled = true;
 AppState.liveLowLatencyMonitoringEnabled = true;
 AppState.lowLatencyPlaybackEnabled = getStoredBool(TRAINER_LOW_LATENCY_PLAYBACK_STORAGE_KEY, false);
-const storedPianoQuality = getStoredPianoQuality();
+const storedPianoQuality = getStoredPianoQuality() ?? DEFAULT_PREFERENCES.pianoQuality;
 AppState.pianoQuality = TRAINER_PIANO_QUALITIES.includes(storedPianoQuality) ? storedPianoQuality : 'standard';
 AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
 setStoredBool(TRAINER_INPUT_VELOCITY_STORAGE_KEY, true);

@@ -5,6 +5,7 @@ const { chromium } = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 
 function installPorts() {
+    if (localStorage.getItem('pt_pianoQuality') === null) localStorage.setItem('pt_pianoQuality', 'standard');
     window.sent = [];
     const input = { id: 'keys', name: 'Keys', state: 'connected' };
     const output = { id: 'out', name: 'Out', state: 'connected', send: bytes => sent.push([...bytes]) };
@@ -32,7 +33,7 @@ async function main() {
         await page.route(/^https?:/, async route => {
             const url = new URL(route.request().url());
             if (url.origin !== origin) return route.abort();
-            if (url.pathname.includes('/salamander-enhanced/')) {
+            if (url.pathname.includes('/salamander-studio/')) {
                 files.push(url.pathname);
                 if (block) await block;
                 if (broken && url.pathname.endsWith('/C1v3.mp3')) return route.fulfill({ status: 404 });
@@ -49,7 +50,7 @@ async function main() {
         await el('playback-sound').locator('summary').click();
         assert.equal(await toggle.inputValue(), 'standard');
         await page.evaluate(() => ensureLiveAudioReady());
-        assert.equal(files.length, 0, 'The default instrument never requests the extra files');
+        assert.equal(files.length, 0, 'Standard never requests layered recordings');
 
         let unblock;
         block = new Promise(resolve => { unblock = resolve; });
@@ -114,7 +115,7 @@ async function main() {
                 different: new Set(roots.map(b => b.getChannelData(0)[1200])).size, attacks, sounded,
                 output: sent.filter(([s]) => (s & 0xf0) === 0x90).map(message => message[2]) };
         });
-        assert(audio.stereo && audio.sounded && audio.bytes < 200 * 2**20);
+        assert(audio.stereo && audio.sounded && Math.abs(audio.bytes / 2**20 - 189) < 2);
         assert.equal(audio.different, 4);
         assert.deepEqual(audio.output, [1, 44, 45, 68, 69, 100, 101, 127, 56]);
         assert.deepEqual(audio.attacks.map(a => a[0]), [0,0,1,1,2,2,3,3,1,3,3]);
@@ -160,6 +161,8 @@ async function main() {
         // file has been requested. Delay the switch back during a real score.
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
+        assert.equal(await page.evaluate(() => localStorage.getItem('pt_pianoQuality')), 'enhanced');
+        await page.evaluate(() => ensurePianoSamplerLoaded());
         await state('ready');
         assert.equal(await toggle.inputValue(), 'enhanced');
         await el('welcome-demo').click();

@@ -21,7 +21,7 @@ const app = [
     'toolbar-ui', 'content-fingerprint', 'library-pdf', 'score-library', 'scores-ui', 'led', 'midi',
     'gpx-pickup', 'midi-import', 'score-ties', 'score-ornaments', 'feedback-engine', 'feedback-debug', 'trainer-timing',
     'hand-assignment', 'hand-preview-notes', 'hand-preview', 'instrument-visibility', 'score-expression-source', 'score-expression', 'speed-trainer',
-    'practice-history', 'practice-transfer', 'lossless-piano', 'salamander-piano', 'trainer-core', 'numeric-controls', 'appearance', 'practice-ui'
+    'practice-history', 'practice-transfer', 'salamander-piano', 'trainer-core', 'numeric-controls', 'appearance', 'practice-ui'
 ].map(name => 'js/' + name + '.js');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 

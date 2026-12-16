@@ -94,7 +94,8 @@ async function main() {
         const page = await openTrainer(browser, { viewport: {width:1280, height:800} }, errors);
         const el = id => page.locator('#' + id);
         const samples = () => page.evaluate(() => performance.getEntriesByType('resource')
-            .filter(entry => entry.name.includes('/audio/salamander/')).length);
+            .filter(entry => entry.name.includes('/audio/salamander')).length);
+        assert.equal(await el('piano-quality').inputValue(), 'enhanced');
         assert(await el('welcome-open').isVisible());
         assert(await el('btn-play').isDisabled() && await el('btn-reset').isDisabled());
         await el('btn-practice').press('Enter');
@@ -118,8 +119,8 @@ async function main() {
         assert.equal(await samples(), 0);
         await el('welcome-demo').click();
         await page.getByText('Bach Musette in D BWV anh 126', {exact:true}).first().click();
-        await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads && pianoSamplerReady);
-        assert.equal(await samples(), 30);
+        await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads && pianoSampler.active === 'enhanced');
+        assert.equal(await samples(), 120);
         await page.setViewportSize({width:1280, height:800});
         const hide = el('btn-hide-keyboard');
         const show = el('btn-show-keyboard');
@@ -189,7 +190,7 @@ async function main() {
         assert.deepEqual(await page.evaluate(() => [AppState.isPlaying, playbackStartPending,
             AppState.score.wrong, osmd.cursor.Iterator.CurrentMeasureIndex]), [false,false,0,0]);
         assert(await el('check-looper').isChecked());
-        assert.equal(await samples(), 30);
+        assert.equal(await samples(), 120);
         await el('btn-reset').click();
         await el('btn-more').click();
         await el('btn-more-display').click();

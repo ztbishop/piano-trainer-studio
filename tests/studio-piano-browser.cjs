@@ -1,0 +1,195 @@
+// Run against the local launcher with no internet or MIDI hardware.
+// Real Studio recordings need roughly 1.2 GiB of decoded audio memory.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const site = new URL(process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500');
+assert(['localhost', '127.0.0.1', '[::1]'].includes(site.hostname), 'Use a loopback test origin.');
+const folder = '/assets/audio/salamander-studio/';
+const expected = new Set();
+for (let midi = 21; midi <= 108; midi += 3) {
+    const root = ['C', 'Ds', 'Fs', 'A'][(midi % 12) / 3] + (Math.floor(midi / 12) - 1);
+    for (let take = 1; take <= 15; take += 2) expected.add(folder + root + 'v' + take + '.mp3');
+}
+
+function installMidi() {
+    const input = { id: 'keys', name: 'Keys', state: 'connected' };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => ({
+        inputs: new Map([[input.id, input]]), outputs: new Map()
+    }) });
+    localStorage.setItem('pt_savedMidiIn', input.id);
+    if (!localStorage.getItem('pt_pianoQuality')) localStorage.setItem('pt_pianoQuality', 'standard');
+    window.key = (note, velocity = 0, channel = 0) => input.onmidimessage({
+        data: Uint8Array.of((velocity ? 144 : 128) + channel, note, velocity), timeStamp: performance.now()
+    });
+}
+
+async function main() {
+    const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
+    const errors = [], served = [], unexpected = [];
+    let mode = 'hold', unblock;
+    const blocked = new Promise(resolve => { unblock = resolve; });
+    async function intercept(route) {
+        const url = new URL(route.request().url());
+        if (url.origin !== site.origin) {
+            if (/salamander|githubusercontent|\.flac|\.mp3|\.ogg/i.test(url.href)) unexpected.push(url.href);
+            return route.abort();
+        }
+        if (/salamander-lossless|\.flac$/i.test(url.pathname)) unexpected.push(url.href);
+        if (url.pathname.startsWith(folder)) {
+            if (mode === 'hold') {
+                await blocked;
+                return route.abort();
+            }
+            if (mode === 'fail' && url.pathname.endsWith('/A0v1.mp3')) return route.fulfill({ status: 404 });
+            if (mode === 'ready') served.push(url.pathname);
+        }
+        return route.continue();
+    }
+    async function profile(options = {}) {
+        const page = await browser.newPage({ viewport: { width: 1366, height: 850 }, serviceWorkers: 'block', ...options });
+        page.on('pageerror', error => errors.push(error.message));
+        await page.addInitScript(installMidi);
+        await page.route(/^https?:/, intercept);
+        await page.goto(site.href);
+        await page.evaluate(() => window.__PT_READY__);
+        return page;
+    }
+    try {
+        const page = await profile();
+        const select = page.locator('#piano-quality'), action = page.locator('#piano-quality-action');
+        async function state(expectedState) {
+            await page.waitForFunction(s => [s, 'error'].includes(pianoSampler.status.state), expectedState, { timeout: 120000 });
+            const status = await page.evaluate(() => pianoSampler.status);
+            assert.equal(status.state, expectedState, JSON.stringify(status));
+            return status;
+        }
+        await page.locator('#btn-audio').click();
+        await page.locator('#playback-sound > summary').click();
+        assert.equal(await select.inputValue(), 'standard');
+        assert.match(await select.locator('option[value="studio"]').innerText(), /Studio.*8 layers/);
+        await page.evaluate(() => ensureLiveAudioReady());
+        const first = page.waitForRequest(r => new URL(r.url()).pathname.startsWith(folder));
+        await select.selectOption('studio');
+        await first;
+        assert.equal((await state('loading')).total, 240);
+        assert(await action.isHidden());
+        assert.match(await page.locator('#piano-quality-size').innerText(), /1\.2\s*Gi?B.*RAM/i);
+        assert.doesNotMatch(await page.locator('#playback-sound').innerText(), /download|storage|lossless/i);
+        assert.equal(await page.locator('#remove-piano-download').count(), 0);
+        await select.selectOption('standard');
+        unblock();
+        await state('off');
+
+        mode = 'fail';
+        await select.selectOption('studio');
+        await state('error');
+        assert.equal(await page.evaluate(() => pianoSampler.active), 'standard');
+        assert.match(await action.innerText(), /retry/i);
+        mode = 'ready';
+        await action.click();
+        assert.equal((await state('ready')).loaded, 240);
+        assert(await action.isHidden());
+        assert.equal(served.length, 240);
+        assert.deepEqual(new Set(served), expected);
+        const stats = await page.evaluate(() => {
+            const buffers = pianoSampler.layers.flatMap(layer => Array.from({ length: 30 },
+                (_, i) => layer._buffers.get(21 + 3 * i).get()));
+            return {
+                active: pianoSampler.active, count: buffers.length,
+                stereo: buffers.every(b => b.sampleRate === 48000 && b.numberOfChannels === 2),
+                bytes: buffers.reduce((sum, b) => sum + b.length * b.numberOfChannels * 4, 0),
+                distinct: new Set(pianoSampler.layers.map(layer => layer._buffers.get(60).get().getChannelData(0)[960])).size
+            };
+        });
+        assert.equal(stats.active, 'studio');
+        assert(stats.stereo && stats.count === 240 && stats.distinct === 8);
+        assert(Math.abs(stats.bytes / 2**20 - 1202) < 5, JSON.stringify(stats));
+
+        // Check a quiet strike on the real bus, all layer splits with boost,
+        // and the last owner releasing a pitch played on multiple channels.
+        await page.evaluate(() => {
+            window.meter = new Tone.Waveform(512);
+            masterPianoVolume.connect(meter);
+            playLocalPianoNote(60, 28, 700);
+        });
+        await page.waitForFunction(() => meter.getValue().some(value => Math.abs(value) > .001), null, {timeout: 3000});
+        const played = await page.evaluate(() => {
+            masterPianoVolume.disconnect(meter);
+            meter.dispose();
+            pianoSampler.releaseAll();
+            AppState.audioEnabled.instrument = true;
+            AppState.midiInBoost = 150;
+            const layer = name => pianoSampler.layers.indexOf(pianoSampler.voices.get(name)?.sampler);
+            const hits = [1, 30, 31, 40, 41, 48, 49, 60, 61, 76, 77, 92, 93, 108, 109, 127].map(v => {
+                key(60, v);
+                const index = layer('C4');
+                key(60);
+                return index;
+            });
+            key(60, 28); key(64, 72); key(67, 116);
+            const chord = ['C4', 'E4', 'G4'].map(layer);
+            key(60, 127, 1); key(60);
+            const held = layer('C4');
+            key(60, 0, 1); key(64); key(67);
+            return { hits, chord, held, left: pianoSampler.voices.size };
+        });
+        assert.deepEqual(played, { hits: [0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7], chord: [0,4,7], held: 7, left: 0 });
+
+        for (const modeName of ['follow', 'wait', 'realtime']) {
+            await page.locator('#mode-' + modeName).evaluate(control => control.click());
+            assert(await page.evaluate(() => {
+                pressVirtualPointer(8, 60);
+                const voice = pianoSampler.voices.get('C4');
+                releaseVirtualPointer(8);
+                return voice?.sampler === pianoSampler.layers[6] && !pianoSampler.voices.size;
+            }));
+        }
+        assert.equal(served.length, 240, 'Switching modes reuses Studio');
+        await select.evaluate(control => {
+            pressVirtualPointer(8, 60);
+            control.value = 'standard';
+            control.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await state('off');
+        assert(await page.evaluate(() => {
+            const held = pianoSampler.retired.has(pianoSampler.voices.get('C4')?.sampler);
+            releaseVirtualPointer(8);
+            return held && !pianoSampler.voices.size && !pianoSampler.retired.size;
+        }));
+
+        // Restore the former desktop preference without contacting the old host.
+        await page.evaluate(() => localStorage.setItem('pt_pianoQuality', 'lossless'));
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        assert.equal(await select.inputValue(), 'studio');
+        await page.evaluate(() => ensureLiveAudioReady());
+        assert.equal((await state('ready')).loaded, 240);
+        assert.equal(served.length, 480);
+        const backup = await page.evaluate(() => buildSettingsBackupPayload());
+        assert.equal(backup.settings.pt_pianoQuality, 'studio');
+        await page.close();
+
+        served.length = 0;
+        const tablet = await profile({ userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15' });
+        await tablet.evaluate(payload => importSettingsBackupPayload(payload), backup);
+        await tablet.reload();
+        await tablet.evaluate(() => window.__PT_READY__);
+        assert.deepEqual(await tablet.evaluate(() => [
+            AppState.pianoQuality, document.getElementById('piano-quality').value,
+            document.querySelector('#piano-quality option[value=studio]') === null
+        ]), ['enhanced', 'enhanced', true]);
+        await tablet.evaluate(() => ensureLiveAudioReady());
+        await tablet.waitForFunction(() => pianoSampler.active === 'enhanced', null, {timeout: 120000});
+        const subset = [...expected].filter(name => /v(3|7|11|15)\.mp3$/.test(name));
+        assert.deepEqual(new Set(served), new Set(subset), 'Tablet import uses only the four shared takes');
+        assert.deepEqual(unexpected, []);
+        assert.deepEqual(errors, []);
+        console.log('Studio passed with 240 local 48 kHz stereo recordings (' + stats.bytes +
+            ' decoded bytes), cancel, retry, eight layers, chords, mode switches, offline migration and simulated iPad import.');
+    } finally {
+        unblock();
+        await browser.close();
+    }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });
