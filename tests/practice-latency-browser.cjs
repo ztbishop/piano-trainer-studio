@@ -214,9 +214,15 @@ function metrics(rows) {
         [k, quantile(rows.map(row => row[k]).filter(Number.isFinite), .95)]));
 }
 async function main() {
-    const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
+    const frameMode = process.env.PT_FRAME_MODE;
+    if (frameMode) assert(['headless','window'].includes(frameMode));
+    const probe = frameMode && require('./fixtures/practice-frames.cjs');
+    const browser = await chromium.launch({channel:'chrome', headless:frameMode!=='window', args:['--mute-audio']});
     try {
-        const page = await browser.newPage({viewport:{width:1280,height:820}});
+        const options = {viewport:{width:1280,height:820}};
+        const context = probe && process.env.PT_FRAME_SWITCH==='1' && await browser.newContext(options);
+        const other = context && await context.newPage();
+        const page = context ? await context.newPage() : await browser.newPage(options);
         const errors = [];
         page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
         page.on('dialog', async dialog => { console.error(dialog.message()); await dialog.dismiss(); });
@@ -249,8 +255,14 @@ async function main() {
         await page.locator('#check-feedback').setChecked(feedback === 'on');
         const count = measures * 16, perChord = mode === 'follow' ? 2 : 3;
         await page.evaluate(instrument, {count,interval,chords,mode,pacing,mistakes,view,workerCode:'(' + playerClock.toString() + ')()'});
+        const stopTrace = probe && process.env.PT_FRAME_TRACE==='1' && await probe.startTrace(page);
+        if (probe) {
+            await page.bringToFront();
+            await page.evaluate(probe.watchFrames);
+        }
         await page.locator('#btn-play').click();
         await page.waitForFunction(() => measurement.ready.length > 0);
+        const tabSwitch = other && await probe.switchTabs(page,other,count,interval);
         // A gated mode may hold a partially graded chord after the fixed player finishes.
         await page.waitForFunction(() => measurement.completedInput, null, {timeout:count * interval * 3 + 30000});
         await page.waitForFunction(() => !AppState.isPlaying, null, {timeout:3000}).catch(error => {
@@ -264,6 +276,13 @@ async function main() {
             pdfGreen:document.querySelectorAll('#pdf-pages .correct-event').length,
             uncredited:window.finalRealtimeMisses?.()}));
         const {events,ready,frames,score,finished,markers} = capture;
+        let frameReport;
+        if (probe) {
+            const samples = await page.evaluate(()=>readPracticeFrames());
+            const trace = stopTrace && await stopTrace(samples.origin);
+            frameReport = probe.summarize(capture,samples,trace);
+            if (tabSwitch) frameReport.tabSwitch=tabSwitch;
+        }
         assert.equal(capture.bpm, bpm);
         assert.deepEqual(events.map(event => event.i), Array.from({length:count}, (_, i) => i));
         assert.deepEqual(errors, []);
@@ -318,7 +337,7 @@ async function main() {
             maxCursorStyleMs:capture.maxCursorStyleMs ?? 0,
             lastReadyVsFixedGridMs:+(ready.at(-1).t-ready[0].t-ready.at(-1).i*interval).toFixed(1),
             firstUnexpectedWrong, firstUnexpectedWrongSpacing:spacingBefore(firstUnexpectedWrong),
-            uncredited:capture.uncredited},null,2));
+            frameMode, frameReport, uncredited:capture.uncredited},null,2));
     } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });

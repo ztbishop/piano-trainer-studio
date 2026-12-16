@@ -416,6 +416,24 @@ The generated grand staff has a two-note right-hand chord and one bass note on e
 
 The JSON compares expected and actual grading and reports first- and last-quarter 95th percentiles in milliseconds. `queue` measures scheduled attack to handler entry, including worker timer jitter. On instrumented runs, `playerLate` is the delay before the worker sends and `delivery` measures from send until the main thread handles it. `chord` measures synchronous handling of every note-on in the chord, including score and SVG updates. `overlay` measures the portion spent in staff feedback redraws. `frame` measures scheduled attack to the next animation-frame callback, an opportunity to paint. Physical key travel, USB/Bluetooth MIDI, audio output, display scanout and LED transport require separate measurement. A reserved early note can earn credit on the next group, so use the final score when evaluating grading. A completed benchmark can report a grading mismatch.
 
+### Animation frame diagnostics
+
+Run [the latency benchmark](../tests/practice-latency-browser.cjs) in a disposable test shell with a loopback origin. The [frame probe](../tests/fixtures/practice-frames.cjs) is optional. Repeat with `PT_FRAME_MODE` set to `headless` and `window`. Keep the window in front for normal trials. Run one case at a time.
+
+```powershell
+$env:PT_FRAME_MODE = 'window'
+node tests/practice-latency-browser.cjs wait 64 180 on fixed one
+$env:PT_FRAME_TRACE = '1'
+node tests/practice-latency-browser.cjs follow 12 120 on cued one
+node tests/practice-latency-browser.cjs realtime 64 180 on fixed each
+# Deliberate interruption control only. Switch to another disposable tab for 800 ms.
+$env:PT_FRAME_SWITCH = '1'
+node tests/practice-latency-browser.cjs realtime 10 180 on fixed one
+$env:PT_FRAME_MODE = $env:PT_FRAME_TRACE = $env:PT_FRAME_SWITCH = $null
+```
+
+`frameReport` compares the frame timestamp to actual callback entry, simulated attack to next callback, target changes and long tasks. It counts target intervals with no callback and those with no connected green circle observed at a callback. Use the latter with notation, feedback enabled and known correct input. The last target is excluded. Optional tracing adds Chrome renderer draw and browser display events. It can affect timing. Neither these events nor automated focus flags prove what reached a physical screen. [Comparison and controls](OSMD3_RESULTS.md#animation-gaps-during-practice)
+
 ### Queued MIDI in Wait and Follow
 
 Use `node tests/queued-practice-browser.cjs` against the local branch with the same Chrome setup as the latency benchmark. It sends timestamped chords through the registered MIDI input, including a controlled 210 ms main-thread stall. Check distinct and nearly simultaneous attacks, partial chords, wrong pitches, invalid timestamps, early reservations and on-time versus late Follow input. Run `node tests/loop-gate.cjs` and `node tests/playback-lifecycle.cjs` for cancellation, the delayed callback of an already-complete chord and the final loop hold. Repeat the independent clock tests and the sustained session below. [Results and limits](OSMD3_RESULTS.md#queued-input-in-wait-and-follow)

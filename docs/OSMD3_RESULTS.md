@@ -8,8 +8,31 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 - **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
 - **Rest durations** — Keep the [hidden rest correction](#hidden-rest-timing-in-practice) on this branch. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
-- **Input** — Keep the [Wait and Follow corrections](#queued-input-in-wait-and-follow) on the experimental branch. Check device timing and visible responsiveness after the long frame gaps seen in headless Chrome.
+- **Input** — Keep the [Wait and Follow corrections](#queued-input-in-wait-and-follow) on the experimental branch. The [frame investigation](#animation-gaps-during-practice) found no persistent cursor freeze in uninterrupted runs. Check visible response on the actual desktop and tablet.
 - **Next** — Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Animation gaps during practice
+
+December 16, 2026. Compared `main` at `fef11d4` with `codex/osmd3` at `f37cb3e`. **No evidence of an OSMD 3 regression that warrants changing practice timing.** A real half-second drawing pause in the foreground would be visible. At 180 BPM six sixteenth-note positions can pass in that time. The [earlier gaps](#queued-input-in-wait-and-follow) came from frame timestamps alone. The old logs cannot establish whether the score was being drawn, or what caused each gap.
+
+**Uninterrupted trials.** One disposable Chrome 159 instance at a time on Windows, 1280 × 820, muted audio, simulated MIDI, notation and feedback on. In each of four configurations ran fixed Wait at 180 BPM, cued Follow at 120 BPM, heavy-error Realtime at 180 BPM and one 64-bar Enhanced monitoring pass with an error every 100 ms. The Enhanced run used a local single-pass copy of [the session test](../tests/osmd-session-browser.cjs) with the same callback probe. The [latency driver](DEVELOPMENT.md#animation-frame-diagnostics) used 64 bars for Wait and Realtime and 12 bars for Follow. Follow and Realtime also recorded renderer and compositor timing. The probe excludes the last partial interval and end review.
+
+| Build and Chrome mode | Measured targets | Targets without a callback | Without green at a callback | Longest callback interval | Highest per-run input-to-callback p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| main headless | 3,260 | 0 | 0 | 79.3 ms | 9.2 ms |
+| main windowed | 3,260 | 0 | 0 | 48.1 ms | 12.1 ms |
+| OSMD 3 headless | 3,260 | 0 | 0 | 42.4 ms | 10.6 ms |
+| OSMD 3 windowed | 3,260 | 0 | 1 | 52.3 ms | 11.4 ms |
+
+All sixteen runs finished with the intended grades. Across 1,189 seconds of measured practice, only two callback intervals exceeded 50 ms and neither contained a simulated attack. The 79.3 ms gap stayed on target 801. The 52.3 ms gap spanned the first target change. Chrome reported no main-thread long tasks in those active windows. In the eight traced runs the largest renderer draw interval was 66 ms. A draw is only necessary when something changes.
+
+One windowed OSMD 3 Wait target had no callback with a green marker attached. Wait normally clears green feedback at the next target after a 10 ms delay. A very short flash can disappear between frames even during successful practice. The callback samples cannot prove which pixels a player saw. Physical display latency, lower-refresh screens, tablets, audio and LEDs were not measured.
+
+**Controls.** In both Chrome modes a simple moving block on a local page without the trainer showed a 317–342 ms callback gap when another test tab was brought forward for 600 ms. Timers continued. A deliberate 180 ms main-thread stall stopped both the drawing and the timer and registered as a long task.
+
+Repeated the [800 ms test tab switch](DEVELOPMENT.md#animation-frame-diagnostics) during a 10-bar Realtime run at 180 BPM on both builds and in both Chrome modes. The callback gaps were 717–749 ms, with matching renderer draw gaps of 718–749 ms. No draws were recorded in the middle of those gaps. Each run missed eight intermediate target positions at frame callbacks while 8–9 MIDI groups arrived with at most 0.5 ms delivery delay. Grades stayed correct. Playwright still reported the practice page as focused and visible. A focus flag alone cannot rule out this effect.
+
+This reproduces the pattern of a long visual pause with responsive MIDI. The original tests did not deliberately switch tabs and their exact cause remains unconfirmed. If this recurs on a visible device, capture the screen alongside independently timed MIDI and compare target, draw, input and long-task timings before changing the scheduler.
 
 ## Queued input in Wait and Follow
 
