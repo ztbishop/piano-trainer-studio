@@ -1,6 +1,6 @@
-# Release checklist after v1.61
+# Release checklist for v1.62-rc.1
 
-Use the exact folder you intend to ship. Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Draft release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
+Use the [v1.62-rc.1 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.62-rc.1.zip). Check **Settings → About** for **1.62-rc.1**. GitHub Latest still points to v1.61. Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
 
 The [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) covered a simulated upgrade and restore, an 11-minute MIDI simulation, packet capture, Windows launcher tests, QR decoding, tablet emulation and a hosted browser session. The boxes below are the remaining checks on your own setup and the final numbered build.
 
@@ -11,7 +11,7 @@ The [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) cove
 
 ## Salamander playback
 
-Use the live site or the current main branch. Confirm **Audio / Routing → Playback sound → Piano quality** includes Concert on desktop. The v1.61 release ZIP predates these controls even though the site still displays 1.61. For the first pass, listen to **App Audio** alone so your piano's speakers or MIDI Out cannot mask a problem.
+Confirm **Audio / Routing → Playback sound → Piano quality** includes Concert on desktop. The v1.61 release ZIP predates these controls. For the first pass, listen to **App Audio** alone so your piano's speakers or MIDI Out cannot mask a problem.
 
 - [ ] **Listen to the [Expressive Playback Demo](MIDI_AUDIO_LED.md#expression-comparison-demo).** Start in Realtime with right-hand playback, Enhanced and expression on. Listen for shorter notes in bars 1–2, the accents on beats 2 and 4 in bar 4, then a smooth rise and fall in bars 5–8. Compare with expression off at the same volume. The +24 accent is settled. Check that the attacks sound clear and balanced.
 - [ ] **Play your MIDI piano.** Enable **App Audio → Routing → MIDI In**. Compare soft and firm strikes on one key, quiet A7/C8 notes if available, held bass notes and rapid chords. Try Standard, Enhanced, Studio and Concert. Listen for delayed first notes, clicks, missed attacks or stuck sound. With expression off, playing harder should still change the tone on the layered pianos.
@@ -37,10 +37,10 @@ Use the live site or the current main branch. Confirm **Audio / Routing → Play
 - [ ] **Wi-Fi launcher.** Stop the desktop launcher first. Start **Piano Trainer - iPad (Wi-Fi)** on the computer. On the same network, scan the built-in QR code. Confirm the local address matches the one under the code and opens the trainer. Try the on-screen keys. On the computer, choose **Open trainer on this computer**, then **Help & Guide → Show Wi-Fi QR codes**.
 - [ ] **iPad with piano.** Copy the scanned address into MIDIWeb, including `http://` and port. Connect the piano and test HTTP JSON if used. Rotate in fullscreen, try the floating Pause, move the split divider, scroll the PDF and save both backups to Files. Verify that opening a guide and returning to practice works.
 
-## Before publishing
+## Before publishing a stable release
 
 - [ ] Check the [five demos, converter notices and source downloads](VENDOR_INVENTORY.md#release-review) in the final ZIP and on the site. Link the matching source instructions beside the download. Open Five White Keys from Quick start and confirm the Musette credit sits clear of the first staff. Check [known limitations](RELEASE_NOTES.md#known-limitations) against your results.
-- [ ] The [converter check](DEVELOPMENT.md#updating-webmscore) found 1.2.1 current on December 15. Run `node tools/check-webmscore.cjs` again if publishing later. If a newer package appears, [review it separately](DEVELOPMENT.md#updating-webmscore) before replacing the tested version. Make the replacement release Latest and verify the download link. The [retained v1.61 release](VENDOR_INVENTORY.md#release-review) predates these changes. Link to the source instructions at the new release tag so they stay paired with the ZIP.
+- [ ] The [converter check](DEVELOPMENT.md#updating-webmscore) found 1.2.1 current on December 15. Run `node tools/check-webmscore.cjs` again if publishing later. If a newer package appears, [review it separately](DEVELOPMENT.md#updating-webmscore) before replacing the tested version. Link to the source instructions at the stable release tag and verify the download. Keep prereleases out of Latest.
 - [ ] When preparing the release, set the [manifest and fallback together](DEVELOPMENT.md#version-and-release-policy). Test the final version on a returning browser and a clean profile. Open Help, LED setup and a saved PDF. Verify that the hosted site and extracted ZIP show the intended version and the same controls. Check both the public address and any installed shortcut.
 
 Record the platform, browser, version, score, measure, expected result and what happened for any failure. Treat missing saved data, a repeat that stalls, stuck output or startup failures as reasons to pause the release and investigate.

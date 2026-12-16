@@ -137,7 +137,7 @@ Choose **Open trainer on this computer** to practice on the host. You can return
 
 ## Run a local copy
 
-1. [Download the latest release](https://github.com/ztbishop/piano-trainer-studio/releases/latest). Under **Assets**, choose **Source code (zip)** and extract the entire folder. The v1.61 download predates the Wi-Fi QR codes, new demos and [webmscore 1.2.1 converter and sources](assets/vendor/webmscore/SOURCE.md) described here.
+1. Choose the [latest stable release](https://github.com/ztbishop/piano-trainer-studio/releases/latest) or try the [v1.62-rc.1 prerelease](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.62-rc.1). Under **Assets**, choose **Source code (zip)** and extract the entire folder. The prerelease includes the layered pianos, Wi-Fi QR codes, new demos and [webmscore 1.2.1 converter and sources](assets/vendor/webmscore/SOURCE.md) described here.
 2. Install [Node.js LTS](https://nodejs.org/en) for the launchers. The [hosted app](https://www.pianotrainerstudio.com/) works without this step.
 3. Open the appropriate launcher below. Leave its window open while practicing.
 

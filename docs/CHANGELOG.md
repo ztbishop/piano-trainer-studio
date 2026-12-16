@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — v1.62-rc.1
+
+The [release candidate](RELEASE_NOTES.md) brings together layered Salamander playback, hand editing, saved practice loops, companion PDFs, the new demo scores and setup improvements since v1.61. The website and candidate ZIP report 1.62-rc.1. GitHub Latest remains on v1.61. [Device checks before stable release](RELEASE_CHECKLIST.md)
+
 ## December 15, 2026 — Piano sound choices
 
 Merged Salamander into `main` for the website. The [asset revision](DEVELOPMENT.md#version-and-release-policy) refreshes cached scripts and styles for returning players. GitHub's v1.61 download remains unchanged.

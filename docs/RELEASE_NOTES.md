@@ -1,19 +1,36 @@
-# Piano Trainer Studio • Release notes draft
+# Piano Trainer Studio v1.62-rc.1
 
-Changes since [v1.61](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.61)
+**Release candidate for testing.** Try a more responsive piano sound, practice with a printed edition beside your digital score, and save loops and hand assignments with your music. [v1.61](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.61) remains the stable download.
+
+[Download the v1.62-rc.1 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.62-rc.1.zip) · [Converter sources, build instructions and notices](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/assets/vendor/webmscore/SOURCE.md) · [Piano recordings and credits](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/assets/audio/salamander-studio/SOURCE.md)
 
 ## Before updating
 
 Open the trainer where your songs are saved. Download **Scores → Library backup & restore → Backup Library** and **Settings → Settings backup & restore → Backup All Settings**. In v1.61, look for **Library tools** under Scores and **Advanced** in Settings. Keep both files outside the app folder.
 
-If you run locally, extract the entire new ZIP into its own folder and start the new launcher. Keep the same browser profile and address. The desktop address is still `http://127.0.0.1:5500/`. If the library looks empty, check the address and port first. **Do not clear site data.** To move your data, use **Import Library (Merge)** and **Import Settings**. Importing settings replaces preferences and reloads the app.
+For local practice, install [Node.js LTS](https://nodejs.org/en), extract the ZIP into its own folder and run **Piano Trainer - Desktop** from the Windows or Mac Launchers folder. Check **Settings → About** for **1.62-rc.1**. To try the candidate separately, use a different browser profile.
+
+To keep using your library, use the same browser profile and address. The desktop address is still `http://127.0.0.1:5500/`. If the library looks empty, check the address and port first. **Do not clear site data.** To move your data, use **Import Library (Merge)** and **Import Settings**. Importing settings replaces preferences and reloads the app.
+
+## Hear the new pianos
+
+Open **Audio / Routing → Playback sound → Piano quality**. Play the same key softly and firmly, or listen to measures 5–8 of the **Expressive Playback Demo**.
+
+| Piano | Velocity layers | Approximate sample memory |
+| --- | ---: | ---: |
+| Standard | 1 | 155 MiB at 48 kHz |
+| Enhanced (default) | 4 | 189 MiB |
+| Studio (desktop) | 8 | 1.2 GiB |
+| Concert (desktop) | 16 | 2.4 GiB |
+
+Studio and Concert need additional free memory for the browser and score. Check the estimate and click **Apply**. The browser remembers the piano after it loads successfully. If the tab slows down or crashes, reopen the app and choose **Reset to Standard** in Playback sound before opening a score or playing a key.
+
+**Expressive score playback** follows dynamics, accents, staccato and gradual changes in volume. It starts on for new players. Existing profiles keep their expression setting. You can switch expression off and still hear changes in tone when you play a layered piano. The selected piano replaces the experimental Simple synth.
 
 ## New ways to practice
 
-- Open **Audio / Routing → Playback sound → Piano quality** to try the new piano sounds. Enhanced is the default. On desktop, check the RAM estimate for Studio or Concert and click **Apply**. The browser saves the piano once it loads. If memory runs low, reopen the app and choose **Reset to Standard** before opening a score. If you previously used Simple synth, playback now uses your selected piano.
-- New players hear written dynamics, accents and staccato by default. **Expressive score playback** can be turned off for an even practice track. Existing settings are preserved.
 - Try **Five White Keys** in Wait for Me, then play **C Major Scale** and **C Major Chords** with both hands. The demos also include the Musette in D and the Expressive Playback Demo. Previously saved library copies stay in place.
-- File import now uses webmscore 1.2.1. New MIDI file imports account for written and sounding pitches on transposing instruments. [Converter source, build instructions and notices](https://github.com/ztbishop/piano-trainer-studio/blob/main/assets/vendor/webmscore/SOURCE.md)
+- File import now uses webmscore 1.2.1. New MIDI file imports account for written and sounding pitches on transposing instruments.
 - Start a demo from the welcome screen or drop in a score. On a small screen, **⋯ More** holds the tools that do not fit. Try hiding the toolbar during playback and tap the floating **Pause** to bring it back.
 - Use **Practice → Hand assignment → Preview/Edit** to see which hand plays each note. Follow a voice across staves, make exceptions for a measure or a single note, or use **Reset hands** to start over.
 - Save a loop with each score. Finish a MIDI attempt to see your results and review difficult measures. Your library backup now carries saved loops, hand edits and recent practice history. Folder exports leave out history.
@@ -38,4 +55,6 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 
 Practice data stays in this browser on this device. File conversion and scanned note detection can miss details. MusicXML or MXL remains the best starting point. Zooming a dense score can briefly interrupt practice. A small number of feedback markers on ornamented notes can land beside the notehead. Report a score issue with the edition, measure, practice mode and steps to reproduce.
 
-[Player guide](https://pianotrainerstudio.com/README.html) · [LED setup](https://pianotrainerstudio.com/docs/LED-Setup.html) · [Report a problem](https://github.com/ztbishop/piano-trainer-studio/issues)
+Feedback on long sessions, MIDI response, Mac launchers, tablet playback and LED strips is especially useful. Please include your device, browser, piano quality and any steps that reproduce the issue.
+
+[Player guide](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/README.md) · [LED setup](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/docs/LED-Setup.md) · [Report a problem](https://github.com/ztbishop/piano-trainer-studio/issues)

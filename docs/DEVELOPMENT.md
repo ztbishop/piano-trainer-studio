@@ -17,7 +17,7 @@ Use `node tools/check-webmscore.cjs` from the project root with Node 18 or later
 
 ## Release rehearsal
 
-December 15, 2026. [Owner checklist](RELEASE_CHECKLIST.md) · [Draft notes](RELEASE_NOTES.md) · [Packaging and unresolved distribution questions](VENDOR_INVENTORY.md#release-review)
+December 15, 2026. [Owner checklist](RELEASE_CHECKLIST.md) · [v1.62-rc.1 notes](RELEASE_NOTES.md) · [Packaging and unresolved distribution questions](VENDOR_INVENTORY.md#release-review)
 
 **Returning users.** Extract an archive of tag `v1.61` (commit `3b9bf0a`) outside the app. Run [`node tests/release-upgrade-browser.cjs "path to v1.61" "path to candidate"`](../tests/release-upgrade-browser.cjs) with Playwright and Chrome. The candidate defaults to the working tree. The loopback fixture keeps JS and CSS fresh in Chrome's cache for one hour and serves each build's actual manifest. It uses disposable contexts without MIDI or external requests. No version files are edited.
 
