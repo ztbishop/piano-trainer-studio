@@ -2,7 +2,7 @@
 
 ## December 16, 2026 — Development and website branches
 
-After v1.63, `dev` became the default branch for development and `main` became the GitHub Pages source. The [approval process](DEVELOPMENT.md#version-and-release-policy) uses an owner-controlled pull request for each deployment. The merged OSMD, Salamander and former production branches were retired. The site stayed at `b4cdd78` throughout the switch.
+After v1.63, routine development moved to `dev` and `main` became the GitHub Pages source. GitHub briefly defaulted to `dev` before returning to `main` so **Code → Download ZIP** on the repository home page delivers the stable build. The [approval process](DEVELOPMENT.md#version-and-release-policy) uses an owner-controlled pull request for each deployment. The merged OSMD, Salamander and former production branches were retired. The site stayed at `b4cdd78` throughout the switch.
 
 ## December 16, 2026 — Piano Trainer Studio v1.63
 

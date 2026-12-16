@@ -964,7 +964,8 @@ Historical score examples in `DEV_NOTES.md` include Mozart Fantasy in D minor K.
 
 ## Version and release policy
 
-- GitHub defaults to `dev`. Use it for normal development and push validated changes under the [standing instructions](../AGENTS.md#git-and-completion-handoff). Use [GitHub Releases](https://github.com/ztbishop/piano-trainer-studio/releases/latest) for stable downloads. A ZIP of the default branch contains development work.
+- GitHub opens on `main`. **Code → Download ZIP** downloads the selected branch, so a visitor on the repository home page gets the current approved build. For a specific numbered version, download its tagged ZIP from [GitHub Releases](https://github.com/ztbishop/piano-trainer-studio/releases).
+- Use `dev` for routine development under the [standing instructions](../AGENTS.md#git-and-completion-handoff). A fresh clone starts on `main`. Run `git switch dev` in the clean clone and verify `git status -sb` shows `dev...origin/dev`. Push validated work to `origin/dev`.
 - GitHub Pages serves the root of `main` at [pianotrainerstudio.com](https://pianotrainerstudio.com/). The [main ruleset](https://github.com/ztbishop/piano-trainer-studio/rules/29744361) restricts updates to the owner account through pull requests and protects the branch from deletion. Codex uses the owner's account, so always obtain explicit approval for the proposed promotion before merging.
 - Fetch the remote branches and review `git log --oneline origin/main..origin/dev` and `git diff --stat origin/main...origin/dev` before promotion. Set the pull request base to `main` and head to `dev`. Verify the approved head before merging. Keep `dev` for subsequent work. Confirm the Pages build commit and the live site after the merge. A GitHub release and the Latest selection are separate actions.
 - Documentation-only changes do not change application versions.

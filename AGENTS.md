@@ -3,7 +3,7 @@
 ## Start here
 
 - Check Git status before editing. Preserve existing user changes; never reset or discard them.
-- Start routine work on `dev`, the GitHub default branch. Check the branch and upstream before editing and again before pushing. `main` serves the live website.
+- Start routine work on `dev` and verify its upstream is `origin/dev` before editing and again before pushing. Fresh clones open on `main`, the stable GitHub default and live website source. With a clean checkout, run `git switch dev` before starting work.
 - Read `docs/PROJECT_CONTEXT.md` for current capabilities and decisions, then the documentation relevant to the requested change.
 - Use `docs/ARCHITECTURE.md` for module boundaries and `docs/DEVELOPMENT.md` for running, testing, and release guidance.
 - Inspect the current implementation before editing. The current working tree is the implementation baseline; historical chat attachments and old filenames are not replacement sources.
