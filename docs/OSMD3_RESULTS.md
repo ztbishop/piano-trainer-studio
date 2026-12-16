@@ -7,7 +7,49 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 - **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. Resolve the same-pitch staff priority difference and check the remaining cases below before adoption.
 - **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
-- **Next** — Check real editions with pass-specific tempos and nested repeats. Investigate printed measure 44 separately. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+- **Rest durations** — The [Mozart 44 investigation](#mozart-44-and-oversized-rests) found the same duration cap in both renderers. The proposed spacing workaround is confined to tests. Normal practice still has the early entrance.
+- **Next** — Check real editions with pass-specific tempos and nested repeats. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Mozart 44 and oversized rests
+
+December 16, 2026, baseline `ac9dd68`. **Keep OSMD unmodified.** Printed measure 44 is internal measure 45. The first B♭3 in voice 5 arrives four quarter notes early, causing 13 sixteenths to overlap the preceding run. The first three notes moving onto the lower staff are still in voice 1. Staff alone cannot identify this entrance.
+
+### Cause and extent
+
+The [OSMD 3 reader](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/src/MusicalScore/ScoreIO/InstrumentReader.ts#L338-L354) shortens a rest exceeding the active meter. The comment describes an exporter that gives full-bar rests in 2/4 a whole-note duration. The condition also catches valid long rests within irregular bars. The error exists in the source columns **before engraving**. The trainer follows those columns correctly.
+
+Both written voices span 564 divisions at 48 divisions per quarter, despite the prevailing 4/4. After the backup, voice 5 starts with a hidden breve and a hidden eighth. The opening rest alone spans eight beats.
+
+| Reading | Leading durations | B♭3 start | Time at 160 BPM | Attack groups in bar |
+| --- | --- | ---: | ---: | ---: |
+| Original XML | 384 + 24 | 408 | 3.1875 s | 46 |
+| OSMD 1.9.7 and 3.0.0 | 192 + 24 | 216 | 1.6875 s | 33 |
+| Spacing trial | 192 + 192 forward + 24 | 408 | 3.1875 s | 46 |
+
+The [raw comparison](../tests/osmd-duration-cases-browser.cjs) exercised 21 cases per build before and after rendering. The same 13 were shortened on each. Visible rests, hidden rests, dots, missing types and rests without a preceding backup reproduced it. In 2/4 even a whole rest can lose two beats. Hidden and visible **pitched** breves kept their written duration. Two whole rests in 4/4, an equivalent forward and a breve within 8/4 also kept time.
+
+The [independent onset scan](../tests/osmd-onset-audit-browser.cjs) read XML durations, backups, forwards and chords, then matched nongrace source entries by part, staff, voice, pitch and occurrence. Five demos, 18 fixtures and Mozart covered 242 written measures, 2,463 pitched notes and 297 rests. All 13 hidden pitches matched. Mozart supplied all 30 hidden rests in this corpus. It was the only file with differences, so this sample cannot estimate prevalence across editions.
+
+| Mozart measure | Shortened rests in quarter beats | Downstream effect |
+| --- | --- | --- |
+| 44 (internal 45) | Hidden 8 → 4 | One hidden eighth and 13 bass attacks four beats early |
+| X2 (internal 46) | Untyped hidden 9.625 → 4 | No displaced attacks after the backup |
+| 87 (internal 89) | Hidden 4 → 2 and visible 4 → 2 | Three hidden rests and the visible fermata rest two beats early. No displaced pitches |
+
+A disposable local control bypassed just the cap in memory. All 18 early entries and four duration discrepancies disappeared. No modified OSMD file was saved, shipped or committed. Removing the cap globally could reintroduce the exporter problem.
+
+### Test-only spacing trial
+
+The [prototype](../tests/osmd-rest-trial.js) uses the public [onXMLRead option](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/src/OpenSheetMusicDisplay/OSMDOptions.ts#L240-L241). OSMD receives the original MXL and unpacks it. In the test browser only, a plain hidden spacer becomes a shorter hidden rest plus a [MusicXML forward](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/forward/) on its staff and voice. This preserves the silent onset without adding a second rest step. The app, vendor files, stored score, timing, grading and rendering code are unchanged.
+
+The trial requires a simple meter, a complete rewind and streams ending together, including one without oversized rests. It requires a later note or rest in the same voice. Visible, marked full-measure, terminal, annotated and ambiguous cases pass through unchanged. Nine synthetic cases qualified on each unmodified renderer. The trial corrected all nine and left the other 12 untouched.
+
+- **Onsets.** The 24-score trial had zero early, late, missing or extra entries. The strict length comparison still flagged four rests. In 44 and 87 part of the original silence now belongs to the forward. X2's terminal spacer and 87's visible rest still have the native cap. The latter now starts at the right time, though OSMD still centers its whole-rest glyph.
+- **Mozart in Chrome.** At 100% speed the bar took 4.411 s before and 4.419 s in the trial against 4.406 s written. A separate simulated MIDI run used the XML pitches directly. Realtime reached B♭3 at 3.191 s and Follow at 3.193 s. Realtime and Wait scored 46/46. Follow scored 30/30 with the right hand selected. Wait advanced on input.
+- **Whole file.** The trial scored 1,610 correct and zero wrong in 1,036 attack groups across 1,099 iterator steps. The full trace matched the uncapped control, including tempo, hands, 126 visits, repeats, pause and resume. Grading SHA-256 was `c2df97ee4be588fa072015f0fa2fec4bb471143851bee6801d37dc311b237330`. Reusing the original 1,089-step input script would play the old overlaps.
+- **Engraving.** Measures 44 and 87 showed 93 markers per color with no missing or displaced heads across six layouts. All 447 beam paths returned exactly after resize and zoom. This checks stability within each version. Correcting the timing necessarily changes the printed spacing. The existing hidden-note, tie, repeat, tempo and indexed-marker checks also passed. Audio was muted. Physical MIDI, listening, LED and tablet acceptance remain open.
+
+**Recommendation.** Prefer an upstream fix when available. Rerun the raw comparison after any OSMD upgrade. If the reader respects these durations, retire the workaround. Before considering a practice change, test more independent irregular bars and exporter counterexamples, saved PDF alignment, transposition and backups. The trial has no player setting. [Commands](DEVELOPMENT.md#oversized-rest-investigation)
 
 ## Tempo on the played route
 
@@ -330,7 +372,7 @@ In printed measure 34, XML sets 160 at the start and eighth = 55 (27.5 quarter n
 
 The [repeatable Realtime test](../tests/osmd-measure-time-browser.cjs) confirmed **15.824 s** versus **31.646 s** in separate runs, with the same 56 steps. The next bar changed to 37 versus 36.5 BPM.
 
-**Existing grouping issue.** An independent read of the XML over the same repeats found 1,625 pitched attacks and 1,610 distinct onset/pitch inputs. It placed them in 1,036 groups. Outside printed 44, all 990 attack groups agreed with the recorded sequence. In printed 44 (internal 45), voice 5 begins with hidden durations of 384 and 24 divisions. Both builds start B♭3 at division 216 instead of 408 and group 13 bass attacks with earlier upper notes. The one-whole-note gap is consistent with a shortened hidden breve. The cause still needs isolation.
+**Existing grouping issue.** An independent read of the XML over the same repeats found 1,625 pitched attacks and 1,610 distinct onset/pitch inputs. It placed them in 1,036 groups. Outside printed 44, all 990 attack groups agreed with the recorded sequence. The [subsequent investigation](#mozart-44-and-oversized-rests) isolated the shortened rest.
 
 ## Compatibility and coverage
 

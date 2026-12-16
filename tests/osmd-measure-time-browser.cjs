@@ -25,6 +25,7 @@ async function main() {
         });
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
+        if (process.env.PT_TRY_HIDDEN_RESTS === '1') await require('./osmd-rest-trial.js')(page);
         await page.locator('#file-input').setInputFiles(file);
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads, null, {timeout:90000});
         await page.evaluate(({step,measure}) => {

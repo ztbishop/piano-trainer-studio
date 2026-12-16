@@ -631,6 +631,31 @@ Wait for Me and Follow Me advanced past the two tie-only events in measures 1–
 
 Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for automatic placement, consecutive holds, mixed voices, rests and cancellation, and [the marker checks](../tests/pdf-marker-controls-browser.cjs) for saved gaps and reopening a checkbox-only preference. Physical MIDI, touch devices and tied notes across structural jumps need separate checks.
 
+### Oversized rest investigation
+
+On `codex/osmd3`, run `node tests/osmd-duration-cases-browser.cjs` with Chrome and Playwright. It loads both bundled renderers directly, checks 21 original cases and compares the optional spacing trial. A new renderer that changes the raw results warrants reviewing the cap before updating the expectations.
+
+With a local `PT_TEST_ORIGIN`, run `node tests/osmd-onset-audit-browser.cjs` for all demos and fixtures. Extra positional arguments accept local MusicXML and MXL paths. Output is one JSON record per file. The strict audit fails on any discrepancy, including durations. The optional `--onsets-only` still reports lengths and fails on early, late, missing or extra entries. This is a source-column check for pitched partwise scores with numeric voice IDs. Review unsupported transposing instruments, nonnumeric voice IDs and unpitched parts separately.
+
+For the [owner's Mozart MXL](OSMD3_RESULTS.md#mozart-44-and-oversized-rests) set `$mozart` to its local path. Keep private MXLs, screenshots and MIDI traces outside Git. Start with the trial variable unset. Both strict Mozart scans intentionally report four rest lengths. The baseline also reports 18 early entries. The trial should have no displaced entries.
+
+```powershell
+node tests/osmd-onset-audit-browser.cjs $mozart
+node tests/osmd-measure-time-browser.cjs $mozart 517 45
+node tests/osmd-passage-browser.cjs $mozart 44,87
+try {
+    $env:PT_TRY_HIDDEN_RESTS = '1'
+    node tests/osmd-onset-audit-browser.cjs --onsets-only $mozart
+    node tests/osmd-measure-time-browser.cjs $mozart 517 45
+    node tests/osmd-passage-browser.cjs $mozart 44,87
+    node tests/osmd-midi-score-browser.cjs $mozart
+} finally {
+    Remove-Item Env:PT_TRY_HIDDEN_RESTS
+}
+```
+
+The trial applies only inside these disposable test pages. Use a fresh MIDI trace for each route. The ten extra steps in the corrected passage shift all subsequent step indices.
+
 ### Hidden notes and cross-voice ties
 
 Run `node tests/hidden-notes-browser.cjs` with the local server and Chrome. Wait for Me, Follow Me and Realtime use a printed chord containing a hidden pitch, a hidden voice, an explicit MusicXML `none` notehead and a cue. A second score puts a tie stop before its start in XML order. Only the fresh tone of the second chord counts. An ordinary reattack still counts. The test also checks preview notes, PDF columns, combined duration and the guards for unisons, gaps, incomplete ties, conflicting numbers and repeats.

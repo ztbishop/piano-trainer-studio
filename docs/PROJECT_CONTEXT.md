@@ -12,6 +12,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 - GitHub Pages address: https://ztbishop.github.io/piano-trainer-studio/
 - The website deploys from `codex/production`. Development continues on `main`. See [website and release controls](DEVELOPMENT.md#version-and-release-policy) before publishing.
 - On `codex/osmd3` only, resume the [tempo and Wait checks](OSMD3_RESULTS.md#tempo-on-the-played-route). OSMD 3 supplies the steps. The trainer checks numeric tempo against the route played, keeps its own clock and cursor, and holds the Wait click at the player's setting. [Indexed feedback](OSMD3_RESULTS.md#indexed-marker-trial) keeps the previous positions for grading and fallback. The shipped renderer remains 1.9.7.
+- [Mozart 44](OSMD3_RESULTS.md#mozart-44-and-oversized-rests) is an import issue with rests longer than the active meter. The XML spacing prototype is test-only. Keep vendor files intact. No practice change has been approved for this issue.
 - The user develops in VS Code and uses Live Server for browser/WebMIDI testing.
 - The user authorized the assistant to commit and push completed updates on October 30, 2026. Review scope and validation first, report the resulting commit/push and outstanding checks, and follow the canonical policy in `../AGENTS.md`. Tags, merges and releases still need explicit authorization.
 - Earlier ChatGPT project history was titled **Piano Trainer**. Relevant decisions should be recorded here or in the appropriate current document so new chats do not depend on recovering that history.
