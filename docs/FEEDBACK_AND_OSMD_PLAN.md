@@ -1,8 +1,6 @@
-# Feedback placement and OSMD after the next release
+# Feedback placement and OSMD investigation
 
-**Deferred on December 15, 2026.** Resume after the owner ships the next Piano Trainer release and asks to start this work. This plan records the investigation. The upcoming release can proceed independently. No renderer upgrade or production change has been approved here.
-
-**First task when resuming** — Record the shipped commit and OSMD version, then run the existing comparison and timing checks on that build. Save a baseline before changing either the renderer or feedback placement. Track progress in the [to-do list](TODO.md#after-the-next-release).
+**Started on `codex/osmd3` after v1.62-rc.1.** Read the [experiment record](OSMD3_RESULTS.md) for build identities, measurements, decisions and the next check. Track progress in the [to-do list](TODO.md#after-the-next-release). Keep the website, main, release listings and application version unchanged.
 
 The aim is to put feedback for each written note on its printed head and catch mistakes across a whole score without requiring a player to reproduce each one on a MIDI piano. Keep the current engraving, feedback appearance, scoring and playback behavior as the reference.
 

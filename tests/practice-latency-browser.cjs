@@ -10,23 +10,9 @@ assert(['on','off'].includes(feedback) && ['one','none','each'].includes(mistake
 assert(['notation','pdf','split'].includes(view));
 assert(Number.isInteger(measures) && measures > 0 && Number.isFinite(bpm) && bpm > 0);
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
-const chords = [[60,64,48],[62,65,50],[64,67,52],[65,69,53]];
-const pitches = ['C','','D','','E','F','','G','','A'];
-function note(midi, staff, chord = false) {
-    return '<note>' + (chord ? '<chord/>' : '') + '<pitch><step>' + pitches[midi % 12]
-        + '</step><octave>' + (Math.floor(midi / 12) - 1) + '</octave></pitch><duration>1</duration><voice>'
-        + staff + '</voice><type>16th</type><staff>' + staff + '</staff></note>';
-}
-function makeScore() {
-    const attributes = '<attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>';
-    const bar = Array.from({length:16}, (_, i) => chords[i % chords.length]);
-    return '<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">'
-        + Array.from({length:measures}, (_, i) => '<measure number="' + (i + 1) + '">'
-            + (i ? '' : attributes + '<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + bpm
-                + '</per-minute></metronome></direction-type><sound tempo="' + bpm + '"/></direction>')
-            + bar.map(([a,b]) => note(a,1) + note(b,1,true)).join('') + '<backup><duration>16</duration></backup>'
-            + bar.map(([, ,c]) => note(c,2)).join('') + '</measure>').join('') + '</part></score-partwise>';
-}
+const piano = process.env.PT_TEST_PIANO;
+if (piano) assert(['standard', 'enhanced'].includes(piano));
+const {chords, makeScore} = require('./fixtures/dense-chords.cjs');
 
 // The worker keeps its own clock even if grading or painting blocks the page.
 function playerClock() {
@@ -224,7 +210,7 @@ function quantile(values, p) {
     return +sorted[Math.ceil(sorted.length * p) - 1].toFixed(1);
 }
 function metrics(rows) {
-    return Object.fromEntries(['queue','chord','overlay','frame'].map(k =>
+    return Object.fromEntries(['queue','playerLate','delivery','chord','overlay','frame'].map(k =>
         [k, quantile(rows.map(row => row[k]).filter(Number.isFinite), .95)]));
 }
 async function main() {
@@ -235,18 +221,24 @@ async function main() {
         page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
         page.on('dialog', async dialog => { console.error(dialog.message()); await dialog.dismiss(); });
         await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
-        await page.addInitScript(() => {
+        await page.addInitScript(quality => {
+            if (quality) localStorage.setItem('pt_pianoQuality', quality);
             localStorage.setItem('pt_firstRunIntroSeen','true');
             localStorage.setItem('pt_savedMidiIn','bench');
             window.testInput = {id:'bench', name:'Simulated piano', state:'connected', type:'input'};
             Object.defineProperty(navigator,'requestMIDIAccess',{value:async () => ({
                 inputs:new Map([['bench',window.testInput]]), outputs:new Map()
             })});
-        });
+        }, piano);
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
+        const settings = await page.evaluate(() => ({
+            piano: AppState.pianoQuality, renderer: osmd.Version, debug: FeedbackDebug.isDebugEnabled()
+        }));
+        if (piano) assert.equal(settings.piano, piano);
+        assert.equal(settings.debug, false);
         await page.waitForFunction(() => typeof window.testInput?.onmidimessage === 'function');
-        const xml = makeScore();
+        const xml = makeScore(measures, bpm);
         await page.locator('#file-input').setInputFiles({name:'chords.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)});
         await page.waitForFunction(xml => AppState.currentScoreData === xml && osmd.cursor
             && !document.querySelector('#pdf-attach').disabled && typeof window.testInput.onmidimessage === 'function', xml);
@@ -296,7 +288,7 @@ async function main() {
                 assert.equal(capture.pdfRed, capture.distinctGroupsWithWrongInput || 0, 'Each beat with a graded mistake appears in review');
             }
         }
-        console.log(JSON.stringify({chrome:browser.version(), view, mode, pacing, bpm, measures, feedback, count,
+        console.log(JSON.stringify({chrome:browser.version(), ...settings, view, mode, pacing, bpm, measures, feedback, count,
             peakPdfStrips:capture.peakPdfStrips, pdfRed:capture.pdfRed, pdfGreen:capture.pdfGreen,
             distinctGroupsWithWrongInput:capture.distinctGroupsWithWrongInput,
             intended, actual:score, gradingMatched:score.correct === intended.correct && score.wrong === intended.wrong,
