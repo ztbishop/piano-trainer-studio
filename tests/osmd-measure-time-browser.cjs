@@ -35,11 +35,18 @@ async function main() {
             const loop = playbackLoop;
             playbackLoop = (...args) => {
                 const when = performance.now();
+                // The live iterator advances inside playbackLoop. Capture what
+                // OSMD supplies for this step before the trainer schedules it.
+                const it = osmd.cursor.Iterator;
+                const iteratorBpm = it.CurrentBpm;
+                const measureBpm = osmd.Sheet.SourceMeasures[it.CurrentMeasureIndex]?.TempoInBPM;
+                const expressionTime = it.CurrentTempoChangingExpression?.Timestamp?.RealValue;
                 const result = loop(...args);
                 const context = AppState.currentExpectedContext;
                 if (context && AppState.isPlaying) steps.push({
                     measure:context.measureIndex+1, when, timestamp:context.timestamp,
-                    bpm:AppState.baseBpm, interval:context.inputEnd-context.inputStart
+                    bpm:AppState.baseBpm, interval:context.inputEnd-context.inputStart,
+                    measureBpm, iteratorBpm, expressionTime
                 });
                 return result;
             };
@@ -53,7 +60,8 @@ async function main() {
         });
         const end = rows.findIndex(r => r.measure !== measure);
         assert(end > 0, 'Need an opening target and a subsequent measure');
-        const tempos = rows.slice(0,end).filter((row,i) => !i || row.bpm !== rows[i-1].bpm);
+        const tempos = rows.slice(0,end).filter((row,i) => !i || row.bpm !== rows[i-1].bpm ||
+            row.iteratorBpm !== rows[i-1].iteratorBpm || row.measureBpm !== rows[i-1].measureBpm);
         console.log(JSON.stringify({version,step,measure,events:end,tempos,last:rows[end-1],landing:rows[end],
             elapsedMs:rows[end].when - rows[0].when}));
         assert.deepEqual(errors, []);

@@ -73,7 +73,13 @@ document.getElementById('checks').onclick=function(){
  const scoreBefore=AppState.score.correct;const expected=AppState.expectedNotes;
  AppState.isPlaying=true;for(const n of expected){triggerVirtualKey(n.midi,true,'midi');triggerVirtualKey(n.midi,false,'midi');}AppState.isPlaying=false;
  check(expected.every(n=>n.hit)&&AppState.score.correct===scoreBefore+expected.length,title+' '+mode+': input after resize hits existing targets once');
- check(AppState.correctFeedbackHistory.length===expected.reduce((sum,n)=>sum+new Set(n.anchors.map(a=>a.x+'|'+a.y)).size,0)&&AppState.correctFeedbackHistory.every(m=>expected.some(n=>n.midi===m.midi&&n.staffId===m.staffId&&n.anchors.some(a=>a.x===m.anchor.x&&a.y===m.anchor.y))),title+' '+mode+': correct markers align to refreshed geometry');
+ // Check painting against the refreshed display cache. The matching positions
+ // in these passages should still agree within SVG transform roundoff.
+ check(AppState.correctFeedbackHistory.length===expected.reduce((sum,n)=>sum+new Set(n.anchors.map(a=>a.x+'|'+a.y)).size,0)&&AppState.correctFeedbackHistory.every(m=>{
+ const display=GeometryEngine.feedbackAnchorCache.get(m.sourceNote);
+ return display?.x===m.anchor.x&&display?.y===m.anchor.y&&expected.some(n=>n.midi===m.midi&&n.staffId===m.staffId&&
+ n.sourceNotes.includes(m.sourceNote)&&n.anchors.some(a=>Math.hypot(a.x-m.anchor.x,a.y-m.anchor.y)<.01));
+ }),title+' '+mode+': correct markers align to refreshed geometry');
  }
  }
  await loadScoreIntoApp(layers.rawData,layers);

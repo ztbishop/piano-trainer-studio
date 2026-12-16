@@ -13,7 +13,7 @@ body{font:15px system-ui;margin:16px}button{margin:0 6px 8px 0}pre{white-space:p
 <p>Scan the fixtures and all demos or select local MusicXML, XML or MXL files instead. Counts cover written attacks across all hands. JSON includes every source, repeat visits, centers and reasons for gaps.</p>
 <label>Local scores <input type="file" multiple id="files" accept=".musicxml,.xml,.mxl"></label>
 <button id="scan" disabled>Scan scores</button><button id="save" disabled>Export JSON</button>
-<p>Inspect differences over one SVG unit, missing mappings and one agreement per score. Orange circles mark the current center and cyan diamonds mark the indexed head.</p>
+<p>Orange marks the feedback center and cyan marks the indexed head. A difference compares these two centers. A shift compares the feedback center with the matching anchor used for grading. Both use a one-unit review threshold.</p>
 <select id="differences" aria-label="Written note" style="max-width:100%" disabled></select>
 <button id="inspect" disabled>Inspect note</button><p id="preview-status" role="status"></p>
 <pre id="results"></pre><iframe id="app" style="width:1100px" allow="autoplay"></iframe>
@@ -75,21 +75,34 @@ function busy(value) {
 
 function summary(score) {
     if (score.error) return score.title + ' failed to load or scan. ' + score.error;
-    const {eligible, compared, different, excluded, unavailable} = score.counts;
+    const {eligible, compared, different, excluded, unavailable, shifted, fallback} = score.counts;
     return score.title + ' — ' + eligible + ' eligible, ' + compared + ' compared, ' + different +
-        ' differences, ' + unavailable + ' unavailable, ' + excluded + ' excluded. ' +
-        Object.entries(score.reasons).map(([name,count]) => name + ' ' + count).join(', ');
+        ' differences, ' + shifted + ' shifts, ' + fallback + ' fallbacks, ' + unavailable +
+        ' unavailable, ' + excluded + ' excluded. ' +
+        Object.entries(score.reasons).map(([name,count]) => name + ' ' + count).join(', ') +
+        (fallback ? ' Fallback reasons include ' + Object.entries(score.fallbackReasons)
+            .map(([name,count]) => name + ' × ' + count).join(', ') + '.' : '');
 }
 
 async function show(green) {
     const [i, n] = choices.value.split(','), score = report[i], row = score.rows[n];
     const {row: current} = await app.contentWindow.NoteheadAudit.preview(i, n, green);
     document.getElementById('debug').checked = true;
+    const offset = delta => ' X ' + delta.x.toFixed(2) + ', Y ' + delta.y.toFixed(2) +
+        ', distance ' + delta.distance.toFixed(2) + '.';
     statusLine.textContent = score.title + ', measure ' + row.measure + ', staff ' + row.staff +
-        ', voice ' + row.voice + ', MIDI ' + row.midi + '. ' + (current.delta
-        ? 'Direct minus current in SVG units, X ' + current.delta.x.toFixed(2) + ', Y ' + current.delta.y.toFixed(2) +
-            ', distance ' + current.delta.distance.toFixed(2) + '.'
-        : 'Comparison unavailable. ' + current.reason);
+        ', voice ' + row.voice + ', MIDI ' + row.midi + '. ' +
+        (current.delta ? 'Indexed minus feedback in SVG units,' + offset(current.delta)
+            : 'Comparison unavailable. ' + current.reason + '.') +
+        (current.displayShift ? ' Feedback minus matching,' + offset(current.displayShift) : '') +
+        (current.fallback ? ' Fallback due to ' + current.fallback + '.' : '');
+}
+
+function reviewKind(row) {
+    if (row.status === 'current-unavailable') return 'unavailable';
+    if (row.status !== 'aligned') return row.status;
+    if (row.fallback) return 'fallback';
+    return row.displayShift?.distance > 1 ? 'shifted' : 'aligned';
 }
 
 async function runScan(first) {
@@ -101,13 +114,13 @@ async function runScan(first) {
     try {
         report = await app.contentWindow.NoteheadAudit.scan(files.files);
         const sample = report.find(score => !score.error);
-        const header = sample ? 'OSMD ' + sample.renderer + ' · ' + sample.layout + ' · ' + sample.width + ' px · ' + sample.zoom + '%\n' : '';
+        const header = sample ? 'OSMD ' + sample.renderer + ' · ' + sample.placement + ' placement · ' + sample.layout + ' · ' + sample.width + ' px · ' + sample.zoom + '%\n' : '';
         results.textContent = header + report.map(summary).join('\n');
         document.getElementById('debug').checked = false;
-        for (const kind of ['different','unavailable','aligned']) {
+        for (const kind of ['different','unavailable','fallback','shifted','aligned']) {
             report.forEach((score, i) => {
                 for (const row of score.rows) {
-                    if (row.status !== kind && !(kind === 'unavailable' && row.status === 'current-unavailable')) continue;
+                    if (reviewKind(row) !== kind) continue;
                     const label = score.title + ' · m' + row.measure + ' · staff ' + row.staff + ' · MIDI ' + row.midi;
                     choices.add(new Option(label + ' · ' + (row.reason || kind), i + ',' + row.source));
                     if (kind === 'aligned') break;
@@ -116,8 +129,8 @@ async function runScan(first) {
         }
         if (first && choices.length) {
             await show(true);
-            if (!report.some(s => s.error || s.counts.different || s.counts.unavailable)) {
-                statusLine.textContent = 'No differences over one SVG unit. Showing an agreement. ' + statusLine.textContent;
+            if (!report.some(s => s.error || s.counts.different || s.counts.unavailable || s.counts.fallback || s.counts.shifted)) {
+                statusLine.textContent = 'No differences or shifts over one SVG unit. Showing an agreement. ' + statusLine.textContent;
             }
         }
     } catch (error) {
@@ -153,7 +166,12 @@ document.getElementById('checks').onclick = function () {
             count++;
             output.textContent += '\nPASS: ' + label;
         };
-        const pause = () => new Promise(resolve => setTimeout(resolve, 450));
+        async function waitForResize(complete) {
+            const deadline = performance.now() + 5000;
+            while (!complete() && performance.now() < deadline) {
+                await new Promise(resolve => setTimeout(resolve, 30));
+            }
+        }
         const original = {
             advance: checkWaitModeAdvance,
             audio: shouldRouteLiveSourceToLocalAudio,
@@ -322,13 +340,15 @@ document.getElementById('checks').onclick = function () {
             }
             for (const width of [740, 1100]) {
                 const previous = new Set(debug.noteheadComparisons);
+                const previousSvg = GeometryEngine.getSvg();
                 parent.document.getElementById('app').style.width = width + 'px';
-                await pause();
+                await waitForResize(() => GeometryEngine.getSvg() !== previousSvg && !scoreRenderWidthChanged());
+                check(GeometryEngine.getSvg() !== previousSvg && !scoreRenderWidthChanged(), width + 'px reflow completed');
                 check(debug.noteheadComparisons.length > 0 && debug.noteheadComparisons.every(record => !previous.has(record)), width + 'px resize refreshes comparisons');
                 compareEvent(it, width + 'px resize');
                 const svg = GeometryEngine.getSvg(), unchanged = paths(), cached = GeometryEngine.noteAnchorCache;
                 window.dispatchEvent(new Event('resize'));
-                await pause();
+                await waitForResize(() => debug.noteheadComparisons.length === 0);
                 check(GeometryEngine.getSvg() === svg && paths() === unchanged && GeometryEngine.noteAnchorCache === cached && debug.noteheadComparisons.length === 0,
                     width + 'px duplicate resize retains engraving/cache and clears transient comparison records');
                 compareEvent(it, width + 'px cached comparison after duplicate resize');
@@ -357,7 +377,7 @@ document.getElementById('checks').onclick = function () {
             }
             check(testErrors.length === 0, 'No uncaught app errors');
             parent.document.getElementById('debug').checked = true;
-            output.textContent = 'Completed ' + count + ' checks; ' + indexedHeads + ' indexed heads and ' + shiftedChords + ' shifted chord observations. ' + differences + ' production/direct differences above 1 SVG unit are diagnostic observations, not corrections. Native settings/scores untouched.\n' + output.textContent;
+            output.textContent = 'Completed ' + count + ' checks. ' + indexedHeads + ' indexed heads and ' + shiftedChords + ' shifted chord observations. ' + differences + ' matching anchors differ from indexed centers by over 1 SVG unit. Scan scores to check feedback centers. Native settings/scores untouched.\n' + output.textContent;
             parent.document.getElementById('checks').dataset.result = 'passed';
         } catch (error) {
             output.textContent += '\nFAIL: ' + error.stack;

@@ -83,7 +83,10 @@ document.getElementById('checks').onclick=function(){this.disabled=true;const f=
  const marker=AppState.activeHeldIncorrectFeedback.get(wrong),expectedY=anchor.y+(staff===2?35:-35);
  check(AppState.score.wrong===penalty+1&&marker&&Math.abs(marker.anchor.y-expectedY)<0.5,test.title+' '+mode+' '+zoom+'%: real wrong-key feedback follows changed clef');triggerVirtualKey(wrong,false,'midi');
  const credit=AppState.score.correct;AppState.isPlaying=true;triggerVirtualKey(midi,true,'midi');AppState.isPlaying=false;triggerVirtualKey(midi,false,'midi');
- check(AppState.score.correct===credit+1&&AppState.correctFeedbackHistory.some(mark=>mark.midi===midi&&mark.anchor.x===anchor.x&&mark.anchor.y===anchor.y),test.title+' '+mode+': correct hit retains rendered anchor and single credit');
+ const display=GeometryEngine.feedbackAnchorCache.get(note);
+ check(AppState.score.correct===credit+1&&display&&Math.hypot(display.x-anchor.x,display.y-anchor.y)<.01&&
+ AppState.correctFeedbackHistory.some(mark=>mark.midi===midi&&mark.anchor.x===display.x&&mark.anchor.y===display.y),
+ test.title+' '+mode+': correct hit retains rendered anchor and single credit');
  AppState.realtimeWrongPressInCurrentContext=false;const unhit=AppState.expectedNotes.filter(n=>!n.hit).length;const missed=AppState.score.wrong;processMissedNotes();check(AppState.score.wrong===missed+unhit,test.title+' '+mode+': miss grading unchanged');
  }
  window.dispatchEvent(new Event('resize'));await new Promise(r=>setTimeout(r,400));check(Math.abs(resolveFeedbackAnchor(midi,staff,m).y-GeometryEngine.getNoteAnchor(note,m,staff-1).y)<0.5,test.title+': resize retains clef fallback placement');

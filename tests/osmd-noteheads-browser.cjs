@@ -22,7 +22,10 @@ function pairAudits(before, after) {
         const groups = new Map();
         for (const row of rows) {
             const {measure, printed, visits, part, staff, voice, onset, midi} = row;
-            const key = JSON.stringify({measure, printed, visits, part, staff, voice, onset, midi});
+            // A grace lead-in can share the attack's pitch and timestamp.
+            // Keep exclusions separate without assuming an XML chord order.
+            const attack = row.status !== 'excluded';
+            const key = JSON.stringify({measure, printed, visits, part, staff, voice, onset, midi, attack});
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(row);
         }
@@ -34,7 +37,8 @@ function pairAudits(before, after) {
         assert(score.sha256 && ref.sha256 === score.sha256, 'Supply the same score bytes in the same order');
         for (const key of ['width','zoom','layout','spacing']) assert.equal(score[key], ref[key], key);
         const previous = bySource(ref.rows), current = bySource(score.rows);
-        const counts = {flaggedBoth:0, flaggedBeforeOnly:0, flaggedNowOnly:0, ambiguous:0, changed:0};
+        const counts = {flaggedBoth:0, flaggedBeforeOnly:0, flaggedNowOnly:0, ambiguous:0, changed:0,
+            matchingChecked:0, matchingChanged:0};
         for (const key of new Set([...previous.keys(), ...current.keys()])) {
             const a = previous.get(key) || [], b = current.get(key) || [];
             const exclusions = rows => rows.map(r => r.status === 'excluded' ? r.reason : 'attack').sort();
@@ -49,11 +53,22 @@ function pairAudits(before, after) {
                 if (oldFlag && newFlag) counts.flaggedBoth++;
                 else if (oldFlag) counts.flaggedBeforeOnly++;
                 else if (newFlag) counts.flaggedNowOnly++;
+                // Before the display-only trial, currentAnchor served both
+                // purposes. Never compare coordinates across renderer versions.
+                if (ref.renderer === score.renderer && b[0].status !== 'excluded' && 'matchAnchor' in b[0]) {
+                    const from = 'matchAnchor' in a[0] ? a[0].matchAnchor : a[0].currentAnchor;
+                    const to = b[0].matchAnchor;
+                    counts.matchingChecked++;
+                    if (!!from !== !!to || (from && Math.hypot(from.x - to.x, from.y - to.y) > .01)) {
+                        console.log('Changed matching anchor', key, from, to);
+                        counts.matchingChanged++;
+                    }
+                }
             }
             if (a.some(needsReview)) for (const row of b) revisit.add(row);
         }
         console.log(score.fileName, JSON.stringify(counts));
-        if (counts.changed) process.exitCode = 1;
+        if (counts.changed || counts.matchingChanged) process.exitCode = 1;
     }
     return revisit;
 }
@@ -64,7 +79,8 @@ async function capture(page, scores, revisit) {
     for (const [index, score] of scores.entries()) {
         const sample = score.rows.find(row => row.status === 'aligned');
         for (const row of score.rows) {
-            if (row.status === 'excluded' || (row !== sample && !needsReview(row) && !revisit.has(row))) continue;
+            const inspect = needsReview(row) || revisit.has(row) || row.displayShift?.distance > 1;
+            if (row.status === 'excluded' || (row !== sample && !inspect)) continue;
             const {center, row: fresh} = await app.evaluate((frame, [i, n]) =>
                 frame.contentWindow.NoteheadAudit.preview(i, n), [index, row.source]);
             assert.equal(fresh.status, row.status);
@@ -78,8 +94,9 @@ async function capture(page, scores, revisit) {
             await page.screenshot({clip, path: stem + '-plain.png'});
             // Use the same paint code and color in both trials. Only the
             // diagnostic layer receives marks. Nothing enters review history.
-            if (needsReview(row) || revisit.has(row)) {
-                for (const [name, anchor] of [['current', fresh.currentAnchor], ['indexed', fresh.directAnchor]]) {
+            if (inspect) {
+                for (const [name, anchor] of [['current', fresh.currentAnchor], ['indexed', fresh.directAnchor],
+                    ['matching', fresh.matchAnchor]]) {
                     if (!anchor) continue;
                     await frame.evaluate(point => {
                         FeedbackDebug.clearSvgDebug();
@@ -99,6 +116,7 @@ function checkIsolation() {
     const note = cursor.CurrentVoiceEntries.flatMap(entry => entry.Notes).find(isRenderableAttackNote);
     const graphical = getGraphicalNote(note, cursor.CurrentMeasureIndex, getResolvedStaffAssignmentIdFromNote(note) - 1);
     const cache = GeometryEngine.noteAnchorCache, cached = cache.get(note);
+    const display = GeometryEngine.feedbackAnchorCache, displayed = display?.get(note);
     const targets = AppState.expectedNotes, score = JSON.stringify(AppState.score);
     const svg = GeometryEngine.getSvg(), original = svg.innerHTML;
     const before = NoteheadAudit.inspect();
@@ -108,10 +126,14 @@ function checkIsolation() {
     let after;
     try { after = NoteheadAudit.inspect(); }
     finally { graphical.getNoteheadSVGs = getHeads; }
+    const rejected = after.rows.find(r => r.reason === 'head-count-mismatch');
     return {
         state: osmd.cursor.Iterator === cursor && AppState.expectedNotes === targets && JSON.stringify(AppState.score) === score,
         engraving: GeometryEngine.getSvg() === svg && svg.innerHTML === original,
         cache: GeometryEngine.noteAnchorCache === cache && cache.get(note) === cached,
+        displayCache: GeometryEngine.feedbackAnchorCache === display && display?.get(note) === displayed,
+        fallback: after.placement !== 'indexed' || (after.counts.fallback === before.counts.fallback + 1 &&
+            rejected?.fallback === 'head-count-mismatch' && rejected.displayShift?.distance === 0),
         independent: FeedbackDebug.noteheadComparisons.length === 0,
         accounted: after.counts.unavailable === before.counts.unavailable + 1 &&
             after.counts.compared === before.counts.compared - 1 && after.reasons['head-count-mismatch'] > 0
@@ -137,8 +159,9 @@ async function competingPitch() {
     const {rows} = NoteheadAudit.inspect(), x = getCursorSvgX();
     const candidates = AppState.expectedNotes.filter(n => n.midi === 69).map(n => {
         const row = rows.find(r => r.staff === n.staffId && r.midi === 69);
-        if (row.currentAnchor.x !== n.anchor.x) throw Error('Isolated and production X differ');
-        return {staff: n.staffId, current: n.anchor.x, direct: row.directAnchor.x};
+        const match = 'matchAnchor' in row ? row.matchAnchor : row.currentAnchor;
+        if (match?.x !== n.anchor.x) throw Error('Isolated and production matching X differ');
+        return {staff: n.staffId, matching: n.anchor.x, display: row.currentAnchor.x, direct: row.directAnchor.x};
     });
     candidates.sort((a,b) => Math.abs(a.direct - x) - Math.abs(b.direct - x));
     return {x, candidates, actual: before.staffId, projected: candidates[0].staff,
@@ -166,11 +189,19 @@ async function main() {
         const scores = JSON.parse(await fs.readFile(await file.path(), 'utf8'));
         assert.equal(scores.length, files.length || 7 + await page.evaluate(async () =>
             (await document.getElementById('app').contentWindow.ScoreLibrary.getDemoScores()).length));
-        for (const {fileName, counts, rows, error} of scores) {
+        for (const {fileName, counts, rows, error, placement, fallbackReasons} of scores) {
             assert(!error, fileName + ' ' + error);
             assert.equal(counts.eligible + counts.excluded, rows.length);
             assert.equal(counts.compared + counts.unavailable, counts.eligible);
             assert.equal(counts.different, rows.filter(r => r.status === 'different').length);
+            if (placement) {
+                assert.equal(counts.shifted, rows.filter(r => r.displayShift?.distance > 1).length);
+                assert.equal(counts.fallback, rows.filter(r => r.fallback).length);
+                assert.equal(counts.fallback, Object.values(fallbackReasons).reduce((n, amount) => n + amount, 0));
+                assert(rows.every(r => !r.displayShift ||
+                    Math.abs(r.currentAnchor.x - r.matchAnchor.x - r.displayShift.x) < 1e-6 &&
+                    Math.abs(r.currentAnchor.y - r.matchAnchor.y - r.displayShift.y) < 1e-6));
+            }
             assert(rows.every(r => r.delta ? Math.abs(r.directAnchor.x - r.currentAnchor.x - r.delta.x) < 1e-6 &&
                 Math.abs(r.directAnchor.y - r.currentAnchor.y - r.delta.y) < 1e-6 : r.reason));
         }
@@ -189,6 +220,11 @@ async function main() {
             assert.equal(doubleSharp.headIndex, 0);
             assert.equal(doubleSharp.headCount, 1);
             assert(doubleSharp.directAnchor && doubleSharp.currentAnchor);
+            if (accidentals.placement === 'indexed') {
+                assert.equal(doubleSharp.fallback, null);
+                assert(doubleSharp.delta.distance < .01, 'Marker belongs on C double sharp');
+                assert(doubleSharp.displayShift.x > 13, 'Legacy grading anchor stays on the accidental');
+            }
             assert.equal(get('expressive-unison.musicxml').counts.eligible, 2);
             assert(get('tied-phrases.musicxml').reasons['tie-continuation'] > 0);
             assert(scores.some(s => s.rows.some(row => row.visits.length > 1)));

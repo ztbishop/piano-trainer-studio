@@ -5,8 +5,69 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 ## Decisions and next checks
 
 - **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. The old selector still misses a double sharp. A real tempo regression in Mozart measure 34 and a change in same-pitch staff priority need resolution before adoption.
-- **Feedback** — Keep the engine. Test indexed placement for the drawing of printed attacks independently, including on 1.9.7. It found the intended heads in all four confirmed errors. Preserve the current selection as fallback, separate each printed source, keep the grading anchor independent and retain the clef-aware wrong-note path. Only diagnostics draw the indexed trial. There is no player-facing switch.
+- **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
 - **Next** — Reproduce the two-tempo bar in a redistributable study. Compare the exact tempo event positions with the measure-level value used at seek, resume and each step. Investigate printed measure 44 separately. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Indexed marker trial
+
+Compared the complete OSMD 3.0.0 build at `aa0a965` with the same renderer after enabling [indexed marker placement](RENDERING_AND_TRANSPOSE.md#coordinate-and-identity-conventions). This trial keeps `expected.anchor`, `expected.anchors`, the matcher, input routing and the scheduler as before. It updates the asset cache revision only. The original OSMD 3 versus 1.9.7 study follows separately.
+
+### Placement and grading
+
+| Test | Result on this branch |
+| --- | --- |
+| Whole-score audit | All 507 eligible fixture and demo attacks and all 1,516 eligible Mozart attacks had indexed heads. No unavailable mappings or fallbacks. All 2,023 original matching points and 359 exclusions were unchanged. |
+| Confirmed correction | [Accidentals and dots](diagnostics/fixtures/accidentals-and-dots.musicxml) measure 2, C double sharp, MIDI 74. The marker moved +14.03 SVG units horizontally from accidental to head. The original matching coordinate stayed put. This was the only shift over one unit. |
+| Independent observation | [Simulated MIDI](../tests/osmd-marker-placement-browser.cjs) confirmed green on the head and red in paused review. Red tracked the head within 0.01 px after width and zoom changes. A forced empty head list produced one green at the original position and one credit. |
+| Competing pitch | Moved the chosen A4 head 30 units in a disposable test after target construction. The other part's A4 became visually closer to the cursor. The original target retained the credit, and its marker followed its shifted ink. The older staff priority difference between renderers still stands. |
+| Mozart MIDI replay | Replayed the recorded OSMD 3 inputs through Wait for Me. Same grading hash, 1,610 correct, zero wrong over 1,089 steps, 126 visits and all three jumps, including pause and resume on pass two. |
+| Mozart geometry | Printed 30, 53–56, 60 and 69. Six layouts, 99 markers per color in each, no center flags or missing heads. Both round trips restored every position and all 447 tagged beam paths. The beam study also passed. |
+| Known timing issues | Realtime measure 34 took 31.646 s at 27.5 BPM for all 56 events. The pre-existing grouping in printed 44 is unchanged. Neither issue is resolved by this placement change. |
+
+The scan compares the display resolver to an independent diagnostic calculation using the same OSMD index. It cannot detect a bad index shared by both. The targeted tests also examine actual painted circles against screen-space ink, and the images below were visually checked.
+
+### Responsiveness and regressions
+
+The first prototype measured each head as the player hit it. In the Realtime trial with feedback, first and last quarter p95 chord times were 7.2 and 7.0 ms. The previous OSMD 3 trial measured 0.4 and 0.4 ms. Reading SVG bounds between successive circle draws can force a layout. We now measure each head alongside the original matching point when preparing a target. The live MIDI regression fails if drawing a prepared hit looks up an indexed head again.
+
+The following serial runs used that cache, the [same synthetic input](#simulated-midi) and verified OSMD 3.0.0 in each result. We excluded a duplicate run that pointed to the control server. Values are first → last quarter p95 milliseconds, except the final column.
+
+| Mode and feedback | Correct / wrong | Chord | Delivery | Frame | Largest frame gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Realtime on | 3072 / 1 | 0.7 → 0.4 | 0.1 → 0 | 18.5 → 10.2 | 66.4 |
+| Realtime off | 3072 / 1 | 0.3 → 0.3 | 0.2 → 0.5 | 10.2 → 11.1 | 33.4 |
+| Realtime on, each | 3060 / 1036 | 1.0 → 0.5 | 0.9 → 0.3 | 27.0 → 9.1 | 58.4 |
+| Wait on | 3072 / 1 | 0.7 → 0.5 | 0.3 → 0.2 | 24.1 → 9.4 | 108.6 |
+| Follow fixed | 384 / 1 | 1.7 → 1.3 | 0.4 → 0.3 | 7.9 → 6.5 | 74.9 |
+| Follow cued | 384 / 1 | 2.0 → 1.3 | 2.2 → 0.3 | 21.2 → 21.3 | 66.6 |
+| Realtime on, each, repeat | 3066 / 1030 | 0.9 → 0.6 | 1.0 → 0.2 | 17.9 → 7.8 | 140.8 |
+
+The first stress run injected an extra wrong pitch at every chord. The worker sent four chords in measures 3, 3, 7 and 12 between 14.9 and 70.8 ms past their deadlines. Those 12 pitches account for all missed credits. Red markers peaked at 38 live and 1,036 appeared in review. On repeat the two missed chords in measure 42 went out 16.9 and 20.0 ms late. That run peaked at 35 reds with 1,027 in review. The first late wrong pitch arrived during the second missed chord. The existing Realtime rule suppresses extra miss markers on a beat with a wrong press, while still counting the three misses.
+
+Fixed Follow shifted its clock once and 37 groups arrived outside their target. Cued Follow stayed on target but shifted its clock 39 times by a total of 2,245 ms. Both graded as intended. The long frame gaps, late worker sends and Follow shifts need a controlled hardware comparison. Neither stress run showed rising p95 chord time towards the end. These short runs cannot establish multi-hour responsiveness.
+
+The repeat fixture graded 15/15 in Realtime and Wait and 6/6 in Follow. The 500 ms backward repeat and ending skip opened Realtime targets after 495.3 and 497.0 ms. Cursor intervals were 496.2 and 491.8 ms. Audio requests measured 498.7 and 488.0 ms and MIDI sends measured 494.4 and 496.6 ms.
+
+The [render and heap test](#rendering-and-heap) measured 128 ms for Musette and 436 ms for the dense score. Six zooms had median render times of 53.5 and 244 ms, respectively. Heap grew by 8.62 and 29.41 MiB. The original OSMD 3 run rendered the dense score in 345 ms and grew by 29.36 MiB. These are individual samples and the load test does not populate every live feedback anchor.
+
+The 17 Node suites and the browser checks in the original evaluation were exercised during the trial, including both cache upgrades, simulated WLED, audio routing, Salamander and PDFs. After moving lookups to target preparation we repeated the placement, beam, staff review, notation layout, diagnostics, paired scans, Mozart passages and MIDI replay checks. All seven diagnostic pages passed. We changed checks that assumed the marker and matching point were the same object to verify source identity and both positions. The comparison page now waits for completed reflow because the previous 450 ms delay sometimes expired early. Hardware, listening, additional editions, tablet and multi-hour sessions remain open.
+
+### Tempo investigation
+
+The initial Git revision `6012ec5` already contains the trainer's own playback loop, a discrete OSMD cursor and the measure-based tempo read. It does not document why that approach was chosen. The cursor's movement and the choice of tempo source are independent. A step-based cursor can stay on each target while the app uses the BPM for that step.
+
+The [measure timing test](../tests/osmd-measure-time-browser.cjs) now samples the live iterator **before** each playback step and compares it with the measure field and the BPM used by the trainer. In Mozart 34, OSMD 3's [CurrentBpm](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/src/MusicalScore/MusicParts/MusicPartManagerIterator.ts#L311-L329) followed the XML. The change occurred at the final eighth, 14 quarters after the downbeat.
+
+| Build | Measure field and trainer | Iterator at start | Iterator at last eighth | Iterator entering 35 |
+| --- | ---: | ---: | ---: | ---: |
+| 1.9.7 | 55 | unavailable | 55 | 55 |
+| 3.0.0 | 27.5 | 160 | 27.5 | 36.5 |
+
+For this passage 3.0.0 exposes both tempos. No XML workaround or cursor replacement appears necessary. A separate timing experiment should verify step-level tempo at load, seek, pause, resume, loops, count-in and jumps, including fallback for missing or non-positive values. Preserve the existing measure-remainder scheduling for jumps. Do not infer a cause for late injected MIDI from this tempo case.
+
+### Repeating this comparison
+
+Serve `aa0a965` and the trial separately. Use the original source bytes, same Chrome profile settings and separate output directories. Run `osmd-noteheads-browser.cjs` against the former first. Set `PT_REFERENCE_AUDIT` to that JSON when running the latter. In the new report `matchAnchor` is the original grading point, `currentAnchor` the displayed point and `directAnchor` the diagnostic observation. `displayShift` measures display minus matching. `counts.shifted` and `counts.different` use a one-unit review threshold. `counts.fallback` includes rejected indexed lookups, with reasons in `fallbackReasons`. The paired runner also flags changes in matching coordinates on the same renderer. Run `node tests/osmd-marker-placement-browser.cjs` and the [full matrix](#reproduce). Keep private score files, crops and traces local.
 
 ## Builds and method
 

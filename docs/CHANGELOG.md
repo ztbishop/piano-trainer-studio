@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Indexed feedback on codex/osmd3
+
+The [indexed marker trial](OSMD3_RESULTS.md#indexed-marker-trial) uses the rendered VexFlow head for correct and missed printed notes. The original geometry still decides which target receives credit and supplies fallback positions. Verified the double-sharp correction, forced fallback, same-pitch selection and the Mozart replay. The OSMD 3 timing issue remains open. No application version or deployment change.
+
 ## December 15, 2026 — OSMD 3 experiment on codex/osmd3
 
 Recorded the 1.9.7 baseline and evaluated 3.0.0 with the existing feedback resolver. Added whole-score notehead comparison, paired marker previews, MIDI replay, timing and rendering probes. Adapted Book mode, Musette credits, cross-staff slurs, hand colors and saved split-chord choices. The [experiment log](OSMD3_RESULTS.md) records the remaining double-sharp error, changed tempo and staff selection, performance results and separate recommendations. No change to the application version, deployment or releases.

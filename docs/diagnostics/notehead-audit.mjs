@@ -41,10 +41,19 @@ function inspectors() {
     // the actual engine, write its anchor cache or overflow the live Debug trace.
     const engine = Object.create(GeometryEngine);
     engine.noteAnchorCache = new WeakMap();
+    engine.feedbackAnchorCache = new WeakMap();
     engine.anchorSources = new WeakMap();
     engine.getSvgNoteheadAnchor = function (...args) {
         const result = GeometryEngine.getSvgNoteheadAnchor.apply(this, args);
-        if (!result) this.fallback = 'no-svg-candidate';
+        if (!result) this.matchFallback = 'no-svg-candidate';
+        return result;
+    };
+    // Observe the result on the private receiver. Equal centers alone cannot
+    // tell an indexed hit from a fallback to a correct matching anchor.
+    const indexed = typeof engine.getFeedbackAnchor === 'function';
+    if (indexed) engine.getIndexedNoteheadAnchor = function (...args) {
+        const result = GeometryEngine.getIndexedNoteheadAnchor.apply(this, args);
+        this.indexedHit = !!result;
         return result;
     };
     const debug = Object.create(FeedbackDebug);
@@ -52,15 +61,25 @@ function inspectors() {
     debug.isDebugEnabled = () => true;
     debug.debugLogAnchorResolution = () => {};
     return (note, bar, staff) => {
-        engine.fallback = null;
+        engine.matchFallback = null;
+        engine.indexedHit = false;
         const graphical = getGraphicalNote(note, bar, staff - 1);
-        const anchor = engine.getNoteAnchor(note, bar, staff - 1);
+        const match = engine.getNoteAnchor(note, bar, staff - 1);
+        const anchor = indexed ? engine.getFeedbackAnchor(note, bar, staff - 1) : match;
         const comparison = debug.compareNotehead(note, graphical, bar, staff - 1, anchor);
-        const {headIndex, headCount, currentAnchor, directAnchor, delta, status, reason} = comparison;
+        const {headIndex, headCount, currentAnchor, directAnchor, delta, status} = comparison;
+        const reason = !graphical ? 'graphical-note-missing' :
+            comparison.reason || (status === 'current-unavailable' ? status : null);
+        const matchAnchor = match ? {x: match.x, y: match.y} : null;
+        let displayShift = null;
+        if (matchAnchor && currentAnchor) {
+            const x = currentAnchor.x - matchAnchor.x, y = currentAnchor.y - matchAnchor.y;
+            displayShift = {x, y, distance: Math.hypot(x, y)};
+        }
         return {
-            headIndex, headCount, currentAnchor, directAnchor, delta, status,
-            reason: !graphical ? 'graphical-note-missing' : reason || (status === 'current-unavailable' ? status : null),
-            fallback: engine.fallback
+            headIndex, headCount, currentAnchor, matchAnchor, displayShift, directAnchor, delta, status, reason,
+            matchFallback: engine.matchFallback,
+            fallback: indexed ? (engine.indexedHit ? null : reason || 'indexed-head-rejected') : engine.matchFallback
         };
     };
 }
@@ -74,8 +93,8 @@ function inspect() {
     scoreVisits(osmd.Sheet, osmd.cursor.Iterator.SkipInvisibleNotes).forEach(({measure, pass}, i) => {
         visits[measure - 1].push({visit: i + 1, pass});
     });
-    const counts = {eligible: 0, compared: 0, different: 0, unavailable: 0, excluded: 0};
-    const reasons = {}, rows = [];
+    const counts = {eligible: 0, compared: 0, different: 0, unavailable: 0, excluded: 0, shifted: 0, fallback: 0};
+    const reasons = {}, fallbackReasons = {}, rows = [];
     const compare = inspectors();
     for (const {bar, note, index} of writtenNotes()) {
         const staff = getResolvedStaffAssignmentIdFromNote(note);
@@ -93,6 +112,11 @@ function inspect() {
         } else {
             counts.eligible++;
             Object.assign(row, compare(note, bar, staff));
+            if (row.displayShift?.distance > 1) counts.shifted++;
+            if (row.fallback) {
+                counts.fallback++;
+                fallbackReasons[row.fallback] = (fallbackReasons[row.fallback] || 0) + 1;
+            }
             if (row.delta) {
                 counts.compared++;
                 if (row.status === 'different') counts.different++;
@@ -103,7 +127,8 @@ function inspect() {
     }
     return {
         renderer: osmd.Version, width: innerWidth, paneWidth: lastRenderedScoreWidth, zoom: osmd.zoom * 100,
-        layout: notationLayout.value, spacing: noteSpacing.value, counts, reasons, rows
+        placement: typeof GeometryEngine.getFeedbackAnchor === 'function' ? 'indexed' : 'legacy',
+        layout: notationLayout.value, spacing: noteSpacing.value, counts, reasons, fallbackReasons, rows
     };
 }
 

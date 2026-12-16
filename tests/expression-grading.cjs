@@ -24,7 +24,7 @@ function fixture(mode, enabled, staccato = true) {
         moveToNext() { this.currentTimeStamp.RealValue += 0.25; this.EndReached = true; }
     };
     const state = {
-        isPlaying: true, mode, expressivePlaybackEnabled: enabled,
+        isPlaying: true, mode, expressivePlaybackEnabled: enabled, feedbackEnabled:true,
         looper: { enabled: false, min: 1, max: 1 },
         baseBpm: 120, speedPercent: 1, anchorTime: 0,
         practice: { right: true, left: false }, playback: { right: true, left: false },
@@ -44,7 +44,7 @@ function fixture(mode, enabled, staccato = true) {
         setTimeout(callback, delay) { timers.set(++nextId, { callback, at: now + delay }); return nextId; },
         clearTimeout: id => timers.delete(id), cancelAnimationFrame() {},
         HandAssignment: { roleForNote: () => 'right', playAccompaniment: () => false },
-        GeometryEngine: { getNoteAnchor: () => ({ x: 100, y: 50 }) },
+        GeometryEngine: { getNoteAnchor: () => ({ x: 100, y: 50 }), getFeedbackAnchor: () => ({ x: 100, y: 50 }) },
         getResolvedStaffAssignmentIdFromNote: () => 1, isMidiInPlayerRange: () => true,
         getCursorSvgX: () => 100, makeLedPreviewEntrySignature: () => 'expression-grading',
         getMeasureTimingInfo: () => ({ startTimestamp: 0, actualLengthWhole: 1 }),

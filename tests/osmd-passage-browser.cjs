@@ -55,7 +55,7 @@ async function inspect({labels,green}) {
                 if (!isRenderableAttackNote(note) || note.PrintObject === false || note.Notehead === 'none')
                     throw Error('Excluded note graded in ' + label);
                 const staff = getResolvedStaffAssignmentIdFromNote(note);
-                const anchor = GeometryEngine.noteAnchorCache.get(note);
+                const anchor = GeometryEngine.feedbackAnchorCache?.get(note) ?? GeometryEngine.noteAnchorCache.get(note);
                 const circle = circles.find(c => anchor && Math.hypot(c.cx.baseVal.value-anchor.x,c.cy.baseVal.value-anchor.y)<.01);
                 if (!circle || !circle.getAttribute('fill').startsWith(green ? 'rgba(46,' : 'rgba(231,'))
                     throw Error('Missing marker in ' + label);

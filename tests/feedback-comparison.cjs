@@ -118,6 +118,27 @@ check('bundled renderer preserves the exact chord index and excludes stem/modifi
     assert.equal(f.graphical.notehead(), f.vf.note_heads[1]);
     assert.deepEqual([...f.graphical.getNoteheadSVGs()], f.heads);
     assert.equal(f.graphical.getNoteheadSVGs()[1], f.heads[1]);
+    assert.deepEqual(plain(h.engine.getIndexedNoteheadAnchor(f.source, f.graphical)), {x:27, y:29});
+});
+
+check('display cache follows source identity and is invalidated independently of the matching position', () => {
+    const h = harness(), f = fixture(h);
+    const original = Object.freeze({x:2, y:24, measureIndex:2, staffIndex:0});
+    h.context.getGraphicalNote = () => f.graphical;
+    h.engine.noteAnchorCache.set(f.source, original);
+    const display = h.engine.getFeedbackAnchor(f.source, 2, 0);
+    assert.deepEqual(plain(display), {x:16, y:24, measureIndex:2, staffIndex:0});
+    assert.equal(h.engine.anchorSources.get(display), f.source);
+    assert.equal(h.engine.getNoteAnchor(f.source, 2, 0), original);
+    let reads = 0;
+    f.heads[0].getBBox = () => { reads++; return {x:101, y:0, width:12, height:8}; };
+    assert.equal(h.engine.getFeedbackAnchor(f.source, 2, 0), display);
+    assert.equal(reads, 0);
+    h.engine.invalidate();
+    assert.equal(h.engine.feedbackAnchorCache.has(f.source), false);
+    assert.deepEqual(plain(h.engine.getFeedbackAnchor(f.source, 2, 0)), {x:107, y:4, measureIndex:2, staffIndex:0});
+    assert.equal(reads, 1);
+    assert.equal(h.engine.noteAnchorCache.has(f.source), false);
 });
 
 function enable(h) {
@@ -179,6 +200,8 @@ check('rotation and nonuniform scale do not use a page-pixel bounding rectangle'
     const row = compare(h, f, { x: 36, y: 26 });
     assert.ok(Math.abs(row.directAnchor.x - 36) < 1e-9);
     assert.ok(Math.abs(row.directAnchor.y - 26) < 1e-9);
+    const display = h.engine.getIndexedNoteheadAnchor(f.source, f.graphical);
+    assert.ok(Math.hypot(display.x - 36, display.y - 26) < 1e-9);
 });
 
 for (const [label, mutate, reason] of [
@@ -218,6 +241,15 @@ for (const [label, mutate, reason] of [
         assert.deepEqual(plain(row.currentAnchor), anchor);
         assert.equal(h.engine.noteAnchorCache.has(f.source), false);
     });
+    check(`${label} uses the original matching anchor for display`, () => {
+        const h = harness(), f = fixture(h);
+        mutate(f);
+        h.context.getGraphicalNote = () => f.graphical;
+        const original = Object.freeze({x:90, y:45, measureIndex:2, staffIndex:0});
+        h.engine.noteAnchorCache.set(f.source, original);
+        assert.equal(h.engine.getFeedbackAnchor(f.source, 2, 0), original);
+        assert.equal(h.engine.feedbackAnchorCache.get(f.source), original);
+    });
 }
 
 check('singular root transforms are contained', () => {
@@ -227,6 +259,10 @@ check('singular root transforms are contained', () => {
     const row = compare(h, f);
     assert.equal(row.status, 'unavailable');
     assert.equal(row.reason, 'singular matrix');
+    assert.equal(h.engine.getIndexedNoteheadAnchor(f.source, f.graphical), null);
+    h.root.getScreenCTM = () => new Matrix();
+    f.heads[0].getScreenCTM = () => new Matrix(0, 0, 0, 0);
+    assert.equal(h.engine.getIndexedNoteheadAnchor(f.source, f.graphical), null);
 });
 
 check('missing current anchor reports evidence without filling the production cache', () => {
