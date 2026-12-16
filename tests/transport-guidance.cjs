@@ -14,7 +14,7 @@ function section(start, end) {
 
 async function test(mode) {
     const lights = [], sent = [], frames = [], timers = new Map();
-    let id = 0, keyVisits = 0;
+    let id = 0, keyVisits = 0, pianoReleases = 0;
     const noop = () => {};
     const frame = callback => frames.push(callback);
     async function tick() {
@@ -36,7 +36,7 @@ async function test(mode) {
         setTimeout(fn, ms) { timers.set(++id,{fn,ms}); return id; }, clearTimeout: id => timers.delete(id),
         rememberOutgoingMidiMessage: noop, clearScheduledMetronomeEvents: noop, stopWaitModeMetronome: noop,
         clearTempoVisualPulse: noop, applyToneLatencyProfileForMode: noop, updatePlayPauseButton: noop,
-        renderFeedbackOverlay: noop, Tone: {Transport:{pause:noop}}, pianoSampler: {}, lowLatencyPlaybackSynth: {}
+        renderFeedbackOverlay: noop, Tone: {Transport:{pause:noop}}, pianoSampler: { releaseAll() { pianoReleases++; } }
     });
     vm.runInContext([
         led.slice(led.indexOf('const LedEngine =')),
@@ -66,6 +66,7 @@ async function test(mode) {
     if (mode === 'wled') assert.deepEqual(sent, [notes]);
     const pending = Array.from(timers.values());
     ctx.pausePlaybackFromToolbar();
+    assert.equal(pianoReleases, 1, 'Pause releases all voices on the selected piano');
     assert.equal(state.activeTimeouts.length, 0);
     assert.equal(state.sustainedVisuals.length, 0);
     assert.equal(timers.size, 0);

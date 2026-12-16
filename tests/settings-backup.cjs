@@ -68,10 +68,13 @@ for (const choice of ['standard', 'enhanced', 'studio', 'concert']) {
     api.import(saved);
     assert.equal(readQualityOnReload(), choice);
 }
+api.set('pt_lowLatencyPlaybackEnabled', 'true');
+assert.equal(api.export().settings.pt_lowLatencyPlaybackEnabled, undefined, 'Retired synth has no place in new backups');
+assert.equal(api.get('pt_lowLatencyPlaybackEnabled'), 'true', 'Reading preferences leaves the old value alone');
 api.import({version:1, settings:{[quality]:'concert', pt_lowLatencyPlaybackEnabled:true}});
 assert.equal(readQualityOnReload(), 'concert');
-assert.equal(vm.runInContext('AppState.lowLatencyPlaybackEnabled', loadState()), true);
-assert.equal(api.export().settings.pt_lowLatencyPlaybackEnabled, 'true');
+assert.equal(api.get('pt_lowLatencyPlaybackEnabled'), null, 'Import keeps the piano and discards the retired flag');
+assert.equal(vm.runInContext('AppState.lowLatencyPlaybackEnabled', loadState()), undefined);
 for (const enabled of [true, 'true', false, 'false']) {
     api.import({version:1, settings:{[legacy]:enabled}});
     assert.equal(api.get(quality), String(enabled) === 'true' ? 'enhanced' : 'standard');

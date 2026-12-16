@@ -32,7 +32,11 @@ function preferences(values = {}) {
 }
 
 const defaults = preferences();
-check(defaults.api.state.expressivePlaybackEnabled === false, 'First-run default is disabled');
+check(defaults.api.state.expressivePlaybackEnabled === true, 'First-run default is enabled');
+check(defaults.api.export().settings[key] === 'true', 'A fresh backup includes the first-run choice');
+check(preferences(defaults.data).api.state.expressivePlaybackEnabled, 'First-run expression persists after reload');
+const existing = preferences({ pt_firstRunInit_20260321: 'true' });
+check(!existing.api.state.expressivePlaybackEnabled && !(key in existing.data), 'Existing profiles without a choice keep their previous behavior');
 check(preferences({ [key]: 'true' }).api.state.expressivePlaybackEnabled === true, 'Saved enabled setting restores');
 check(preferences({ [key]: 'false' }).api.state.expressivePlaybackEnabled === false, 'Saved disabled setting restores');
 check(preferences({ [key]: 'invalid' }).api.state.expressivePlaybackEnabled === false, 'Malformed stored setting falls back to disabled');
@@ -51,10 +55,11 @@ check(!(key in saved.data) && preferences(saved.data).api.state.expressivePlayba
 saved.api.import({ settings: { [key]: true } });
 saved.api.clear();
 check(!(key in saved.data) && saved.data.unrelated === 'preserve', 'Reset clears expression preference and preserves unrelated data');
+check(preferences(saved.data).api.state.expressivePlaybackEnabled, 'Reinitializing after reset enables expression');
 
 function outputFixture() {
-    let nextId = 0, throwAttack = false, simple = false, outputEnabled = true;
-    const timers = new Map(), frames = new Map(), attacks = [], releases = [], synth = [], midi = [], writes = [];
+    let nextId = 0, throwAttack = false, outputEnabled = true;
+    const timers = new Map(), frames = new Map(), attacks = [], releases = [], midi = [], writes = [];
     const state = { isPlaying: true, mode: 'realtime', expressivePlaybackEnabled: true,
         audioEnabled: { hands: true, instrument: true, virtual: true }, pendingAudio: [] };
     const sampler = {
@@ -65,8 +70,6 @@ function outputFixture() {
     const checkbox = { checked: false, addEventListener(type, callback) { assert.equal(type, 'change'); this.change = callback; } };
     const context = vm.createContext({ AppState: state, Set, pianoSampler: sampler, pianoSamplerReady: true,
         getSamplerNoteName: midi => Number.isFinite(midi) ? 'C4' : null, getLiveAudioTime: () => 7,
-        shouldUseLowLatencyPlaybackPath: () => simple,
-        lowLatencyPlaybackSynth: { triggerAttackRelease(...args) { synth.push(args); }, triggerRelease() {}, triggerAttack() {} },
         setTimeout(callback, delay) { timers.set(++nextId, { callback, delay }); return nextId; },
         clearTimeout: id => timers.delete(id),
         requestAnimationFrame(callback) { frames.set(++nextId, callback); return nextId; },
@@ -85,17 +88,17 @@ function outputFixture() {
     for (const [start, end] of [
         ['// Stop invalidates callbacks', "document.getElementById('canvas-wrapper')"],
         ['function normalizeLiveVelocity(', 'function getRoutingEnabledForRole('],
-        ['function playLowLatencyPlaybackNote(', 'const metronomeSynth'],
+        ['function playScheduledPlaybackNote(', 'const metronomeSynth'],
         ['function sendMidiOutNoteOn(', '// MIDI access,'],
         ['function checkWaitModeAdvance(', '// UI LISTENERS & SYNC LOGIC']
     ]) vm.runInContext(section(start, end), context);
-    return { state, context, sampler, checkbox, timers, attacks, releases, synth, midi, writes,
-        setThrow(value) { throwAttack = value; }, setSimple(value) { simple = value; }, setOutput(value) { outputEnabled = value; } };
+    return { state, context, sampler, checkbox, timers, attacks, releases, midi, writes,
+        setThrow(value) { throwAttack = value; }, setOutput(value) { outputEnabled = value; } };
 }
 
 const output = outputFixture();
 output.context.schedulePlaybackForDestinations(60, 250, 40, { toLocalAudio: true, toMidiOut: true, staccato: true });
-check(output.attacks[0].args[2] === 40 / 127 && output.attacks[0].release === 0.08, 'Sampled staccato attack captures velocity and short release');
+check(output.attacks[0].args[2] === 40 / 127 && output.attacks[0].args[3] === 40 && output.attacks[0].release === 0.08, 'Sampled staccato captures gain, layer velocity and short release');
 check(output.sampler.release === 1, 'Shared release restores immediately after attack');
 check(JSON.stringify(output.midi[0]) === '[146,60,40]', 'MIDI receives expressive velocity on selected channel');
 check(output.timers.size === 2 && [...output.timers.values()].every(t => t.delay === 250), 'Local/MIDI releases use same expressive duration');
@@ -118,14 +121,18 @@ output.setThrow(false);
 output.sampler.release = 0.03;
 output.context.playLocalPianoNote(60, 40, null, { staccato: true });
 check(output.attacks.at(-1).release === 0.03 && output.sampler.release === 0.03, 'Staccato never lengthens a shorter configured release');
-output.setSimple(true);
+output.sampler.release = 1;
 const samplerAttackCount = output.attacks.length;
-output.context.schedulePlaybackForDestinations(60, 250, 56, { toLocalAudio: true, staccato: true });
-check(output.synth.length === 1 && output.synth[0][1] === 0.25 && output.synth[0][3] === 56 / 127 && output.attacks.length === samplerAttackCount, 'Simple synth receives expressive gate/velocity through existing path');
+output.context.schedulePlaybackForDestinations(60, 450, 56, { toLocalAudio: true });
+const soft = output.attacks.at(-1);
+check(output.attacks.length === samplerAttackCount + 1 && soft.args[0] === 'C4' && soft.args[4] === false, 'Local score playback reaches the selected piano once as a score note');
+check(soft.args[2] === 56 / 127 && soft.args[3] === 56 && soft.release === 1, 'A soft ordinary note sets gain and layer velocity while retaining full release');
+check(output.timers.size === 1 && [...output.timers.values()][0].delay === 450, 'Local expressive playback schedules the ordinary gate');
 output.setOutput(false);
 const midiCount = output.midi.length;
 output.context.schedulePlaybackForDestinations(60, 250, 56, { toMidiOut: true });
 check(output.midi.length === midiCount, 'Absent MIDI output remains harmless');
+check(output.attacks.length === samplerAttackCount + 1, 'A MIDI-only note stays silent on the selected piano');
 
 for (const mode of ['wait', 'follow']) {
     const deferred = outputFixture();
@@ -136,7 +143,7 @@ for (const mode of ['wait', 'follow']) {
     check(deferred.attacks.length === 0 && deferred.state.pendingAudio.length === 1, mode + ': unsatisfied group keeps expression deferred');
     deferred.state.expectedNotes[0].hit = true;
     deferred.context.checkWaitModeAdvance();
-    check(deferred.attacks[0].release === 0.08 && deferred.attacks[0].args[2] === 71 / 127 && deferred.midi[0][2] === 71, mode + ': satisfaction preserves deferred articulation and velocity');
+    check(deferred.attacks[0].release === 0.08 && deferred.attacks[0].args[2] === 71 / 127 && deferred.attacks[0].args[3] === 71 && deferred.midi[0][2] === 71, mode + ': satisfaction preserves deferred articulation, gain and layer velocity');
     check(deferred.state.pendingAudio.length === 0 && !deferred.state.isAudioBusy, mode + ': pending output drains once');
     check([...deferred.timers.values()].at(-1).delay === (mode === 'follow' ? 500 : 10), mode + ': progression retains original wait instead of staccato duration');
 }

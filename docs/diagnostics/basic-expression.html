@@ -89,18 +89,26 @@ document.getElementById('checks').onclick=function(){
  try{
   document.getElementById('btn-help-close').click();
   const toggle=document.getElementById('check-expressive-playback');
-  check(!!toggle&&!toggle.checked&&!AppState.expressivePlaybackEnabled,'Fresh preferences default expression off');
+  check(!!toggle&&toggle.checked&&AppState.expressivePlaybackEnabled,'Fresh preferences default expression on');
+  toggle.click();check(!AppState.expressivePlaybackEnabled&&expressionTestData.pt_expressivePlaybackEnabled==='false','Checkbox disables and persists expression');
+  applyPersistedTrainerAndSettingsPreferences();
+  check(!toggle.checked&&!AppState.expressivePlaybackEnabled,'Reapplying preferences keeps an explicit opt-out');
   toggle.click();
   check(toggle.checked&&AppState.expressivePlaybackEnabled&&expressionTestData.pt_expressivePlaybackEnabled==='true','Checkbox enables and persists expression');
   const backup=buildSettingsBackupPayload();
   check(backup.settings.pt_expressivePlaybackEnabled==='true','Settings backup includes expression preference');
   check(validateSettingsBackupPayload(backup).pt_expressivePlaybackEnabled==='true','Settings backup accepts expression preference');
   for(const mode of ['realtime','wait','follow']){AppState.mode=mode;applyModeSettings();check(AppState.expressivePlaybackEnabled&&toggle.checked,'Mode '+mode+' preserves expression preference');}
-  toggle.click();check(!AppState.expressivePlaybackEnabled&&expressionTestData.pt_expressivePlaybackEnabled==='false','Checkbox disables and persists expression');
-  toggle.click();AppState.isPlaying=true;
+  // Imported preferences mark this isolated profile as initialized. A missing
+  // expression setting in an older backup should keep the prior behavior.
+  importSettingsBackupPayload({version:1,settings:{pt_trainerMode:'realtime'}});
+  seedFirstRunDefaults();
+  applyPersistedTrainerAndSettingsPreferences();
+  check(!toggle.checked&&!AppState.expressivePlaybackEnabled&&appLocalStorage.getItem(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY)===null,'Older backup keeps expression off without seeding a new preference');
+  AppState.isPlaying=true;
   restoreDefaultPreferences({reloadDevices:false});
-  check(!AppState.expressivePlaybackEnabled&&!toggle.checked&&!AppState.isPlaying,'Reset All Settings disables expression in the current session and pauses output');
-  check(appLocalStorage.getItem(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY)===null,'Reset All Settings removes expression preference without requiring reload');
+  check(AppState.expressivePlaybackEnabled&&toggle.checked&&!AppState.isPlaying,'Reset All Settings restores expression in the current session and pauses output');
+  check(appLocalStorage.getItem(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY)==='true','Reset All Settings persists the enabled default');
   const response=await fetch('docs/diagnostics/fixtures/basic-expression.musicxml');if(!response.ok)throw Error('Fixture HTTP '+response.status);const xml=await response.text();
   await loadScoreIntoApp(xml,{fileName:'basic-expression.musicxml',fileType:'musicxml',title:'Basic expression regression'});
   document.getElementById('check-looper').checked=false;
@@ -224,7 +232,7 @@ document.getElementById('checks').onclick=function(){
   AppState.isPlaying=false;schedulePlaybackForDestinations=original.output;schedulePlaybackTimeout=original.timeout;schedulePlaybackFrame=original.frame;scheduleMetronomeForPlaybackWindow=original.metro;startVisualSustains=original.visual;
   checkWaitModeAdvance=original.advance;shouldRouteLiveSourceToLocalAudio=original.localRoute;shouldRouteLiveSourceToMidiOut=original.midiRoute;tryReserveSingleHandEarlyGrace=original.early;tryReserveRealtimeUpcomingHeldNote=original.upcoming;
   playScheduledPlaybackNote=original.local;sendMidiOutNoteOn=original.on;sendMidiOutNoteOff=original.off;
-  resetPlaybackForLoadedScore();AppState.mode='realtime';AppState.expressivePlaybackEnabled=false;applyModeSettings();
+  resetPlaybackForLoadedScore();AppState.mode='realtime';AppState.expressivePlaybackEnabled=document.getElementById('check-expressive-playback').checked;applyModeSettings();
  }
  });
 };

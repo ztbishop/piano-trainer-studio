@@ -73,7 +73,7 @@ async function main() {
         await page.locator('#playback-sound > summary').click();
         assert.equal(await select.inputValue(), 'standard');
         assert.deepEqual(await select.locator('option').evaluateAll(options => options.map(o => o.value)),
-            ['synth', 'standard', 'enhanced', 'studio', 'concert']);
+            ['standard', 'enhanced', 'studio', 'concert']);
         assert.match(await select.locator('option[value="studio"]').innerText(), /Studio.*8 layers/);
         assert.match(await select.locator('option[value="concert"]').innerText(), /Concert.*16 layers/);
         await page.evaluate(() => ensureLiveAudioReady());
@@ -250,7 +250,7 @@ async function main() {
                 AppState.pianoQuality, document.getElementById('piano-quality').value,
                 Array.from(document.querySelectorAll('#piano-quality option'), option => option.value),
                 localStorage.getItem('pt_pianoQuality')
-            ]), ['enhanced', 'enhanced', ['synth', 'standard', 'enhanced'], saved.settings.pt_pianoQuality]);
+            ]), ['enhanced', 'enhanced', ['standard', 'enhanced'], saved.settings.pt_pianoQuality]);
         }
         await tablet.evaluate(() => ensureLiveAudioReady());
         await tablet.waitForFunction(() => pianoSampler.active === 'enhanced', null, {timeout: 120000});

@@ -6,6 +6,8 @@ const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 
 function installPorts() {
     if (localStorage.getItem('pt_pianoQuality') === null) localStorage.setItem('pt_pianoQuality', 'standard');
+    // An older profile could use synth playback with a separate live piano.
+    localStorage.setItem('pt_lowLatencyPlaybackEnabled', 'true');
     window.sent = [];
     const input = { id: 'keys', name: 'Keys', state: 'connected' };
     const output = { id: 'out', name: 'Out', state: 'connected', send: bytes => sent.push([...bytes]) };
@@ -56,10 +58,6 @@ async function main() {
         block = new Promise(resolve => { unblock = resolve; });
         await toggle.selectOption('enhanced');
         await state('loading');
-        await page.evaluate(() => { window.firstLoad = pianoSampler.pending; });
-        await toggle.selectOption('synth');
-        await toggle.selectOption('enhanced');
-        assert(await page.evaluate(() => pianoSampler.pending === firstLoad), 'Synth keeps the pending live piano');
         assert(await page.evaluate(() => {
             pressVirtualPointer(1, 60);
             const standard = pianoSampler.voices.get('C4').sampler === pianoSampler.standard;
@@ -83,8 +81,14 @@ async function main() {
         assert.equal(files.length, 120);
         assert.match(await el('playback-sound-summary').innerText(), /Enhanced/);
 
-        // Inspect the decoded audio and actual per-layer attacks, including
-        // the boundaries and an unboosted MIDI Thru destination.
+        // Even score playback must leave the player's own touch sensitive.
+        const expression = el('check-expressive-playback');
+        assert(await expression.isChecked(), 'Expression is enabled on a new installation');
+        await expression.uncheck();
+        assert.equal(await page.evaluate(() => localStorage.getItem('pt_expressivePlaybackEnabled')), 'false');
+        assert.equal(await toggle.inputValue(), 'enhanced');
+        assert(await toggle.isEnabled());
+        // Check per-layer attacks, including boundaries and unboosted MIDI Thru.
         const audio = await page.evaluate(async () => {
             const buffers = pianoSampler.layers.flatMap(sampler => Array.from({length:30},
                 (_, i) => sampler._buffers.get(21 + 3 * i).get()));
@@ -124,6 +128,7 @@ async function main() {
         assert.deepEqual(audio.output, [1, 44, 45, 68, 69, 100, 101, 127, 56]);
         assert.deepEqual(audio.attacks.map(a => a[0]), [0,0,1,1,2,2,3,3,1,3,3]);
         assert.deepEqual(audio.attacks.slice(-3), [[1,84,1],[3,104,.08],[3,104,1]]);
+        await expression.check();
 
         const releases = await page.evaluate(async () => {
             // A retrigger may move a pitch to a different layer in either direction.
@@ -145,29 +150,27 @@ async function main() {
         });
         assert.deepEqual(releases, [true, true, true, true, 0]);
 
-        // Simple synth replaces the score sound only in Follow and Realtime.
-        // Live input stays on the same piano in all three practice modes.
-        await toggle.selectOption('synth');
-        assert.match(await el('piano-quality-size').innerText(), /Enhanced.*189 MiB RAM/);
-        assert.match(await el('playback-sound-summary').innerText(), /Simple synth/);
-        assert.deepEqual(await page.evaluate(() => [
-            localStorage.getItem('pt_lowLatencyPlaybackEnabled'), localStorage.getItem('pt_pianoQuality')
-        ]), ['true', 'enhanced']);
+        // The selected piano handles live keys in all modes and score audio
+        // in Follow and Realtime, even if an old profile enabled the synth.
+        assert.equal(await toggle.locator('option[value="synth"]').count(), 0);
         for (const mode of ['follow', 'wait', 'realtime']) {
             await el('mode-' + mode).evaluate(control => control.click());
             const routing = await page.evaluate(() => {
                 pressVirtualPointer(2, 67);
                 const voice = pianoSampler.voices.get('G4');
                 releaseVirtualPointer(2);
-                return [AppState.mode, shouldUseLowLatencyPlaybackPath(), voice?.sampler === pianoSampler.layers[2]];
+                if (AppState.mode !== 'wait') {
+                    // Scheduled attacks are accepted only in a running session.
+                    AppState.isPlaying = true;
+                    playScheduledPlaybackNote(60, 45, 100);
+                    AppState.isPlaying = false;
+                }
+                const score = pianoSampler.voices.get('C4')?.sampler === pianoSampler.layers[1];
+                silencePlaybackOutputsImmediately();
+                return [AppState.mode, score, voice?.sampler === pianoSampler.layers[2]];
             });
             assert.deepEqual(routing, [mode, mode !== 'wait', true]);
         }
-        await toggle.evaluate(control => {
-            control.value = 'enhanced';
-            control.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        assert.equal(await page.evaluate(() => localStorage.getItem('pt_lowLatencyPlaybackEnabled')), 'false');
         assert.match(await el('playback-sound-summary').innerText(), /Enhanced/);
         assert.equal(files.length, 120, 'Practice changes reuse the existing bank');
 
@@ -183,7 +186,7 @@ async function main() {
         await page.getByText('Expressive Playback Demo', {exact:true}).first().click();
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads);
         assert(await page.evaluate(() => !pianoSamplerReadyPromise));
-        await el('check-expressive-playback').evaluate(control => control.click());
+        assert(await expression.isChecked(), 'The saved expression choice survives reload');
         await page.evaluate(() => {
             window.scoreLayers = [];
             const original = pianoSampler.triggerAttack;

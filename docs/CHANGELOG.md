@@ -2,7 +2,9 @@
 
 ## December 15, 2026 — Piano sound choices
 
-[Piano quality](MIDI_AUDIO_LED.md#piano-quality) now combines Simple synth and the four bundled pianos. Enhanced is the default. Studio and Concert share recordings on desktop, and the menu shows estimated memory use. [Playback and memory checks](DEVELOPMENT.md#piano-quality-checks)
+[Piano quality](MIDI_AUDIO_LED.md#piano-quality) offers four bundled pianos. Enhanced is the default. Studio and Concert share recordings on desktop, and the menu shows estimated memory use. [Playback and memory checks](DEVELOPMENT.md#piano-quality-checks)
+
+New profiles and Reset All Settings enable [expressive score playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback). Existing profiles keep their previous expression setting. Removed Simple synth after [testing dense chords](DEVELOPMENT.md#simple-synth-comparison-and-removal). Score playback now uses the selected piano.
 
 ## December 15, 2026 — Final measure timing and MIDI destinations
 

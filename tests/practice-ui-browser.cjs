@@ -61,6 +61,8 @@ async function checkCompactMenus(browser, errors) {
     await expand('playback-sound');
     assert(await el('enable-hand-staves').isVisible());
     assert(await el('check-expressive-playback').isVisible());
+    assert(await el('check-expressive-playback').isChecked());
+    assert.match(await el('expressive-playback-note').innerText(), /Layered pianos.*tone/);
     await fits('audio-popup');
     await click('btn-more');
     await click('btn-more-tempo');

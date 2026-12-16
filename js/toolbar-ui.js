@@ -350,11 +350,9 @@ document.getElementById('display-layout').addEventListener('change', updateLayou
 const PIANO_NAMES = { standard: 'Standard', enhanced: 'Enhanced', studio: 'Studio', concert: 'Concert' };
 
 function updatePlaybackSoundSummary() {
-    const synth = AppState.lowLatencyPlaybackEnabled && !document.getElementById('mode-wait').checked;
     const status = document.getElementById('piano-quality-status');
     const bank = status.dataset.state === 'idle' ? status.dataset.quality : status.dataset.active;
-    const piano = PIANO_NAMES[bank] ? PIANO_NAMES[bank] + ' piano' : 'Piano';
-    const sound = synth ? 'Simple synth' : piano;
+    const sound = PIANO_NAMES[bank] ? PIANO_NAMES[bank] + ' piano' : 'Piano';
     const text = document.getElementById('check-expressive-playback').checked ? sound + ' · Expressive' : sound;
     const label = document.getElementById('playback-sound-summary');
     if (label.textContent !== text) label.textContent = text;
@@ -362,7 +360,6 @@ function updatePlaybackSoundSummary() {
 
 function updatePianoQualityDescription() {
     const quality = AppState.pianoQuality;
-    const synth = AppState.lowLatencyPlaybackEnabled;
     // Standard follows the output device. Layered pianos have fixed rates.
     const standardRam = Math.round(Tone.getContext().sampleRate * 422.42 * 8 / 2 ** 20);
     const ram = { standard: standardRam + ' MiB', enhanced: '189 MiB', studio: '1.2 GiB', concert: '2.4 GiB' }[quality];
@@ -370,16 +367,13 @@ function updatePianoQualityDescription() {
     warning.textContent = { studio: 'High memory', concert: 'WARNING' }[quality] || '';
     warning.hidden = !warning.textContent;
     warning.classList.toggle('is-concert', quality === 'concert');
-    const live = synth ? 'Live keys use ' + PIANO_NAMES[quality] + ' · ' : '';
-    document.getElementById('piano-quality-size').textContent = live + '~' + ram + ' RAM';
-    document.getElementById('piano-quality-note').textContent = synth
-        ? 'Experimental synth for score playback in Realtime and Follow Me.'
-        : {
-            standard: 'Playing harder changes the volume.',
-            enhanced: 'Playing harder changes both tone and volume.',
-            studio: 'More changes in tone and full-length sustain.',
-            concert: 'The finest changes in tone. Choose Enhanced if playback slows.'
-        }[quality];
+    document.getElementById('piano-quality-size').textContent = '~' + ram + ' RAM';
+    document.getElementById('piano-quality-note').textContent = {
+        standard: 'Playing harder changes the volume.',
+        enhanced: 'Playing harder changes both tone and volume.',
+        studio: 'More changes in tone and full-length sustain.',
+        concert: 'The finest changes in tone. Choose Enhanced if playback slows.'
+    }[quality];
 }
 
 function updatePianoQualityStatus({ state, quality, active, loaded, total }) {

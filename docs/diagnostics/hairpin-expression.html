@@ -78,9 +78,9 @@ document.getElementById('checks').onclick=function(){
   try{
    document.getElementById('btn-help-close').click();
    const toggle=document.getElementById('check-expressive-playback');
-   check(!!toggle&&!toggle.checked&&!AppState.expressivePlaybackEnabled,'Existing checkbox still defaults off');
+   check(!!toggle&&toggle.checked&&AppState.expressivePlaybackEnabled,'Fresh preferences default expression on');
+   toggle.click();check(!toggle.checked&&!AppState.expressivePlaybackEnabled&&expressionTestData.pt_expressivePlaybackEnabled==='false','Checkbox disables and persists expression');
    toggle.click();check(toggle.checked&&AppState.expressivePlaybackEnabled&&expressionTestData.pt_expressivePlaybackEnabled==='true','Existing checkbox enables and persists expression');
-   toggle.click();
    const response=await fetch('docs/diagnostics/fixtures/hairpin-expression.musicxml');if(!response.ok)throw Error('Fixture HTTP '+response.status);const xml=await response.text();
    await loadScoreIntoApp(xml,{fileName:'hairpin-expression.musicxml',fileType:'musicxml',title:'Hairpin expression regression'});
    document.getElementById('check-looper').checked=false;
@@ -129,7 +129,7 @@ document.getElementById('checks').onclick=function(){
     check(scheduled.length===1&&scheduled[0].velocity===(enabled?80:100)&&AppState.pendingAudio.length===0,'Follow '+enabled+': satisfied hand releases correct accompaniment velocity');
     AppState.isPlaying=false;
    }
-   resetPlaybackForLoadedScore();seek(4,4.75);document.getElementById('check-looper').checked=true;document.getElementById('val-loop-min').value='1';document.getElementById('val-loop-max').value='5';
+   resetPlaybackForLoadedScore();seek(4,4.75);document.getElementById('check-looper').checked=true;setLooperRange(1,5);
    AppState.mode='follow';AppState.practice={left:false,right:true};AppState.playback={left:true,right:false};AppState.expressivePlaybackEnabled=true;AppState.isPlaying=true;AppState.anchorTime=Tone.now();
    playbackLoop();check(!!AppState.pendingLoopRestart&&AppState.expectedNotes.some(n=>!n.hit),'Active hairpin retains unsatisfied final-note loop gate');
    original.advance();check(!!AppState.pendingLoopRestart,'Unsatisfied hairpin note cannot restart loop');
@@ -212,7 +212,7 @@ document.getElementById('checks').onclick=function(){
    AppState.isPlaying=false;schedulePlaybackForDestinations=original.output;schedulePlaybackTimeout=original.timeout;schedulePlaybackFrame=original.frame;scheduleMetronomeForPlaybackWindow=original.metro;startVisualSustains=original.visual;
    checkWaitModeAdvance=original.advance;shouldRouteLiveSourceToLocalAudio=original.localRoute;shouldRouteLiveSourceToMidiOut=original.midiRoute;tryReserveSingleHandEarlyGrace=original.early;tryReserveRealtimeUpcomingHeldNote=original.upcoming;
    playScheduledPlaybackNote=original.local;sendMidiOutNoteOn=original.on;sendMidiOutNoteOff=original.off;
-   resetPlaybackForLoadedScore();AppState.mode='realtime';AppState.expressivePlaybackEnabled=false;applyModeSettings();
+   resetPlaybackForLoadedScore();AppState.mode='realtime';AppState.expressivePlaybackEnabled=document.getElementById('check-expressive-playback').checked;applyModeSettings();
   }
  });
 };
