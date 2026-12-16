@@ -204,13 +204,14 @@ async function main() {
             const choose = value => {
                 control.value = value;
                 control.dispatchEvent(new Event('change', { bubbles: true }));
+                if (value === 'concert') document.getElementById('piano-quality-apply').click();
             };
             // Standard is still loading when we return to a canceled piano.
             choose('concert');
-            const canceled = pianoSampler.pending;
+            const first = pianoSampler.request, canceled = pianoSampler.pending;
             choose('standard');
             choose('concert');
-            window.restarted = canceled !== pianoSampler.pending && !!pianoSampler.request;
+            window.restarted = first?.signal.aborted && canceled !== pianoSampler.pending && !!pianoSampler.request;
             choose('standard');
         });
         assert(await page.evaluate(() => window.restarted), 'A canceled upgrade must restart when reselected');

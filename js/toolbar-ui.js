@@ -359,7 +359,8 @@ function updatePlaybackSoundSummary() {
 }
 
 function updatePianoQualityDescription() {
-    const quality = AppState.pianoQuality;
+    // A desktop piano may be previewed before the user commits to loading it.
+    const quality = document.getElementById('piano-quality').value;
     // Standard follows the output device. Layered pianos have fixed rates.
     const standardRam = Math.round(Tone.getContext().sampleRate * 422.42 * 8 / 2 ** 20);
     const ram = { standard: standardRam + ' MiB', enhanced: '189 MiB', studio: '1.2 GiB', concert: '2.4 GiB' }[quality];
@@ -371,8 +372,8 @@ function updatePianoQualityDescription() {
     document.getElementById('piano-quality-note').textContent = {
         standard: 'Playing harder changes the volume.',
         enhanced: 'Playing harder changes both tone and volume.',
-        studio: 'More changes in tone and full-length sustain.',
-        concert: 'The finest changes in tone. Choose Enhanced if playback slows.'
+        studio: 'Full sustain. Choose Enhanced if memory is limited.',
+        concert: 'Low memory can slow playback or crash this tab.'
     }[quality];
 }
 
@@ -381,20 +382,27 @@ function updatePianoQualityStatus({ state, quality, active, loaded, total }) {
     const percent = total ? Math.floor(loaded * 10 / total) * 10 : 0;
     const current = PIANO_NAMES[active];
     const label = PIANO_NAMES[quality];
-    const text = {
+    const selection = document.getElementById('piano-quality').value;
+    const preview = selection !== AppState.pianoQuality && SalamanderPiano.isDesktopQuality(selection);
+    const text = preview && state !== 'loading' ? 'Currently using ' + (state === 'idle' ? label : current) + '.' : {
         loading: 'Loading ' + label + ' piano (' + percent + '%)…',
         ready: label + ' piano is ready.',
         error: 'Could not load the ' + label + ' piano. ' + current + ' is still available.'
     }[state] || '';
     if (status.dataset.quality === quality && status.dataset.state === state &&
-        status.dataset.active === active && status.textContent === text) return;
+        status.dataset.active === active && status.dataset.selection === selection &&
+        status.textContent === text) return;
 
     status.dataset.quality = quality;
     status.dataset.active = active;
+    status.dataset.selection = selection;
     status.dataset.state = state;
     status.hidden = !text;
     status.textContent = text;
-    document.getElementById('piano-quality-action').hidden = state !== 'error';
+    document.getElementById('piano-quality-apply').hidden = !preview;
+    document.getElementById('piano-quality-action').hidden = preview || state !== 'error';
+    document.getElementById('piano-quality-reset').hidden =
+        !preview && !SalamanderPiano.isDesktopQuality(AppState.pianoQuality) && !SalamanderPiano.isDesktopQuality(active);
     updatePlaybackSoundSummary();
 }
 

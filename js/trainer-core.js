@@ -642,7 +642,7 @@ async function syncPianoSound() {
     const quality = AppState.pianoQuality;
     // Reuse only a live request. A canceled load may still say 'loading'
     // while Standard prepares its handoff.
-    if (pianoSampler.request && pianoSampler.status.quality === quality) return;
+    if (pianoSampler.request && pianoSampler.status.quality === quality) return pianoSampler.pending;
     pianoSampler.cancel();
     // A restored piano may have loaded before the first score. Keep
     // playing it until Standard is ready so attacks never queue up at the switch.
@@ -657,7 +657,9 @@ async function syncPianoSound() {
         }
     }
     // A newer selection while we waited takes precedence.
-    if (AppState.pianoQuality === quality) pianoSampler.setQuality(quality);
+    if (AppState.pianoQuality !== quality) return;
+    pianoSampler.setQuality(quality);
+    if (pianoSampler.request) return pianoSampler.pending;
 }
 
 function needsSampledPlayback() {
@@ -2737,7 +2739,11 @@ function playLocalPianoNote(midi, velocity = 100, durationMs = null, options = {
     if (options.playbackRunId != null && (options.playbackRunId !== playbackRunId || !AppState.isPlaying)) return;
 
     if (!pianoSamplerReady && !pianoSampler.layeredReady && !options.livePress?.sampleReady) {
-        const singleKey = options.livePress?.source === 'ui' && !pianoSamplerReadyPromise;
+        // Restored desktop pianos wait for first use. Let a first monitored
+        // MIDI key use the same quick Standard attack as a virtual key.
+        const singleKey = (options.livePress?.source === 'ui' ||
+            (options.livePress?.source === 'midi' && SalamanderPiano.isDesktopQuality(AppState.pianoQuality))) &&
+            !pianoSamplerReadyPromise;
         const loading = singleKey ? prepareVirtualSample(midi, true) : ensurePianoSamplerLoaded();
         loading
             .then(() => {
@@ -4157,7 +4163,8 @@ if (fullscreenOnPlayCheckbox) {
 const pianoQualitySelect = document.getElementById('piano-quality');
 // Never start a desktop-sized decode from a backup imported on a tablet.
 if (!SalamanderPiano.isDesktop()) {
-    for (const option of pianoQualitySelect.querySelectorAll('[data-desktop]')) {
+    for (const option of Array.from(pianoQualitySelect.options)) {
+        if (!SalamanderPiano.isDesktopQuality(option.value)) continue;
         if (AppState.pianoQuality === option.value) AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
         option.remove();
     }
@@ -4166,20 +4173,51 @@ if (!SalamanderPiano.isDesktop()) {
 function syncPianoQualitySelection() {
     pianoQualitySelect.value = AppState.pianoQuality;
     updatePianoQualityDescription();
-    updatePlaybackSoundSummary();
+    updatePianoQualityStatus(pianoSampler.status);
 }
 syncPianoQualitySelection();
 
-pianoQualitySelect.addEventListener('change', () => {
-    AppState.pianoQuality = pianoQualitySelect.value;
-    appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, AppState.pianoQuality);
-    syncPianoSound();
+async function applyPianoQuality(quality) {
+    const desktop = SalamanderPiano.isDesktopQuality(quality);
+    AppState.pianoQuality = quality;
+    if (!desktop) appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, quality);
+    const ready = syncPianoSound();
     syncPianoQualitySelection();
+    await ready;
+    // A failed, canceled or superseded load must not become the startup choice.
+    if (desktop && AppState.pianoQuality === quality && pianoSampler.active === quality &&
+        pianoSampler.status.state === 'ready') {
+        appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, quality);
+    }
+}
+
+pianoQualitySelect.addEventListener('change', () => {
+    if (SalamanderPiano.isDesktopQuality(pianoQualitySelect.value)) {
+        updatePianoQualityDescription();
+        updatePianoQualityStatus(pianoSampler.status);
+        return;
+    }
+    applyPianoQuality(pianoQualitySelect.value);
+});
+document.getElementById('piano-quality-apply').addEventListener('click', () => {
+    pianoQualitySelect.focus({ preventScroll: true });
+    applyPianoQuality(pianoQualitySelect.value);
 });
 document.getElementById('piano-quality-action').addEventListener('click', () => {
     if (pianoSampler.status.state !== 'error') return;
     pianoQualitySelect.focus({ preventScroll: true });
-    syncPianoSound();
+    applyPianoQuality(AppState.pianoQuality);
+});
+document.getElementById('piano-quality-reset').addEventListener('click', () => {
+    // Retire large buffers before loading anything else. A normal change to
+    // Standard would keep the old piano until all Standard samples are ready.
+    appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, 'standard');
+    AppState.pianoQuality = 'standard';
+    if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
+    else pianoSampler.releaseAll();
+    pianoSampler.setQuality('standard');
+    syncPianoQualitySelection();
+    pianoQualitySelect.focus({ preventScroll: true });
 });
 
 const expressivePlaybackCheckbox = document.getElementById('check-expressive-playback');
@@ -5027,13 +5065,16 @@ WLEDController.clearLastSignature();
 initLedOutputControls();
 applyPersistedTrainerAndSettingsPreferences();
 if (AppState.pianoQuality !== 'standard') pianoSampler.report('idle', AppState.pianoQuality);
-if (AppState.audioEnabled.instrument) preparePianoSounds();
+// Always let a low-memory device reach Reset to Standard before loading a
+// saved Studio or Concert piano, even with MIDI monitoring already enabled.
+if (AppState.audioEnabled.instrument && !SalamanderPiano.isDesktopQuality(AppState.pianoQuality)) preparePianoSounds();
 document.getElementById('virtual-keyboard').addEventListener('pointerover', event => {
     if (pianoSamplerReadyPromise || pianoSampler.layeredReady || !AppState.audioEnabled.virtual) return;
     const key = event.target.closest('.key');
     if (key) prepareVirtualSample(Number(key.dataset.midi)).catch(() => {});
 });
 document.addEventListener('change', event => {
+    if (event.target === pianoQualitySelect) return;
     if (event.target.id === 'enable-instrument' && AppState.audioEnabled.instrument) preparePianoSounds();
     else if (AppState.currentScoreData && !pianoSamplerReady) preparePianoSounds();
 });

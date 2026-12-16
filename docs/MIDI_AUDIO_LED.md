@@ -71,7 +71,13 @@ For lower memory use, choose Standard or Enhanced. All available pianos work wit
 | Studio (desktop) | 8 | 1.2 GiB |
 | Concert (desktop) | 16 | 2.4 GiB |
 
-Studio and Concert need plenty of free memory. If the browser slows down, choose Enhanced. For a keyboard, enable **App Audio → Routing → MIDI In**. Play the same key softly and firmly. With Enhanced, Studio or Concert, the piano changes tone as well as volume. **MIDI In Boost** adjusts monitoring gain after the recording is chosen. MIDI Out keeps its own destination and original velocities. Turn on **Expressive score playback** to hear written dynamics.
+Standard and Enhanced take effect automatically. Selecting Studio or Concert shows its RAM estimate and leaves the current piano in use. Click **Apply** to start loading. Once the new piano is ready, the browser saves it. If loading fails, the previous saved choice survives a reload.
+
+On reopening, a saved Studio or Concert waits until the app needs piano audio, even with MIDI monitoring already enabled. Opening a score, enabling monitoring or playing a key can start loading without another **Apply**. A first live key can use Standard while the larger piano loads.
+
+**If memory runs low**, the browser may slow down or close the tab. Reopen the app and choose **Audio / Routing → Playback sound → Reset to Standard** before opening a score or playing a key. This also works during a load. It pauses playback, cancels the switch and saves Standard. Your scores, MIDI routing and other preferences stay intact.
+
+For a keyboard, enable **App Audio → Routing → MIDI In**. Play the same key softly and firmly. With Enhanced, Studio or Concert, the piano changes tone as well as volume. **MIDI In Boost** adjusts monitoring gain after the recording is chosen. MIDI Out keeps its own destination and original velocities. Turn on **Expressive score playback** to hear written dynamics.
 
 The app remembers your choice in `pt_pianoQuality` and includes it in settings backups. New profiles and a settings reset use Enhanced. The previous Simple synth switch is ignored. Older settings keep their sampled piano, including choices saved in `pt_enhancedPianoEnabled`. The former desktop `lossless` option maps to Studio. On a tablet, a desktop-only preference uses Enhanced without overwriting the saved value.
 

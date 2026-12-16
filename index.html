@@ -687,17 +687,21 @@
                         <select id="piano-quality" aria-describedby="piano-quality-description piano-quality-status">
                             <option value="standard">Standard · 1 layer</option>
                             <option value="enhanced">Enhanced · 4 layers</option>
-                            <option value="studio" data-desktop>Studio · 8 layers</option>
-                            <option value="concert" data-desktop>Concert · 16 layers</option>
+                            <option value="studio">Studio · 8 layers</option>
+                            <option value="concert">Concert · 16 layers</option>
                         </select>
                         <div id="piano-quality-description" class="practice-inline-note" aria-live="polite" aria-atomic="true">
                             <strong id="piano-quality-warning" hidden></strong>
                             <span id="piano-quality-size"></span>
                             <span id="piano-quality-note"></span>
                         </div>
+                        <div class="piano-quality-actions">
+                            <button type="button" id="piano-quality-apply" aria-describedby="piano-quality-description" hidden>Apply</button>
+                            <button type="button" id="piano-quality-action" hidden>Retry piano sounds</button>
+                            <button type="button" id="piano-quality-reset" hidden>Reset to Standard</button>
+                            <span id="piano-quality-status" class="practice-inline-note" role="status" hidden></span>
+                        </div>
                     </div>
-                    <div id="piano-quality-status" class="practice-inline-note" role="status" hidden></div>
-                    <button type="button" id="piano-quality-action" hidden>Retry piano sounds</button>
                     <label class="inline-row-flex"><input type="checkbox" id="check-expressive-playback" aria-describedby="expressive-playback-note"> Expressive score playback</label>
                     <div class="practice-inline-note" id="expressive-playback-note">Follow written dynamics, accents, staccato, crescendos and diminuendos. Layered pianos also change tone as the music gets louder or softer.</div>
                 </div>

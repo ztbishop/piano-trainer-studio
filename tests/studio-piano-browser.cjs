@@ -31,7 +31,7 @@ function installMidi() {
 async function main() {
     const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
     const errors = [], served = [], unexpected = [];
-    let mode = 'hold', unblock;
+    let mode = 'hold', unblock, requests = 0;
     const blocked = new Promise(resolve => { unblock = resolve; });
     async function intercept(route) {
         const url = new URL(route.request().url());
@@ -41,6 +41,7 @@ async function main() {
         }
         if (/salamander-lossless|\.flac$/i.test(url.pathname)) unexpected.push(url.href);
         if (url.pathname.startsWith(folder)) {
+            requests++;
             if (mode === 'hold') {
                 await blocked;
                 return route.abort();
@@ -61,8 +62,63 @@ async function main() {
         return page;
     }
     try {
+        // A saved desktop piano must leave a way back in even if MIDI
+        // monitoring normally starts preparing samples at launch.
+        const recovery = await profile();
+        const recoveryReset = recovery.locator('#piano-quality-reset');
+        for (const playKey of [false, true]) {
+            const before = requests;
+            await recovery.evaluate(() => {
+                localStorage.setItem('pt_pianoQuality', 'concert');
+                localStorage.setItem('pt_audioInstrument', 'true');
+                localStorage.setItem('pt_expressivePlaybackEnabled', 'false');
+            });
+            await recovery.reload();
+            await recovery.evaluate(() => window.__PT_READY__);
+            await recovery.locator('#btn-audio').click();
+            await recovery.locator('#playback-sound > summary').click();
+            assert.equal(await recovery.locator('#piano-quality').inputValue(), 'concert');
+            assert(await recovery.locator('#piano-quality-apply').isHidden());
+            assert(await recoveryReset.isVisible());
+            assert(await recovery.evaluate(() => AppState.audioEnabled.instrument && pianoSampler.status.state === 'idle'));
+            assert.equal(requests, before, 'A saved Concert piano must stay idle on the welcome screen');
+            if (playKey) {
+                const first = recovery.waitForRequest(r => new URL(r.url()).pathname.startsWith(folder));
+                await recovery.evaluate(() => key(60, 100));
+                await first;
+                await recovery.waitForFunction(() => pianoSampler.voices.get('C4')?.sampler === pianoSampler.standard);
+                assert(await recovery.evaluate(() => pianoSampler.status.quality === 'concert' && !!pianoSampler.request));
+                await recovery.evaluate(() => key(60));
+            }
+            await recoveryReset.click();
+            if (!playKey) assert.equal(requests, before, 'Reset must not start a desktop load');
+            assert.deepEqual(await recovery.evaluate(() => [
+                pianoSampler.status.state, !!pianoSampler.request, pianoSampler.active,
+                localStorage.getItem('pt_pianoQuality'), localStorage.getItem('pt_audioInstrument'),
+                localStorage.getItem('pt_expressivePlaybackEnabled')
+            ]), ['off', false, 'standard', 'standard', 'true', 'false']);
+        }
+        await recovery.reload();
+        await recovery.evaluate(() => window.__PT_READY__);
+        assert.equal(await recovery.locator('#piano-quality').inputValue(), 'standard');
+        await recovery.close();
+
+        const beforePreview = requests;
         const page = await profile();
         const select = page.locator('#piano-quality'), action = page.locator('#piano-quality-action');
+        const apply = page.locator('#piano-quality-apply'), reset = page.locator('#piano-quality-reset');
+        const saved = () => page.evaluate(() => localStorage.getItem('pt_pianoQuality'));
+        async function preview(quality, current) {
+            const before = requests;
+            await select.selectOption(quality);
+            assert(await apply.isVisible() && await apply.isEnabled());
+            assert(await reset.isVisible());
+            assert.deepEqual(await page.evaluate(() => [
+                AppState.pianoQuality, pianoSampler.active, !!pianoSampler.request
+            ]), [current, current, false]);
+            assert.equal(await saved(), current);
+            assert.equal(requests, before, 'Previewing ' + quality + ' must not request samples');
+        }
         async function state(expectedState) {
             await page.waitForFunction(s => [s, 'error'].includes(pianoSampler.status.state), expectedState, { timeout: 120000 });
             const status = await page.evaluate(() => pianoSampler.status);
@@ -72,32 +128,46 @@ async function main() {
         await page.locator('#btn-audio').click();
         await page.locator('#playback-sound > summary').click();
         assert.equal(await select.inputValue(), 'standard');
+        assert(await apply.isHidden());
         assert.deepEqual(await select.locator('option').evaluateAll(options => options.map(o => o.value)),
             ['standard', 'enhanced', 'studio', 'concert']);
         assert.match(await select.locator('option[value="studio"]').innerText(), /Studio.*8 layers/);
         assert.match(await select.locator('option[value="concert"]').innerText(), /Concert.*16 layers/);
         await page.evaluate(() => ensureLiveAudioReady());
-        const first = page.waitForRequest(r => new URL(r.url()).pathname.startsWith(folder));
-        await select.selectOption('studio');
-        await first;
-        assert.equal((await state('loading')).total, 240);
-        assert(await action.isHidden());
+        await preview('studio', 'standard');
         assert.match(await page.locator('#piano-quality-size').innerText(), /1\.2\s*Gi?B.*RAM/i);
         assert.equal(await page.locator('#piano-quality-warning').innerText(), 'High memory');
         assert.doesNotMatch(await page.locator('#playback-sound').innerText(), /download|storage|lossless/i);
         assert.equal(await page.locator('#remove-piano-download').count(), 0);
         await select.selectOption('standard');
+        assert(await apply.isHidden());
+        assert.equal(requests, beforePreview, 'Dismissing a preview must not start a load');
+        await preview('studio', 'standard');
+        const first = page.waitForRequest(r => new URL(r.url()).pathname.startsWith(folder));
+        await apply.click();
+        await first;
+        assert.equal((await state('loading')).total, 240);
+        assert.equal(await saved(), 'standard');
+        assert(await action.isHidden());
+        await reset.click();
         unblock();
         await state('off');
+        assert.equal(await select.inputValue(), 'standard');
+        assert.equal(await saved(), 'standard');
+        assert(await page.evaluate(() => !pianoSampler.request && pianoSampler.active === 'standard'));
 
         mode = 'fail';
-        await select.selectOption('studio');
+        await preview('studio', 'standard');
+        await apply.click();
         await state('error');
+        assert.equal(await saved(), 'standard');
         assert.equal(await page.evaluate(() => pianoSampler.active), 'standard');
         assert.match(await action.innerText(), /retry/i);
         mode = 'ready';
         await action.click();
         assert.equal((await state('ready')).loaded, 240);
+        assert.equal(await saved(), 'studio');
+        assert(await apply.isHidden());
         assert(await action.isHidden());
         assert.equal(served.length, 240);
         assert.deepEqual(new Set(served), expected);
@@ -164,16 +234,20 @@ async function main() {
             key(60, 20);
         });
         mode = 'fail-upgrade';
-        await select.selectOption('concert');
+        await preview('concert', 'studio');
+        assert.equal(await page.locator('#piano-quality-warning').innerText(), 'WARNING');
+        assert.match(await page.locator('#piano-quality-size').innerText(), /2\.4 GiB RAM/);
+        await apply.click();
         await state('error');
+        assert.equal(await saved(), 'studio');
         assert.match(await page.locator('#piano-quality-status').innerText(), /Concert.*Studio/);
         assert(await page.evaluate(() => pianoSampler.active === 'studio' &&
             originalStudio.every((layer, i) => !layer.disposed && layer === pianoSampler.layers[i])));
-        assert.equal(await page.locator('#piano-quality-warning').innerText(), 'WARNING');
-        assert.match(await page.locator('#piano-quality-size').innerText(), /2\.4 GiB RAM/);
         mode = 'ready';
         await action.click();
         assert.equal((await state('ready')).loaded, 480);
+        assert.equal(await saved(), 'concert');
+        assert(await apply.isHidden());
         assert.equal(served.length, 480, 'Only the missing half should load on upgrade');
         assert.deepEqual(new Set(served), concert);
         const full = await page.evaluate(() => {
@@ -205,8 +279,10 @@ async function main() {
         assert.deepEqual(full.hits, Array.from({ length: 32 }, (_, i) => i >> 1));
         const concertBackup = await page.evaluate(() => buildSettingsBackupPayload());
         assert.equal(concertBackup.settings.pt_pianoQuality, 'concert');
-        await select.selectOption('studio');
+        await preview('studio', 'concert');
+        await apply.click();
         assert.equal((await state('ready')).loaded, 240);
+        assert.equal(await saved(), 'studio');
         assert.equal(served.length, 480, 'Returning to Studio must not reload any samples');
         assert(await page.evaluate(() => {
             const shared = originalStudio.every((layer, i) => layer === pianoSampler.layers[i] && !layer.disposed);
@@ -222,6 +298,7 @@ async function main() {
             control.dispatchEvent(new Event('change', { bubbles: true }));
         });
         await state('off');
+        assert.equal(await saved(), 'standard');
         assert(await page.evaluate(() => {
             const held = pianoSampler.retired.has(pianoSampler.voices.get('C4')?.sampler);
             releaseVirtualPointer(8);
@@ -233,11 +310,27 @@ async function main() {
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
         assert.equal(await select.inputValue(), 'studio');
-        await page.evaluate(() => ensureLiveAudioReady());
+        assert.equal(served.length, 480);
+        await page.locator('#welcome-demo').click();
+        await page.getByText('Expressive Playback Demo', { exact: true }).first().click();
+        await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads);
         assert.equal((await state('ready')).loaded, 240);
         assert.equal(served.length, 720);
         const backup = await page.evaluate(() => buildSettingsBackupPayload());
         assert.equal(backup.settings.pt_pianoQuality, 'studio');
+        await page.locator('#btn-play').click();
+        await page.waitForFunction(() => AppState.isPlaying && pianoSampler.voices.size > 0);
+        await page.locator('#btn-audio').click();
+        await page.locator('#playback-sound > summary').click();
+        assert(await apply.isHidden());
+        await reset.click();
+        await state('off');
+        assert(await page.evaluate(() => !AppState.isPlaying && !pianoSampler.voices.size && !pianoSampler.layeredReady));
+        assert.equal(await saved(), 'standard', 'Reset must replace the saved desktop preference');
+        await page.locator('#btn-play').click();
+        await page.waitForFunction(() => AppState.isPlaying &&
+            Array.from(pianoSampler.voices.values()).some(voice => voice.sampler === pianoSampler.standard));
+        assert.equal(served.length, 720, 'Resuming on Standard should not load Studio');
         await page.close();
 
         served.length = 0;
@@ -259,7 +352,7 @@ async function main() {
         assert.deepEqual(unexpected, []);
         assert.deepEqual(errors, []);
         console.log('Studio and Concert passed with 480 local 48 kHz stereo recordings (' + stats.bytes +
-            ' and ' + full.bytes + ' decoded bytes), retry, layer reuse, held notes and simulated iPad import.');
+            ' and ' + full.bytes + ' decoded bytes), Apply, reset, retry, layer reuse, held notes and simulated iPad import.');
     } finally {
         unblock();
         await browser.close();

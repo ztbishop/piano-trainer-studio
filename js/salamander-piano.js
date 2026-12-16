@@ -18,6 +18,10 @@ class SalamanderPiano {
             !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
+    static isDesktopQuality(quality) {
+        return quality === 'studio' || quality === 'concert';
+    }
+
     constructor(output, roots, onStatus) {
         this.output = output;
         this.roots = roots;
