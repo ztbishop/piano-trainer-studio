@@ -39,7 +39,7 @@ Green marks show correct notes in the current group. Red marks show mistakes in 
 
 - When both hands share a piano key at the same instant, press it once.
 - Hold through a tie. Play only the new notes in the next chord.
-- Written grace notes are optional. For a marked trill, play the main note once. You can alternate with the indicated neighbor. An imported MIDI run may contain separate required notes.
+- You can play or skip hidden playback notes and written grace notes at their place in the music. A printed target at the same pitch still counts. For a marked trill, play the main note once. You can alternate with the indicated neighbor. An imported MIDI run may contain separate required notes.
 
 ### Work on a difficult passage
 

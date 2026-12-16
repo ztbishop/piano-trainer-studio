@@ -4,6 +4,31 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Headless score collections
+
+Run `node tests/score-collection-browser.cjs "path/to/scores" "new-report.jsonl"` with Node 22+, Playwright and Chrome. The [runner](../tests/score-collection-browser.cjs) starts its own loopback server. It recursively opens MusicXML, XML, MXL and Guitar Pro inputs through the real file picker in isolated headless Chrome. Use a directory outside the app and public site. `PT_PREFIX` filters filenames, `PT_JOBS` defaults to 2 and `PT_TIMEOUT_MS` to 30000 per file. Omit the report path for standard output. A successful process exit indicates a completed scan. Inspect the individual rows for findings.
+
+Each score uses the default practice selection. The runner walks the OSMD iterator, records the first 100 measure visits and checks tempo validity. It sends eligible optional pitches and every whole-number target through a simulated Web MIDI input in Realtime, advancing the score directly between steps. It checks the centers of actual green hits and separately painted red misses against individual VexFlow SVG paths within one CSS pixel, including repeat visits. It also looks for extra circles. TAB digits and unavailable paths are counted separately. The [written onset comparison](../tests/osmd-onset-audit-browser.cjs) uses the loaded XML, including the conversion output for GP. Its differences and unsupported inputs are independent of replay status. A clean replay cannot prove correct import, intended repeat order, physical latency or audible timing.
+
+### December 16, 2026 collection run
+
+| External collection | Files | Opened | Graded inputs | Head visits checked |
+|---|---:|---:|---:|---:|
+| [LilyPond 2.26](https://lilypond.org/doc/v2.26/input/regression/musicxml/collated-files.html) | 161 | 158 | 1,880 | 1,861 |
+| [alphaTab 1.9.0 GP3–8](https://github.com/CoderLine/alphaTab/tree/v1.9.0/packages/alphatab/test-data) | 220 | 220 | 19,870 | 19,822 |
+| [MuseScore GP and bends](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/guitarpro/tests) | 318 | 315 | 3,290 | 3,338 |
+| [MuseScore XML inputs](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data) | 310 | 303 | 3,944 | 3,891 |
+| [OSMD 3.0.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/tree/7194ae69ccaf2f333f6c1ea1940ac2ab21aefc06/test/data) | 503 | 503 | 28,274 | 27,862 |
+| [MusicXML.com XML and MXL pairs](https://www.musicxml.com/music-in-musicxml/example-set/) | 36 | 35 | 7,944 | 7,648 |
+
+At 1100 × 900, 65,202 required inputs earned credit and 461 optional pitches caused no errors. All 64,422 measured head visits had centered green and red feedback, including 6,326 repeat visits, 5,860 with accidentals and 2,017 with dots. Categories overlap. The scan excluded 1,362 TAB digits and could not measure 135 entries in eight scores with measure-repeat symbols. The [double-sharp control](../tests/osmd-marker-placement-browser.cjs) showed zero displacement with indexed placement. Forcing the indexed mapping off still puts the legacy fallback 14.03 pixels from the head. No live misplacement was reproduced.
+
+Of 1,548 paths, 150 produced no practice targets, four scores contained 34 fractional targets and eight had the unavailable heads above. Of the 1,534 opened scores, the independent XML audit flagged 13 for review and could not compare 64. Examples include missing voice identifiers, unusual staff assignments and tuplet durations in conflict with notation. No timing changes followed from these flags.
+
+The 14 rejections include LilyPond 13a (extreme keys), 33e (invalid octave shift) and 33j (beamed tremolos), three deliberately unsupported GP headers, five MuseScore UTF-16LE exports without a byte order mark, MuseScore testInvalidTimesig and testOctaveShift, and MozaChloSample.mxl. The last has the same XML bytes as the working uncompressed file. Keep the original MXL path for any investigation.
+
+The [live MIDI regression](../tests/hidden-notes-browser.cjs) runs separately against the local server. A two-note study went from two correct and one error when playing a hidden D to two correct and zero errors. The extended study checks a hidden chord member, skipped beats, a hidden grace, a visible unison and an unrelated wrong note. All three modes returned six correct and only the intentional error. The [ornament tests](../tests/ornaments-browser.cjs), repeat, cross-staff, unison, queued-input, marker placement, beam reflow and 23 bundled score onset checks also passed. Physical MIDI, listening, LEDs and real tablet checks remain open.
+
 ## Updating webmscore
 
 Use `node tools/check-webmscore.cjs` from the project root with Node 18 or later. It compares the converter used by the importer with the npm latest tag and checks the local files are present. It runs only when requested, makes one registry request and writes nothing. On December 16, 2026 both versions were 1.2.1 and the ten source archive checksums matched.

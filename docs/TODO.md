@@ -117,6 +117,9 @@ The following ideas are separate from the renderer upgrade.
 
 - [x] **Move keyboard controls off the toolbar and measure shading to Display.** [Chrome checks](DEVELOPMENT.md#instrument-shortcuts-and-display) covered the saved choices, all 88 key targets, PDF marking and narrow split layouts with touch emulation.
 
+- [x] **Accept optional hidden pitches when played.** Verified hidden chord members, individual hidden attacks, null heads, a hidden grace, required reattacks and unrelated errors in all modes with [simulated MIDI](DEVELOPMENT.md#headless-score-collections). Physical input acceptance remains open.
+- [ ] **Investigate reproduced import failures** from the [external scores](DEVELOPMENT.md#december-16-2026-collection-run), especially five UTF-16LE XML files without a byte order mark, MozaChloSample.mxl and LilyPond 33j. Separate unsupported or deliberately malformed inputs from app defects.
+- [ ] **Review fractional MIDI targets and XML timing flags.** Four input files gave pitches outside the whole-number MIDI model. Check whether these can stall Wait. The 13 XML differences need musical review before drawing conclusions about timing. [Evidence and limits](DEVELOPMENT.md#december-16-2026-collection-run)
 - [x] **Exclude hidden attacks and recognize explicit ties between voices.** [Chrome checks](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties) covered mixed chords, *Clair de Lune* measures 26 and 61, Wait, Follow and Realtime. The [fullscreen check](../tests/fullscreen-practice-browser.cjs) covers the restored outline and translucent center.
 - [x] **Optional grace notes, trill alternations and digital measure shading.** [Chrome checks](DEVELOPMENT.md#optional-ornaments-and-measure-shading) cover all modes, the Wait transition and the separate notation and PDF controls.
 - [ ] Verify ornament timing with a physical MIDI keyboard, including fast trills and an adjacent chord sharing the upper pitch.

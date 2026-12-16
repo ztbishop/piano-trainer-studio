@@ -77,13 +77,16 @@ const ScoreOrnaments = (() => {
         if (Number.isInteger(upper) && upper > base && upper <= base + 3) return upper;
     }
 
-    function graceNotes(entries) {
+    function graceNotes(entries, hidden = null) {
         const notes = [];
         for (const entry of entries || []) {
             for (const note of entry.Notes) {
-                if (!note.IsGraceNote || note.isRest() || isHiddenOrCueNote(note)) continue;
+                // Lookahead only applies to grace notes. Collect hidden attacks
+                // at their own step, even if there are no printed targets there.
+                if (!note.IsGraceNote && (!hidden || !hasHiddenNotehead(note))) continue;
+                if (note.isRest()) continue;
                 if (!AppState.practice[HandAssignment.roleForNote(note)]) continue;
-                notes.push(note.halfTone + 12);
+                (note.IsGraceNote ? notes : hidden).push(note.halfTone + 12);
             }
         }
         return notes;
@@ -91,7 +94,23 @@ const ScoreOrnaments = (() => {
 
     function open(entries, previous) {
         const ctx = AppState.currentExpectedContext;
-        ctx.graces = graceNotes(entries);
+        ctx.hidden = [];
+        ctx.graces = graceNotes(entries, ctx.hidden);
+        if (AppState.mode === 'wait') {
+            // Wait passes a hidden-only step in 10 ms. Keep those pitches
+            // through the approach to the next chord, never into a later one.
+            ctx.hasTargets = AppState.expectedNotes.length > 0;
+            if (previous && !previous.loopBoundary && !osmd.cursor.Iterator.JumpOccurred &&
+                ctx.timestamp > previous.timestamp && ctx.measureIndex <= previous.measureIndex + 1) {
+                if (!previous.hasTargets && previous.hidden?.length) {
+                    ctx.approach = [...new Set([...previous.hidden, ...(previous.approach || [])])];
+                    ctx.chordTail = previous.chordTail;
+                } else if (previous.hasTargets && previous.hidden?.length) {
+                    // The other fingers of a rolled chord can land after Wait advances.
+                    ctx.chordTail = {pitches:previous.hidden, until:performance.now() + 120};
+                }
+            }
+        }
         ctx.trills = [];
         // A held trill may span other voices' shorter attacks. Never carry
         // it across a structural jump, a loop restart, a seek or a pause.
@@ -125,6 +144,10 @@ const ScoreOrnaments = (() => {
     function match(midi) {
         const ctx = AppState.currentExpectedContext;
         if (!ctx) return;
+        if (ctx.hidden?.includes(midi)) return true;
+        if ((ctx.approach?.includes(midi) ||
+            (ctx.chordTail?.pitches.includes(midi) && performance.now() < ctx.chordTail.until)) &&
+            !AppState.expectedNotes.some(n => n.hit)) return true;
         for (const trill of ctx.trills || []) {
             if (trill.tail && (performance.now() >= trill.waitUntil || AppState.expectedNotes.some(n => n.hit))) continue;
             if (midi === trill.upper) {

@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Optional hidden pitches and score checks
+
+Playing a hidden pitch at its written step could reduce accuracy even though skipping it earned full credit. [Practice grading](PRACTICE_ENGINE.md#matching-and-scoring) now accepts either choice in all three modes. The [headless score checks](DEVELOPMENT.md#headless-score-collections) compare onsets, performed steps, simulated MIDI and painted feedback with the rendered music. No engraving or scheduler changes.
+
 ## December 16, 2026 — Development and website branches
 
 After v1.63, routine development moved to `dev` and `main` became the GitHub Pages source. GitHub briefly defaulted to `dev` before returning to `main` so **Code → Download ZIP** on the repository home page delivers the stable build. The [approval process](DEVELOPMENT.md#version-and-release-policy) uses an owner-controlled pull request for each deployment. The merged OSMD, Salamander and former production branches were retired. The site stayed at `b4cdd78` throughout the switch.
