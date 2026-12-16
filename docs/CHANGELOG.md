@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Single credit for early input on codex/osmd3
+
+An early press can satisfy one independent target. Both hands sharing a piano note still receive [one credit with both markers](OSMD3_RESULTS.md#single-credit-for-early-input). Added tests for Realtime misses, Follow reattacks and reserved staff selection. No renderer, scheduler, expression, version or deployment change.
+
 ## December 16, 2026 — Same-pitch grading investigation on codex/osmd3
 
 Added a [paired renderer and MIDI study](OSMD3_RESULTS.md#same-pitch-grading) for unisons, dotted chords, hand selection and missed-note review. Explained the A4 staff change and reproduced a separate early-credit defect on both versions. No application, vendor, version or deployment changes.

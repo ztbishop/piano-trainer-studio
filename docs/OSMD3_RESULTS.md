@@ -4,11 +4,29 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 
 ## Decisions and next checks
 
-- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. The [shared-pitch study](#same-pitch-grading) explains the staff priority change. Preserve the corrected head positions. Both versions have a separate early-credit defect.
+- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. The [shared-pitch study](#same-pitch-grading) explains the staff priority change. Preserve the corrected head positions. The trainer now [credits an early input once](#single-credit-for-early-input) on this branch.
 - **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
 - **Rest durations** — Keep the [hidden rest correction](#hidden-rest-timing-in-practice) on this branch. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
-- **Next** — Address duplicate early credit independently of renderer choice. Repeat the long MIDI comparison on the final candidate. Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+- **Next** — Repeat the long MIDI comparison on the final candidate. Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Single credit for early input
+
+December 16, 2026. Compared with `75bb201` on this branch and `fef11d4` on main. The [expected-note builder](../js/feedback-engine.js) now consumes a valid pitch reservation immediately after selecting one target. The preview's staff takes priority if still present, including a staff represented by a shared target. The existing grouping, direct matching, eligibility windows and playback clock are unchanged. The trainer continues to hold one pending reservation per pitch.
+
+**Simulated MIDI.** Replayed 38 generated cases on each build. Main reproduced all six duplicate credits. The candidate changed those six and matched the other 32. The cases covered plain and shifted chords, held and released input, one or both hands, separate parts and two staves assigned to one hand. On the candidate early input arrived 260–473 ms before the target.
+
+| Scenario | Verified result on the candidate |
+| --- | --- |
+| Realtime, independent targets | One held early A4 credits one target. A fresh press earns the other credit. Leaving the second unplayed adds one miss and a red marker on that staff. |
+| Follow, both staves assigned to the practiced hand | A released early tap credits one target. Follow waits and accepts a fresh A4 for the other. |
+| Shared piano pitch, opposing hands | One credit lights both distinct heads. An omitted pitch costs one miss. Either hand alone still gets its own target. |
+
+The [browser comparison](DEVELOPMENT.md#same-pitch-comparison) now enforces single credit by default on the candidate. The 216 cases per layout at 75%, 100% and 125% retained the [previous staff-priority results](#same-pitch-grading). The [Node regression](../tests/unison-feedback.cjs) also checks one history entry per credit, distinct pitches in a chord, future inputs and a three-staff case with the reserved staff represented by a merged piano target.
+
+**Mozart.** The full Wait trace matched the previous one byte for byte. All 1,610 inputs scored correctly across 1,099 steps and 126 visits, including the 15 shared-note visits, all three jumps and pause/resume. Independent XML pitches scored 139/139 in Realtime across 44, X2 and 87. Printed 44 also scored 46/46 in Wait and 30/30 right hand in Follow. Realtime 34 took 6.348 s and the last window in 87 remained 3.000 s. The [four individual rest lengths](#hidden-rest-timing-in-practice) remain as documented. Physical input, listening, LEDs, tablet and multi-hour sessions remain unverified.
+
+**Other checks.** The 24-score scan retained all onsets and valid rates across 1,874 steps. The Mozart passage checks found no flagged markers and restored all 447 beam paths after reflow. All 20 Node suites passed. Browser checks covered hidden notes, TAB, ornaments, indexed markers, beams, live input, hand selection, navigation, interrupted partial chords and timestamped MIDI during a stall. Cached upgrades from v1.61 and v1.62-rc.1 preserved the score, PDF markings, hands, routing and calibration. The long stress matrix was not repeated.
 
 ## Same-pitch grading
 
@@ -40,7 +58,7 @@ All changes were from staff 2 to 1 on D4, F4, A4 or C5 in dotted seconds on the 
 
 **Reproduced on both builds.** A single early Realtime key held into an event can earn two credits when independent targets share the pitch. A released Follow tap also does this when both are assigned to the practiced hand. The same problem occurs without the shifted chord. A separate 76-run input study confirmed normal single-hand filtering, held versus released input and the same-hand case across both builds. Physical MIDI timing was not tested.
 
-The [expected-note builder](../js/feedback-engine.js) checks the same pitch reservation for each target and removes it only after that pass. Direct input consumes one target. A future fix should consume each early input once, preserve the intended staff where possible and keep all anchors of a shared piano target. Do not collapse independent parts or change the renderer to address this.
+At the time of this study the expected-note builder checked the same pitch reservation for each target and removed it only after that pass. The [subsequent fix](#single-credit-for-early-input) leaves separate parts independent and keeps the renderer unchanged.
 
 ## Hidden rest timing in practice
 

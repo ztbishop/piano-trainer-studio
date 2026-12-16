@@ -1523,7 +1523,7 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
     AppState.outOfRangeCurrentNotes = Array.from(mergedOutOfRange.values());
     AppState.realtimeWrongPressInCurrentContext = false;
 
-    const consumedReservationMidis = [];
+    let creditedEarlyInput = false;
     AppState.expectedNotes.forEach(expected => {
         const reservation = AppState.earlyGraceReservations.get(expected.midi);
         if (!reservation) return;
@@ -1533,6 +1533,18 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
         const canCarryTap = !!reservation.allowTapCarry;
         if (!isStillHeld && !canCarryTap) return;
 
+        // The preview's staff may now be part of a shared piano or TAB target.
+        const staff = reservation.staffId;
+        if (staff != null && expected.staffId !== staff) {
+            const preferred = AppState.expectedNotes.find(n => n.midi === expected.midi &&
+                (n.staffId === staff || n.tabCopy?.staffId === staff ||
+                 n.sourceNotes.some(note => n.sourceStaffIds?.get(note) === staff)));
+            if (preferred && preferred !== expected) return;
+        }
+
+        // Consume this press before another independent target can claim it.
+        AppState.earlyGraceReservations.delete(expected.midi);
+        creditedEarlyInput = true;
         expected.hit = true;
         if (isStillHeld) {
             AppState.heldCorrectNotes.set(expected.midi, expected.staffId);
@@ -1541,7 +1553,6 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
         drawExpectedNoteFeedback(expected, true, currentMeasureIdx);
         AppState.score.correct++;
         globalThis.PracticeHistory?.input(reservation.inputSource);
-        consumedReservationMidis.push(expected.midi);
     });
 
     if (AppState.earlyGraceReservations.size > 0) {
@@ -1553,13 +1564,13 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
                 && reservation.timestamp === currentTimestamp
                 && !AppState.expectedNotes.some(expected => expected.midi === midi);
 
-            if (isPastTarget || isCurrentTargetWithoutExpected || consumedReservationMidis.includes(midi)) {
+            if (isPastTarget || isCurrentTargetWithoutExpected) {
                 AppState.earlyGraceReservations.delete(midi);
             }
         }
     }
 
-    if (consumedReservationMidis.length > 0) {
+    if (creditedEarlyInput) {
         updateScoreDisplay();
     }
 

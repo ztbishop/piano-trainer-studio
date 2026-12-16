@@ -145,14 +145,15 @@ async function play(browser,url,{layout,mode='wait',hand='both',sameHand=false,e
         if (early) seekCompanionVisit(1); // Rest one quarter before the target.
     },{xml,hand,sameHand,early});
     await page.locator('#btn-play').click();
+    let reserved;
     if (early) {
         await page.waitForFunction(() => AppState.currentExpectedContext?.timestamp === 0.25);
-        const reserved = await page.evaluate(() => {
+        reserved = await page.evaluate(() => {
             keyEvent(144,69);
             if (AppState.mode==='follow') keyEvent(128,69);
-            return AppState.earlyGraceReservations.get(69)?.measureIndex;
+            return AppState.earlyGraceReservations.get(69);
         });
-        assert.equal(reserved,1);
+        assert.equal(reserved?.measureIndex,1);
     }
     await page.waitForFunction(() => AppState.isPlaying && AppState.expectedNotes.some(n=>n.midi===69));
     const result = await page.evaluate(({early,omit}) => {
@@ -163,13 +164,17 @@ async function play(browser,url,{layout,mode='wait',hand='both',sameHand=false,e
         const hits = shared.filter(n=>n.hit).map(n=>n.staffId);
         const greens = AppState.correctFeedbackHistory.filter(m=>m.midi===69).map(m=>m.staffId);
         if (group.some(n=>n.midi===71)) sendKey(71);
-        const waiting = AppState.mode==='wait' && !!findExpectedMatchForMidi(69);
+        const waiting = AppState.mode!=='realtime' && !!findExpectedMatchForMidi(69);
+        const beforeSecond = {...AppState.score};
         if (waiting) sendKey(69);
-        return {count:shared.length,sources:shared.map(n=>n.sourceNotes.length),hits,greens,waiting,
+        return {count:shared.length,sources:shared.map(n=>n.sourceNotes.length),hits,greens,waiting,beforeSecond,
             score:{...AppState.score},remaining:AppState.earlyGraceReservations.size};
     },{early,omit});
-    if (mode === 'realtime' && !early) {
-        await page.waitForFunction(() => !AppState.isPlaying || AppState.currentExpectedContext?.timestamp > 0);
+    if (mode === 'realtime' || early) {
+        await page.waitForFunction(at => !AppState.isPlaying || AppState.currentExpectedContext?.timestamp > at,
+            early ? 0.5 : 0);
+    }
+    if (mode === 'realtime') {
         const review = await page.evaluate(() => {
             if (AppState.isPlaying) pausePlaybackFromToolbar();
             return {misses:AppState.releasedIncorrectFeedback.filter(m=>m.midi===69).map(m=>m.staffId),
@@ -179,14 +184,14 @@ async function play(browser,url,{layout,mode='wait',hand='both',sameHand=false,e
     }
     await page.close();
     assert.deepEqual(errors,[]);
+    if (early) assert(result.hits.includes(reserved.staffId),'Lost the reserved staff');
     return result;
 }
 
-async function live(browser,url) {
+async function live(browser,url,isControl=false) {
     const voices = await play(browser,url,{layout:'voices'});
     assert.deepEqual(voices.sources,[2]);
     assert.deepEqual(voices.score,{correct:2,wrong:0}); // shared A4, B4
-    const duplicate = [];
     for (const layout of ['piano','parts']) {
         const piano = layout==='piano';
         const hit = await play(browser,url,{layout});
@@ -220,14 +225,23 @@ async function live(browser,url) {
             const independent = sameHand || (!piano && hand==='both');
             assert.equal(carried.count,independent ? 2 : 1);
             assert.equal(carried.remaining,0);
-            assert.equal(carried.score.correct,carried.hits.length+1); // includes B4
-            assert(carried.hits.length>=1);
-            if (carried.hits.length>1) duplicate.push({layout,mode,sameHand,hits:carried.hits});
+            const label = JSON.stringify({url,layout,mode,sameHand,carried});
+            if (isControl && independent && carried.hits.length===2) {
+                console.log('Control reproduced duplicate early credit',label);
+                continue;
+            }
+            assert.equal(carried.hits.length,1,label);
+            assert.deepEqual(carried.beforeSecond,{correct:2,wrong:0},label); // includes B4
+            assert.deepEqual(carried.greens,piano && hand==='both' ? [1,2] : carried.hits,label);
+            if (mode==='realtime') {
+                assert.deepEqual(carried.misses,independent ? [3-carried.hits[0]] : [],label);
+                assert.deepEqual(carried.score,{correct:2,wrong:independent ? 1 : 0},label);
+            } else {
+                assert.equal(carried.waiting,independent,label);
+                assert.deepEqual(carried.score,{correct:independent ? 3 : 2,wrong:0},label);
+            }
         }
     }
-    // A separate check for the known early-credit defect. Use --strict-early to fail on it.
-    if (duplicate.length) console.warn(url,'One early key credited independent targets',duplicate);
-    return duplicate;
 }
 
 async function sweep(browser,url,archived=false) {
@@ -256,7 +270,7 @@ async function main() {
     const browser = await chromium.launch({channel:'chrome',args:['--mute-audio']});
     try {
         const current = await sweep(browser,origin);
-        const issues = await live(browser,origin);
+        await live(browser,origin);
         if (control) {
             const prior = await sweep(browser,control);
             // Keep the current app and substitute just the archived bundle in a test page.
@@ -276,9 +290,8 @@ async function main() {
                 });
                 console.log(name,{changed:changes.length,pitches:[...new Set(changes)]});
             }
-            await live(browser,control);
+            await live(browser,control,true);
         }
-        if (process.argv.includes('--strict-early')) assert.deepEqual(issues,[],'Duplicate early MIDI credit');
     } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
