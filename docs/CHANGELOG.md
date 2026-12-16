@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Hidden rest timing in practice on codex/osmd3
+
+Enabled the [XML reading hook](OSMD3_RESULTS.md#hidden-rest-timing-in-practice) for confirmed oversized hidden rests. Mozart 44's 13 bass notes now enter at their written times. Added backup and transposition coverage and a [native reader comparison for OSMD upgrades](DEVELOPMENT.md#oversized-rest-investigation). The vendor bundle, playback clock, grading, app version and deployment are unchanged.
+
 ## December 16, 2026 — Mozart 44 investigation on codex/osmd3
 
 Isolated [early bass grouping](OSMD3_RESULTS.md#mozart-44-and-oversized-rests) in both OSMD builds. Added browser comparisons, an independent MusicXML onset audit and an optional test of hidden rest spacing. No app, renderer, version or deployment change.

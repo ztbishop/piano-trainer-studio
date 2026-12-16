@@ -633,28 +633,25 @@ Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for automatic plac
 
 ### Oversized rest investigation
 
-On `codex/osmd3`, run `node tests/osmd-duration-cases-browser.cjs` with Chrome and Playwright. It loads both bundled renderers directly, checks 21 original cases and compares the optional spacing trial. A new renderer that changes the raw results warrants reviewing the cap before updating the expectations.
+**Before upgrading OSMD**, check whether its reader now preserves overlong rests in irregular measures. The app's [XML hook](../js/score-rests.js) runs before that reader, so an app-only check can hide an upstream fix. Review changes to `InstrumentReader`, rest durations, `forward` and `onXMLRead`. Keep the vendor bundle unmodified.
 
-With a local `PT_TEST_ORIGIN`, run `node tests/osmd-onset-audit-browser.cjs` for all demos and fixtures. Extra positional arguments accept local MusicXML and MXL paths. Output is one JSON record per file. The strict audit fails on any discrepancy, including durations. The optional `--onsets-only` still reports lengths and fails on early, late, missing or extra entries. This is a source-column check for pitched partwise scores with numeric voice IDs. Review unsupported transposing instruments, nonnumeric voice IDs and unpitched parts separately.
+1. Run `node tests/osmd-duration-cases-browser.cjs` with Chrome and Playwright. It checks both bundled renderers. Pass a local path to an official candidate bundle as the only argument to check that build alone before installing it. No server or private score is needed.
+2. Compare `first` (native), `hooked` and `written`. In the hidden breve case 1.9.7 and 3.0.0 give **216, 408, 408** divisions. The test fails on a change to native rest lengths or bass onsets even if the hook still produces 408. Investigate the cause before updating expectations. Check for lost or doubled time, extra silent steps and accidental changes to ordinary full-measure rests.
+3. If native timing is correct, try the new build with the `onXMLRead` option removed from `createScoreRenderer` in a disposable checkout. Verify all eligible cases, Mozart 44 and 87, the controls and the checks below. Retire the hook and script registration if the fix covers every case. For a partial fix, narrow the hook to demonstrated failures and keep both fixed and affected cases in the suite. Keep native regression coverage after removal.
 
-For the [owner's Mozart MXL](OSMD3_RESULTS.md#mozart-44-and-oversized-rests) set `$mozart` to its local path. Keep private MXLs, screenshots and MIDI traces outside Git. Start with the trial variable unset. Both strict Mozart scans intentionally report four rest lengths. The baseline also reports 18 early entries. The trial should have no displaced entries.
+With a local `PT_TEST_ORIGIN` use the normal app. The first two checks work without a private file. Set `$mozart` to the [owner's K.397 MXL](OSMD3_RESULTS.md#hidden-rest-timing-in-practice) for the remaining checks. Keep scores, screenshots and MIDI traces outside Git.
 
 ```powershell
-node tests/osmd-onset-audit-browser.cjs $mozart
+node tests/osmd-onset-audit-browser.cjs
+node tests/osmd-rest-roundtrip-browser.cjs
+node tests/osmd-onset-audit-browser.cjs --onsets-only $mozart
+node tests/osmd-rest-roundtrip-browser.cjs $mozart
 node tests/osmd-measure-time-browser.cjs $mozart 517 45
 node tests/osmd-passage-browser.cjs $mozart 44,87
-try {
-    $env:PT_TRY_HIDDEN_RESTS = '1'
-    node tests/osmd-onset-audit-browser.cjs --onsets-only $mozart
-    node tests/osmd-measure-time-browser.cjs $mozart 517 45
-    node tests/osmd-passage-browser.cjs $mozart 44,87
-    node tests/osmd-midi-score-browser.cjs $mozart
-} finally {
-    Remove-Item Env:PT_TRY_HIDDEN_RESTS
-}
+node tests/osmd-midi-score-browser.cjs $mozart
 ```
 
-The trial applies only inside these disposable test pages. Use a fresh MIDI trace for each route. The ten extra steps in the corrected passage shift all subsequent step indices.
+The onset audit compares XML with source columns in pitched partwise scores with numeric voice IDs. Extra arguments accept local MusicXML and MXL files. Review transposing instruments, unpitched parts and nonnumeric voices separately. The strict scan fails on any difference. Adding Mozart to the strict scan currently exits 1 with [four individual rest lengths](OSMD3_RESULTS.md#hidden-rest-timing-in-practice). `--onsets-only` reports lengths but fails only on early, late, missing or extra entries. Review any change in those four flags. Use a fresh MIDI trace for each distinct route. Correcting measure 44 adds ten steps.
 
 ### Hidden notes and cross-voice ties
 

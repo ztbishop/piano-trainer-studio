@@ -115,7 +115,6 @@ async function main(file) {
         await page.addInitScript(setup);
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
-        if (process.env.PT_TRY_HIDDEN_RESTS === '1') await require('./osmd-rest-trial.js')(page);
         await page.locator('#file-input').setInputFiles(file);
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads && typeof testInput.onmidimessage === 'function',null,{timeout:90000});
         assert(await page.evaluate(() => AppState.mode === 'wait' && AppState.feedbackEnabled && AppState.pianoQuality === 'standard'));

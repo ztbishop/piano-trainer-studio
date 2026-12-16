@@ -7,8 +7,35 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 - **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. Resolve the same-pitch staff priority difference and check the remaining cases below before adoption.
 - **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
-- **Rest durations** — The [Mozart 44 investigation](#mozart-44-and-oversized-rests) found the same duration cap in both renderers. The proposed spacing workaround is confined to tests. Normal practice still has the early entrance.
+- **Rest durations** — Keep the [hidden rest correction](#hidden-rest-timing-in-practice) on this branch. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
 - **Next** — Check real editions with pass-specific tempos and nested repeats. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Hidden rest timing in practice
+
+December 16, 2026. Compared the app at `9b84f50`, its optional test hook and the enabled [renderer hook](RENDERING_AND_TRANSPOSE.md#hidden-rests-in-extended-measures) in isolated Chrome profiles. The app now supplies the hook for ordinary practice. It requires a named voice and independent pitched music to confirm the length of an extended measure. OSMD, stored scores, grading, timing and cursor code are unchanged.
+
+**Mozart K.397.** All 13 bass sixteenths in printed 44 now follow the preceding run. The first B♭3 starts 8½ quarter beats into the measure. At 160 BPM the written delay is 3.1875 s, up from the former 1.6875 s. An independent simulated MIDI run using the XML pitches measured 3.190 s in Realtime and 3.186 s in Follow. Realtime and Wait each scored 46/46. Follow scored 30/30 with the right hand selected. The whole bar took 4.415 s against 4.406 s written.
+
+**Full replay.** Wait credited 1,610 inputs with zero wrong across 1,036 groups, 1,099 steps, 126 visits and three jumps. Pause and resume preserved credit. The trace was byte-identical to the guarded trial. The [tempo audit](../tests/osmd-tempo-audit-browser.cjs) found no invalid rates in 1,874 steps across 24 scores. Mozart 34 took 6.343 s against 6.341 s written. Internal measures 46, 79 and 80 kept their tempo changes. Both repeat and alternate-ending studies, including the slower ending, passed in all three modes.
+
+**Other scores.** The active hook matched the trial on all 24 scores. At 1,100 px and 100% zoom the five demos and 18 other fixtures also matched the previous default in timing, pitch, staff, voice, visibility, hand identity, notehead placement and engraving paths. These 23 scores cover 131 measures, 775 visited steps, 935 heads and 119 beam paths. Mozart supplied every hidden rest in the sample. More independent editions are needed.
+
+**Onsets and lengths.** The [onset audit](../tests/osmd-onset-audit-browser.cjs) found no early, late, missing or extra entries across 242 measures, 2,463 nongrace pitches and 297 rests. All 18 early entries from the [original investigation](#mozart-44-and-oversized-rests) were resolved. All 23 other scores passed the strict audit. Mozart still fails the individual length comparison on four rests.
+
+| Mozart rest | Written → read in quarter beats | Explanation |
+| --- | --- | --- |
+| 44 hidden | 8 → 4 | A forward carries the other four beats |
+| X2 terminal hidden | 9.625 → 4 | Native cap remains, no later entry in that stream |
+| 87 hidden | 4 → 2 | A forward carries the other two beats |
+| 87 visible fermata | 4 → 2 | Native cap remains, now starts at the written time |
+
+**Engraving.** Mozart retained all 111 bar starts and durations, 1,831 noteheads and 447 beams. Spacing changed in 44 and 87, including 31 beam shapes. At 1,100 px some later systems moved up 22–26 SVG units. No material note or beam movement relative to their systems appeared elsewhere. In the two affected bars all 93 targets per color passed across six layouts. All 447 beam paths returned exactly after zoom and resize.
+
+**Compatibility.** Both pinned builds passed 21 [paired duration studies](../tests/osmd-duration-cases-browser.cjs) each. Nine qualifying cases recovered their written entrances, 12 controls stayed unchanged and eight additional ambiguous inputs passed through intact. The [round-trip check](../tests/osmd-rest-roundtrip-browser.cjs) preserved source data, hands, saved PDF boxes and the 13 corrected onsets after backup import, transposition up two semitones, reset and reopen. The PDF was a mapping fixture. Real printed alignment, other exporters, listening, physical MIDI, LEDs and tablet acceptance remain open.
+
+**Additional regressions.** The 19 Node suites, seven browser diagnostics, hidden-note, marker, beam, transposition, credit, ornament, file-drop, cross-staff, PDF, tempo, Wait click and cache upgrade checks passed. Cached upgrades started from v1.61 and v1.62-rc.1. A dense render sample kept all 4,800 heads with a 367 ms render and 29.33 MiB JS heap increase. This sample cannot establish a speed change. The long-session stress matrix was not repeated.
+
+**On upgrades.** Follow the [native reader comparison](DEVELOPMENT.md#oversized-rest-investigation) even when the app appears correct. A separate test using an equivalent forward as a changed input verified that the comparison warns when native and corrected entrances both become 408 divisions. The original investigation and test-only trial below predate activation.
 
 ## Mozart 44 and oversized rests
 
@@ -40,7 +67,7 @@ A disposable local control bypassed just the cap in memory. All 18 early entries
 
 ### Test-only spacing trial
 
-The [prototype](../tests/osmd-rest-trial.js) uses the public [onXMLRead option](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/src/OpenSheetMusicDisplay/OSMDOptions.ts#L240-L241). OSMD receives the original MXL and unpacks it. In the test browser only, a plain hidden spacer becomes a shorter hidden rest plus a [MusicXML forward](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/forward/) on its staff and voice. This preserves the silent onset without adding a second rest step. The app, vendor files, stored score, timing, grading and rendering code are unchanged.
+The [prototype at 9b84f50](https://github.com/ztbishop/piano-trainer-studio/blob/9b84f50/tests/osmd-rest-trial.js) used the public [onXMLRead option](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/src/OpenSheetMusicDisplay/OSMDOptions.ts#L240-L241). OSMD received the original MXL and unpacked it. In the test browser only, a plain hidden spacer became a shorter hidden rest plus a [MusicXML forward](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/forward/) on its staff and voice. This preserved the silent onset without adding a second rest step.
 
 The trial requires a simple meter, a complete rewind and streams ending together, including one without oversized rests. It requires a later note or rest in the same voice. Visible, marked full-measure, terminal, annotated and ambiguous cases pass through unchanged. Nine synthetic cases qualified on each unmodified renderer. The trial corrected all nine and left the other 12 untouched.
 
@@ -49,7 +76,7 @@ The trial requires a simple meter, a complete rewind and streams ending together
 - **Whole file.** The trial scored 1,610 correct and zero wrong in 1,036 attack groups across 1,099 iterator steps. The full trace matched the uncapped control, including tempo, hands, 126 visits, repeats, pause and resume. Grading SHA-256 was `c2df97ee4be588fa072015f0fa2fec4bb471143851bee6801d37dc311b237330`. Reusing the original 1,089-step input script would play the old overlaps.
 - **Engraving.** Measures 44 and 87 showed 93 markers per color with no missing or displaced heads across six layouts. All 447 beam paths returned exactly after resize and zoom. This checks stability within each version. Correcting the timing necessarily changes the printed spacing. The existing hidden-note, tie, repeat, tempo and indexed-marker checks also passed. Audio was muted. Physical MIDI, listening, LED and tablet acceptance remain open.
 
-**Recommendation.** Prefer an upstream fix when available. Rerun the raw comparison after any OSMD upgrade. If the reader respects these durations, retire the workaround. Before considering a practice change, test more independent irregular bars and exporter counterexamples, saved PDF alignment, transposition and backups. The trial has no player setting. [Commands](DEVELOPMENT.md#oversized-rest-investigation)
+The [practice checks](#hidden-rest-timing-in-practice) above supersede this trial. There is no player setting.
 
 ## Tempo on the played route
 
@@ -92,7 +119,7 @@ December 16, 2026. Compared with `3841539` on the same OSMD 3.0.0 build. The [pr
 
 The original MXL at 100% in Realtime took **31.647 s** in measure 34 immediately before this change. At the written rates, 14 quarters at 160 plus half a quarter at 27.5 take **6.341 s**. The first 55 steps now use 160 and the last uses 27.5. The landing in 35 uses 36.5. This checks time between playback calls, with count-in off and no audio listening.
 
-Replaying the original simulated Wait for Me inputs produced 1,610 correct and zero wrong, with the [same grading hash](#owners-mozart-k397), all 126 visits and all three jumps. Only the BPM field changed in the 1,089-step trace. The differences covered 55 steps in measure 34, 11 in internal 46, seven in internal 79 and two in internal 80. Additional Realtime checks followed the inherited 160 → 100 in internal 46 and the gradual slowdown through 115 → 85.9998 in internal 79–80. Printed 44's pre-existing early bass grouping remains open.
+Replaying the original simulated Wait for Me inputs produced 1,610 correct and zero wrong, with the [same grading hash](#owners-mozart-k397), all 126 visits and all three jumps. Only the BPM field changed in the 1,089-step trace. The differences covered 55 steps in measure 34, 11 in internal 46, seven in internal 79 and two in internal 80. Additional Realtime checks followed the inherited 160 → 100 in internal 46 and the gradual slowdown through 115 → 85.9998 in internal 79–80. This run predates the [correction in printed 44](#hidden-rest-timing-in-practice).
 
 The [tempo study](../tests/fixtures/osmd-tempo-steps.musicxml) failed on the previous build at load, with the base tempo set to 80.5 for an opening 160. At 75% speed, the new Realtime input windows were 500, 250, 496.89, 993.79, 444.44 and 888.89 ms. Play and loop count-ins used 160, seek used the inherited 80.5 and Resume used 180, each scaled once. The study checked the score clicks and the Wait pulse over a loop count-in. A delayed first mark and an entirely unmarked variant kept the trainer's 120 BPM default.
 
@@ -255,14 +282,16 @@ For the second scan, set `PT_REFERENCE_AUDIT` to the first `noteheads.json` and 
 # On both origins. Supply a path to the original score.
 node tests/osmd-noteheads-browser.cjs $mozart
 node tests/osmd-passage-browser.cjs $mozart 30,53,54,55,56,60,69
-# First set PT_TEST_MIDI_TRACE to a new private JSON path on the control.
-# Unset it and point PT_TEST_MIDI_REFERENCE at that trace on the candidate.
+# Use PT_TEST_MIDI_TRACE for a fresh private trace. Compare PT_TEST_MIDI_REFERENCE
+# only across equivalent routes. The old 1,089-step trace overlaps the bass in 44.
 node tests/osmd-midi-score-browser.cjs $mozart
 # Time the bar at zero-based iterator step 342, internal measure 34.
 node tests/osmd-measure-time-browser.cjs $mozart 342 34
-node tests/osmd-measure-time-browser.cjs $mozart 554 46
-node tests/osmd-measure-time-browser.cjs $mozart 880 79
-node tests/osmd-measure-time-browser.cjs $mozart 888 80
+# Current branch. Before the hidden rest correction the last three steps were 554, 880 and 888.
+node tests/osmd-measure-time-browser.cjs $mozart 517 45
+node tests/osmd-measure-time-browser.cjs $mozart 564 46
+node tests/osmd-measure-time-browser.cjs $mozart 890 79
+node tests/osmd-measure-time-browser.cjs $mozart 898 80
 # Check cached scripts, library and settings on two separate starting versions.
 node tests/release-upgrade-browser.cjs $v161Directory
 $env:PT_OSMD_UPGRADE = '1'

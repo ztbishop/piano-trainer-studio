@@ -1,7 +1,20 @@
-// Browser experiment only. No app scripts load this file. Pass the function
-// to OSMD's public onXMLRead option after it unpacks the original score.
-function tryHiddenRestSpacing(xml) {
-    if (!xml.includes('print-object') || !xml.includes('<backup')) return xml;
+// OSMD 3.0.0 caps individual rests at the active meter, even in a longer cadenza.
+// On upgrades compare the native reader first. Retire this workaround if fixed.
+// See docs/DEVELOPMENT.md and tests/osmd-duration-cases-browser.cjs.
+// Only alter the renderer's input after OSMD has unpacked the original MXL.
+function preserveHiddenRestTiming(xml) {
+    if (typeof xml !== 'string' || !xml.includes('<backup') ||
+        !/<note\b[^>]*\bprint-object\s*=\s*["']no["']/.test(xml)) return xml;
+    try {
+        return adjustOversizedHiddenRests(xml);
+    } catch (error) {
+        // Leave malformed or unsupported input to the normal score reader.
+        console.warn('Could not check hidden rest timing. Using the original score.',error);
+        return xml;
+    }
+}
+
+function adjustOversizedHiddenRests(xml) {
     const doc = new DOMParser().parseFromString(xml,'application/xml');
     const root = doc.documentElement;
     if (root.nodeName !== 'score-partwise' || root.namespaceURI || doc.querySelector('parsererror')) return xml;
@@ -10,9 +23,10 @@ function tryHiddenRestSpacing(xml) {
     const positive = value => Number.isSafeInteger(value) && value > 0;
 
     // Require two independent streams ending at the same extended barline.
-    // One must establish the length without relying on any overlong rests.
+    // One must establish the length with music and no overlong rests.
     function candidates(bar, limit) {
-        const streams = [{length:0,oversize:[]}];
+        const stream = () => ({length:0,hasPitch:false,oversize:[]});
+        const streams = [stream()];
         for (const item of bar.children) {
             const current = streams.at(-1);
             if (!['note','backup','forward'].includes(item.nodeName)) continue;
@@ -21,24 +35,26 @@ function tryHiddenRestSpacing(xml) {
             if (!positive(length)) return [];
             if (item.nodeName === 'backup') {
                 if (length !== current.length) return []; // partial rewind
-                streams.push({length:0,oversize:[]});
+                streams.push(stream());
                 continue;
             }
             current.length += length;
+            if (item.querySelector('pitch')) current.hasPitch = true;
             if (length > limit && item.querySelector('rest')) current.oversize.push(item);
         }
         const span = streams[0].length;
         if (streams.length < 2 || streams.some(s => s.length !== span) ||
-            !streams.some(s => !s.oversize.length)) return [];
+            !streams.some(s => s.hasPitch && !s.oversize.length)) return [];
         return streams.flatMap(s => s.oversize).filter(n => {
             if (n.getAttribute('print-object') !== 'no' ||
                 n.querySelector('rest[measure="yes"],notations,time-modification,cue,lyric,beam,tie')) return false;
             // Leave terminal spacers alone. Only later entries in this voice
             // can be pulled forward by the cap.
-            const voice = n.querySelector('voice')?.textContent;
+            const voice = n.querySelector('voice')?.textContent.trim();
+            if (!voice) return false;
             for (let item = n.nextElementSibling; item && item.nodeName !== 'backup'; item = item.nextElementSibling) {
                 if (item.nodeName === 'note' && !item.querySelector('chord,grace') &&
-                    item.querySelector('voice')?.textContent === voice) return true;
+                    item.querySelector('voice')?.textContent.trim() === voice) return true;
             }
             return false;
         });
@@ -59,7 +75,8 @@ function tryHiddenRestSpacing(xml) {
                 }
                 if (attr.matches('note ~ attributes, forward ~ attributes, backup ~ attributes')) ambiguous = true;
             }
-            if (ambiguous || ![divisions,beats,unit].every(positive) || !bar.querySelector('backup')) continue;
+            if (ambiguous || ![divisions,beats,unit].every(positive) ||
+                !bar.querySelector('backup') || !bar.querySelector('note[print-object="no"] > rest')) continue;
             const limit = 4 * divisions * beats / unit;
             if (!positive(limit)) continue;
             // Retain the original silent onset and use a MusicXML forward
@@ -87,18 +104,3 @@ function tryHiddenRestSpacing(xml) {
     }
     return changed ? new XMLSerializer().serializeToString(doc) : xml;
 }
-
-// Playwright helper for local experiments. The first score uses the existing
-// renderer. Replacement scores get a new one through the app's factory.
-if (typeof module !== 'undefined') module.exports = async function install(page) {
-    await page.addScriptTag({path:__filename});
-    await page.evaluate(() => {
-        function configure(renderer) {
-            renderer.setOptions({onXMLRead:tryHiddenRestSpacing});
-            return renderer;
-        }
-        configure(osmd);
-        const create = createScoreRenderer;
-        createScoreRenderer = container => configure(create(container));
-    });
-};

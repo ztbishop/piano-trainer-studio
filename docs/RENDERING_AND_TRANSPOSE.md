@@ -14,6 +14,14 @@ For the [PianoXML Musette](VENDOR_INVENTORY.md#starter-scores), OSMD 1.9.7 reads
 
 `clearFeedbackVisualStatePreserveScoring()` clears live beat marks on window resize and zoom, retaining the wrong-note review and accuracy. When the score reflows, source-backed review marks follow their original notes. Fallback marks use their recorded visit time and staff offset through the existing reflow path. Anchor refresh changes only `anchor`/`anchors` on existing targets, using their `sourceNotes`. `clearVisuals()` additionally discards the review, cancels tracked visual timers, clears holds/reservations, and updates hardware state.
 
+### Hidden rests in extended measures
+
+On `codex/osmd3`, `createScoreRenderer` registers [preserveHiddenRestTiming](../js/score-rests.js) for initial loads, replacement scores and explicit transposition. OSMD receives the original MXL directly. Its `onXMLRead` hook sees XML after extraction and before the reader builds source columns. The adjustment stays in that copy. Source identity, the transposition source, companion PDF mappings, library data and backups retain the original score.
+
+OSMD 3.0.0 caps individual rests at the meter. Only a plain, hidden rest exceeding a known simple meter qualifies. Require a complete backup, equal stream lengths, independent pitched music without overlong rests and a later entry in the same explicit voice. Preserve one silent onset with the largest fitting undotted rest up to a whole, then advance the balance with a MusicXML `forward` in the same voice and staff. This restores column times before engraving. The trainer uses those columns for practice as usual.
+
+Leave visible, terminal, annotated and explicitly full-measure rests alone. Unsupported XML, uncertain meter, partial rewinds and unequal streams pass through. No extra layout pass or beam adjustment runs. [Measured effects](OSMD3_RESULTS.md#hidden-rest-timing-in-practice) · [Check native behavior before each OSMD upgrade](DEVELOPMENT.md#oversized-rest-investigation)
+
 ### Instrument visibility
 
 After hand assignment, the [instrument control](UI_CONTROLS.md#display-and-practice-controls) sets OSMD instrument visibility in source order and uses the normal geometry refresh. The original score, staff numbering and playback iterator stay intact. Measure overlays and click targets use a currently visible staff line. For a pedal crossing systems, the sheet's pedal pass looks up the visible line by its original staff identity.

@@ -123,7 +123,6 @@ async function main() {
         });
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
-        if (process.env.PT_TRY_HIDDEN_RESTS === '1') await require('./osmd-rest-trial.js')(page);
         const demos = await page.evaluate(async () => (await ScoreLibrary.getDemoScores()).length);
         assert(demos > 0,'Missing demo corpus');
         for (let i = 0; i < demos + files.length; i++) {

@@ -433,6 +433,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 
 function createScoreRenderer(container) {
     const renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
+        onXMLRead: preserveHiddenRestTiming,
         followCursor: false, // The notation pane owns scrolling, including barline turns.
         autoResize: false,
         drawTitle: true,

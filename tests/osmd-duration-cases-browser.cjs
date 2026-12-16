@@ -1,5 +1,6 @@
-// Raw renderer characterization and opt-in spacing trial. No app code,
-// server or private MXL required.
+// Compare each raw renderer with the trainer's XML-read hook.
+// Optionally pass the path to a candidate OSMD bundle to test it before installation.
+// No local server or private MXL required.
 // "raw" documents the two pinned builds' behavior, including their rest cap.
 // A changed result calls for reviewing the upstream reader and any workaround.
 const assert = require('node:assert/strict');
@@ -64,14 +65,14 @@ function makeScore({duration,type='breve',meter,visible,full,dot,pitched,split,f
         '</measure></part></score-partwise>';
 }
 
-async function read({xml,trial}) {
+async function read({xml,hook}) {
     let changed = false;
     document.getElementById('score').replaceChildren();
     const options = {autoResize:false};
-    if (trial) options.onXMLRead = original => {
-        const adjusted = tryHiddenRestSpacing(original);
+    if (hook) options.onXMLRead = original => {
+        const adjusted = preserveHiddenRestTiming(original);
         changed = adjusted !== original;
-        if (tryHiddenRestSpacing(adjusted) !== adjusted) throw Error('Repeated application changed the XML');
+        if (preserveHiddenRestTiming(adjusted) !== adjusted) throw Error('Repeated application changed the XML');
         return adjusted;
     };
     const osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay('score',options);
@@ -104,13 +105,17 @@ async function read({xml,trial}) {
 }
 
 async function main() {
+    const files = process.argv[2] ? [path.resolve(process.argv[2])] : [
+        path.join(__dirname,'../assets/js/OSMD - old versions/_1.9.7_opensheetmusicdisplay.min.js'),
+        path.join(__dirname,'../assets/js/opensheetmusicdisplay.min.js')
+    ];
     const browser = await chromium.launch({channel:'chrome',args:['--mute-audio']});
     try {
-        for (const file of ['OSMD - old versions/_1.9.7_opensheetmusicdisplay.min.js','opensheetmusicdisplay.min.js']) {
+        for (const file of files) {
             const page = await browser.newPage();
             await page.setContent('<div id="score" style="width:1800px"></div>');
-            await page.addScriptTag({path:path.join(__dirname,'../assets/js',file)});
-            await page.addScriptTag({path:path.join(__dirname,'osmd-rest-trial.js')});
+            await page.addScriptTag({path:file});
+            await page.addScriptTag({path:path.join(__dirname,'../js/score-rests.js')});
             for (const study of studies) {
                 const xml = makeScore(study);
                 const {version,before,after} = await page.evaluate(read,{xml});
@@ -118,29 +123,34 @@ async function main() {
                 const together = before.bass.filter(at => before.upper.includes(at)).length;
                 const lead = study.forward ? [24] : study.split ? [192,192,24]
                     : study.reverse ? [24,study.raw] : [study.raw,24];
+                const hooked = await page.evaluate(read,{xml,hook:true});
+                console.log(label,JSON.stringify({written:study.duration+24,lengths:before.leadingLengths,
+                    first:before.bass[0],together,hooked:hooked.before.bass[0]}));
+                // A correct result with the hook can mask a native fix. Check both.
+                const review = label + ' native rest handling changed. Review or retire preserveHiddenRestTiming ' +
+                    'before updating expectations. See docs/DEVELOPMENT.md#oversized-rest-investigation';
                 assert.deepEqual(after,before,label + ' changed during render');
-                assert.deepEqual(before.leadingLengths,lead,label + ' lower durations');
-                assert.deepEqual(before.bass,Array.from({length:13},(_,i) => study.raw + 24 + i*12),label);
+                assert.deepEqual(before.leadingLengths,lead,review);
+                assert.deepEqual(before.bass,Array.from({length:13},(_,i) => study.raw + 24 + i*12),review);
                 if (study.name === 'hidden breve') assert.equal(together,13,label);
                 if (study.duration === study.raw) assert.equal(together,0,label);
-                const trial = await page.evaluate(read,{xml,trial:true});
-                console.log(label,JSON.stringify({written:study.duration+24,lengths:before.leadingLengths,
-                    first:before.bass[0],together,trial:trial.before.bass[0]}));
                 const eligible = study.duration > study.raw && !study.visible && !study.full &&
                     !study.solo && study.meter !== 'free';
-                assert.equal(trial.changed,eligible,label + ' eligibility');
-                assert.deepEqual(trial.after,trial.before,label + ' trial changed during render');
-                if (!eligible) assert.deepEqual(trial.before,before,label + ' control');
+                assert.equal(hooked.changed,eligible,label + ' eligibility');
+                assert.deepEqual(hooked.after,hooked.before,label + ' hook changed during render');
+                if (!eligible) assert.deepEqual(hooked.before,before,label + ' control');
                 else {
-                    assert.deepEqual(trial.before.bass,Array.from({length:13},(_,i) => study.duration+24+i*12),label);
-                    assert.deepEqual(trial.before.upper,before.upper,label + ' upper voice');
-                    assert.equal(trial.before.leadingLengths.length,lead.length,label + ' extra silent step');
+                    assert.deepEqual(hooked.before.bass,Array.from({length:13},(_,i) => study.duration+24+i*12),label);
+                    assert.deepEqual(hooked.before.upper,before.upper,label + ' upper voice');
+                    assert.equal(hooked.before.leadingLengths.length,lead.length,label + ' extra silent step');
                 }
             }
             // Ambiguous or annotated spacers must pass through byte for byte.
             const example = makeScore(studies[0]);
             const lower = '<duration>384</duration><voice>5</voice><type>breve</type>';
             const controls = [
+                example.replaceAll('<voice>5</voice>',''),
+                example.replace(/(<measure number="2">).*?<backup>/,'$1<forward><duration>564</duration></forward><backup>'),
                 example.replace('<backup><duration>564','<backup><duration>540'),
                 example.replace(lower,lower.replace('384','432')),
                 example.replace(lower,lower.replace('>5<','>6<')),
@@ -152,11 +162,12 @@ async function main() {
             ];
             for (const xml of controls) {
                 assert.notEqual(xml,example);
-                assert.equal(await page.evaluate(data => tryHiddenRestSpacing(data),xml),xml);
+                assert.equal(await page.evaluate(data => preserveHiddenRestTiming(data),xml),xml);
             }
             await page.close();
         }
     } finally { await browser.close(); }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = {studies,makeScore};
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
