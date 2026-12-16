@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Development and website branches
+
+After v1.63, `dev` became the default branch for development and `main` became the GitHub Pages source. The [approval process](DEVELOPMENT.md#version-and-release-policy) uses an owner-controlled pull request for each deployment. The merged OSMD, Salamander and former production branches were retired. The site stayed at `b4cdd78` throughout the switch.
+
 ## December 16, 2026 — Piano Trainer Studio v1.63
 
 Integrated `codex/osmd3` through `aad0ea4` into `main`. The [renderer and feedback review](OSMD3_RESULTS.md#decisions-and-next-checks) records the move to OSMD 3.0.0, indexed noteheads with the previous fallback, tempo along the played route, hidden rest handling, single early credit and queued input in Wait and Follow. The trainer retains its clock, grading positions and step cursor.

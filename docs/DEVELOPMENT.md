@@ -29,6 +29,8 @@ All 26 Node suites passed, including the [startup order](../tests/hosting-paths.
 
 The [private Mozart replay](../tests/osmd-midi-score-browser.cjs) matched all 1,099 steps and 1,610 correct presses with no wrong notes. The [passage check](../tests/osmd-passage-browser.cjs) covered printed measures 30, 34, 44, 53–56, 60 and 69. It flagged zero of 199 sources in each layout and recovered all 447 beam paths after resize and zoom. [Backup, transposition, reset and reopen](../tests/osmd-rest-roundtrip-browser.cjs) passed for the MXL and a synthetic score. The [four known rest length differences](OSMD3_RESULTS.md#hidden-rest-timing-in-practice) remain documented. These checks used simulated input and muted sound. See the [device checklist](RELEASE_CHECKLIST.md).
 
+**Published v1.63.** The [stable release](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.63) and the Pages build both used `b4cdd78`. All 1,114 files in the GitHub ZIP matched their Git objects, including 480 layered samples and the three executable Mac launchers. The packaged app opened all five demos, played the Quick start keys, reopened a marked PDF and passed guide, startup, practice transfer and library PDF checks. Checksums of 85 hosted files matched the ZIP. Both the apex and www addresses served 1.63. The switch to `main` as the Pages source kept the same commit, custom domain and HTTPS.
+
 ### December 15 rehearsal for v1.62-rc.1
 
 **Returning users.** Extract an archive of tag `v1.61` (commit `3b9bf0a`) outside the app. Run [`node tests/release-upgrade-browser.cjs "path to v1.61" "path to candidate"`](../tests/release-upgrade-browser.cjs) with Playwright and Chrome. The candidate defaults to the working tree. The loopback fixture keeps JS and CSS fresh in Chrome's cache for one hour and serves each build's actual manifest. It uses disposable contexts without MIDI or external requests. No version files are edited.
@@ -962,12 +964,13 @@ Historical score examples in `DEV_NOTES.md` include Mozart Fantasy in D minor K.
 
 ## Version and release policy
 
-- GitHub Pages serves the root of `codex/production` at [pianotrainerstudio.com](https://pianotrainerstudio.com/). Pushing `main`, creating a tag and choosing GitHub Latest are separate from updating that branch. For an authorized site deployment, verify the intended commit against the release tag, then verify the Pages build commit and the live app. Several builds have shared the same displayed version.
+- GitHub defaults to `dev`. Use it for normal development and push validated changes under the [standing instructions](../AGENTS.md#git-and-completion-handoff). Use [GitHub Releases](https://github.com/ztbishop/piano-trainer-studio/releases/latest) for stable downloads. A ZIP of the default branch contains development work.
+- GitHub Pages serves the root of `main` at [pianotrainerstudio.com](https://pianotrainerstudio.com/). The [main ruleset](https://github.com/ztbishop/piano-trainer-studio/rules/29744361) restricts updates to the owner account through pull requests and protects the branch from deletion. Codex uses the owner's account, so always obtain explicit approval for the proposed promotion before merging.
+- Fetch the remote branches and review `git log --oneline origin/main..origin/dev` and `git diff --stat origin/main...origin/dev` before promotion. Set the pull request base to `main` and head to `dev`. Verify the approved head before merging. Keep `dev` for subsequent work. Confirm the Pages build commit and the live site after the merge. A GitHub release and the Latest selection are separate actions.
 - Documentation-only changes do not change application versions.
 - For an explicitly requested version/release update, keep `version.json` and `index.html`'s `FALLBACK_ASSET_VERSION` consistent. Set `downloadUrl` to the matching tagged ZIP. Verify the tag, release notes, GitHub Latest and Pages build separately. Publish only to the destinations the owner requested.
 - `trainer-state.js` derives `APP_VERSION` from bootstrap/manifest data; it has no separate hardcoded release number to bump.
 - Scripts and styles share the manifest version (or fallback) and the `ASSET_REVISION` in `index.html`. When deploying changed assets on the same release number, update the revision to identify the new build. It does not change About or the version in backups. Legacy URL `appv` and stored overrides are ignored and not deleted.
-- GitHub commits, pushes, tags, and releases remain the user's responsibility unless explicitly delegated.
 - Historical version instructions in `DEV_NOTES.md` are superseded by this section.
 
 ## Black-key LED color checks

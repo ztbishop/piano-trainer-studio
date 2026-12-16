@@ -3,6 +3,7 @@
 ## Start here
 
 - Check Git status before editing. Preserve existing user changes; never reset or discard them.
+- Start routine work on `dev`, the GitHub default branch. Check the branch and upstream before editing and again before pushing. `main` serves the live website.
 - Read `docs/PROJECT_CONTEXT.md` for current capabilities and decisions, then the documentation relevant to the requested change.
 - Use `docs/ARCHITECTURE.md` for module boundaries and `docs/DEVELOPMENT.md` for running, testing, and release guidance.
 - Inspect the current implementation before editing. The current working tree is the implementation baseline; historical chat attachments and old filenames are not replacement sources.
@@ -48,7 +49,9 @@
 
 ## Git and completion handoff
 
-- On October 30, 2026, the user authorized committing and pushing this update and future completed updates. After appropriate validation, review the change scope, commit the authorized project changes, and push to the configured GitHub remote. Preserve unrelated user changes and report validation limits and the resulting commit. Tags, merges, and published releases still require an explicit request.
+- The owner authorizes routine commits and pushes to `dev`. After validation, review the diff, commit only the requested changes and push to `origin/dev` without asking again. Verify the remote commit. Preserve unrelated work and report validation limits.
+- Require the owner's explicit approval for each promotion to `main`. Review the complete `main...dev` change set, including earlier unpublished work. Use a pull request from `dev` to `main` for an approved promotion. Never push directly to `main`, enable automatic merging or weaken branch protections. If the proposed changes grow beyond the approved scope, get fresh approval. A merge deploys the website.
+- Version bumps, tags, GitHub releases, changes to Latest and Pages settings each need explicit authorization. A request to merge alone covers the resulting website deployment. See [version and release policy](docs/DEVELOPMENT.md#version-and-release-policy).
 - After every update that changes project files, summarize the changes, validation results, and remaining risks or manual checks.
 - Use a concise, imperative commit title and a description explaining the final change and actual validation. Label tests that were not run and omit claims about unverified behavior. Report the commit and push result in the final response; provide suggested commit text only when the work remains uncommitted.
 - For a read-only chat with no changes, state that no commit is needed.
