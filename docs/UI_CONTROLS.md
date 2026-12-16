@@ -104,7 +104,7 @@ Choose **Practice → Hand assignment → Preview/Edit** near **Assign by** to p
 
 **Transpose** enables its own Reset after Apply. It sets aside the original companion PDF until Reset restores the original source, attachment and view. The toolbar Reset controls the practice attempt. See [rendering and transpose](RENDERING_AND_TRANSPOSE.md).
 
-Practice retains modes, hand selection/playback and visual feedback, with Hand assignment in an expandable disclosure. A status line at the top of the Practice popup summarizes mode, practiced hands and an enabled loop range by reading the existing controls. The toolbar button remains a single line matching neighboring buttons; it does not write settings or orchestrate playback. The experimental simple synth switch is in Audio / Routing, using its original ID and handler. Routing labels are Assigned hands and Accompaniment (performance roles, not engraving staves).
+Practice retains modes, hand selection/playback and visual feedback, with Hand assignment in an expandable disclosure. A status line at the top of the Practice popup summarizes mode, practiced hands and an enabled loop range by reading the existing controls. The toolbar button remains a single line matching neighboring buttons and does not write settings or orchestrate playback. Under Audio / Routing, [Piano quality](MIDI_AUDIO_LED.md#piano-quality) lists Simple synth first, followed by pianos in order of increasing layer count. The adjacent description shows sample RAM, including the live piano when Simple synth is selected. Routing labels are Assigned hands and Accompaniment (performance roles).
 
 Settings lists MIDI and LED setup before About. Debug is in Advanced. Toolbar panels follow the actual toolbar height, including after rotation.
 

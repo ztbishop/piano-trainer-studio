@@ -347,22 +347,46 @@ function updateLayoutSummary() {
 }
 document.getElementById('display-layout').addEventListener('change', updateLayoutSummary);
 
+const PIANO_NAMES = { standard: 'Standard', enhanced: 'Enhanced', studio: 'Studio', concert: 'Concert' };
+
 function updatePlaybackSoundSummary() {
-    const synth = document.getElementById('check-low-latency-playback').checked && !document.getElementById('mode-wait').checked;
+    const synth = AppState.lowLatencyPlaybackEnabled && !document.getElementById('mode-wait').checked;
     const status = document.getElementById('piano-quality-status');
     const bank = status.dataset.state === 'idle' ? status.dataset.quality : status.dataset.active;
-    const piano = { enhanced: 'Enhanced piano', studio: 'Studio piano' }[bank] || 'Piano';
+    const piano = PIANO_NAMES[bank] ? PIANO_NAMES[bank] + ' piano' : 'Piano';
     const sound = synth ? 'Simple synth' : piano;
     const text = document.getElementById('check-expressive-playback').checked ? sound + ' · Expressive' : sound;
     const label = document.getElementById('playback-sound-summary');
     if (label.textContent !== text) label.textContent = text;
 }
 
+function updatePianoQualityDescription() {
+    const quality = AppState.pianoQuality;
+    const synth = AppState.lowLatencyPlaybackEnabled;
+    // Standard follows the output device. Layered pianos have fixed rates.
+    const standardRam = Math.round(Tone.getContext().sampleRate * 422.42 * 8 / 2 ** 20);
+    const ram = { standard: standardRam + ' MiB', enhanced: '189 MiB', studio: '1.2 GiB', concert: '2.4 GiB' }[quality];
+    const warning = document.getElementById('piano-quality-warning');
+    warning.textContent = { studio: 'High memory', concert: 'WARNING' }[quality] || '';
+    warning.hidden = !warning.textContent;
+    warning.classList.toggle('is-concert', quality === 'concert');
+    const live = synth ? 'Live keys use ' + PIANO_NAMES[quality] + ' · ' : '';
+    document.getElementById('piano-quality-size').textContent = live + '~' + ram + ' RAM';
+    document.getElementById('piano-quality-note').textContent = synth
+        ? 'Experimental synth for score playback in Realtime and Follow Me.'
+        : {
+            standard: 'Playing harder changes the volume.',
+            enhanced: 'Playing harder changes both tone and volume.',
+            studio: 'More changes in tone and full-length sustain.',
+            concert: 'The finest changes in tone. Choose Enhanced if playback slows.'
+        }[quality];
+}
+
 function updatePianoQualityStatus({ state, quality, active, loaded, total }) {
     const status = document.getElementById('piano-quality-status');
     const percent = total ? Math.floor(loaded * 10 / total) * 10 : 0;
-    const current = { standard: 'Standard', enhanced: 'Enhanced', studio: 'Studio' }[active];
-    const label = quality === 'studio' ? 'Studio' : 'Enhanced';
+    const current = PIANO_NAMES[active];
+    const label = PIANO_NAMES[quality];
     const text = {
         loading: 'Loading ' + label + ' piano (' + percent + '%)…',
         ready: label + ' piano is ready.',
@@ -371,16 +395,6 @@ function updatePianoQualityStatus({ state, quality, active, loaded, total }) {
     if (status.dataset.quality === quality && status.dataset.state === state &&
         status.dataset.active === active && status.textContent === text) return;
 
-    // The Standard piano decodes at the output rate. Both layered banks have
-    // fixed playback rates, independent of the audio device.
-    const standardRam = Math.round(Tone.getContext().sampleRate * 422.42 * 8 / 2 ** 20);
-    const ram = { standard: standardRam + ' MiB', enhanced: '189 MiB', studio: '1.2 GiB' }[quality];
-    document.getElementById('piano-quality-size').textContent = '~' + ram + ' RAM';
-    document.getElementById('piano-quality-note').textContent = {
-        standard: 'Play softly or firmly to change the volume.',
-        enhanced: 'Four recorded levels change both tone and volume as you play.',
-        studio: 'Eight recorded levels with full-length stereo sustain. Best for desktops with plenty of memory.'
-    }[quality];
     status.dataset.quality = quality;
     status.dataset.active = active;
     status.dataset.state = state;

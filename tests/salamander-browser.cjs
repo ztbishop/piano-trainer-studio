@@ -56,6 +56,10 @@ async function main() {
         block = new Promise(resolve => { unblock = resolve; });
         await toggle.selectOption('enhanced');
         await state('loading');
+        await page.evaluate(() => { window.firstLoad = pianoSampler.pending; });
+        await toggle.selectOption('synth');
+        await toggle.selectOption('enhanced');
+        assert(await page.evaluate(() => pianoSampler.pending === firstLoad), 'Synth keeps the pending live piano');
         assert(await page.evaluate(() => {
             pressVirtualPointer(1, 60);
             const standard = pianoSampler.voices.get('C4').sampler === pianoSampler.standard;
@@ -143,7 +147,12 @@ async function main() {
 
         // Simple synth replaces the score sound only in Follow and Realtime.
         // Live input stays on the same piano in all three practice modes.
-        await el('check-low-latency-playback').check();
+        await toggle.selectOption('synth');
+        assert.match(await el('piano-quality-size').innerText(), /Enhanced.*189 MiB RAM/);
+        assert.match(await el('playback-sound-summary').innerText(), /Simple synth/);
+        assert.deepEqual(await page.evaluate(() => [
+            localStorage.getItem('pt_lowLatencyPlaybackEnabled'), localStorage.getItem('pt_pianoQuality')
+        ]), ['true', 'enhanced']);
         for (const mode of ['follow', 'wait', 'realtime']) {
             await el('mode-' + mode).evaluate(control => control.click());
             const routing = await page.evaluate(() => {
@@ -154,7 +163,12 @@ async function main() {
             });
             assert.deepEqual(routing, [mode, mode !== 'wait', true]);
         }
-        await el('check-low-latency-playback').evaluate(control => control.click());
+        await toggle.evaluate(control => {
+            control.value = 'enhanced';
+            control.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        assert.equal(await page.evaluate(() => localStorage.getItem('pt_lowLatencyPlaybackEnabled')), 'false');
+        assert.match(await el('playback-sound-summary').innerText(), /Enhanced/);
         assert.equal(files.length, 120, 'Practice changes reuse the existing bank');
 
         // On reload the saved piano can become ready before a single Standard
@@ -184,9 +198,19 @@ async function main() {
         let resume;
         holdStandard = new Promise(resolve => { resume = resolve; });
         await toggle.evaluate(control => {
-            control.value = 'standard';
-            control.dispatchEvent(new Event('change', { bubbles: true }));
+            const choose = value => {
+                control.value = value;
+                control.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+            // Standard is still loading when we return to a canceled piano.
+            choose('concert');
+            const canceled = pianoSampler.pending;
+            choose('standard');
+            choose('concert');
+            window.restarted = canceled !== pianoSampler.pending && !!pianoSampler.request;
+            choose('standard');
         });
+        assert(await page.evaluate(() => window.restarted), 'A canceled upgrade must restart when reselected');
         const count = await page.evaluate(() => scoreLayers.length);
         await page.waitForFunction(previous => scoreLayers.length > previous, count);
         assert(await page.evaluate(() => pianoSampler.layeredReady && !scoreLayers.includes(-1)));

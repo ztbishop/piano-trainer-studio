@@ -111,8 +111,8 @@ Your music and settings live in **this browser on this device**. They can disapp
 
 - **Audio / Routing** controls browser sound and MIDI output separately. To hear your keyboard through the browser, enable **App Audio → Routing → MIDI In**. Turn it off if you hear each key twice. For sound through an external instrument, select **Settings → MIDI Setup → MIDI Out** and check its routing.
 - **Audio / Routing → Playback sound → Expressive score playback** adds staccato, accents and dynamics to score playback. Try the **Expressive Playback Demo** in Realtime. [Listening guide](docs/MIDI_AUDIO_LED.md#expression-comparison-demo)
-- **Audio / Routing → Playback sound → Piano quality** shows the estimated memory for each piano. **Enhanced** is the default. Its four recorded levels make firmer strikes sound brighter. **Standard** uses one level and varies the volume. On desktop, **Studio** gives you eight levels and longer sustain. All three pianos are included. Your browser remembers your choice.
-- To compare pianos, turn on **Expressive score playback**, turn off the simple synth and replay measures 5–8 of the demo at the same volume. [Piano settings](docs/MIDI_AUDIO_LED.md#piano-quality)
+- Under **Audio / Routing → Playback sound → Piano quality**, choose **Simple synth** for score playback or pick a piano. **Standard** varies the volume. **Enhanced** (the default) uses four recordings per pitch so firmer strikes also sound brighter. On desktop, **Studio** and **Concert** offer eight and sixteen levels with longer sustain. Check the RAM estimate beside the menu. Your browser remembers your choice.
+- To compare pianos, turn on **Expressive score playback** and replay measures 5–8 of the demo at the same volume. Listen to how the repeated note changes as it gets louder and softer. [Piano settings](docs/MIDI_AUDIO_LED.md#piano-quality)
 - **Display → Layout & spacing** offers Auto-fit, Book mode and Single line. Use **Highlight current measure** to follow the cursor, or **Hide toolbar during playback** for more space. Tap the blue **Pause** beside fullscreen to restore the toolbar.
 - **Display → Key size** switches between **Fit all keys** and **Large keys**. Use the arrows to reach other octaves. Hide the keyboard with **×** and restore it with **Show keyboard**.
 - **Transpose** changes key or shifts by semitones. The original PDF is set aside until you choose **Reset transposition**. Save the shifted score separately.
@@ -191,7 +191,7 @@ OpenSheetMusicDisplay and VexFlow draw the score. Tone.js plays the piano, webms
 
 **Five White Keys**, **C Major Scale**, **C Major Chords** and the **Expressive Playback Demo** are original Piano Trainer Studio exercises shared under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The **Musette in D** (BWV Anh. 126) credits PianoXML for its public-domain edition.
 
-The [Standard Salamander piano](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander) and [Enhanced and Studio Salamander pianos](assets/audio/salamander-studio/SOURCE.md) by Alexander Holm are licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
+The [Standard Salamander piano](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander) and [Enhanced, Studio and Concert recordings](assets/audio/salamander-studio/SOURCE.md) by Alexander Holm are licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
 
 Thanks to WLED, MIDIWeb, MuseTrainer, Node.js and Audiveris.
 

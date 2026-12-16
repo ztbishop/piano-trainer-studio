@@ -4,7 +4,13 @@ class SalamanderPiano {
     static banks = {
         standard: { takes: [], boundaries: [] },
         enhanced: { takes: [3, 7, 11, 15], boundaries: [45, 69, 101], rate: 24000 },
-        studio: { takes: [1, 3, 5, 7, 9, 11, 13, 15], boundaries: [31, 41, 49, 61, 77, 93, 109], rate: 48000 }
+        studio: { takes: [1, 3, 5, 7, 9, 11, 13, 15], boundaries: [31, 41, 49, 61, 77, 93, 109], rate: 48000 },
+        concert: {
+            takes: Array.from({ length: 16 }, (_, i) => i + 1),
+            // Native Salamander V3 velocity ranges (Data/notes.txt).
+            boundaries: [27, 35, 37, 44, 47, 51, 57, 65, 73, 81, 89, 97, 105, 113, 121],
+            rate: 48000
+        }
     };
 
     static isDesktop() {
@@ -39,7 +45,9 @@ class SalamanderPiano {
     }
 
     activate(quality, layers) {
-        this.layers?.forEach(sampler => this.retired.add(sampler));
+        this.layers?.forEach(sampler => {
+            if (!layers?.includes(sampler)) this.retired.add(sampler);
+        });
         this.layers = layers;
         this.active = quality;
         this.disposeIdleLayers();
@@ -63,7 +71,7 @@ class SalamanderPiano {
         }
     }
 
-    // Both pianos read the same MP3s. Only the Enhanced playback copy has
+    // All layered pianos share MP3s. Only the Enhanced playback copy has
     // shorter, faded tails and a lower sample rate to limit memory on tablets.
     compactSample(decoder, audio, midi) {
         const seconds = midi < 48 ? 12 : midi < 81 ? 9 : 6;
@@ -83,17 +91,29 @@ class SalamanderPiano {
     async loadLayers(quality, request) {
         const { signal } = request;
         const { takes, rate } = SalamanderPiano.banks[quality];
+        const previous = SalamanderPiano.banks[this.active];
         const layers = [];
+        const created = [];
         this.report('loading', quality);
         try {
             const decoder = new OfflineAudioContext(2, 1, rate);
             const queue = [];
+            let loaded = 0;
             for (const take of takes) {
+                // Studio and Concert share full-length 48 kHz samples. Reuse
+                // them in place, including any notes still held on these layers.
+                const index = previous.rate === rate ? previous.takes.indexOf(take) : -1;
+                if (index >= 0) {
+                    layers.push(this.layers[index]);
+                    loaded += this.roots.length;
+                    continue;
+                }
                 const sampler = new Tone.Sampler({ release: this.release }).connect(this.output);
+                created.push(sampler);
                 layers.push(sampler);
                 for (const note of this.roots) queue.push({ sampler, note, take });
             }
-            let loaded = 0;
+            if (loaded) this.report('loading', quality, loaded);
             const worker = async () => {
                 while (!signal.aborted && queue.length) {
                     const { sampler, note, take } = queue.shift();
@@ -121,7 +141,8 @@ class SalamanderPiano {
             console.warn('Piano quality change failed.', error);
         } finally {
             if (this.request === request) this.request = null;
-            if (this.layers !== layers) layers.forEach(layer => layer.dispose());
+            // A failed upgrade must leave all borrowed samplers available.
+            if (this.layers !== layers) created.forEach(layer => layer.dispose());
         }
     }
 

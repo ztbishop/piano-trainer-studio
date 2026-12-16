@@ -38,8 +38,8 @@ See the [owner checklist](RELEASE_CHECKLIST.md) for the remaining tests and [rel
 
 Keep these experiments separate from the OSMD decision.
 
-- [x] **Bundle the three piano choices.** Enhanced is the four-layer default and shares its MP3 files with eight-layer Studio on desktop. Standard keeps its separate recordings. [Piano quality](MIDI_AUDIO_LED.md#piano-quality) shows estimated RAM and remembers the choice. [Browser checks](DEVELOPMENT.md#piano-quality-checks)
-- [ ] **Listen and test on real devices before merging the piano options.** Compare [measures 5–8](MIDI_AUDIO_LED.md#expression-comparison-demo) at the same volume. Check the first soft attack, A7/C8, bass holds, rapid chords, Pause, Reset and repeated quality changes. Verify desktop and Mac memory in a long session and compare Standard with Enhanced on iPad. The separate 16-layer listening demo is for comparison only.
+- [x] **Bundle the piano choices.** [Piano quality](MIDI_AUDIO_LED.md#piano-quality) lists Simple synth, Standard, Enhanced (default), Studio and Concert. The layered pianos share one MP3 set. [Browser checks](DEVELOPMENT.md#piano-quality-checks) verified all 16 layers, reuse between Studio and Concert, failed upgrades, held notes, saved choices and tablet fallback.
+- [ ] **Listen and test on real devices before merging the piano options.** Compare [measures 5–8](MIDI_AUDIO_LED.md#expression-comparison-demo) at the same volume. Check the first soft attack, A7/C8, bass holds, rapid chords, Pause, Reset and repeated changes between Studio and Concert. Verify desktop and Mac memory in a long session and compare Standard with Enhanced on iPad.
 - [ ] **Investigate opt-in DDP from iPad through a computer.** Review the Windows and Mac `Future Use` scripts alongside the browser and [helper](DEVELOPMENT.md#optional-wled-helper), which currently use loopback. The Wi-Fi launcher alone cannot provide DDP. Design a paired relay restricted to the intended tablet and controller before enabling LAN access. Test disconnects, latency and HTTP JSON fallback on real devices.
 
 ## Confirmed problems and limitations

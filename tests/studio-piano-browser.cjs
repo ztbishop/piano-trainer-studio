@@ -1,14 +1,19 @@
 // Run against the local launcher with no internet or MIDI hardware.
-// Real Studio recordings need roughly 1.2 GiB of decoded audio memory.
+// The full Concert piano needs roughly 2.4 GiB of decoded audio memory.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const site = new URL(process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500');
 assert(['localhost', '127.0.0.1', '[::1]'].includes(site.hostname), 'Use a loopback test origin.');
 const folder = '/assets/audio/salamander-studio/';
 const expected = new Set();
+const concert = new Set();
 for (let midi = 21; midi <= 108; midi += 3) {
     const root = ['C', 'Ds', 'Fs', 'A'][(midi % 12) / 3] + (Math.floor(midi / 12) - 1);
-    for (let take = 1; take <= 15; take += 2) expected.add(folder + root + 'v' + take + '.mp3');
+    for (let take = 1; take <= 16; take++) {
+        const name = folder + root + 'v' + take + '.mp3';
+        concert.add(name);
+        if (take % 2) expected.add(name);
+    }
 }
 
 function installMidi() {
@@ -41,6 +46,7 @@ async function main() {
                 return route.abort();
             }
             if (mode === 'fail' && url.pathname.endsWith('/A0v1.mp3')) return route.fulfill({ status: 404 });
+            if (mode === 'fail-upgrade' && url.pathname.endsWith('/A0v2.mp3')) return route.fulfill({ status: 404 });
             if (mode === 'ready') served.push(url.pathname);
         }
         return route.continue();
@@ -66,7 +72,10 @@ async function main() {
         await page.locator('#btn-audio').click();
         await page.locator('#playback-sound > summary').click();
         assert.equal(await select.inputValue(), 'standard');
+        assert.deepEqual(await select.locator('option').evaluateAll(options => options.map(o => o.value)),
+            ['synth', 'standard', 'enhanced', 'studio', 'concert']);
         assert.match(await select.locator('option[value="studio"]').innerText(), /Studio.*8 layers/);
+        assert.match(await select.locator('option[value="concert"]').innerText(), /Concert.*16 layers/);
         await page.evaluate(() => ensureLiveAudioReady());
         const first = page.waitForRequest(r => new URL(r.url()).pathname.startsWith(folder));
         await select.selectOption('studio');
@@ -74,6 +83,7 @@ async function main() {
         assert.equal((await state('loading')).total, 240);
         assert(await action.isHidden());
         assert.match(await page.locator('#piano-quality-size').innerText(), /1\.2\s*Gi?B.*RAM/i);
+        assert.equal(await page.locator('#piano-quality-warning').innerText(), 'High memory');
         assert.doesNotMatch(await page.locator('#playback-sound').innerText(), /download|storage|lossless/i);
         assert.equal(await page.locator('#remove-piano-download').count(), 0);
         await select.selectOption('standard');
@@ -145,6 +155,67 @@ async function main() {
             }));
         }
         assert.equal(served.length, 240, 'Switching modes reuses Studio');
+
+        // A failed Concert upgrade may dispose its new samplers only. The
+        // eight borrowed Studio samplers must still play and handle note-offs.
+        if (!await select.isVisible()) await page.locator('#btn-audio').click();
+        await page.evaluate(() => {
+            window.originalStudio = pianoSampler.layers.slice();
+            key(60, 20);
+        });
+        mode = 'fail-upgrade';
+        await select.selectOption('concert');
+        await state('error');
+        assert.match(await page.locator('#piano-quality-status').innerText(), /Concert.*Studio/);
+        assert(await page.evaluate(() => pianoSampler.active === 'studio' &&
+            originalStudio.every((layer, i) => !layer.disposed && layer === pianoSampler.layers[i])));
+        assert.equal(await page.locator('#piano-quality-warning').innerText(), 'WARNING');
+        assert.match(await page.locator('#piano-quality-size').innerText(), /2\.4 GiB RAM/);
+        mode = 'ready';
+        await action.click();
+        assert.equal((await state('ready')).loaded, 480);
+        assert.equal(served.length, 480, 'Only the missing half should load on upgrade');
+        assert.deepEqual(new Set(served), concert);
+        const full = await page.evaluate(() => {
+            const layers = pianoSampler.layers;
+            const buffers = layers.flatMap(layer => Array.from({ length: 30 },
+                (_, i) => layer._buffers.get(21 + i * 3).get()));
+            const same = originalStudio.every((layer, i) => layer === layers[i * 2] && !layer.disposed);
+            const held = pianoSampler.voices.get('C4')?.sampler === layers[0];
+            key(60);
+            const splits = [1, 27, 35, 37, 44, 47, 51, 57, 65, 73, 81, 89, 97, 105, 113, 121, 128];
+            const hits = [];
+            for (let i = 0; i < 16; i++) {
+                for (const v of [splits[i], splits[i + 1] - 1]) {
+                    key(60, v);
+                    hits.push(layers.indexOf(pianoSampler.voices.get('C4')?.sampler));
+                    key(60);
+                }
+            }
+            key(60, 20); key(64, 127);
+            window.evenHeld = layers[15];
+            return {
+                same, held, hits, stereo: buffers.every(b => b.sampleRate === 48000 && b.numberOfChannels === 2),
+                bytes: buffers.reduce((sum, b) => sum + b.length * b.numberOfChannels * 4, 0),
+                distinct: new Set(layers.map(layer => layer._buffers.get(60).get().getChannelData(0)[960])).size
+            };
+        });
+        assert(full.same && full.held && full.stereo && full.distinct === 16);
+        assert(Math.abs(full.bytes / 2**20 - 2415) < 5, JSON.stringify(full));
+        assert.deepEqual(full.hits, Array.from({ length: 32 }, (_, i) => i >> 1));
+        const concertBackup = await page.evaluate(() => buildSettingsBackupPayload());
+        assert.equal(concertBackup.settings.pt_pianoQuality, 'concert');
+        await select.selectOption('studio');
+        assert.equal((await state('ready')).loaded, 240);
+        assert.equal(served.length, 480, 'Returning to Studio must not reload any samples');
+        assert(await page.evaluate(() => {
+            const shared = originalStudio.every((layer, i) => layer === pianoSampler.layers[i] && !layer.disposed);
+            const retired = pianoSampler.retired.has(evenHeld) && !pianoSampler.retired.has(originalStudio[0]);
+            key(60); key(64);
+            return shared && retired && !pianoSampler.voices.size && !pianoSampler.retired.size;
+        }));
+        await page.waitForFunction(() => evenHeld.disposed && originalStudio.every(layer => !layer.disposed));
+        assert.equal(await page.locator('#piano-quality-warning').innerText(), 'High memory');
         await select.evaluate(control => {
             pressVirtualPointer(8, 60);
             control.value = 'standard';
@@ -164,28 +235,31 @@ async function main() {
         assert.equal(await select.inputValue(), 'studio');
         await page.evaluate(() => ensureLiveAudioReady());
         assert.equal((await state('ready')).loaded, 240);
-        assert.equal(served.length, 480);
+        assert.equal(served.length, 720);
         const backup = await page.evaluate(() => buildSettingsBackupPayload());
         assert.equal(backup.settings.pt_pianoQuality, 'studio');
         await page.close();
 
         served.length = 0;
         const tablet = await profile({ userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15' });
-        await tablet.evaluate(payload => importSettingsBackupPayload(payload), backup);
-        await tablet.reload();
-        await tablet.evaluate(() => window.__PT_READY__);
-        assert.deepEqual(await tablet.evaluate(() => [
-            AppState.pianoQuality, document.getElementById('piano-quality').value,
-            document.querySelector('#piano-quality option[value=studio]') === null
-        ]), ['enhanced', 'enhanced', true]);
+        for (const saved of [backup, concertBackup]) {
+            await tablet.evaluate(payload => importSettingsBackupPayload(payload), saved);
+            await tablet.reload();
+            await tablet.evaluate(() => window.__PT_READY__);
+            assert.deepEqual(await tablet.evaluate(() => [
+                AppState.pianoQuality, document.getElementById('piano-quality').value,
+                Array.from(document.querySelectorAll('#piano-quality option'), option => option.value),
+                localStorage.getItem('pt_pianoQuality')
+            ]), ['enhanced', 'enhanced', ['synth', 'standard', 'enhanced'], saved.settings.pt_pianoQuality]);
+        }
         await tablet.evaluate(() => ensureLiveAudioReady());
         await tablet.waitForFunction(() => pianoSampler.active === 'enhanced', null, {timeout: 120000});
         const subset = [...expected].filter(name => /v(3|7|11|15)\.mp3$/.test(name));
         assert.deepEqual(new Set(served), new Set(subset), 'Tablet import uses only the four shared takes');
         assert.deepEqual(unexpected, []);
         assert.deepEqual(errors, []);
-        console.log('Studio passed with 240 local 48 kHz stereo recordings (' + stats.bytes +
-            ' decoded bytes), cancel, retry, eight layers, chords, mode switches, offline migration and simulated iPad import.');
+        console.log('Studio and Concert passed with 480 local 48 kHz stereo recordings (' + stats.bytes +
+            ' and ' + full.bytes + ' decoded bytes), retry, layer reuse, held notes and simulated iPad import.');
     } finally {
         unblock();
         await browser.close();

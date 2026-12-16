@@ -60,28 +60,32 @@ Selecting Follow Me applies a lower Tone look-ahead/update interval/latency prof
 
 ### Piano quality
 
-Choose **Audio / Routing → Playback sound → Piano quality**. All three pianos come with the app. The RAM estimate is for the selected audio buffers. The browser, score, decoder and any other piano still in memory use additional RAM.
+Choose **Audio / Routing → Playback sound → Piano quality**. The app includes Simple synth and all four pianos. The RAM estimate covers the selected piano samples. The browser, score, decoder and any other piano still in memory use additional RAM.
+
+**Simple synth** is an experimental sound for score playback in Realtime and Follow Me. Your MIDI and on-screen keys keep the piano you last selected. The menu shows its name and memory use. To reduce memory use, select Standard or Enhanced first.
 
 | Piano | Recorded levels | Approximate sample RAM |
 | --- | ---: | ---: |
 | Standard | 1 | 155 MiB at 48 kHz output |
 | Enhanced (default) | 4 | 189 MiB |
 | Studio (desktop) | 8 | 1.2 GiB |
+| Concert (desktop) | 16 | 2.4 GiB |
 
-For a keyboard, enable **App Audio → Routing → MIDI In**. Play the same key softly and firmly. With Enhanced or Studio, the piano changes tone as well as volume. **MIDI In Boost** adjusts monitoring gain after the take is chosen. MIDI Out keeps its own destination and original velocities. To hear score markings, turn on **Expressive score playback** and turn off **Use simple synth playback**. The simple synth bypasses the sampled piano for score playback in Realtime and Follow Me.
+Studio and Concert need plenty of free memory. If the browser slows down, choose Enhanced. For a keyboard, enable **App Audio → Routing → MIDI In**. Play the same key softly and firmly. With Enhanced, Studio or Concert, the piano changes tone as well as volume. **MIDI In Boost** adjusts monitoring gain after the recording is chosen. MIDI Out keeps its own destination and original velocities. Turn on **Expressive score playback** to hear written dynamics.
 
-Your choice is saved in localStorage as `pt_pianoQuality` and included in settings backups. The values are `standard`, `enhanced` and `studio`. Unset preferences and Reset use Enhanced. An older `pt_enhancedPianoEnabled` choice is still understood. The previous desktop `lossless` choice maps to Studio. On a tablet the player uses Enhanced for a desktop-only choice without changing the saved value.
+The menu keeps both localStorage settings in backups. `pt_pianoQuality` stores `standard`, `enhanced`, `studio` or `concert`. `pt_lowLatencyPlaybackEnabled` remembers Simple synth separately so existing live piano choices survive. New profiles and a settings reset use Enhanced with synth off. An older `pt_enhancedPianoEnabled` choice is still understood. The previous desktop `lossless` choice maps to Studio. On a tablet the player uses Enhanced for either desktop-only choice without changing the saved value.
 
 #### How the levels work
 
-Each strike plays one recording. Standard varies gain with velocity. Enhanced and Studio use the following ranges before monitoring boost, then apply the normal gain. Virtual keys and ordinary unmarked score notes use 100. The boundaries affect playback only.
+Each strike plays one recording. Standard varies gain with velocity. Layered pianos use the following ranges before monitoring boost, then apply the normal gain. Virtual keys and ordinary unmarked score notes use 100. The boundaries affect playback only.
 
 | Piano | Lowest MIDI velocity in each range | Original takes in order |
 | --- | --- | --- |
 | Enhanced | 1, 45, 69, 101 | 3, 7, 11, 15 |
 | Studio | 1, 31, 41, 49, 61, 77, 93, 109 | 1, 3, 5, 7, 9, 11, 13, 15 |
+| Concert | 1, 27, 35, 37, 44, 47, 51, 57, 65, 73, 81, 89, 97, 105, 113, 121 | 1 through 16 |
 
-Enhanced and Studio share [the same MP3 recordings](../assets/audio/salamander-studio/SOURCE.md). Each is level matched to its Standard root over the first 300 ms. Enhanced decodes only its four takes at 24 kHz and fades longer tails in memory. Studio uses all eight at 48 kHz and keeps their natural decay.
+All three layered pianos share [one set of MP3 recordings](../assets/audio/salamander-studio/SOURCE.md). Each is level matched to its Standard root over the first 300 ms. Enhanced decodes only its four takes at 24 kHz and fades longer tails in memory. Studio and Concert keep the full decay at 48 kHz. Going from Studio to Concert loads just the eight additional takes per pitch. Going back reuses the original eight.
 
 The player loads four files at a time and switches when the new piano is ready. Held keys release on their original sampler. A stale timer or key-up cannot release a newer score attack. Pause and Reset release the current and retiring samplers. If a layered piano fails to load, the previous sound remains available. Choose **Retry piano sounds** to try again. [Measurements and tests](DEVELOPMENT.md#piano-quality-checks)
 
@@ -125,7 +129,7 @@ Open **Scores → Demo Scores → Expressive Playback Demo**. This original CC0 
 
 Explicit starting and ending levels make the ramps unambiguous and much larger than the modest targetless default. There are no articulations within the ramp sections and no sustained melody covering them. Expression off uses velocity 100 and the ordinary gate throughout.
 
-To compare pianos, leave expression on and the simple synth off. Replay measures 5–8 at the same volume, first with Standard and then with Enhanced or Studio once the selected piano is ready. Listen for the change in attack and brightness as the repeated C grows louder and then softer.
+To compare pianos, leave expression on. Replay measures 5–8 at the same volume, first with Standard and then with Enhanced, Studio or Concert once the selected piano is ready. Listen for the change in attack and brightness as the repeated C grows louder and then softer.
 
 Separate successive crescendos without ending dynamics do accumulate the chosen +16 steps, bounded at 124; diminuendos are bounded at 28. Written fixed dynamics reset the level. Replaying, seeking or looping the same passage does not add another increase/decrease: the result is determined by source position. The engine retains this modest default; the demo uses written targets for a clear comparison.
 

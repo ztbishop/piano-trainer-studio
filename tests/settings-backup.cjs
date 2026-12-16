@@ -58,7 +58,7 @@ api.set(legacy, 'true');
 assert.equal(readQualityOnReload(), 'enhanced');
 assert.equal(api.export().settings[quality], 'enhanced');
 assert.equal(api.export().settings[legacy], undefined);
-for (const choice of ['standard', 'enhanced', 'studio']) {
+for (const choice of ['standard', 'enhanced', 'studio', 'concert']) {
     api.set(quality, choice);
     assert.equal(readQualityOnReload(), choice);
     const saved = api.export();
@@ -68,6 +68,10 @@ for (const choice of ['standard', 'enhanced', 'studio']) {
     api.import(saved);
     assert.equal(readQualityOnReload(), choice);
 }
+api.import({version:1, settings:{[quality]:'concert', pt_lowLatencyPlaybackEnabled:true}});
+assert.equal(readQualityOnReload(), 'concert');
+assert.equal(vm.runInContext('AppState.lowLatencyPlaybackEnabled', loadState()), true);
+assert.equal(api.export().settings.pt_lowLatencyPlaybackEnabled, 'true');
 for (const enabled of [true, 'true', false, 'false']) {
     api.import({version:1, settings:{[legacy]:enabled}});
     assert.equal(api.get(quality), String(enabled) === 'true' ? 'enhanced' : 'standard');

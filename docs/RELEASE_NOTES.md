@@ -10,6 +10,7 @@ If you run locally, extract the entire new ZIP into its own folder and start the
 
 ## New ways to practice
 
+- Open **Audio / Routing → Playback sound → Piano quality** to try the new piano sounds. Enhanced is the default. Desktop players can also choose Studio or Concert. Check the memory estimate beside the menu. Simple synth is now the first choice in the same menu.
 - Try **Five White Keys** in Wait for Me, then play **C Major Scale** and **C Major Chords** with both hands. The demos also include the Musette in D and the Expressive Playback Demo. Previously saved library copies stay in place.
 - File import now uses webmscore 1.2.1. New MIDI file imports account for written and sounding pitches on transposing instruments. [Converter source, build instructions and notices](https://github.com/ztbishop/piano-trainer-studio/blob/main/assets/vendor/webmscore/SOURCE.md)
 - Start a demo from the welcome screen or drop in a score. On a small screen, **⋯ More** holds the tools that do not fit. Try hiding the toolbar during playback and tap the floating **Pause** to bring it back.

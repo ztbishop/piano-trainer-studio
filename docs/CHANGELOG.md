@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 15, 2026 — Piano sound choices
+
+[Piano quality](MIDI_AUDIO_LED.md#piano-quality) now combines Simple synth and the four bundled pianos. Enhanced is the default. Studio and Concert share recordings on desktop, and the menu shows estimated memory use. [Playback and memory checks](DEVELOPMENT.md#piano-quality-checks)
+
 ## December 15, 2026 — Final measure timing and MIDI destinations
 
 Loops through the last bar use its written duration. Score playback releases each note on its original MIDI destination. Switching LED modes, ports or channels clears the previous MIDI lights and sends current guidance to the selected strip. Added [simulated device and timing checks](DEVELOPMENT.md#simulated-devices-and-final-measures), including a comparison of WLED packets with the shared RGB frame.

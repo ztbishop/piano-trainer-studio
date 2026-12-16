@@ -1,4 +1,4 @@
-"""Rebuild the shared Enhanced and Studio MP3s from a pinned local checkout.
+"""Rebuild the shared Enhanced, Studio and Concert MP3s from a pinned local checkout.
 
 See assets/audio/salamander-studio/SOURCE.md for attribution and inputs.
 Only needed to rebuild the recordings, never for running the trainer.
@@ -12,10 +12,10 @@ import soundfile as sf
 
 
 AUDIO = Path(__file__).resolve().parents[1] / "assets" / "audio"
-LAYERS = range(1, 16, 2)
+LAYERS = range(1, 17)
 REVISION = "3382bf9496bba2486f5ab0de55a264d1dfc38404"
 # SHA-256 of the sorted filenames, each followed by NUL and its binary SHA-256.
-SOURCE_SHA256 = "19fbb90e5486a18c017e93e5ee40bdfce5055df86a8af8a0edef1e099067d100"
+SOURCE_SHA256 = "710816a32b58c4fa21481dcb0b2c99a35de29e979bb748c3edd2d55b70137276"
 
 
 def rms(data):

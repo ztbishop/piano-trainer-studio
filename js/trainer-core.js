@@ -255,8 +255,9 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     AppState.expressivePlaybackEnabled = false;
     const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
     if (expressivePlaybackToggle) expressivePlaybackToggle.checked = false;
+    setSimpleSynthPlayback(false);
     AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
-    pianoQualitySelect.value = AppState.pianoQuality;
+    syncPianoQualitySelection();
     syncPianoSound();
 
     AppState.mode = 'realtime';
@@ -652,8 +653,11 @@ function ensurePianoSamplerLoaded({ standardOnly = false } = {}) {
 }
 
 async function syncPianoSound() {
-    pianoSampler.cancel();
     const quality = AppState.pianoQuality;
+    // Returning from synth can reuse an in-flight piano load. A canceled
+    // request can still say 'loading' while Standard prepares its handoff.
+    if (pianoSampler.request && pianoSampler.status.quality === quality) return;
+    pianoSampler.cancel();
     // A restored piano may have loaded before the first score. Keep
     // playing it until Standard is ready so attacks never queue up at the switch.
     if (quality === 'standard' && pianoSampler.layeredReady && !pianoSamplerReady &&
@@ -3193,13 +3197,11 @@ function applyModeSettings() {
     const playbackRow = document.querySelector('.practice-playback-row');
     const waitNoteRow = document.getElementById('practice-wait-note-row');
     const waitNote = document.getElementById('practice-wait-note');
-    const lowLatencyPlaybackCheckbox = document.getElementById('check-low-latency-playback');
 
     if (practiceLeftToggle) practiceLeftToggle.checked = AppState.practice.left;
     if (practiceRightToggle) practiceRightToggle.checked = AppState.practice.right;
     if (playbackLeftToggle) playbackLeftToggle.checked = AppState.playback.left;
     if (playbackRightToggle) playbackRightToggle.checked = AppState.playback.right;
-    if (lowLatencyPlaybackCheckbox) lowLatencyPlaybackCheckbox.checked = !!AppState.lowLatencyPlaybackEnabled;
 
     // Keep Audio/Routing hand-staff preferences untouched when switching modes.
     // Wait mode blocks score playback behaviorally, but it must not rewrite or visually
@@ -3246,13 +3248,6 @@ function applyModeSettings() {
         waitNote.classList.toggle('is-disabled', !modeNote);
     }
     syncTrainerRoutingUiState();
-}
-
-function syncLowLatencyPlaybackPreferenceUi() {
-    const lowLatencyPlaybackCheckbox = document.getElementById('check-low-latency-playback');
-    if (lowLatencyPlaybackCheckbox) {
-        lowLatencyPlaybackCheckbox.checked = !!AppState.lowLatencyPlaybackEnabled;
-    }
 }
 
 function initLedSimulatorToggleControl() {
@@ -4199,30 +4194,41 @@ if (fullscreenOnPlayCheckbox) {
     });
 }
 
-const lowLatencyPlaybackCheckbox = document.getElementById('check-low-latency-playback');
-if (lowLatencyPlaybackCheckbox) {
-    syncLowLatencyPlaybackPreferenceUi();
-    lowLatencyPlaybackCheckbox.addEventListener('change', (e) => {
-        AppState.lowLatencyPlaybackEnabled = e.target.checked;
-        setStoredBool(TRAINER_LOW_LATENCY_PLAYBACK_STORAGE_KEY, AppState.lowLatencyPlaybackEnabled);
-        if (!AppState.lowLatencyPlaybackEnabled) {
-            try { lowLatencyPlaybackSynth.releaseAll?.(); } catch (_) {}
-        }
-    });
+function setSimpleSynthPlayback(enabled) {
+    if (AppState.lowLatencyPlaybackEnabled && !enabled) {
+        try { lowLatencyPlaybackSynth.releaseAll(); } catch (_) {}
+    }
+    AppState.lowLatencyPlaybackEnabled = enabled;
 }
 
 const pianoQualitySelect = document.getElementById('piano-quality');
 // Never start a desktop-sized decode from a backup imported on a tablet.
 if (!SalamanderPiano.isDesktop()) {
-    pianoQualitySelect.querySelector('[value="studio"]').remove();
-    if (AppState.pianoQuality === 'studio') AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
+    for (const option of pianoQualitySelect.querySelectorAll('[data-desktop]')) {
+        if (AppState.pianoQuality === option.value) AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
+        option.remove();
+    }
 }
-pianoQualitySelect.value = AppState.pianoQuality;
+
+function syncPianoQualitySelection() {
+    pianoQualitySelect.value = AppState.lowLatencyPlaybackEnabled ? 'synth' : AppState.pianoQuality;
+    updatePianoQualityDescription();
+    updatePlaybackSoundSummary();
+}
+syncPianoQualitySelection();
 
 pianoQualitySelect.addEventListener('change', () => {
-    AppState.pianoQuality = pianoQualitySelect.value;
-    appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, AppState.pianoQuality);
-    syncPianoSound();
+    // Synth only replaces score playback. Keep the sampled sound for live
+    // keys and preserve both settings in existing backups.
+    const choice = pianoQualitySelect.value;
+    setSimpleSynthPlayback(choice === 'synth');
+    setStoredBool(TRAINER_LOW_LATENCY_PLAYBACK_STORAGE_KEY, AppState.lowLatencyPlaybackEnabled);
+    if (choice !== 'synth') {
+        AppState.pianoQuality = choice;
+        appLocalStorage.setItem(TRAINER_PIANO_QUALITY_STORAGE_KEY, choice);
+        syncPianoSound();
+    }
+    syncPianoQualitySelection();
 });
 document.getElementById('piano-quality-action').addEventListener('click', () => {
     if (pianoSampler.status.state !== 'error') return;

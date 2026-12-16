@@ -2601,7 +2601,8 @@ body.app-fullscreen-active .score-overlay-controls {
 }
 
 #fs-audio-popup {
-    min-width: min(720px, calc(100vw - 32px));
+    /* Leave room for the popup margins, border and fieldset padding. */
+    min-width: min(720px, calc(100vw - 66px));
 }
 
 .routing-readonly-note {
@@ -5671,19 +5672,28 @@ details.menu-section > summary {
 #fs-audio-popup #playback-sound { margin-top: 12px; }
 #playback-sound .practice-inline-note { color: var(--menu-muted); opacity: 1; }
 #playback-sound .piano-quality-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    width: 100%;
     align-items: center;
-    flex-wrap: wrap;
     gap: 6px 12px;
 }
 #playback-sound .piano-quality-row label { margin: 0; font-weight: 600; }
 #playback-sound #piano-quality { min-height: 38px; width: auto; max-width: 100%; }
-#playback-sound #piano-quality-size { font-variant-numeric: tabular-nums; }
+#playback-sound #piano-quality-description { line-height: 1.4; }
+#playback-sound #piano-quality-size { font-variant-numeric: tabular-nums; font-weight: 600; }
+#playback-sound #piano-quality-note { display: block; }
+#piano-quality-warning { color: #895200; margin-right: 5px; }
+#piano-quality-warning.is-concert { color: #b42318; }
+:root[data-appearance='dark'] #piano-quality-warning { color: #ffd186; }
+:root[data-appearance='dark'] #piano-quality-warning.is-concert { color: #ff9b91; }
 #playback-sound #piano-quality-action { background: #156593; color: white; padding: 7px 12px; min-height: 38px; }
 #fs-tempo-popup #metronome-options .tempo-row { display: flex; flex-wrap: wrap; gap: 0 10px; }
 #metronome-options .tempo-row-spacer { display: none; }
 #fs-tempo-popup #metronome-options label { min-height: 40px !important; margin: 0 !important; }
 @media (max-width: 760px) {
+    #playback-sound .piano-quality-row { grid-template-columns: auto minmax(0, 1fr); }
+    #playback-sound .piano-quality-row label { grid-column: 1 / -1; }
     #fs-practice-popup .practice-mode-desc { display: none; }
     #fs-practice-popup .practice-mode-title { font-size: .82rem; }
     #fs-practice-popup .practice-row { grid-template-columns: 6rem minmax(0,1fr); }
@@ -5691,6 +5701,7 @@ details.menu-section > summary {
     #fs-audio-popup .routing-source-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 450px) {
+    #playback-sound .piano-quality-row { grid-template-columns: minmax(0, 1fr); }
     #fs-practice-popup .practice-row { grid-template-columns: minmax(0,1fr); }
     #fs-practice-popup .practice-rows .menu-value { max-width: 50%; }
     #fs-audio-popup .routing-source-grid { grid-template-columns: minmax(0,1fr); }
