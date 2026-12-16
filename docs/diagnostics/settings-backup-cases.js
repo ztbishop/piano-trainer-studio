@@ -7,7 +7,7 @@ function runSettingsBackupValidationChecks(api) {
     const viewKey = 'pt_visibleInstruments_v1_' + 'a'.repeat(32);
     const assignment = {mode:'voice',staff:{1:'right',2:'left'},voice:{'["P1","1"]':'accompaniment'},playAccompaniment:false};
     const values = {
-        pt_notationLayout: 'single-line', pt_noteSpacing: 'spacious', pt_keyboardSize: 'large',
+        pt_notationLayout: 'single-line', pt_noteSpacing: 'spacious', pt_keyboardSize: 'large', pt_pianoQuality: 'lossless',
         pt_ledPalette: JSON.stringify({ left: '#884422' }),
         pt_appearance:'soft-light',pt_playerPianoType:61,pt_savedMidiInName:'Old keyboard',pt_savedMidiOutName:'Piano',pt_savedMidiLightsName:'Lights',
         pt_savedMidiIn:'input-id',pt_savedMidiOut:'output-id',pt_savedMidiLights:'light-id',pt_wledIp:'piano.local',

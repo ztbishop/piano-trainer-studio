@@ -58,22 +58,38 @@ The default Standard piano uses locally bundled Salamander samples, preferring O
 
 Selecting Follow Me applies a lower Tone look-ahead/update interval/latency profile; selecting another mode restores the captured default profile. The choice is based on mode, including when paused. Changes to context timing can affect metronome and monitoring together.
 
-### Enhanced piano
+### Piano quality
 
-**Audio / Routing → Playback sound → Enhanced piano** is off by default. It affects the sound from App Audio. Enable **MIDI In** under **App Audio → Routing** to hear your keyboard through it. With simple synth selected, score playback in Realtime and Follow Me bypasses the piano. MIDI Out retains its own destination and original note velocities.
+Choose **Audio / Routing → Playback sound → Piano quality**. The size beside the selector covers the selected recordings. RAM is an estimate of decoded audio, with additional memory for the browser, sheet music and any other piano still loaded. The Windows and Mac downloads include Standard and Enhanced. Only selecting **Download piano** or **Resume download** for Lossless contacts the recording host.
 
-| MIDI velocity | Recording | Example |
+| Piano | Recorded levels | Audio files | Approximate sample RAM |
+| --- | ---: | ---: | ---: |
+| Standard (default) | 1 | 6.6 MiB OGG or 1.9 MiB MP3 | 155 MiB at 48 kHz output |
+| Enhanced | 4 | 11.1 MiB MP3 | 189 MiB |
+| Lossless (desktop) | 8 | 344 MiB FLAC | 1.2 GiB |
+
+For a keyboard, enable **App Audio → Routing → MIDI In**. Play the same key softly and firmly. With Enhanced or Lossless, the piano changes tone as well as volume. **MIDI In Boost** affects monitoring gain after the take is chosen. MIDI Out keeps its own destination and original velocities. To hear score markings, turn on **Expressive score playback** and turn off **Use simple synth playback**. The simple synth bypasses the sampled piano for score playback in Realtime and Follow Me.
+
+#### Download and manage Lossless
+
+1. Use the desktop launcher or HTTPS in a desktop browser. Choose **Lossless · 8 layers** and click **Download piano**. The original recordings come from [Alexander Holm's Salamander Grand Piano V3 via SFZ Instruments](../assets/audio/salamander-enhanced/SOURCE.md#lossless-desktop-piano). Keep the tab open until the piano is ready. The current piano keeps playing during the transfer.
+2. If interrupted, return to the same address and browser profile, choose Lossless and click **Resume download**. The trainer checks the recordings and requests only missing files. After a successful download, reopening the local app with Lossless selected loads the saved recordings without GitHub access. A web-hosted app still needs its own page and scripts.
+3. Choose Standard or Enhanced to free the Lossless piano's working memory while keeping the download. To free disk space too, choose Lossless and click **Remove download**. This removes only the recording cache and switches back to Standard. Scores, practice history and other settings remain intact.
+
+Browser storage is specific to the profile and site address, including the port. A different address, private session, browser storage cleanup or eviction can require another download. A settings backup saves the selection only. A tablet opening a Lossless preference uses Standard. Choosing Lossless without a saved download waits for a button click.
+
+#### How the levels work
+
+Each strike plays one recording. Standard varies gain. Enhanced and Lossless select one take using the velocity before monitoring boost, then apply the usual gain. Virtual keys and ordinary unmarked score notes use 100. The take boundaries are playback choices and have no effect on grading.
+
+| Piano | Lowest MIDI velocity in each range | Original takes in order |
 | --- | --- | --- |
-| 1–44 | 3 | pp |
-| 45–68 | 7 | p |
-| 69–100 | 11 | mp, mf, virtual keys and ordinary unmarked score notes |
-| 101–127 | 15 | f through fff |
+| Enhanced | 1, 45, 69, 101 | 3, 7, 11, 15 |
+| Lossless | 1, 31, 41, 49, 61, 77, 93, 109 | 1, 3, 5, 7, 9, 11, 13, 15 |
 
-Each note plays one recording. Live MIDI selects the take before applying **MIDI In Boost** to monitoring gain. Score playback uses its existing velocity, so turn on **Expressive score playback** to hear the tone follow markings. The split points approximate four regions of the original instrument. Each recording is [level matched to Standard](../assets/audio/salamander-enhanced/SOURCE.md), and gain still varies within each region. Long sustained tones can fade sooner than in Standard.
+Both layered pianos match the first 300 ms of each take to its Standard root. Enhanced uses shorter tails. Lossless retains the full natural decay. The preference `pt_pianoQuality` accepts `standard`, `enhanced` and `lossless`. An earlier `pt_enhancedPianoEnabled` checkbox is still understood. Reset and older backups without either setting default to Standard.
 
-The saved `pt_enhancedPianoEnabled` preference is included in settings backups. Reset and older backups default to off. Selecting Enhanced or reopening with it enabled requests 120 local MP3s (11.6 MB). All are bundled with a desktop download. The browser decodes four at a time and switches new attacks only when all layers are ready. On failure Standard remains available and **Retry loading piano sounds** starts a fresh attempt. Unchecking cancels pending requests. If a score or MIDI monitoring needs a cold Standard bank, Enhanced continues while it loads.
-
-Releases follow the sampler that sounded each pitch, including across a switch. Newer strikes replace older ones on the same pitch. A stale timer or live key-up cannot release a newer score strike. Pause and Reset release both current and retiring samplers. [Measurements and device checks](DEVELOPMENT.md#enhanced-piano-checks)
+The browser loads four recordings at a time. It changes pianos only after the new set is ready. If a recording fails, the current piano stays available. A switch back to Standard during playback waits for its samples. Held notes release through the sampler that played them. A stale timer or live key-up cannot release a newer score strike. Pause and Reset release current and retiring samplers. [Measurements and tests](DEVELOPMENT.md#desktop-lossless-piano-checks)
 
 ### Optional expressive score playback
 
@@ -90,7 +106,7 @@ Releases follow the sampler that sounded each pitch, including across a switch. 
 - The latest expression on a note's source staff takes priority. Before that staff's first fixed marking or gradual-dynamic start, it inherits the latest unambiguous expression level from the same instrument. This accommodates common piano files with markings on only one staff without overriding explicit independent staff dynamics. Parsed staff placement does not fully specify every author's intended voice/part scope; this is a basic playback convention, not full notation interpretation.
 - Dynamics are queried by source position rather than playback history, including seeks and repeats. Cached metadata belongs to each loaded OSMD sheet; rebinding clears its previous source and resolver caches. Valid score-partwise source parts supply wedge start/stop positions from the MusicXML stream, mapped by part ID, staff identity and measure ordinal onto OSMD measure starts. Divisions, note durations, backup and forward determine only this expression clock; grace notes and additional chord tones do not advance it. Wedge numbers pair starts/stops within a part, with the starting staff retaining ownership. Only offsets marked `sound="yes"` affect playback, following the [MusicXML offset rule](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/offset/); graphical placement never moves the playback boundary.
 - Source wedge metadata replaces parsed wedges for each valid mapped part, recovering boundaries that OSMD shortened or collapsed. Missing, unsupported, malformed or ambiguous source parts retain the OSMD fallback; other valid parts remain usable. Text `cresc.`/`dim.` stays on OSMD's parsed spans, which may be auto-closed at score end. Fallback spans retain parsed ending offsets, and missing, invalid or nonpositive spans are ignored. The source parser never adds required notes or changes grace/cue-note matching. See [loading and source identity](SCORES_AND_STORAGE.md#import-paths-and-source-identity).
-- Compound dynamics (`sfz`, `fp`), pedal, rubato, fermatas and other articulations are outside this feature. Standard changes gain with velocity. Enhanced also selects a different take when a new attack crosses a layer boundary.
+- Compound dynamics (`sfz`, `fp`), pedal, rubato, fermatas and other articulations are outside this feature. Standard changes gain with velocity. Enhanced and Lossless also select a different take when a new attack crosses a layer boundary.
 
 Validation and remaining listening/device acceptance are recorded in [Development](DEVELOPMENT.md#basic-expression-checks) and [TODO](TODO.md).
 
@@ -115,7 +131,7 @@ Open **Scores → Demo Scores → Expressive Playback Demo**. This original CC0 
 
 Explicit starting and ending levels make the ramps unambiguous and much larger than the modest targetless default. There are no articulations within the ramp sections and no sustained melody covering them. Expression off uses velocity 100 and the ordinary gate throughout.
 
-To compare the two pianos, leave expression on and the simple synth off. Replay measures 5–8 at the same volume, first with Standard and then once **Enhanced piano is ready**. Listen for the change in attack and brightness as the repeated C grows louder and then softer.
+To compare pianos, leave expression on and the simple synth off. Replay measures 5–8 at the same volume, first with Standard and then with Enhanced or Lossless once the selected piano is ready. Listen for the change in attack and brightness as the repeated C grows louder and then softer.
 
 Separate successive crescendos without ending dynamics do accumulate the chosen +16 steps, bounded at 124; diminuendos are bounded at 28. Written fixed dynamics reset the level. Replaying, seeking or looping the same passage does not add another increase/decrease: the result is determined by source position. The engine retains this modest default; the demo uses written targets for a clear comparison.
 

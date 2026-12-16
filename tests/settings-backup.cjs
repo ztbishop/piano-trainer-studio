@@ -43,21 +43,48 @@ assert(api.keys.includes(hideBar));
 api.import({version:1, settings:{[hideBar]:true}});
 assert.equal(api.export().settings[hideBar], 'true');
 assert.throws(() => api.import({version:1, settings:{[hideBar]:'sometimes'}}));
-const enhanced = 'pt_enhancedPianoEnabled';
-const readEnhancedOnReload = () => vm.runInContext('AppState.enhancedPianoEnabled', loadState());
-assert.equal(vm.runInContext('AppState.enhancedPianoEnabled', context), false);
-api.import({version:1, settings:{[enhanced]:true}});
-assert.equal(api.export().settings[enhanced], 'true');
-assert.equal(readEnhancedOnReload(), true);
-const beforeInvalidPiano = api.snapshot();
-assert.throws(() => api.import({version:1, settings:{[enhanced]:'sometimes'}}), /expected true or false/);
-assert.equal(api.snapshot(), beforeInvalidPiano);
+const quality = 'pt_pianoQuality', legacy = 'pt_enhancedPianoEnabled';
+const readQualityOnReload = () => vm.runInContext('AppState.pianoQuality', loadState());
+assert.equal(vm.runInContext('AppState.pianoQuality', context), 'standard');
+api.set(legacy, 'true');
+assert.equal(readQualityOnReload(), 'enhanced');
+assert.equal(api.export().settings[quality], 'enhanced');
+assert.equal(api.export().settings[legacy], undefined);
+for (const choice of ['standard', 'enhanced', 'lossless']) {
+    api.set(quality, choice);
+    assert.equal(readQualityOnReload(), choice);
+    const saved = api.export();
+    assert.equal(saved.version, 1);
+    assert.equal(saved.settings[quality], choice);
+    assert.equal(saved.settings[legacy], undefined);
+    api.import(saved);
+    assert.equal(readQualityOnReload(), choice);
+}
+for (const enabled of [true, 'true', false, 'false']) {
+    api.import({version:1, settings:{[legacy]:enabled}});
+    assert.equal(api.get(quality), String(enabled) === 'true' ? 'enhanced' : 'standard');
+    assert.equal(api.get(legacy), null);
+}
+api.import({[legacy]:false, [quality]:'lossless'});
+assert.equal(readQualityOnReload(), 'lossless');
+for (const settings of [{[legacy]:'sometimes'}, {[quality]:'high'}, {[quality]:false}, {[quality]:['standard']}]) {
+    const before = api.snapshot();
+    assert.throws(() => api.import({version:1, settings}), /expected true or false|unsupported choice/);
+    assert.equal(api.snapshot(), before);
+}
+api.set(quality, 'invalid');
+api.set(legacy, 'true');
+assert.equal(readQualityOnReload(), 'standard', 'Malformed quality must not enable extra downloads');
 api.import({version:1, settings:{[hideBar]:true}});
-assert.equal(api.get(enhanced), null, 'Older backups should leave enhanced piano off');
-assert.equal(readEnhancedOnReload(), false);
-api.import({version:1, settings:{[enhanced]:true}});
+assert.equal(api.get(quality), null);
+assert.equal(api.get(legacy), null);
+assert.equal(readQualityOnReload(), 'standard', 'Older backups default to Standard');
+api.set(quality, 'lossless');
+api.set(legacy, 'true');
 vm.runInContext('clearSavedPreferences()', context);
-assert.equal(api.get(enhanced), null, 'Reset must remove the enhanced piano preference');
+assert.equal(api.get(quality), null);
+assert.equal(api.get(legacy), null);
+assert.equal(readQualityOnReload(), 'standard');
 // The shared suite finishes by simulating a persistent storage failure.
 const sharedChecks = runChecks(api);
 console.log('Settings backup validation: '+sharedChecks+' shared and '+(3 + invalid.length)+' hand override checks passed (in-memory stores only).');

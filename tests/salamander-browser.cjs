@@ -41,19 +41,19 @@ async function main() {
             return route.continue();
         });
         const el = id => page.locator('#' + id);
-        const toggle = el('check-enhanced-piano');
+        const toggle = el('piano-quality');
         const state = value => page.waitForFunction(s => pianoSampler.status.state === s, value);
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
         await el('btn-audio').click();
         await el('playback-sound').locator('summary').click();
-        assert.equal(await toggle.isChecked(), false);
+        assert.equal(await toggle.inputValue(), 'standard');
         await page.evaluate(() => ensureLiveAudioReady());
         assert.equal(files.length, 0, 'The default instrument never requests the extra files');
 
         let unblock;
         block = new Promise(resolve => { unblock = resolve; });
-        await toggle.check();
+        await toggle.selectOption('enhanced');
         await state('loading');
         assert(await page.evaluate(() => {
             pressVirtualPointer(1, 60);
@@ -61,18 +61,18 @@ async function main() {
             releaseVirtualPointer(1);
             return standard;
         }));
-        await toggle.uncheck();
+        await toggle.selectOption('standard');
         unblock();
         block = null;
         await state('off');
         broken = true;
-        await toggle.check();
+        await toggle.selectOption('enhanced');
         await state('error');
-        assert(await el('retry-enhanced-piano').isVisible());
-        assert(await page.evaluate(() => !pianoSampler.enhancedReady && pianoSampler.loaded));
+        assert(await el('piano-quality-action').isVisible());
+        assert(await page.evaluate(() => !pianoSampler.layeredReady && pianoSampler.loaded));
         broken = false;
         files.length = 0;
-        await el('retry-enhanced-piano').click();
+        await el('piano-quality-action').click();
         await state('ready');
         assert.equal(new Set(files).size, 120);
         assert.equal(files.length, 120);
@@ -161,7 +161,7 @@ async function main() {
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
         await state('ready');
-        assert(await toggle.isChecked());
+        assert.equal(await toggle.inputValue(), 'enhanced');
         await el('welcome-demo').click();
         await page.getByText('Expressive Playback Demo', {exact:true}).first().click();
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads);
@@ -180,21 +180,25 @@ async function main() {
         await page.waitForFunction(() => new Set(scoreLayers).size === 4);
         let resume;
         holdStandard = new Promise(resolve => { resume = resolve; });
-        await toggle.evaluate(control => control.click());
+        await toggle.evaluate(control => {
+            control.value = 'standard';
+            control.dispatchEvent(new Event('change', { bubbles: true }));
+        });
         const count = await page.evaluate(() => scoreLayers.length);
         await page.waitForFunction(previous => scoreLayers.length > previous, count);
-        assert(await page.evaluate(() => pianoSampler.enhancedReady && !scoreLayers.includes(-1)));
+        assert(await page.evaluate(() => pianoSampler.layeredReady && !scoreLayers.includes(-1)));
         await page.evaluate(() => {
             window.outgoingLayers = pianoSampler.layers.slice();
-            pressVirtualPointer(3, 72);
+            // The demo repeatedly retriggers C5. Hold an independent bass key.
+            pressVirtualPointer(3, 45);
         });
         resume();
         holdStandard = null;
         await state('off');
         assert(await page.evaluate(() => {
-            const held = pianoSampler.retired.has(pianoSampler.voices.get('C5')?.sampler);
+            const held = pianoSampler.retired.has(pianoSampler.voices.get('A2')?.sampler);
             releaseVirtualPointer(3);
-            return held && !pianoSampler.voices.has('C5');
+            return held && !pianoSampler.voices.has('A2');
         }), 'A key held across a piano switch releases on its original sampler');
         await page.waitForFunction(() => scoreLayers.includes(-1));
         await el('btn-play').click();

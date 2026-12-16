@@ -15,3 +15,9 @@ The application ships with the files. These steps are only for rebuilding them.
 3. From the trainer root, run `python tools/build-salamander.py "path/to/SalamanderGrandPiano" --out "path/to/preview"`. Check the printed size, decoded memory and attack levels. Omit `--out` to rebuild the bundled MP3s. Encoder builds can differ across platforms.
 
 The [builder](../../../tools/build-salamander.py) decodes and checks every output. See [listening and browser checks](../../../docs/DEVELOPMENT.md#enhanced-piano-checks).
+
+## Lossless desktop piano
+
+The eight-layer option uses the same [Salamander Grand Piano V3 by Alexander Holm](https://sfzinstruments.github.io/pianos/salamander/) and [CC BY 3.0 license](LICENSE). The [source folder](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404/Samples) contains the recordings from kinwie's SFZ Instruments edition. The trainer requests takes 1, 3, 5, 7, 9, 11, 13 and 15 for each of the same 30 roots. GitHub serves the original FLAC files separately. The browser stores them unchanged. Playback adjusts the start and gain in memory, including a one-millisecond entrance ramp. It preserves the stereo channels, 48 kHz sample rate and natural tails.
+
+To reproduce the [manifest](../salamander-lossless.json), use the same checkout and environment as above with Python 3.10 or later. Run `python tools/build-lossless-manifest.py "path/to/SalamanderGrandPiano" --out "path/to/preview.json"`. The [generator](../../../tools/build-lossless-manifest.py) checks the combined digest of the source set before writing. The browser uses the SHA-256 and size of each file to check downloads. Changing upstream versions requires rechecking the source, file list, level matching, cache name and attribution.

@@ -349,28 +349,61 @@ document.getElementById('display-layout').addEventListener('change', updateLayou
 
 function updatePlaybackSoundSummary() {
     const synth = document.getElementById('check-low-latency-playback').checked && !document.getElementById('mode-wait').checked;
-    const pianoState = document.getElementById('enhanced-piano-status').dataset.state;
-    const piano = { loading: 'Piano · Loading…', ready: 'Enhanced piano', error: 'Standard piano' }[pianoState] || 'Piano';
+    const status = document.getElementById('piano-quality-status');
+    const piano = { enhanced: 'Enhanced piano', lossless: 'Lossless piano' }[status.dataset.active] || 'Piano';
     const sound = synth ? 'Simple synth' : piano;
     const text = document.getElementById('check-expressive-playback').checked ? sound + ' · Expressive' : sound;
     const label = document.getElementById('playback-sound-summary');
     if (label.textContent !== text) label.textContent = text;
 }
 
-function updateEnhancedPianoStatus({ state, loaded, total }) {
-    const status = document.getElementById('enhanced-piano-status');
-    // Limit live-region announcements while individual recordings finish loading.
-    const percent = total ? Math.floor(loaded * 10 / total) * 10 : 0;
+function updatePianoQualityStatus({ state, quality, active, loaded, total, saved, message }) {
+    const status = document.getElementById('piano-quality-status');
+    // Keep progress announcements brief. The selection can differ from the
+    // sound that's playing until the download and decoding have finished.
+    const count = state === 'downloading' ? saved : loaded;
+    const percent = Math.floor(count * 10 / total) * 10;
+    const lossless = quality === 'lossless';
+    const current = { standard: 'Standard', enhanced: 'Enhanced', lossless: 'Lossless' }[active];
+    const label = lossless ? 'Lossless' : 'Enhanced';
+    const fallback = current + ' is still active.';
     const text = {
-        loading: `Loading enhanced piano (${percent}%). You can keep playing with the standard piano.`,
-        ready: 'Enhanced piano is ready.',
-        error: 'Enhanced piano could not load. The standard piano is still available.'
+        checking: 'Checking this browser for saved recordings…',
+        available: (saved ? saved + ' of ' + total + ' recordings saved. ' : '') + fallback,
+        downloading: 'Downloading recordings (' + percent + '%). ' + fallback,
+        loading: 'Loading ' + label + ' piano (' + percent + '%). ' + fallback,
+        ready: label + ' piano is ready.',
+        error: (message || 'Could not load the ' + label + ' piano.') + ' ' + fallback
     }[state] || '';
-    if (status.dataset.state === state && status.textContent === text) return;
+    if (status.dataset.quality === quality && status.dataset.state === state &&
+        status.dataset.active === active && status.textContent === text) return;
+
+    const standardSize = PIANO_SAMPLE_EXTENSION === 'ogg' ? '6.6' : '1.9';
+    const standardRam = Math.round(Tone.getContext().sampleRate * 422.42 * 8 / 2 ** 20);
+    const size = {
+        standard: standardSize + ' MiB download · ~' + standardRam + ' MiB RAM',
+        enhanced: '11.1 MiB download · ~189 MiB RAM',
+        lossless: '344 MiB ' + (saved === total ? 'saved' : 'download') + ' · ~1.2 GiB RAM'
+    }[quality];
+    document.getElementById('piano-quality-size').textContent = size;
+    document.getElementById('piano-quality-note').textContent = {
+        standard: 'Play softly or firmly to change the volume.',
+        enhanced: 'Four recorded levels change both tone and volume as you play.',
+        lossless: 'Full-length 48 kHz stereo recordings from GitHub. Download once per browser for offline use.'
+    }[quality];
+
+    status.dataset.quality = quality;
+    status.dataset.active = active;
     status.dataset.state = state;
     status.hidden = state === 'off';
     status.textContent = text;
-    document.getElementById('retry-enhanced-piano').hidden = state !== 'error';
+    const action = document.getElementById('piano-quality-action');
+    const remove = document.getElementById('remove-piano-download');
+    action.hidden = !['available', 'downloading', 'error'].includes(state);
+    action.textContent = state === 'downloading' ? 'Cancel download' : !lossless || saved === total ? 'Retry' :
+        (saved ? 'Resume download' : 'Download piano');
+    remove.hidden = !lossless || !saved || !['available', 'ready', 'error'].includes(state);
+    document.getElementById('piano-quality-actions').hidden = action.hidden && remove.hidden;
     updatePlaybackSoundSummary();
 }
 

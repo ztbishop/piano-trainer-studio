@@ -76,7 +76,7 @@ The [historical geometry comparison](../tests/staff-geometry-comparison-browser.
 
 **Keep playback constant during the comparison.** [Standard OSMD 3 has no audio player](https://opensheetmusicdisplay.org/compare/). The [sponsor edition](https://opensheetmusicdisplay.org/docs/faq/) uses SoundFont samples by default and currently omits pedal playback. Verify that parsed dynamics, source hairpins, accents and staccato still produce the same [velocities and durations](MIDI_AUDIO_LED.md#optional-expressive-score-playback) through App Audio and MIDI Out.
 
-For a separate listening study, the Standard Salamander piano varies gain with velocity. Keep [Enhanced piano](MIDI_AUDIO_LED.md#enhanced-piano) off during renderer comparisons and audition it separately. Compare the [Expressive Playback Demo](MIDI_AUDIO_LED.md#expression-comparison-demo) through App Audio and a velocity-layered MIDI piano at matched listening levels. Measures 5–8 repeat one pitch from soft to loud and back. This isolates the instrument's response while keeping the trainer's timing and expression decisions fixed.
+For a separate listening study, the Standard Salamander piano varies gain with velocity. Keep [Piano quality](MIDI_AUDIO_LED.md#piano-quality) on Standard during renderer comparisons and audition other pianos separately. Compare the [Expressive Playback Demo](MIDI_AUDIO_LED.md#expression-comparison-demo) through App Audio and a velocity-layered MIDI piano at matched listening levels. Measures 5–8 repeat one pitch from soft to loud and back. This isolates the instrument's response while keeping the trainer's timing and expression decisions fixed.
 
 ### 3. Compare direct notehead placement
 

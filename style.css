@@ -5670,6 +5670,18 @@ details.menu-section > summary {
 #trainer-midiout-card.is-disabled :is(.routing-card-title,.routing-card-subtitle) { color: var(--menu-muted); opacity: 1; }
 #fs-audio-popup #playback-sound { margin-top: 12px; }
 #playback-sound .practice-inline-note { color: var(--menu-muted); opacity: 1; }
+#playback-sound .piano-quality-row,
+#piano-quality-actions:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+#playback-sound .piano-quality-row label { margin: 0; font-weight: 600; }
+#playback-sound #piano-quality { min-height: 38px; width: auto; max-width: 100%; }
+#playback-sound #piano-quality-size { font-variant-numeric: tabular-nums; }
+#playback-sound #piano-quality-action { background: #156593; color: white; }
+#playback-sound #piano-quality-actions button { padding: 7px 12px; min-height: 38px; }
 #fs-tempo-popup #metronome-options .tempo-row { display: flex; flex-wrap: wrap; gap: 0 10px; }
 #metronome-options .tempo-row-spacer { display: none; }
 #fs-tempo-popup #metronome-options label { min-height: 40px !important; margin: 0 !important; }
