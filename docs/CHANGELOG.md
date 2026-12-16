@@ -1,5 +1,11 @@
 # Change history and future update records
 
+## December 16, 2026 — Piano Trainer Studio v1.63
+
+Integrated `codex/osmd3` through `aad0ea4` into `main`. The [renderer and feedback review](OSMD3_RESULTS.md#decisions-and-next-checks) records the move to OSMD 3.0.0, indexed noteheads with the previous fallback, tempo along the played route, hidden rest handling, single early credit and queued input in Wait and Follow. The trainer retains its clock, grading positions and step cursor.
+
+The [stable release notes](RELEASE_NOTES.md) cover changes since v1.61 and v1.62-rc.1. Updated the manifest, embedded fallback, script revision and [hosting test](../tests/hosting-paths.cjs). See the [upgrade checks](DEVELOPMENT.md#release-rehearsal) and [remaining device checks](RELEASE_CHECKLIST.md).
+
 ## December 16, 2026 — Queued MIDI in Wait and Follow on codex/osmd3
 
 Wait and Follow can now finish a due transition before grading the next timestamped MIDI attack. Follow accounts for delayed delivery and chords already complete at opening. The trainer keeps its existing late-player threshold and loop holds. [Tests and remaining limits](OSMD3_RESULTS.md#queued-input-in-wait-and-follow)

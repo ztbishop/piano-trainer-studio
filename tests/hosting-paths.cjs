@@ -19,7 +19,8 @@ const vendors = ['assets/js/Tone.js', 'assets/js/opensheetmusicdisplay.min.js'];
 const app = [
     'storage', 'trainer-state', 'transpose/transpose-engine', 'transpose/transpose-ui',
     'toolbar-ui', 'content-fingerprint', 'library-pdf', 'score-library', 'scores-ui', 'led', 'midi',
-    'gpx-pickup', 'midi-import', 'score-ties', 'score-ornaments', 'feedback-engine', 'feedback-debug', 'trainer-timing',
+    'gpx-pickup', 'midi-import', 'score-ties', 'score-tempo', 'score-rests', 'score-ornaments',
+    'feedback-engine', 'feedback-debug', 'trainer-timing',
     'hand-assignment', 'hand-preview-notes', 'hand-preview', 'instrument-visibility', 'score-expression-source', 'score-expression', 'speed-trainer',
     'practice-history', 'practice-transfer', 'salamander-piano', 'trainer-core', 'numeric-controls', 'appearance', 'practice-ui'
 ].map(name => 'js/' + name + '.js');

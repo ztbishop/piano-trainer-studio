@@ -6,7 +6,7 @@ This inventory covers the local libraries, samples and starter scores shipped wi
 
 | Component | Loaded by the trainer | Source and local changes |
 | --- | --- | --- |
-| OpenSheetMusicDisplay 3.0.0, including VexFlow, experimental | [index.html](../index.html) loads `assets/js/opensheetmusicdisplay.min.js` for engraving. [Check native rest handling before upgrading](DEVELOPMENT.md#oversized-rest-investigation). | Unmodified `build/opensheetmusicdisplay.min.js` from [npm](https://registry.npmjs.org/opensheetmusicdisplay/-/opensheetmusicdisplay-3.0.0.tgz). [BSD 3-Clause and component notices](../assets/js/opensheetmusicdisplay.min.js.LICENSE.txt). |
+| OpenSheetMusicDisplay 3.0.0, including VexFlow | [index.html](../index.html) loads `assets/js/opensheetmusicdisplay.min.js` for engraving. [Check native rest handling before upgrading](DEVELOPMENT.md#oversized-rest-investigation). | Unmodified `build/opensheetmusicdisplay.min.js` from [npm](https://registry.npmjs.org/opensheetmusicdisplay/-/opensheetmusicdisplay-3.0.0.tgz). [BSD 3-Clause and component notices](../assets/js/opensheetmusicdisplay.min.js.LICENSE.txt). |
 | Tone.js 14.8.49 | [index.html](../index.html) loads `assets/js/Tone.js` for audio | Exact `build/Tone.js` from [tone](https://registry.npmjs.org/tone/-/tone-14.8.49.tgz). The [banner notice](../assets/js/Tone.js.LICENSE.txt) and [MIT license](../assets/js/Tone.js.LICENSE.md) come from the same package. |
 | webmscore 1.2.1 | [Score import](../js/midi-import.js) loads `assets/vendor/webmscore/1.2.1/webmscore.js` on demand | Entire [npm package](https://registry.npmjs.org/webmscore/-/webmscore-1.2.1.tgz), including JavaScript sources. [GPLv3](../assets/vendor/webmscore/LICENSE.GPL) · [Component notices and corresponding source](../assets/vendor/webmscore/SOURCE.md) |
 | PDF.js 6.5.438 | [PDF reader](../js/pdf-companion.js), [score images](../js/score-images.js) and [desktop analysis](../js/pdf-desktop-analysis.js) | All 205 retained files match [pdfjs-dist](https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz). [Source note](../assets/vendor/pdfjs/SOURCE.md) and [Apache 2.0 license](../assets/vendor/pdfjs/LICENSE). Keep the 12 additional notices in `cmaps`, `iccs`, `standard_fonts` and `wasm`. |
@@ -18,11 +18,11 @@ The [PDF implementation credits](COMPANION_PDF.md#implementation-and-credits) co
 
 ## Engraving notices
 
-On `codex/osmd3`, npm 3.0.0 passed registry integrity verification (`sha512-aGQUsU2MGEXySz26DlWqAM11U7qdzp8aAZDRt5PJ9LI/793jb81ZPRNDmrybwECYfRnjE7s/I7HqsW4WjbhkBg==`). The [official release](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/3.0.0) adds only the 54-byte source-map comment. The [package](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/package.json) uses OSMD's patched VexFlow based on 1.2.93. The local notice includes OSMD's package license, the generated JSZip 3.10.2 banner and retained component notices. The prior loglevel notice is retained for the archived builds. No third-party library was rebuilt or patched here. See [results and rollback](OSMD3_RESULTS.md).
+The OSMD 3.0.0 npm package used in v1.63 passed registry integrity verification during the upgrade (`sha512-aGQUsU2MGEXySz26DlWqAM11U7qdzp8aAZDRt5PJ9LI/793jb81ZPRNDmrybwECYfRnjE7s/I7HqsW4WjbhkBg==`). The [official release](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/tag/3.0.0) adds only the 54-byte source-map comment. The [package](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/blob/3.0.0/package.json) uses OSMD's patched VexFlow based on 1.2.93. The local notice includes OSMD's package license, the generated JSZip 3.10.2 banner and retained component notices. The prior loglevel notice is retained for the archived builds. No third-party library was rebuilt or patched here. The trainer handles [oversized hidden rests](../js/score-rests.js) through OSMD's `onXMLRead` hook. See [results and rollback](OSMD3_RESULTS.md).
 
-### Release control
+### Archived OSMD 1.9.7
 
-The OSMD banner names `opensheetmusicdisplay.min.js.LICENSE.txt`. Neither the 1.9.7 release assets nor the [npm package](https://registry.npmjs.org/opensheetmusicdisplay/-/opensheetmusicdisplay-1.9.7.tgz) supplied that generated file. Piano Trainer assembles the [local notice](../assets/js/opensheetmusicdisplay.min.js.LICENSE.txt) from OSMD's package license, the JSZip banner and copyright credits in the [release source map](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/download/1.9.7/opensheetmusicdisplay.min.js.map), and the following upstream licenses.
+The OSMD banner names `opensheetmusicdisplay.min.js.LICENSE.txt`. Neither the 1.9.7 release assets nor the [npm package](https://registry.npmjs.org/opensheetmusicdisplay/-/opensheetmusicdisplay-1.9.7.tgz) supplied that generated file. For 1.9.7, Piano Trainer assembled its notice from OSMD's package license, the JSZip banner and copyright credits in the [release source map](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/releases/download/1.9.7/opensheetmusicdisplay.min.js.map), and the following upstream licenses.
 
 - OSMD pins [VexFlow 1.2.93](https://registry.npmjs.org/vexflow/-/vexflow-1.2.93.tgz). Its bundled sources differ from standalone VexFlow. Those differences are already in OSMD's published build.
 - The mapped sources match [loglevel 1.9.2](https://registry.npmjs.org/loglevel/-/loglevel-1.9.2.tgz), [typescript-collections 1.3.3](https://registry.npmjs.org/typescript-collections/-/typescript-collections-1.3.3.tgz) and [JSZip 3.10.1](https://registry.npmjs.org/jszip/-/jszip-3.10.1.tgz) after normalizing line endings and source map references.
@@ -65,9 +65,9 @@ When updating, verify each npm tarball against the registry's `dist.integrity` S
 
 | File or reference | SHA-256 |
 | --- | --- |
-| Experimental npm OSMD 3.0.0 | `919b33bdc0e8142dec5f5d1c596535ed654a04447bc9c609f195c5907ddd5454` |
+| Bundled npm OSMD 3.0.0 | `919b33bdc0e8142dec5f5d1c596535ed654a04447bc9c609f195c5907ddd5454` |
 | GitHub OSMD 3.0.0 | `3243eec54a0798c0d848ed2344082ec1c74a4bdb076bbbb9a195aeb1c6404ebd` |
-| Release control OSMD 1.9.7 | `8106ef86933153c333e3e8f223b8356a9a26b24579ca6e806f0b9fc951678907` |
+| Archived GitHub OSMD 1.9.7 | `8106ef86933153c333e3e8f223b8356a9a26b24579ca6e806f0b9fc951678907` |
 | npm OSMD 1.9.7 | `f36574f6232fca6a3b534bffc9e54aa01dccc9484859fde552ca41cf22d632cd` |
 | Tone.js | `1261cdd3331d826237e7b0b954b5ed7d2381c8df4331d2018acea8c7a64a9a7b` |
 | webmscore 1.2.1 webmscore.js | `145877cffcc6490d56a21db7e080127fa748a6b67d3113703ecef8c15ec02d1d` |

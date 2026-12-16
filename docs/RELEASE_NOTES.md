@@ -1,18 +1,25 @@
-# Piano Trainer Studio v1.62-rc.1
+# Piano Trainer Studio v1.63
 
-**Release candidate for testing.** Try a more responsive piano sound, practice with a printed edition beside your digital score, and save loops and hand assignments with your music. [v1.61](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.61) remains the stable download.
+**Piano Trainer Studio v1.63** brings more precise note feedback, better handling of written tempo changes and a more expressive piano sound. You can also practice beside a printed edition, correct hand assignments and hide the toolbar while you play.
 
-[Download the v1.62-rc.1 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.62-rc.1.zip) · [Converter sources, build instructions and notices](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/assets/vendor/webmscore/SOURCE.md) · [Piano recordings and credits](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/assets/audio/salamander-studio/SOURCE.md)
+[Open the trainer](https://pianotrainerstudio.com/) · [Download the v1.63 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.63.zip) · [Converter sources, build instructions and notices](https://github.com/ztbishop/piano-trainer-studio/blob/v1.63/assets/vendor/webmscore/SOURCE.md) · [Piano recordings and credits](https://github.com/ztbishop/piano-trainer-studio/blob/v1.63/assets/audio/salamander-studio/SOURCE.md)
+
+## What changed since v1.62-rc.1
+
+- The new OpenSheetMusicDisplay 3.0.0 renderer lets the trainer place feedback directly on individual noteheads. This reduces the chance of coloring a dot or accidental. When a notehead is unavailable, the trainer falls back to the previous placement method.
+- Realtime follows tempo markings through repeats and alternate endings while keeping your speed controls and the note-by-note cursor. A correction for long hidden rests keeps the bass aligned in passages such as measure 44 of Mozart’s Fantasy in D minor, K. 397.
+- In **Wait for Me**, the metronome keeps a steady beat at the selected tempo even if you stop playing. Wait for Me and Follow Me handle closely spaced MIDI notes more reliably when the browser is busy.
+- An early press can no longer earn credit twice for separate attacks. When both hands share one piano key at the same instant, one press still covers both notes.
 
 ## Before updating
 
 Open the trainer where your songs are saved. Download **Scores → Library backup & restore → Backup Library** and **Settings → Settings backup & restore → Backup All Settings**. In v1.61, look for **Library tools** under Scores and **Advanced** in Settings. Keep both files outside the app folder.
 
-For local practice, install [Node.js LTS](https://nodejs.org/en), extract the ZIP into its own folder and run **Piano Trainer - Desktop** from the Windows or Mac Launchers folder. Check **Settings → About** for **1.62-rc.1**. To try the candidate separately, use a different browser profile.
+For local practice, install [Node.js LTS](https://nodejs.org/en), extract the ZIP into its own folder and run **Piano Trainer - Desktop** from the Windows or Mac Launchers folder. Check **Settings → About** for **1.63**.
 
 To keep using your library, use the same browser profile and address. The desktop address is still `http://127.0.0.1:5500/`. If the library looks empty, check the address and port first. **Do not clear site data.** To move your data, use **Import Library (Merge)** and **Import Settings**. Importing settings replaces preferences and reloads the app.
 
-## Hear the new pianos
+## Hear the layered Salamander piano
 
 Open **Audio / Routing → Playback sound → Piano quality**. Play the same key softly and firmly, or listen to measures 5–8 of the **Expressive Playback Demo**.
 
@@ -34,7 +41,7 @@ Studio and Concert need additional free memory for the browser and score. Check 
 - Start a demo from the welcome screen or drop in a score. On a small screen, **⋯ More** holds the tools that do not fit. Try hiding the toolbar during playback and tap the floating **Pause** to bring it back.
 - Use **Practice → Hand assignment → Preview/Edit** to see which hand plays each note. Follow a voice across staves, make exceptions for a measure or a single note, or use **Reset hands** to start over.
 - Save a loop with each score. Finish a MIDI attempt to see your results and review difficult measures. Your library backup now carries saved loops, hand edits and recent practice history. Folder exports leave out history.
-- The metronome keeps ticking through long notes and rests. Looping the final measure now restarts on time after a short last note or rest. You can set separate count-ins for Play, Resume and loops. A note shared by both hands at the same instant needs one key press.
+- The metronome keeps ticking through long notes and rests. Looping the final measure now restarts on time after a short last note or rest. You can set separate count-ins for Play, Resume and loops.
 
 ## Practice with a printed edition
 
@@ -53,8 +60,8 @@ Studio and Concert need additional free memory for the browser and score. Check 
 
 ## Known limitations
 
-Practice data stays in this browser on this device. File conversion and scanned note detection can miss details. MusicXML or MXL remains the best starting point. Zooming a dense score can briefly interrupt practice. A small number of feedback markers on ornamented notes can land beside the notehead. Report a score issue with the edition, measure, practice mode and steps to reproduce.
+Practice data stays in this browser on this device. File conversion and scanned note detection can miss details. MusicXML or MXL remains the best starting point. Zooming a dense score can briefly interrupt practice. Unusual ornaments and complex repeats may still need review. If a marker lands off a note or the tempo sounds wrong, please include the edition, measure, practice mode and steps to reproduce.
 
 Feedback on long sessions, MIDI response, Mac launchers, tablet playback and LED strips is especially useful. Please include your device, browser, piano quality and any steps that reproduce the issue.
 
-[Player guide](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/README.md) · [LED setup](https://github.com/ztbishop/piano-trainer-studio/blob/v1.62-rc.1/docs/LED-Setup.md) · [Report a problem](https://github.com/ztbishop/piano-trainer-studio/issues)
+[Player guide](https://github.com/ztbishop/piano-trainer-studio/blob/v1.63/README.md) · [LED setup](https://github.com/ztbishop/piano-trainer-studio/blob/v1.63/docs/LED-Setup.md) · [Report a problem](https://github.com/ztbishop/piano-trainer-studio/issues)

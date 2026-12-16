@@ -13,12 +13,12 @@ The October 20, 2026 review used local revision `b40e412` (application version 1
 | Assess which Audiveris workflows Guitar Trainer can reuse | [Audiveris handoff, menus, commits and regression cases](AUDIVERIS_GUITAR_HANDOFF.md) |
 | Change menu sliders, numeric buttons, layout, or their setting handlers | [Menu numeric controls](UI_CONTROLS.md) |
 | Run locally, test, prepare an update | [Development](DEVELOPMENT.md) |
-| Test the release candidate | [Checklist](RELEASE_CHECKLIST.md) · [v1.62-rc.1 notes](RELEASE_NOTES.md) · [Bundled software and notices](VENDOR_INVENTORY.md) |
+| Check the stable release | [Checklist](RELEASE_CHECKLIST.md) · [v1.63 notes](RELEASE_NOTES.md) · [Bundled software and notices](VENDOR_INVENTORY.md) |
 | Find requested enhancements, outstanding fixes, and investigations | [To-do list](TODO.md) |
 | Change modes, grading, repeats, loops, early input, or metronome timing | [Practice engine](PRACTICE_ENGINE.md) |
 | Change import, library, backups, preferences, or hand assignment | [Scores and storage](SCORES_AND_STORAGE.md) |
 | Diagnose feedback placement, resize, MusicXML, or transpose | [Rendering and transpose](RENDERING_AND_TRANSPOSE.md) |
-| Resume the post-release feedback and OSMD investigation | [Plan, protected cases and comparison runs](FEEDBACK_AND_OSMD_PLAN.md) |
+| Review the OSMD 3 upgrade or test a future renderer | [Results and outstanding checks](OSMD3_RESULTS.md) · [Plan and protected cases](FEEDBACK_AND_OSMD_PLAN.md) |
 | Change MIDI, audio routing, virtual input, keyboard range, or WLED | [MIDI, audio, and LEDs](MIDI_AUDIO_LED.md) |
 | See reproduced issues and recommended follow-up work | [October 20 code review](CODE_REVIEW_2026-10-20.md) |
 | Understand available history and record future meaningful changes | [Change history](CHANGELOG.md) |

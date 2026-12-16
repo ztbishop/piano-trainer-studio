@@ -1,6 +1,6 @@
 # Feedback placement and OSMD investigation
 
-**Started on `codex/osmd3` after v1.62-rc.1.** Read the [experiment record](OSMD3_RESULTS.md) for build identities, measurements, decisions and the next check. Track progress in the [to-do list](TODO.md#after-the-next-release). Keep the website, main, release listings and application version unchanged.
+**Adopted on `main` for v1.63.** The [evaluation record](OSMD3_RESULTS.md#decisions-and-next-checks) covers the separate decisions to use OSMD 3.0.0 and [indexed marker placement](RENDERING_AND_TRANSPOSE.md#coordinate-and-identity-conventions) with the original matching and fallback positions. Use the protected cases below for regression checks. Track outstanding work in the [to-do list](TODO.md#after-the-next-release).
 
 The aim is to put feedback for each written note on its printed head and catch mistakes across a whole score without requiring a player to reproduce each one on a MIDI piano. Keep the current engraving, feedback appearance, scoring and playback behavior as the reference.
 
@@ -54,13 +54,15 @@ Record the intended interval, actual target opening, cursor update, scheduled au
 
 ## Work in four stages
 
+These were the original investigation steps on `codex/osmd3` after v1.62-rc.1. For a new comparison, use the [recorded builds](OSMD3_RESULTS.md#builds-and-method) and [reproduction instructions](OSMD3_RESULTS.md#reproduce).
+
 ### 1. Establish the baseline and automate inspection
 
 At planning time `6e789bc` loads bundled OSMD 1.9.7. Recheck the release checkout, [project safeguards](../AGENTS.md) and [local setup](DEVELOPMENT.md#run-with-vs-code-live-server). Use disposable browser profiles, original MXL bytes and the same inputs for each run.
 
 Start with [feedback comparison](diagnostics/feedback-comparison.html), [resize geometry](diagnostics/resize-geometry.html), the [notehead fixture](diagnostics/fixtures/feedback-noteheads.musicxml) and the bundled scores. Add small redistributable cases for the failures above. When available, repeat Mozart K.397 measures 53–56 and 69 and Chopin Op. 9 No. 2 measures 8, 14 and 16 with the original editions.
 
-Extend the isolated diagnostic to walk every eligible source note. Today its comparison loop skips missing heads or indexes. Count those explicitly. Retain the [Debug overlay and bounded traces](RENDERING_AND_TRANSPOSE.md#observational-notehead-comparison) for individual cases. Keep diagnostics independent of production matching and cache writes.
+The [whole-score scanner](OSMD3_RESULTS.md#whole-score-comparison) now walks eligible source notes and counts missing heads or indexes explicitly. Retain the [Debug overlay and bounded traces](RENDERING_AND_TRANSPOSE.md#observational-notehead-comparison) for individual cases. Keep diagnostics independent of production matching and cache writes.
 
 For each discrepancy save the score and edition, measure and visit, staff, voice, pitch, chord index, layout, zoom, both centers, signed offsets, fallback reason and a small annotated view. Report totals for eligible, compared, unavailable and excluded notes. Review disagreements and a sample of agreements against independently marked heads. Distinguish a wrong head, a correct center with marker overlap, stale coordinates and an unavailable mapping. A one-unit difference is a review prompt.
 
@@ -78,7 +80,7 @@ For a separate listening study, the Standard Salamander piano varies gain with v
 
 ### 3. Compare direct notehead placement
 
-The [production resolver](../js/feedback-engine.js) matches the exact source note, then ranks SVG shapes using position, size and appearance. Both [Debug](../js/feedback-debug.js) and [hand preview](../js/hand-preview-notes.js) already use indexed heads on 1.9.7. This experiment can proceed even if the upgrade is deferred.
+The [original resolver](../js/feedback-engine.js) matches the exact source note, then ranks SVG shapes using position, size and appearance. Both [Debug](../js/feedback-debug.js) and [hand preview](../js/hand-preview-notes.js) already used indexed heads on 1.9.7. The [indexed marker trial](OSMD3_RESULTS.md#indexed-marker-trial) held the renderer constant to isolate changes in placement.
 
 Compare both methods on the same engraving while the existing method drives practice. Start with `graphicalNote.getNoteheadSVGs()[graphicalNote.vfnoteIndex]`. Validate source identity, VexFlow chord index, head count, visibility, bounds and transform before converting the individual head center into the established SVG coordinates. Support both grouped and single-path heads. Preserve the cache, separate overlay and existing guarded fallback when identification fails.
 

@@ -6,7 +6,7 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## Updating webmscore
 
-Use `node tools/check-webmscore.cjs` from the project root with Node 18 or later. It compares the converter used by the importer with the npm latest tag and checks the local files are present. It runs only when requested, makes one registry request and writes nothing. On December 15, 2026 both versions were 1.2.1.
+Use `node tools/check-webmscore.cjs` from the project root with Node 18 or later. It compares the converter used by the importer with the npm latest tag and checks the local files are present. It runs only when requested, makes one registry request and writes nothing. On December 16, 2026 both versions were 1.2.1 and the ten source archive checksums matched.
 
 1. Review the tagged core license and changelog, JavaScript wrapper, third-party terms, source downloads and build inputs. The npm license field alone does not specify a GPL version. Check [source and notice requirements](VENDOR_INVENTORY.md#webmscore-sources).
 2. Verify the npm tarball against the registry’s SHA-512, extract the complete package into a fresh version directory and update `js/midi-import.js` to use its local `webmscore.js`. A new directory keeps the loader, WASM, data and memory files together across cached upgrades. Preserve upstream bytes in Git. Remove superseded packages from the distribution.
@@ -17,7 +17,19 @@ Use `node tools/check-webmscore.cjs` from the project root with Node 18 or later
 
 ## Release rehearsal
 
-December 15, 2026. [Owner checklist](RELEASE_CHECKLIST.md) · [v1.62-rc.1 notes](RELEASE_NOTES.md) · [Packaging and unresolved distribution questions](VENDOR_INVENTORY.md#release-review)
+[Owner checklist](RELEASE_CHECKLIST.md) · [Release notes](RELEASE_NOTES.md) · [Packaging and unresolved distribution questions](VENDOR_INVENTORY.md#release-review)
+
+**v1.63.** `main` now uses the [unmodified OSMD 3.0.0 bundle](VENDOR_INVENTORY.md#engraving-notices). For the final build, rehearse upgrades from both v1.61 and v1.62-rc.1. Verify the page loads the new renderer and matching trainer scripts from a warm cache. Repeat the [feedback](#feedback-comparison-checks), [tempo](#metronome-timing), [rest](#oversized-rest-investigation), [same-pitch](#same-pitch-comparison) and [queued MIDI](OSMD3_RESULTS.md#queued-input-in-wait-and-follow) checks. The [OSMD comparison results](OSMD3_RESULTS.md) identify the exact builds tested.
+
+### December 16 checks for v1.63
+
+Chrome reopened the score, hand edits, PDF and markings, routing and calibration after upgrading from both v1.61 and v1.62-rc.1. Each pair of backups also restored in a fresh profile. Use the [upgrade test](../tests/release-upgrade-browser.cjs) below for v1.61. For the second pass, set `PT_OSMD_UPGRADE=1` and pass the extracted v1.62-rc.1 folder first. Remove that override afterward. The second pass checks the switch from 1.9.7 to 3.0.0.
+
+All 26 Node suites passed, including the [startup order](../tests/hosting-paths.cjs) with `score-tempo.js` and `score-rests.js`. Isolated Chrome checks covered indexed placement and fallback, unisons and early credit, queued Wait and Follow input, both repeat timings, tempo steps and the independent Wait click.
+
+The [private Mozart replay](../tests/osmd-midi-score-browser.cjs) matched all 1,099 steps and 1,610 correct presses with no wrong notes. The [passage check](../tests/osmd-passage-browser.cjs) covered printed measures 30, 34, 44, 53–56, 60 and 69. It flagged zero of 199 sources in each layout and recovered all 447 beam paths after resize and zoom. [Backup, transposition, reset and reopen](../tests/osmd-rest-roundtrip-browser.cjs) passed for the MXL and a synthetic score. The [four known rest length differences](OSMD3_RESULTS.md#hidden-rest-timing-in-practice) remain documented. These checks used simulated input and muted sound. See the [device checklist](RELEASE_CHECKLIST.md).
+
+### December 15 rehearsal for v1.62-rc.1
 
 **Returning users.** Extract an archive of tag `v1.61` (commit `3b9bf0a`) outside the app. Run [`node tests/release-upgrade-browser.cjs "path to v1.61" "path to candidate"`](../tests/release-upgrade-browser.cjs) with Playwright and Chrome. The candidate defaults to the working tree. The loopback fixture keeps JS and CSS fresh in Chrome's cache for one hour and serves each build's actual manifest. It uses disposable contexts without MIDI or external requests. No version files are edited.
 
@@ -94,7 +106,7 @@ December 15, 2026. Isolated Chrome with external requests blocked loaded both gu
 
 ## Metronome timing
 
-On `codex/osmd3`, run `node tests/osmd-tempo.cjs` for the Wait pulse and invalid tempo fallback, then `node tests/osmd-tempo-steps-browser.cjs` for the [two-tempo study](../tests/fixtures/osmd-tempo-steps.musicxml). Repeat `node tests/osmd-repeat-timing-browser.cjs` with and without `--slow-ending`. [Results and Mozart checks](OSMD3_RESULTS.md#iterator-tempo-trial)
+OSMD supplies score steps. The trainer interprets tempo changes along the played route and owns the clock and note-by-note cursor. Wait for Me keeps the metronome at the player's setting. Run `node tests/osmd-tempo.cjs` for the Wait pulse and invalid tempo fallback, then `node tests/osmd-tempo-steps-browser.cjs` for the [two-tempo study](../tests/fixtures/osmd-tempo-steps.musicxml). Repeat `node tests/osmd-repeat-timing-browser.cjs` with and without `--slow-ending`. [Results and Mozart checks](OSMD3_RESULTS.md#iterator-tempo-trial)
 
 Run `node tests/osmd-tempo-route-browser.cjs` for simulated MIDI, Realtime grading windows and reverse seeks across six studies. Repeat with `wait` and `follow` as arguments in separate runs. Run `node tests/osmd-wait-metronome-browser.cjs` for uneven input and outgoing channel 10 clicks. For a broader scan, `node tests/osmd-tempo-audit-browser.cjs` loads demos and fixtures in a disposable Chrome profile. Append local MusicXML or MXL paths to include other scores. Review differences from the previous iterator and measure policies and marks between steps. These counts flag places to inspect and cannot establish elapsed playback time. [Results and limits](OSMD3_RESULTS.md#tempo-on-the-played-route)
 
@@ -564,7 +576,7 @@ Prioritize focused tests for final Wait-loop gating, timer-run ownership, transp
 
 ## Feedback comparison checks
 
-Use the [OSMD experiment log](OSMD3_RESULTS.md#reproduce) for the additional whole-score scan, two-build comparison, passage checks, repeat timing, MIDI replay and cache upgrade commands. Use disposable profiles on separate loopback origins. Keep private scores, JSON and screenshots outside the checkout.
+Practice markers use the indexed SVG notehead when available. The original anchor still controls grading and supplies the fallback position. Compare both points in the [whole-score audit](OSMD3_RESULTS.md#repeating-this-comparison). See the [OSMD regression commands](OSMD3_RESULTS.md#reproduce) for passage checks, repeat timing, MIDI replay and cache upgrades. Use disposable profiles on separate loopback origins. Keep private scores, JSON and screenshots outside the checkout.
 
 Run `node tests/feedback-comparison.cjs` with resize-geometry, unison-feedback, clef-feedback, multi-segment-ties, playback-lifecycle and loop-gate. The 66 comparison checks use the actual bundled renderer's index/SVG methods with DOM adapters for shifted chord indices, affine transforms, missing or hidden geometry, fallback, source identity, separate caches, bounded snapshots and observer failure containment. Run `node tests/osmd-marker-placement-browser.cjs` for live MIDI, paused review, same-pitch priority, geometry reuse and forced fallback in Chrome.
 
@@ -669,15 +681,15 @@ Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for automatic plac
 
 ### Same-pitch comparison
 
-Run `node tests/osmd-unison-browser.cjs` with Chrome, Playwright and `PT_TEST_ORIGIN` set to the local branch. Optionally set `PT_CONTROL_ORIGIN` to a separate loopback server for `main` at `fef11d4`. Use origins without trailing slashes. The paired run also serves the archived 1.9.7 script to a disposable branch page to isolate the renderer. The archive is included in a Git checkout.
+Run `node tests/osmd-unison-browser.cjs` with Chrome, Playwright and `PT_TEST_ORIGIN` set to the local app. Optionally set `PT_CONTROL_ORIGIN` to a separate loopback server for the pre-upgrade commit `fef11d4`. Use origins without trailing slashes. The paired run also serves the archived 1.9.7 script to a disposable page running the current trainer to isolate the renderer. Run this comparison from a Git checkout because [release archives omit the old bundles](VENDOR_INVENTORY.md#packaging-and-verification).
 
-The [study](OSMD3_RESULTS.md#same-pitch-grading) checks grouping and first-match priority for 216 cases per layout at three zooms. The MIDI checks cover Wait, Realtime review, one-hand practice, same-hand staves, held early input and released Follow taps. Single early credit is now mandatory on the candidate without a flag. A duplicate on the historical control is reported separately. Verify the remaining independent target receives a Realtime miss or waits for a second Follow press. A shared piano target must mark both staves with one credit. Run `node tests/unison-feedback.cjs` as well for history, future reservations, multiple pitches and a shared target competing with another part.
+The [study](OSMD3_RESULTS.md#same-pitch-grading) checks grouping and first-match priority for 216 cases per layout at three zooms. The MIDI checks cover Wait, Realtime review, one-hand practice, same-hand staves, held early input and released Follow taps. One early press must earn a single credit. A duplicate on the historical control is reported separately. Verify the remaining independent target receives a Realtime miss or waits for a second Follow press. A shared piano target must mark both staves with one credit. Run `node tests/unison-feedback.cjs` as well for history, future reservations, multiple pitches and a shared target competing with another part.
 
 ### Oversized rest investigation
 
 **Before upgrading OSMD**, check whether its reader now preserves overlong rests in irregular measures. The app's [XML hook](../js/score-rests.js) runs before that reader, so an app-only check can hide an upstream fix. Review changes to `InstrumentReader`, rest durations, `forward` and `onXMLRead`. Keep the vendor bundle unmodified.
 
-1. Run `node tests/osmd-duration-cases-browser.cjs` with Chrome and Playwright. It checks both bundled renderers. Pass a local path to an official candidate bundle as the only argument to check that build alone before installing it. No server or private score is needed.
+1. Run `node tests/osmd-duration-cases-browser.cjs` with Chrome and Playwright from a Git checkout. It checks the archived 1.9.7 renderer and the current bundle. Pass a local path to an official candidate bundle as the only argument to check that build alone before installing it. No server or private score is needed.
 2. Compare `first` (native), `hooked` and `written`. In the hidden breve case 1.9.7 and 3.0.0 give **216, 408, 408** divisions. The test fails on a change to native rest lengths or bass onsets even if the hook still produces 408. Investigate the cause before updating expectations. Check for lost or doubled time, extra silent steps and accidental changes to ordinary full-measure rests.
 3. If native timing is correct, try the new build with the `onXMLRead` option removed from `createScoreRenderer` in a disposable checkout. Verify all eligible cases, Mozart 44 and 87, the controls and the checks below. Retire the hook and script registration if the fix covers every case. For a partial fix, narrow the hook to demonstrated failures and keep both fixed and affected cases in the suite. Keep native regression coverage after removal.
 
@@ -952,7 +964,7 @@ Historical score examples in `DEV_NOTES.md` include Mozart Fantasy in D minor K.
 
 - GitHub Pages serves the root of `codex/production` at [pianotrainerstudio.com](https://pianotrainerstudio.com/). Pushing `main`, creating a tag and choosing GitHub Latest are separate from updating that branch. For an authorized site deployment, verify the intended commit against the release tag, then verify the Pages build commit and the live app. Several builds have shared the same displayed version.
 - Documentation-only changes do not change application versions.
-- For an explicitly requested version/release update, keep `version.json` and `index.html`'s `FALLBACK_ASSET_VERSION` consistent.
+- For an explicitly requested version/release update, keep `version.json` and `index.html`'s `FALLBACK_ASSET_VERSION` consistent. Set `downloadUrl` to the matching tagged ZIP. Verify the tag, release notes, GitHub Latest and Pages build separately. Publish only to the destinations the owner requested.
 - `trainer-state.js` derives `APP_VERSION` from bootstrap/manifest data; it has no separate hardcoded release number to bump.
 - Scripts and styles share the manifest version (or fallback) and the `ASSET_REVISION` in `index.html`. When deploying changed assets on the same release number, update the revision to identify the new build. It does not change About or the version in backups. Legacy URL `appv` and stored overrides are ignored and not deleted.
 - GitHub commits, pushes, tags, and releases remain the user's responsibility unless explicitly delegated.

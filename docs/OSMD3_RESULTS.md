@@ -1,15 +1,17 @@
-# OSMD 3 experiment
+# OSMD 3 evaluation and adoption
 
-Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Keep the [protected cases and commands](FEEDBACK_AND_OSMD_PLAN.md) with this record. No site, release, application version or production feedback change is authorized by this study.
+On December 16, 2026, `main` incorporated `codex/osmd3` through `aad0ea4` for v1.63. The [regression plan](FEEDBACK_AND_OSMD_PLAN.md) lists the protected cases and commands.
 
 ## Decisions and next checks
 
-- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. The [shared-pitch study](#same-pitch-grading) explains the staff priority change. Preserve the corrected head positions. The trainer now [credits an early input once](#single-credit-for-early-input) on this branch.
-- **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
-- **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
-- **Rest durations** — Keep the [hidden rest correction](#hidden-rest-timing-in-practice) on this branch. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
-- **Input** — Keep the [Wait and Follow corrections](#queued-input-in-wait-and-follow) on the experimental branch. The [frame investigation](#animation-gaps-during-practice) found no persistent cursor freeze in uninterrupted runs. Check visible response on the actual desktop and tablet.
-- **Next** — Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+- **Renderer** — The trainer uses the [unmodified OSMD 3.0.0 bundle](VENDOR_INVENTORY.md#engraving-notices). Dense rendering improved in the [paired tests](#rendering-and-heap). The [shared-pitch study](#same-pitch-grading) explains how corrected head positions can change staff priority.
+- **Tempo** — The trainer reads [iterator tempo](#iterator-tempo-trial), checks numeric markings against [the played route](#tempo-on-the-played-route) and retains control of beat calculations, input gates and the step cursor. [Wait's metronome](#wait-metronome) keeps the player's setting.
+- **Feedback** — The existing engine places markers on [indexed SVG heads](#indexed-marker-trial) and retains the original positions for matching and fallback. There is no player-facing switch.
+- **Rest durations** — The [XML reading hook](#hidden-rest-timing-in-practice) corrects early entries after verified oversized hidden rests. Four individual rest lengths in Mozart still differ in the strict audit. All onsets matched. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
+- **Input** — Each [early reservation](#single-credit-for-early-input) credits one target. A shared piano target keeps every distinct marker. [Wait and Follow](#queued-input-in-wait-and-follow) can complete a due transition before grading a queued MIDI attack. The [frame investigation](#animation-gaps-during-practice) found no persistent cursor freeze in uninterrupted runs.
+- **Next** — Check pass-specific tempos, nested repeats, the original trill example and the historical Chopin edition. Verify audible timing, physical piano and LED response and visible feedback on desktop and tablet. See [open work](TODO.md#after-the-next-release).
+
+**Reading the comparisons.** The study began December 15, 2026. The entries below retain the build names used in each run. Historical `main` refers to `fef11d4` with OSMD 1.9.7. The original release control was [v1.62-rc.1](#builds-and-method). Results below the indexed marker trial describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
 
 ## Animation gaps during practice
 

@@ -1,8 +1,8 @@
-# Release checklist for v1.62-rc.1
+# Release checklist for v1.63
 
-Use the [v1.62-rc.1 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.62-rc.1.zip). Check **Settings → About** for **1.62-rc.1**. GitHub Latest still points to v1.61. Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
+Use the [v1.63 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.63.zip). Check **Settings → About** for **1.63** on the local app and the [live site](https://pianotrainerstudio.com/). Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
 
-The [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) covered a simulated upgrade and restore, an 11-minute MIDI simulation, packet capture, Windows launcher tests, QR decoding, tablet emulation and a hosted browser session. The boxes below are the remaining checks on your own setup and the final numbered build.
+The [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) covered a simulated upgrade and restore, an 11-minute MIDI simulation, packet capture, Windows launcher tests, QR decoding, tablet emulation and a hosted browser session. The [OSMD 3 comparison](OSMD3_RESULTS.md) covers note placement, tempo, simulated MIDI and responsiveness. Use the boxes below to record results on your own setup.
 
 ## Protect your library first
 
@@ -40,7 +40,7 @@ Confirm **Audio / Routing → Playback sound → Piano quality** includes Concer
 ## Before publishing a stable release
 
 - [ ] Check the [five demos, converter notices and source downloads](VENDOR_INVENTORY.md#release-review) in the final ZIP and on the site. Link the matching source instructions beside the download. Open Five White Keys from Quick start and confirm the Musette credit sits clear of the first staff. Check [known limitations](RELEASE_NOTES.md#known-limitations) against your results.
-- [ ] The [converter check](DEVELOPMENT.md#updating-webmscore) found 1.2.1 current on December 15. Run `node tools/check-webmscore.cjs` again if publishing later. If a newer package appears, [review it separately](DEVELOPMENT.md#updating-webmscore) before replacing the tested version. Link to the source instructions at the stable release tag and verify the download. Keep prereleases out of Latest.
+- [ ] The [converter check](DEVELOPMENT.md#updating-webmscore) found 1.2.1 current on December 16. Run `node tools/check-webmscore.cjs` again if publishing later. If a newer package appears, [review it separately](DEVELOPMENT.md#updating-webmscore) before replacing the tested version. Link to the source instructions at the stable release tag and verify the download. Keep prereleases out of Latest.
 - [ ] When preparing the release, set the [manifest and fallback together](DEVELOPMENT.md#version-and-release-policy). Test the final version on a returning browser and a clean profile. Open Help, LED setup and a saved PDF. Verify that the hosted site and extracted ZIP show the intended version and the same controls. Check both the public address and any installed shortcut.
 
 Record the platform, browser, version, score, measure, expected result and what happened for any failure. Treat missing saved data, a repeat that stalls, stuck output or startup failures as reasons to pause the release and investigate.
