@@ -67,10 +67,12 @@ async function checkBoot(href, options = {}) {
     assert.equal(window.__PT_ASSET_VERSION__, expected);
     if (expected !== release) assert.equal(window.__PT_APP_MANIFEST__.version, body.version);
 
-    const asset = file => new URL(file + '?v=' + encodeURIComponent(expected), href).href;
     const [map, preload] = moduleSetup;
     assert.equal(map.type, 'importmap');
     assert.equal(preload.rel, 'modulepreload');
+    const revision = new URL(preload.href, href).searchParams.get('rev');
+    assert(revision, 'Same-version deployments need a cache key separate from the displayed version');
+    const asset = file => new URL(file + '?v=' + encodeURIComponent(expected) + '&rev=' + revision, href).href;
     assert.equal(new URL(preload.href, href).href, asset('js/pdf-companion.js'));
     const {imports} = JSON.parse(map.textContent);
     // New reader imports should fail this check until they share the same cache key.

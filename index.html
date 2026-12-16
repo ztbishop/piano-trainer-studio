@@ -27,6 +27,8 @@
     <script>
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.61';
+            // Keep cached scripts and styles in sync when main ships between releases.
+            const ASSET_REVISION = 'be51ad5';
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -46,7 +48,7 @@
             window.__PT_APP_MANIFEST__ = manifest || {};
             const release = typeof manifest?.version === 'string' ? manifest.version.trim() : '';
             window.__PT_ASSET_VERSION__ = release || FALLBACK_ASSET_VERSION;
-            const version = '?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__);
+            const version = '?v=' + encodeURIComponent(window.__PT_ASSET_VERSION__) + '&rev=' + ASSET_REVISION;
 
             // Relative imports drop their parent's query string. Give the entire
             // reader (including lazy photo review) one version before preloading.

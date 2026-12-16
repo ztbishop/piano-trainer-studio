@@ -10,7 +10,7 @@ const old = process.argv[2] && fs.realpathSync(process.argv[2]);
 const candidate = fs.realpathSync(process.argv[3] || path.resolve(__dirname,'..'));
 assert(old && old !== candidate && require(path.join(old,'version.json')).version === '1.61',
     'Pass the extracted v1.61 folder as the first argument.');
-const release = 'rehearsal-42';
+const release = require(path.join(candidate, 'version.json')).version;
 const requests = new Set();
 let root = old;
 const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json',
@@ -26,7 +26,6 @@ const server = http.createServer((req,res) => {
     res.setHeader('Content-Type',mime[path.extname(file)] || 'application/octet-stream');
     res.setHeader('Cache-Control',/\.m?js$|\.css$/.test(file) ? 'public, max-age=3600' : 'no-store');
     res.setHeader('Content-Security-Policy',"default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:");
-    if (file === 'version.json' && root === candidate) return res.end(JSON.stringify({version:release}));
     res.end(fs.readFileSync(source));
 });
 

@@ -9,9 +9,9 @@ The [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) cove
 - [ ] In your usual browser profile, record the address, port and version. Export **Backup Library** from Scores and **Backup All Settings** from Settings. Verify both files are nonempty and store them outside the app folder. Keep your current installation.
 - [ ] Use a **separate browser profile** for a restore rehearsal. Import the library and settings, reopen a familiar piece and check the PDF, measure boxes, hand assignments, routing and LED offsets. For backups made with this build also check a saved loop, a one-note override and a completed MIDI attempt. The v1.61 release predates those features. Stop if something is missing. Do not clear site data.
 
-## Before merging Salamander
+## Salamander playback
 
-Use the Salamander branch or its test ZIP. Confirm **Audio / Routing → Playback sound → Piano quality** includes Concert on desktop. The version number alone cannot distinguish the branch from v1.61. For the first pass, listen to **App Audio** alone so your piano's speakers or MIDI Out cannot mask a problem.
+Use the live site or the current main branch. Confirm **Audio / Routing → Playback sound → Piano quality** includes Concert on desktop. The v1.61 release ZIP predates these controls even though the site still displays 1.61. For the first pass, listen to **App Audio** alone so your piano's speakers or MIDI Out cannot mask a problem.
 
 - [ ] **Listen to the [Expressive Playback Demo](MIDI_AUDIO_LED.md#expression-comparison-demo).** Start in Realtime with right-hand playback, Enhanced and expression on. Listen for shorter notes in bars 1–2, the accents on beats 2 and 4 in bar 4, then a smooth rise and fall in bars 5–8. Compare with expression off at the same volume. The +24 accent is settled. Check that the attacks sound clear and balanced.
 - [ ] **Play your MIDI piano.** Enable **App Audio → Routing → MIDI In**. Compare soft and firm strikes on one key, quiet A7/C8 notes if available, held bass notes and rapid chords. Try Standard, Enhanced, Studio and Concert. Listen for delayed first notes, clicks, missed attacks or stuck sound. With expression off, playing harder should still change the tone on the layered pianos.
