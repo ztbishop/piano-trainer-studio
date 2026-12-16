@@ -8,7 +8,52 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 - **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
 - **Rest durations** — Keep the [hidden rest correction](#hidden-rest-timing-in-practice) on this branch. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
-- **Next** — The [sustained comparison](#sustained-practice-comparison) found stable feedback counts and no progressive slowdown. Investigate queued Wait input and the incomplete Follow run. Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+- **Input** — Keep the [Wait and Follow corrections](#queued-input-in-wait-and-follow) on the experimental branch. Check device timing and visible responsiveness after the long frame gaps seen in headless Chrome.
+- **Next** — Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Queued input in Wait and Follow
+
+December 16, 2026. Reproduced the delivery problems on `1151821` and tested the change on `codex/osmd3` against `main` at `fef11d4`. The [mode rules](PRACTICE_ENGINE.md#queued-midi-in-wait-and-follow) keep the original grading targets, early reservation limit, 10 ms Wait handoff, Follow threshold and loop holds. The trainer can now finish a due transition once before matching a fresh timestamped press. The change is in the trainer. No OSMD, Realtime scheduling or engraving change.
+
+**Controlled reproductions.** [Run the tests](DEVELOPMENT.md#queued-midi-in-wait-and-follow). Times below are simulated MIDI receipt times and browser measurements.
+
+| Scenario | Before | After |
+| --- | --- | --- |
+| Wait, two chords stamped 83.3 ms apart, delivered together | 3 correct, 3 wrong | 6 correct, 0 wrong, advanced exactly twice |
+| Follow, 125 ms step, attack at +25 ms processed around +90 ms | Deadline moved by 88 ms | No shift |
+| Follow, early reservation already complete at opening, callback held 260 ms | 500 ms deadline moved to 760 ms | Kept 500 ms, including at a loop boundary |
+| Follow, three chords across a 210 ms stall | 4 correct, 1 wrong, waiting on third chord | 6 correct, 0 wrong, ready for fourth chord |
+
+The first Follow revision still lost one note in the three-chord test. A visual sustain had expired but its cleanup timer could not run during the stall. The attack timestamp now distinguishes that case from a still-active sustain. The tests also cover two chords delivered after the first deadline, genuinely late Follow playing, simultaneous and 5 ms Wait inputs, partial chords, invalid or absent timestamps, a wrong pitch and cancelled transitions. In two repetitions of the original one-bar Wait probe, main required a replay of the sixth chord and finished with 48 correct and 3 wrong. The branch handled the same 83.3 ms timestamps delivered 0.3–0.4 ms apart without a replay, scoring 48/0 both times. Normally spaced controls also scored 48/0.
+
+**Repeated [MIDI matrix](#independent-midi-clock).** Same settings and trial counts as below. Ran one Chrome instance at a time. Main ran the first four Wait and Follow cases before the updated branch. The remaining pairs alternated order. All 28 trials finished.
+
+| Runs per build | main | Updated branch |
+| --- | --- | --- |
+| Wait, two fixed and one cued | 3,072 correct and 1 deliberate error each | Same |
+| Follow, four fixed and one cued | 384 correct and 1 deliberate error each | Same |
+| Realtime, six fixed including two heavy | 18,432 correct and 2,052 deliberate errors | 18,429 correct, 2,052 deliberate errors and 3 misses |
+
+There were no uncredited on-time Realtime attacks. In one heavy run the worker sent group 675 in measure 43 on the branch 65.7 ms behind schedule, 7.2 ms past the deadline. Delivery took 5.8 ms. One fixed Follow control adjusted its deadline by 51.3 ms and retained every credit. None of the five branch Follow runs adjusted the clock. Both builds passed all Wait and Follow benchmark trials this time. The original incomplete runs lacked enough trace detail to attribute them solely to the reproduced defects.
+
+**Repeated [sustained sessions](#reusing-the-same-page).** Main ran first. Each build retained one page and one loaded score with Enhanced monitoring over six passes. All 18,432 required notes and 6,144 deliberate errors per build were counted. Live feedback peaked at 35, all 1,024 mistakes per pass appeared in review and every reset cleared the checked state.
+
+| Metric | main | Updated branch |
+| --- | ---: | ---: |
+| Active practice | 624.3 s | 628.6 s |
+| Chord handling p95, first quarter of pass 1 → last quarter of pass 6 | 2.4 → 1.9 ms | 3.0 → 2.7 ms |
+| JS heap after resets 2 and 6 | 27.46 → 27.19 MiB | 29.91 → 29.39 MiB |
+| DOM nodes after every reset | 26,649 | 18,408 |
+| Largest interval between input groups, 100 ms target | 152.6 ms | 113.5 ms |
+| Frame gaps over 50 ms / largest gap | 8 / 1,019.8 ms | 7 / 503.0 ms |
+
+There was no progressive slowdown or accumulating feedback in these sessions. Frame gaps remain a risk. In the main pass with the longest gap, input groups were at most 114.2 ms apart. On the branch the initial fixed Wait and cued Follow trials also recorded 503.4 and 492 ms frame gaps with maximum MIDI delivery times of 3.4 and 0.4 ms. Check visible response on actual hardware. Chrome frame callbacks do not establish display latency or physical key timing. Retained JS heap excludes total process and GPU memory.
+
+**Mozart and regressions.** Replayed the pre-change K.397 Wait trace. Its output matched byte for byte across 1,610 correct inputs, 1,099 steps, 126 visits, three jumps and pause/resume. Realtime measure 34 took 6.340 s. Printed 44 scored 46/46 in Wait and Realtime and 30/30 right hand in Follow. Independent XML checks for 44, X2 and 87 scored 139/139 in Realtime with a 3.000 s final window in 87. The four previously documented rest lengths were left alone. Both passage checks reported zero flagged placements and restored all 447 beam paths.
+
+All 25 Node suites passed. Browser checks included shared and independent pitches, the Wait metronome, tempo routes and seeks, navigation, interrupted loop chords, count-in, transport recovery, split PDF practice, tracking history, live monitoring, hand assignments, ornaments, TAB, hidden notes, markers, beams, scrolling, speed training and simulated WLED. Both builds passed the timestamped Realtime stall checks and ordinary repeat study. The branch also passed the slow first ending in all modes. Realtime reached the repeat in 627.8 ms and the ending skip in 509.0 ms against 625 and 500 ms. Main again failed to restore 120 BPM after 96.
+
+Three render trials per build retained all 243 Musette and 4,800 dense-study heads across six zooms each. Dense median initial and zoom render times were 1,350 and 1,371.5 ms on main, 456 and 271 ms on the branch. Musette medians were 198 and 136 ms on main, 148 and 52 ms on the branch. Physical MIDI, audio output, LEDs, tablets and multi-hour sessions remain unverified.
 
 ## Sustained practice comparison
 

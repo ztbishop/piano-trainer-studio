@@ -416,6 +416,10 @@ The generated grand staff has a two-note right-hand chord and one bass note on e
 
 The JSON compares expected and actual grading and reports first- and last-quarter 95th percentiles in milliseconds. `queue` measures scheduled attack to handler entry, including worker timer jitter. On instrumented runs, `playerLate` is the delay before the worker sends and `delivery` measures from send until the main thread handles it. `chord` measures synchronous handling of every note-on in the chord, including score and SVG updates. `overlay` measures the portion spent in staff feedback redraws. `frame` measures scheduled attack to the next animation-frame callback, an opportunity to paint. Physical key travel, USB/Bluetooth MIDI, audio output, display scanout and LED transport require separate measurement. A reserved early note can earn credit on the next group, so use the final score when evaluating grading. A completed benchmark can report a grading mismatch.
 
+### Queued MIDI in Wait and Follow
+
+Use `node tests/queued-practice-browser.cjs` against the local branch with the same Chrome setup as the latency benchmark. It sends timestamped chords through the registered MIDI input, including a controlled 210 ms main-thread stall. Check distinct and nearly simultaneous attacks, partial chords, wrong pitches, invalid timestamps, early reservations and on-time versus late Follow input. Run `node tests/loop-gate.cjs` and `node tests/playback-lifecycle.cjs` for cancellation, the delayed callback of an already-complete chord and the final loop hold. Repeat the independent clock tests and the sustained session below. [Results and limits](OSMD3_RESULTS.md#queued-input-in-wait-and-follow)
+
 ### Sustained practice on one page
 
 Run the [session test](../tests/osmd-session-browser.cjs) once per local build in a separate test shell. Use the same test files on both origins. Let one run finish before starting the next.

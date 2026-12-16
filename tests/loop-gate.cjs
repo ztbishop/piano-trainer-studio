@@ -157,9 +157,35 @@ if (baseline) {
     steady.context.checkWaitModeAdvance(0.700);
     assert.equal(steady.state.anchorTime, 1);
     assert.equal(steady.delays.at(-1), 210);
+    // An early reservation already completed the chord at opening. A delayed
+    // zero-timeout callback must not classify that player as late.
+    for (const loop of [false,true]) {
+        const reserved = fixture('follow', {loop,hits:[true,true]});
+        reserved.context.playbackLoop(true);
+        reserved.setNow(260);
+        reserved.next();
+        assert.equal(reserved.state.anchorTime, 0.5, 'Early group keeps its deadline');
+        assert.equal(reserved.delays.at(-1), 240);
+        assert.equal(reserved.resets, 0);
+    }
     // Interior Wait events retain the short delay instead of the final-loop duration.
     const interior = fixture('wait', { loop: false }); interior.context.playbackLoop();
     interior.expected.forEach(n => n.hit = true); interior.context.checkWaitModeAdvance();
     assert.equal(interior.delays.at(-1), 10);
+    const cancelled = fixture('wait', {loop:false});
+    cancelled.context.playbackLoop();
+    cancelled.expected.forEach(n => n.hit = true);
+    cancelled.context.checkWaitModeAdvance(null,100);
+    const pending = cancelled.state.currentExpectedContext.advanceIfDue;
+    cancelled.context.cancelPlaybackRun();
+    pending(180);
+    assert.equal(cancelled.builds,1,'A cancelled MIDI transition must not advance the next run');
+    for (const mode of ['wait','follow']) {
+        const boundary = fixture(mode);
+        boundary.context.playbackLoop();
+        boundary.expected.forEach(n => n.hit = true);
+        boundary.context.checkWaitModeAdvance(null,100);
+        assert.equal(boundary.state.currentExpectedContext.advanceIfDue,undefined,'Respect the loop hold');
+    }
     console.log('Loop gate regressions passed: Wait/Follow chords, late/early hits, count-in, cancellation, rests, Realtime and interior Wait timing.');
 }

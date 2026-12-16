@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Queued MIDI in Wait and Follow on codex/osmd3
+
+Wait and Follow can now finish a due transition before grading the next timestamped MIDI attack. Follow accounts for delayed delivery and chords already complete at opening. The trainer keeps its existing late-player threshold and loop holds. [Tests and remaining limits](OSMD3_RESULTS.md#queued-input-in-wait-and-follow)
+
 ## December 16, 2026 — Sustained practice comparison on codex/osmd3
 
 Added a [repeated-session test](DEVELOPMENT.md#sustained-practice-on-one-page) and input spacing details in the latency benchmark. [Comparison with main](OSMD3_RESULTS.md#sustained-practice-comparison) records grading, frame gaps, retained memory, timing and the remaining Wait and Follow risks. Tests and documentation only.

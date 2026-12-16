@@ -2342,13 +2342,16 @@ function updateVirtualKeyVisual(midi, state) {
     key.state = state;
 }
 
-function findSatisfiedOrSustainedMatchForMidi(midi) {
+function findSatisfiedOrSustainedMatchForMidi(midi, midiTime = null) {
     const alreadyHit = AppState.expectedNotes.find(n => n.midi === midi && n.hit);
     if (alreadyHit) {
         return { midi, staffId: alreadyHit.staffId, mIdx: alreadyHit.mIdx, source: 'already-hit' };
     }
 
-    const sustained = AppState.sustainedVisuals.find(n => n.midi === midi)
+    // A delayed visual timer must not swallow a fresh Follow attack that
+    // arrived after the visual sustain's original expiry.
+    const sustained = AppState.sustainedVisuals.find(n => n.midi === midi &&
+        !(midiTime != null && midiTime >= n.followReleaseMs))
         || AppState.visualNotesToStart.find(n => n.midi === midi);
     if (sustained) {
         return { midi, staffId: sustained.staffId, mIdx: sustained.mIdx ?? null, source: 'sustained-visual' };
@@ -2516,6 +2519,7 @@ function startVisualSustains() {
 
     const startOneVisual = (n) => {
         const vis = { midi: n.midi, handRole: n.handRole, staffId: n.staffId, mIdx: n.mIdx, endTimestamp: n.endTimestamp };
+        if (AppState.mode === 'follow') vis.followReleaseMs = performance.now() + n.durationMs;
         AppState.sustainedVisuals.push(vis);
 
         if (!((AppState.mode === 'wait' || AppState.mode === 'follow') && Number.isFinite(n.endTimestamp))) {
@@ -2894,6 +2898,12 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
     const owner = source === 'midi' ? inputChannel : source;
     if (isPressed) {
         const followAttackTime = AppState.isPlaying && AppState.mode === 'follow' ? Tone.now() : null;
+        let gatedMidiTime = null;
+        if (source === 'midi' && AppState.isPlaying && !AppState.countInActive && !AppState.ledCalibrationMode &&
+            (AppState.mode === 'wait' || AppState.mode === 'follow') && Number.isFinite(eventTime) && eventTime > 0) {
+            const age = performance.now() - eventTime;
+            if (age >= 0 && age <= MAX_QUEUED_MIDI_AGE_MS) gatedMidiTime = eventTime;
+        }
         AppState.pressedKeys.add(midi);
         const owners = liveInputNotes.get(midi) || new Map();
         if (owners.has(owner)) releaseLiveInputNote(midi, owner);
@@ -2936,6 +2946,9 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                 renderVirtualKeyboard();
                 return;
             }
+            // A stalled page may deliver two real attacks before the first
+            // chord's transition timer runs. Complete only a due transition.
+            if (gatedMidiTime != null) AppState.currentExpectedContext?.advanceIfDue?.(gatedMidiTime);
             const expectedMatch = findExpectedMatchForMidi(midi);
             // A real target always wins. An optional ornament must not reserve
             // an attack that happens to have the same pitch on a later beat.
@@ -2944,7 +2957,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                 renderVirtualKeyboard();
                 return;
             }
-            const sustainMatch = !expectedMatch ? findSatisfiedOrSustainedMatchForMidi(midi) : null;
+            const sustainMatch = !expectedMatch ? findSatisfiedOrSustainedMatchForMidi(midi, gatedMidiTime) : null;
             const repeatCarryReservation = (!expectedMatch && sustainMatch?.source === 'already-hit')
                 ? tryReserveSingleHandEarlyGrace(midi)
                 : null;
@@ -3010,7 +3023,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                 expectedMatch.hit = true;
                 ScoreOrnaments.hit(expectedMatch);
                 if (AppState.mode === 'wait' || AppState.mode === 'follow') {
-                    checkWaitModeAdvance(followAttackTime);
+                    checkWaitModeAdvance(followAttackTime, gatedMidiTime);
                 }
             }
         }
@@ -3077,7 +3090,7 @@ function releaseMidiInputNotes(keepChannel = null) {
 
 // ===== Trainer mode flow =====
 
-function checkWaitModeAdvance(attackTime = null) {
+function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
     if (!AppState.isPlaying || (AppState.mode !== 'wait' && AppState.mode !== 'follow') || !AppState.isAudioBusy) return;
 
     if (AppState.expectedNotes.length === 0) return; 
@@ -3115,9 +3128,11 @@ function checkWaitModeAdvance(attackTime = null) {
         const shouldFollow = AppState.mode === 'follow' && followInfo && Number.isFinite(followInfo.waitSeconds);
         if (shouldFollow) {
             const fullWaitSeconds = Math.max(0, followInfo.waitSeconds);
-            // On-time groups share a score clock. Only a late player starts a new grid.
-            // Judge lateness from when the target actually opened, before grading work.
-            const playerRemaining = followInfo.openedAt + fullWaitSeconds - satisfiedAt;
+            // Exclude MIDI delivery delay from the player's response time.
+            // Accompaniment, clicks and a genuinely late restart stay on Tone.
+            const elapsed = gatedMidiTime == null ? satisfiedAt - followInfo.openedAt
+                : Math.max(0, gatedMidiTime - followInfo.openedAtMs) / 1000;
+            const playerRemaining = fullWaitSeconds - elapsed;
             if (playerRemaining < fullWaitSeconds * FOLLOW_ME_MIN_WAIT_RATIO) {
                 AppState.anchorTime = satisfiedAt + fullWaitSeconds;
             }
@@ -3129,24 +3144,49 @@ function checkWaitModeAdvance(attackTime = null) {
                 Math.max(0, AppState.anchorTime - satisfiedAt),
                 followInfo.beatsToWait
             );
-            const delayMs = Math.max(0, Math.round((AppState.anchorTime - Tone.now()) * 1000));
-            schedulePlaybackTimeout(() => {
-                if (AppState.isPlaying && AppState.mode === 'follow') {
-                    advance();
-                }
-            }, delayMs);
+            // The first chord may itself arrive after the deadline. Preserve
+            // that deadline when comparing a second queued attack.
+            const remainingMs = (AppState.anchorTime - Tone.now()) * 1000;
+            const due = !loopRestart && AppState.currentExpectedContext ? performance.now() + remainingMs : null;
+            scheduleGatedAdvance(advance, Math.max(0, Math.round(remainingMs)), due);
             return;
         }
 
         if (loopRestart && AppState.mode === 'wait') {
             AppState.currentExpectedContext.waitCountInAtSec = Tone.now() + loopRestart.waitSeconds;
         }
-        schedulePlaybackTimeout(() => {
-            if (AppState.isPlaying && AppState.mode === 'wait') {
-                advance();
-            }
-        }, loopRestart ? Math.max(0, loopRestart.waitSeconds * 1000) : 10);
+        const delayMs = loopRestart ? Math.max(0, loopRestart.waitSeconds * 1000) : 10;
+        const due = !loopRestart && gatedMidiTime != null ? gatedMidiTime + delayMs : null;
+        scheduleGatedAdvance(advance, delayMs, due);
     }
+}
+
+function scheduleGatedAdvance(advance, delayMs, dueMs) {
+    const context = AppState.currentExpectedContext;
+    const mode = AppState.mode;
+    const finish = () => {
+        if (context) delete context.advanceIfDue;
+        if (AppState.mode === mode && AppState.currentExpectedContext === context) advance();
+    };
+    const timer = schedulePlaybackTimeout(finish, delayMs);
+    if (dueMs == null || !context || osmd.cursor.Iterator.EndReached) return;
+
+    // Never jump over an unsatisfied group, a loop hold or a rest. An early
+    // Follow tap still uses the existing one-hand reservation path.
+    context.advanceIfDue = stamp => {
+        if (stamp < dueMs || mode !== AppState.mode || AppState.isAudioBusy ||
+            (mode === 'follow' && Tone.now() < AppState.anchorTime)) return;
+        if (!playbackTimeouts.delete(timer)) return; // cancelled or already consumed
+        clearTimeout(timer);
+        finish();
+    };
+}
+
+function scheduleSatisfiedGroup() {
+    // A carried attack satisfied this target as it opened, even if the
+    // zero-delay callback that dispatches accompaniment runs later.
+    const openedAt = AppState.followAdvanceInfo?.openedAtMs;
+    schedulePlaybackTimeout(() => checkWaitModeAdvance(null, openedAt), 0);
 }
 
 
@@ -4969,10 +5009,10 @@ function playbackLoop(startScoreClock = false) {
             AppState.isAudioBusy = true;
             AppState.pendingLoopRestart = { callback: finishLoop, waitSeconds };
             AppState.followAdvanceInfo = AppState.mode === 'follow' ? {
-                currentMeasureIdx, currentTimestamp, waitSeconds, beatsToWait, openedAt: Tone.now()
+                currentMeasureIdx, currentTimestamp, waitSeconds, beatsToWait, openedAt: Tone.now(), openedAtMs: performance.now()
             } : null;
             if (AppState.expectedNotes.every(note => note.hit)) {
-                schedulePlaybackTimeout(checkWaitModeAdvance, 0);
+                scheduleSatisfiedGroup();
             }
         } else {
             const delayMs = AppState.mode === 'follow'
@@ -5002,7 +5042,8 @@ function playbackLoop(startScoreClock = false) {
             currentTimestamp,
             waitSeconds,
             beatsToWait,
-            openedAt: Tone.now()
+            openedAt: Tone.now(),
+            openedAtMs: performance.now()
         } : null;
         
         if (AppState.expectedNotes.length > 0) {
@@ -5012,10 +5053,7 @@ function playbackLoop(startScoreClock = false) {
                 // a new expected group is built. In wait/follow modes, that means this step
                 // is already satisfied before any fresh keydown event occurs, so we need to
                 // advance immediately instead of deadlocking on an already-hit group.
-                schedulePlaybackTimeout(() => {
-                    if (!AppState.isPlaying || (AppState.mode !== 'wait' && AppState.mode !== 'follow')) return;
-                    checkWaitModeAdvance();
-                }, 0);
+                scheduleSatisfiedGroup();
             }
             // Otherwise engine waits for user input.
         } else {

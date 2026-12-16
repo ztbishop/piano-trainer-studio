@@ -98,6 +98,12 @@ Realtime keeps the most recently closed group during continuous play. A MIDI not
 
 Follow Me carries an audio-clock deadline from group to group. Preparing the next target, drawing feedback and releasing accompaniment consume time within that interval. When the final required attack comes late enough that less than 60% of the interval remains from the opening of the playable target, the next deadline moves to one full interval after that attack. Early reservations use the same gate. Empty-practice groups follow tempo in Follow Me. Wait skips them with a short delay. [Steady-input and latency checks](DEVELOPMENT.md#midi-grading-latency-benchmark)
 
+### Queued MIDI in Wait and Follow
+
+On `codex/osmd3` the trainer checks MIDI receipt times before grading an attack on a completed group. A positive timestamp no more than 200 ms old can run that group's pending transition once, through the same cursor, PDF and scroll callback as the timer. Wait requires at least 10 ms between the completing attack and the new one. Follow requires the attack to be at or past the scheduled deadline and the audio clock to have reached it. A partial group, a loop hold or the end of the score cannot be advanced this way. The trainer neither searches ahead for a matching pitch nor grants credit for the transition. The new attack goes through ordinary matching.
+
+Follow compares the attack timestamp with the target's opening on the same browser clock. A fully reserved chord counts as satisfied when it opens, even if its callback runs late. A late visual cleanup cannot suppress an attack received after that Follow sustain expired. Tone still schedules the accompaniment, clicks and any full interval for a late player. Missing, stale and future timestamps keep the delivery-time behavior. [Regression checks](DEVELOPMENT.md#queued-midi-in-wait-and-follow)
+
 ## Repeats, meter, ties, and metronome
 
 On `codex/osmd3`, [the tempo experiment](OSMD3_RESULTS.md#tempo-on-the-played-route) reads `CurrentBpm` in quarter notes per minute **before** advancing. During the measure scan, `ScoreTempo` checks it against numeric instructions in the order played. Backward jumps restore the tempo at the original entrance. Forward jumps bypass markings in the skipped passage. The cache uses enrolled time so a seek to a later pass gets the appropriate correction regardless of the previous cursor position.
