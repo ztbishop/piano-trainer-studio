@@ -52,34 +52,50 @@ async function main() {
             const renderer = createScoreRenderer(reference);
             await renderer.load(new File([bytes], source.fileName));
             renderer.render();
-            // A larger header can translate the entire score vertically. The
-            // noteheads and both ends of each sloping beam must move together.
-            function positions(root) {
+            // OSMD 3 can round a system's Y differently after a header change.
+            // Check motion against the staff lines, independently of the ink.
+            function positions(root, display) {
                 const svg = root.querySelector('svg');
                 const x = svg.getBoundingClientRect().left;
-                const y = svg.querySelector('.vf-notehead').getBoundingClientRect().top;
+                const matrix = svg.getScreenCTM();
+                const rows = display.GraphicSheet.MusicPages[0].MusicSystems.map(system =>
+                    system.StaffLines.map(staff => new DOMPoint(0, staff.PositionAndShape.AbsolutePosition.y * 10)
+                        .matrixTransform(matrix).y));
+                function point(left, top) {
+                    const row = rows.findIndex((lines, i) => i === rows.length - 1 ||
+                        top < (lines.at(-1) + 40 + rows[i + 1][0]) / 2);
+                    return [left - x, top - rows[row][0], row];
+                }
                 const points = Array.from(svg.querySelectorAll('.vf-notehead'), head => {
                     const box = head.getBoundingClientRect();
-                    return [box.left - x, box.top - y];
+                    return point(box.left, box.top);
                 });
                 const beams = svg.querySelectorAll('.vf-beam path, path.vf-beam');
                 for (const beam of beams) {
                     for (const fraction of [0, .5]) {
                         const p = beam.getPointAtLength(beam.getTotalLength() * fraction).matrixTransform(beam.getScreenCTM());
-                        points.push([p.x - x, p.y - y]);
+                        points.push(point(p.x, p.y));
                     }
                 }
-                return {points, beams:beams.length};
+                return {points, beams:beams.length, rows:rows.map(lines => lines.map(y => y - rows[0][0]))};
             }
-            const before = positions(reference), after = positions(container);
+            const before = positions(reference, renderer), after = positions(container, osmd);
             reference.remove();
             return {before, after};
         });
         const {before, after} = comparison;
         assert(before.beams > 0 && before.beams === after.beams);
         assert.equal(before.points.length, after.points.length);
-        before.points.forEach(([x,y], i) => {
-            const [a,b] = after.points[i];
+        assert.equal(before.rows.length, after.rows.length);
+        before.rows.forEach((lines, row) => {
+            const current = after.rows[row];
+            assert.equal(lines.length, current.length);
+            assert(Math.abs(current[0] - lines[0]) < 1.01, 'Header changed system spacing by more than one pixel');
+            lines.forEach((y, i) => assert(Math.abs((y - lines[0]) - (current[i] - current[0])) < .1));
+        });
+        before.points.forEach(([x,y,row], i) => {
+            const [a,b,system] = after.points[i];
+            assert.equal(system, row);
             assert(Math.abs(x - a) < .1 && Math.abs(y - b) < .1, 'Geometry changed at point ' + i);
         });
         for (const [width, zoom, layout] of [[390,100,'auto-fit'], [320,150,'auto-fit'],

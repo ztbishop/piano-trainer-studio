@@ -5133,7 +5133,8 @@ input[type="range"] {
 :root[data-appearance='dark'] .previewing-hands { --hand-left: #64b5ff; --hand-right: #53e29b; }
 .previewing-hands :is([data-hand-preview-role="left"],[data-role="left"]) { --hand-ink: var(--hand-left); }
 .previewing-hands :is([data-hand-preview-role="right"],[data-role="right"]) { --hand-ink: var(--hand-right); }
-#osmd-container .vf-notehead[data-hand-preview-role] > path { fill: var(--hand-ink) !important; }
+#osmd-container .vf-notehead[data-hand-preview-role] > path,
+#osmd-container path.vf-notehead[data-hand-preview-role] { fill: var(--hand-ink) !important; }
 #osmd-container .vf-notehead[data-hand-preview-dim] { opacity: .16; }
 #osmd-container [data-hand-override] { filter: drop-shadow(0 2.5px 0 #e09213); }
 #osmd-container [data-hand-selected] { outline: 1.5px solid #478acb; outline-offset: 3px; }

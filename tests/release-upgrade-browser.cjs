@@ -1,4 +1,5 @@
 // Usage: node tests/release-upgrade-browser.cjs <extracted v1.61 folder> [candidate folder]
+// Set PT_OSMD_UPGRADE=1 to start with the cached 1.62-rc.1 control and verify the renderer switch.
 // Simulate a static host through a real HTTP cache. Playwright routing disables caching.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
@@ -8,8 +9,10 @@ const fs = require('node:fs');
 const fixture = ext => path.join(__dirname,'fixtures','grand-staff-repeat.' + ext);
 const old = process.argv[2] && fs.realpathSync(process.argv[2]);
 const candidate = fs.realpathSync(process.argv[3] || path.resolve(__dirname,'..'));
-assert(old && old !== candidate && require(path.join(old,'version.json')).version === '1.61',
-    'Pass the extracted v1.61 folder as the first argument.');
+const osmdUpgrade = process.env.PT_OSMD_UPGRADE === '1';
+const previous = osmdUpgrade ? '1.62-rc.1' : '1.61';
+assert(old && old !== candidate && require(path.join(old,'version.json')).version === previous,
+    'Pass the extracted v' + previous + ' folder as the first argument.');
 const release = require(path.join(candidate, 'version.json')).version;
 const requests = new Set();
 let root = old;
@@ -45,6 +48,7 @@ async function main() {
         const warm = await profile();
         await warm.goto(site);
         await warm.waitForFunction(() => !!window.CompanionPDF);
+        if (osmdUpgrade) assert.match(await warm.evaluate(() => osmd.Version), /^1\.9\.7\b/);
         await warm.locator('#file-input').setInputFiles(fixture('musicxml'));
         await warm.waitForFunction(() => HandAssignment.ready() && !document.querySelector('#pdf-attach').disabled);
         await warm.locator('#pdf-file').setInputFiles(fixture('pdf'));
@@ -61,22 +65,27 @@ async function main() {
                 appLocalStorage.setItem(name,value);
             return {library:await ScoreLibrary.exportBackup(),settings:buildSettingsBackupPayload(),key};
         });
-        assert.equal(settings.appVersion,'1.61');
+        assert.equal(settings.appVersion,previous);
         assert.equal(JSON.parse(settings.settings[key]).staff['1'],'left');
         assert.equal(library.scores[0].pdf.boxes[1].x,.08);
         assert.equal(library.pdfs.length,1);
-        console.log('v1.61 created both backups with a marked PDF and non-default hands.');
+        console.log('v' + previous + ' created both backups with a marked PDF and non-default hands.');
 
         root = candidate;
         async function visit(page) {
             await page.goto(site + 'index.html');
             await page.evaluate(() => window.__PT_READY__);
             assert.equal(await page.evaluate(() => APP_VERSION),release);
+            if (osmdUpgrade) assert.match(await page.evaluate(() => osmd.Version), /^3\.0\.0\b/);
             assert.deepEqual(errors,[]);
             assert(await page.evaluate(() => typeof CompanionPDF.hasUnsavedPdf === 'function'),
-                'The cached 1.61 PDF reader survived the release change');
+                'The old cached PDF reader survived the release change');
         }
         await visit(warm);
+        if (osmdUpgrade) {
+            for (const file of ['assets/js/opensheetmusicdisplay.min.js','style.css','js/trainer-core.js',
+                'js/feedback-engine.js','js/hand-assignment.js']) assert(requests.has(file), 'Cached ' + file);
+        }
         for (const name of ['pdf-companion','pdf-box-review','pdf-editor-layout','pdf-reading-pages','pdf-visits'])
             assert(requests.has('js/' + name + '.js'),name + ' should load from the new release');
         assert(!requests.has('js/score-image-review.js'),'Photo review should stay lazy');
@@ -123,7 +132,7 @@ async function main() {
         await fresh.evaluate(() => window.__PT_READY__);
         await check(fresh);
         assert.deepEqual(errors,[]);
-        console.log('Both v1.61 backups imported and reopened in a separate profile.');
+        console.log('Both v' + previous + ' backups imported and reopened in a separate profile.');
     } finally {
         await browser.close();
         server.close();

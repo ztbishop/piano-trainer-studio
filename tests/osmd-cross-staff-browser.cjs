@@ -70,6 +70,18 @@ async function inspect(browser, url, record) {
     }
     await page.waitForFunction(() => !AppState.isPlaying, null, {timeout:5000});
     result.score = await page.evaluate(() => ({...AppState.score}));
+    // Return to the lower staff in the same chord. Ordering staff entries
+    // by their first appearance alone would put G3 before E4.
+    const interleaved = xml.replace('<note><pitch><step>G',
+        '<note><chord/><pitch><step>G</step><octave>3</octave></pitch>' +
+        '<duration>1</duration><voice>1</voice><type>quarter</type><staff>2</staff></note>$&');
+    const indices = await page.evaluate(async xml => {
+        await loadScoreIntoApp(xml, {fileName:'interleaved.musicxml', notifyOnError:false});
+        const draft = HandAssignment.beginPreview();
+        return osmd.cursor.Iterator.CurrentVoiceEntries.flatMap(e => e.Notes)
+            .map(n => [n.halfTone + 12, draft.locationOf(n).index]).sort((a,b) => a[1] - b[1]);
+    }, interleaved);
+    assert.deepEqual(indices, [[48,0],[64,1],[55,2]]);
     await page.close();
     assert.deepEqual(errors, []);
     return result;

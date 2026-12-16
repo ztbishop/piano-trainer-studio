@@ -189,7 +189,7 @@ window.HandAssignment = (() => {
         }
         osmd.cursor.reset();
         voices = partMetadata.flatMap(p => [...p.stats.values()]).filter(v => v.available);
-        indexAttacks();
+        indexAttacks(parts);
         state = defaultAssignment();
         try {
             storageKey = await assignmentStorageKey(hasXml ? xml : null, rawSource);
@@ -238,24 +238,65 @@ window.HandAssignment = (() => {
         }
     }
 
+    // 1.9.7 kept split chords in XML order. 3 gives each staff its own
+    // entry, so staff traversal can silently move a saved note override.
+    // Reorder only a temporary list of attacks, never the score or iterator.
+    function writtenVoiceOrder(notes, voice, bar, parts) {
+        const column = note => note.ParentStaffEntry?.VerticalContainerParent;
+        const sameColumn = i => i > 0 && column(notes[i]) && column(notes[i]) === column(notes[i - 1]);
+        if (!notes.some((note, i) => sameColumn(i) && note.ParentStaff !== notes[i - 1].ParentStaff)) return notes;
+        const matches = parts.filter(part => part.getAttribute('id') === voice.partId);
+        if (matches.length !== 1 || matches[0].children.length !== osmd.Sheet.SourceMeasures.length) return notes;
+        const measure = matches[0].children[bar];
+        if (measure.localName !== 'measure') return notes;
+        const written = Array.from(measure.querySelectorAll(':scope > note')).filter(n =>
+            n.querySelector('voice')?.textContent.trim() === voice.voice && n.querySelector('pitch') &&
+            n.getAttribute('print-object') !== 'no' && n.querySelector('notehead')?.textContent.trim() !== 'none' &&
+            !n.querySelector('cue, grace, type[size="cue"], tie[type="stop"], tied[type="stop"]'));
+        if (written.length !== notes.length) return notes;
+        // Match whole chord boundaries and staff sequences before accepting
+        // the order. Staff IDs stay stable when the score is transposed.
+        const localStaff = note => staffInfo[getResolvedStaffAssignmentIdFromNote(note) - 1]?.local;
+        const ordered = [];
+        for (let start = 0; start < notes.length;) {
+            let end = start + 1;
+            while (end < notes.length && sameColumn(end)) end++;
+            const chord = notes.slice(start, end);
+            for (let i = start; i < end; i++) {
+                if (!!written[i].querySelector('chord') !== (i > start)) return notes;
+                const id = Number(written[i].querySelector('staff')?.textContent || 1);
+                const index = chord.findIndex(note => localStaff(note) === id);
+                if (index < 0) return notes;
+                ordered.push(chord.splice(index, 1)[0]);
+            }
+            start = end;
+        }
+        return ordered;
+    }
+
     // A written measure and the attack order within a part's voice stay the
     // same across repeats, transposition, and reordered graphical noteheads.
-    function indexAttacks() {
+    function indexAttacks(parts) {
         if (!voices.length) return;
         const byVoice = new Map(voices.map(v => [v.key, v]));
         for (const [bar, measure] of (osmd.Sheet.SourceMeasures || []).entries()) {
-            const counts = new Map();
+            const groups = new Map();
             for (const note of writtenAttacks(measure)) {
                 const voice = byVoice.get(noteVoices.get(note));
                 if (!voice) continue;
-                const index = counts.get(voice) || 0;
-                counts.set(voice, index + 1);
+                if (!groups.has(voice)) groups.set(voice, new Set());
+                groups.get(voice).add(note);
+            }
+            for (const [voice, group] of groups) {
+                const notes = writtenVoiceOrder([...group], voice, bar, parts);
                 const measureKey = JSON.stringify([voice.partId, voice.voice, bar]);
-                const noteKey = JSON.stringify([voice.partId, voice.voice, bar, index]);
-                const at = {note, voice, bar, index, measureKey, noteKey};
-                locations.set(note, at);
-                targets.set(noteKey, at);
-                if (!index) targets.set(measureKey, at);
+                notes.forEach((note, index) => {
+                    const noteKey = JSON.stringify([voice.partId, voice.voice, bar, index]);
+                    const at = {note, voice, bar, index, measureKey, noteKey};
+                    locations.set(note, at);
+                    targets.set(noteKey, at);
+                    if (!index) targets.set(measureKey, at);
+                });
             }
         }
     }

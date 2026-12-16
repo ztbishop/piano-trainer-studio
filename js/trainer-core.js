@@ -432,12 +432,16 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 // ===== Score renderer + transport primitives =====
 
 function createScoreRenderer(container) {
-    return new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
+    const renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
         followCursor: false, // The notation pane owns scrolling, including barline turns.
         autoResize: false,
         drawTitle: true,
         cursorsOptions: [{ type: 0, color: '#4DAEEA', alpha: 0.4, follow: true }]
     });
+    // Match 1.9.7. OSMD 3's cross-staff curve runs through the rising heads
+    // in Mozart K.397 m53. Keep ordinary slurs and the source data intact.
+    renderer.EngravingRules.RenderSlursAcrossStaves = false;
+    return renderer;
 }
 let osmd = createScoreRenderer('osmd-container');
 
@@ -1438,7 +1442,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             // OSMD can interpret a short malformed XML file as a URL and report an unrelated HTTP error.
             throw new Error('The score could not be read. Try a fresh MusicXML or MXL export.', { cause });
         }
-        // OSMD resets zoom on load. Restore the display scale before the first engraving.
+        // Apply the saved display scale even on a fresh replacement renderer.
         renderer.zoom = AppState.zoom;
         ScoreTies.bindSource(renderer.Sheet, sourceMusicXml);
         ScoreOrnaments.bindSource(renderer.Sheet, sourceMusicXml);
@@ -3893,8 +3897,11 @@ function renderAuthoredSystems(width) {
                 pageWidth = Math.max(pageWidth, system.PositionAndShape.Size.width +
                     rules.PageLeftMargin + rules.SystemLeftMargin + rules.PageRightMargin + rules.SystemRightMargin);
             }
-            // OSMD sizes the SVG from the container and places credits from pageWidth.
-            container.style.width = Math.ceil(pageWidth * unit) + 'px';
+            // OSMD 3 snapshots the container width before building systems.
+            // Use the authored width for its SVG backend in this same render.
+            const pixels = Math.ceil(pageWidth * unit);
+            container.style.width = pixels + 'px';
+            if (typeof osmd.layoutContainerWidth === 'number') osmd.layoutContainerWidth = pixels;
             osmd.Sheet.pageWidth = pageWidth;
             position.call(this);
             for (const system of this.musicSystems) {

@@ -99,6 +99,8 @@ async function main() {
         assert(phone[2].y > phone[1].y);
         assert.deepEqual(phone.map(box => box.width), wide.map(box => box.width));
         assert(phone[0].x < wide[0].x);
+        const phoneWidth = await page.evaluate(() => GeometryEngine.getSvgViewBox().width);
+        assert(phone.every(bar => bar.x + bar.width <= phoneWidth), 'Book mode keeps the whole row in the narrow SVG');
         if (!await layout.isVisible()) await openDisplay();
         await spacing.selectOption('spacious');
         const spacious = await boxes();
