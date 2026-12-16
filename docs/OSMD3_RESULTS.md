@@ -4,11 +4,43 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 
 ## Decisions and next checks
 
-- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. Resolve the same-pitch staff priority difference and check the remaining cases below before adoption.
+- **Renderer** — Keep 3.0.0 experimental. Dense rendering improved substantially. The [shared-pitch study](#same-pitch-grading) explains the staff priority change. Preserve the corrected head positions. Both versions have a separate early-credit defect.
 - **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
 - **Rest durations** — Keep the [hidden rest correction](#hidden-rest-timing-in-practice) on this branch. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
-- **Next** — Check real editions with pass-specific tempos and nested repeats. Test the two matching A4s with hand selection, carried early input and review before proposing any change to tie-breaking. Obtain the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+- **Next** — Address duplicate early credit independently of renderer choice. Repeat the long MIDI comparison on the final candidate. Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Same-pitch grading
+
+December 16, 2026. Compared `main` at `fef11d4` (1.9.7) and `codex/osmd3` at `100a876` (3.0.0). [Repeat the browser study](DEVELOPMENT.md#same-pitch-comparison). No app or vendor changes.
+
+**What one A4 press does.** In the generated example the upper staff has a double-dotted A4/B4 chord and the lower staff an A4. Both hands are active. The screenshots show one simulated MIDI press in Wait for Me, before playing B4.
+
+![Wait for Me after one A4. Separate parts give one green marker on different staves in each build. A shared piano part marks both A4 heads with one credit.](diagnostics/osmd3/A4-comparison.png)
+
+| Score assignment | Result on both builds |
+| --- | --- |
+| One piano, opposing hands | A4 gives one credit and marks both staves. Omitting it gives one miss and two review marks. Either hand alone requires only its own notes. |
+| Two voices on one staff with one hand | A4 has two sources and gives one credit. |
+| Two separate parts, or two ordinary staves assigned to the same hand | Two independent A4 targets. Wait still expects a second press after A4 and B4. Realtime counts two correct and one missed if only one A4 and B4 are played. |
+
+**Which staff gets the first credit.** The trainer ranks unhit targets of that pitch by the horizontal distance of their original matching anchors from the cursor. On 1.9.7 the upper A4 anchor in this example lands on the shifted B4, about 11.27 SVG units right and 5 above the A head. The lower A4 wins. On 3.0.0 both A4 anchors line up, so entry order gives the upper A4 first credit. Paused review marks the other staff. The score totals agree. The indexed feedback display does not decide priority. Restoring the old result would reproduce a misplaced anchor.
+
+**Extent.** Chrome at 1,100 × 900. At each zoom the sweep checked 216 written combinations as separate parts and the same 216 as a two-staff piano. It varied pitch, plain or dotted rhythm, stem direction, chord staff and which member of a second was doubled. The ordinary unison controls contained no chord. Replacing only the renderer in a disposable branch page with the archived 1.9.7 bundle reproduced the control's choices.
+
+| Zoom | First staff changed across builds, separate parts | First staff changed, piano |
+| --- | ---: | ---: |
+| 75% | 10 / 216 | 0 / 216 |
+| 100% | 12 / 216 | 0 / 216 |
+| 125% | 12 / 216 | 0 / 216 |
+
+All changes were from staff 2 to 1 on D4, F4, A4 or C5 in dotted seconds on the upper staff. Each involved a 1.9.7 matching anchor more than one SVG unit from its indexed head. No primary anchor tested on 3.0.0 exceeded that tolerance. Neither grouping nor the number of required presses changed. These are generated cases, not estimates of frequency in published music.
+
+**Real files.** An independent XML scan of the 24 scores found 23 playable same-pitch pairs at written onsets, all on the same staff within one part. Mozart contributed 14, Voice layers eight and Expressive unison one. The full Wait traces on both builds credited each of Mozart's 15 visits once, including A4 in printed 27 and both visits to 62. The generated studies supply the cross-staff and separate-part coverage absent from this corpus.
+
+**Reproduced on both builds.** A single early Realtime key held into an event can earn two credits when independent targets share the pitch. A released Follow tap also does this when both are assigned to the practiced hand. The same problem occurs without the shifted chord. A separate 76-run input study confirmed normal single-hand filtering, held versus released input and the same-hand case across both builds. Physical MIDI timing was not tested.
+
+The [expected-note builder](../js/feedback-engine.js) checks the same pitch reservation for each target and removes it only after that pass. Direct input consumes one target. A future fix should consume each early input once, preserve the intended staff where possible and keep all anchors of a shared piano target. Do not collapse independent parts or change the renderer to address this.
 
 ## Hidden rest timing in practice
 

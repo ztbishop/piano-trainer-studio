@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Same-pitch grading investigation on codex/osmd3
+
+Added a [paired renderer and MIDI study](OSMD3_RESULTS.md#same-pitch-grading) for unisons, dotted chords, hand selection and missed-note review. Explained the A4 staff change and reproduced a separate early-credit defect on both versions. No application, vendor, version or deployment changes.
+
 ## December 16, 2026 — Hidden rest timing in practice on codex/osmd3
 
 Enabled the [XML reading hook](OSMD3_RESULTS.md#hidden-rest-timing-in-practice) for confirmed oversized hidden rests. Mozart 44's 13 bass notes now enter at their written times. Added backup and transposition coverage and a [native reader comparison for OSMD upgrades](DEVELOPMENT.md#oversized-rest-investigation). The vendor bundle, playback clock, grading, app version and deployment are unchanged.

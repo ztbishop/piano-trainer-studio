@@ -631,6 +631,12 @@ Wait for Me and Follow Me advanced past the two tie-only events in measures 1–
 
 Run [the entrance checks](../tests/pdf-entrances-browser.cjs) for automatic placement, consecutive holds, mixed voices, rests and cancellation, and [the marker checks](../tests/pdf-marker-controls-browser.cjs) for saved gaps and reopening a checkbox-only preference. Physical MIDI, touch devices and tied notes across structural jumps need separate checks.
 
+### Same-pitch comparison
+
+Run `node tests/osmd-unison-browser.cjs` with Chrome, Playwright and `PT_TEST_ORIGIN` set to the local branch. Optionally set `PT_CONTROL_ORIGIN` to a separate loopback server for `main` at `fef11d4`. Use origins without trailing slashes. The paired run also serves the archived 1.9.7 script to a disposable branch page to isolate the renderer. The archive is included in a Git checkout.
+
+The [study](OSMD3_RESULTS.md#same-pitch-grading) checks grouping and first-match priority for 216 cases per layout at three zooms. The MIDI checks cover Wait, Realtime review, one-hand practice, same-hand staves, held early input and released Follow taps. Inspect the duplicate-credit warning even on a successful exit. Add `--strict-early` to fail if one early input credits multiple independent targets on the candidate. This currently reproduces a defect shared with main. After a fix, keep the single-credit and multi-marker piano assertions in place and run `node tests/unison-feedback.cjs` as well.
+
 ### Oversized rest investigation
 
 **Before upgrading OSMD**, check whether its reader now preserves overlong rests in irregular measures. The app's [XML hook](../js/score-rests.js) runs before that reader, so an app-only check can hide an upstream fix. Review changes to `InstrumentReader`, rest durations, `forward` and `onXMLRead`. Keep the vendor bundle unmodified.
