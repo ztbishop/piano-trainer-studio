@@ -38,7 +38,8 @@ See the [owner checklist](RELEASE_CHECKLIST.md) for the remaining tests and [rel
 
 Keep these experiments separate from the OSMD decision.
 
-- [ ] **Evaluate optional Salamander velocity layers.** Compare four sampled levels with the current piano at matched loudness for live MIDI and score dynamics. Measure download size, decoded memory, first sound and playing latency on iPad and desktop. Consider an on-demand enhanced piano while retaining the current small, responsive default.
+- [x] **Add optional Enhanced piano.** Standard remains the default. Verified four recorded levels, fallback, live MIDI simulation, score dynamics and a delayed switch to Standard. [Desktop measurements and test](DEVELOPMENT.md#enhanced-piano-checks)
+- [ ] **Listen and test on real devices before merging Enhanced piano.** Compare [measures 5–8](MIDI_AUDIO_LED.md#expression-comparison-demo) at the same volume, play soft and hard on the same key, check long bass holds, rapid chords, Pause and Reset, and compare first sound and timing on the laptop and iPad. Check that switching scores and toggling Enhanced repeatedly remain stable. The eight-layer and lossless trials measured resource use only. Decide whether a separate desktop download is worthwhile after listening.
 - [ ] **Investigate opt-in DDP from iPad through a computer.** Review the Windows and Mac `Future Use` scripts alongside the browser and [helper](DEVELOPMENT.md#optional-wled-helper), which currently use loopback. The Wi-Fi launcher alone cannot provide DDP. Design a paired relay restricted to the intended tablet and controller before enabling LAN access. Test disconnects, latency and HTTP JSON fallback on real devices.
 
 ## Confirmed problems and limitations

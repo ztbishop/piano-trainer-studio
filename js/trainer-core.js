@@ -255,6 +255,9 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     AppState.expressivePlaybackEnabled = false;
     const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
     if (expressivePlaybackToggle) expressivePlaybackToggle.checked = false;
+    AppState.enhancedPianoEnabled = false;
+    enhancedPianoCheckbox.checked = false;
+    syncPianoSound();
 
     AppState.mode = 'realtime';
     const realtimeRadio = document.getElementById('mode-realtime');
@@ -579,7 +582,7 @@ const pianoSampleFiles = {
         "A6": `A6.${PIANO_SAMPLE_EXTENSION}`, "C7": `C7.${PIANO_SAMPLE_EXTENSION}`, "D#7": `Ds7.${PIANO_SAMPLE_EXTENSION}`, "F#7": `Fs7.${PIANO_SAMPLE_EXTENSION}`,
         "A7": `A7.${PIANO_SAMPLE_EXTENSION}`, "C8": `C8.${PIANO_SAMPLE_EXTENSION}`
 };
-const pianoSampler = new Tone.Sampler({ release: 1 }).connect(masterPianoVolume);
+const pianoSampler = new SalamanderPiano(masterPianoVolume, Object.keys(pianoSampleFiles), updateEnhancedPianoStatus);
 const pianoSampleLoads = new Map();
 
 function loadPianoSample(note) {
@@ -606,8 +609,8 @@ function prepareVirtualSample(midi) {
 let pianoSamplerReady = false;
 let pianoSamplerReadyPromise = null;
 
-function ensurePianoSamplerLoaded() {
-    if (pianoSamplerReady) return Promise.resolve(true);
+function ensurePianoSamplerLoaded({ standardOnly = false } = {}) {
+    if (pianoSamplerReady || (!standardOnly && pianoSampler.enhancedReady)) return Promise.resolve(true);
     if (!pianoSamplerReadyPromise) {
         const status = document.getElementById('piano-loading');
         status.textContent = 'Loading piano sounds…';
@@ -627,6 +630,23 @@ function ensurePianoSamplerLoaded() {
             });
     }
     return pianoSamplerReadyPromise;
+}
+
+async function syncPianoSound() {
+    // A restored enhanced piano may have loaded before the first score. Keep
+    // playing it until Standard is ready so attacks never queue up at the switch.
+    if (!AppState.enhancedPianoEnabled && pianoSampler.enhancedReady && !pianoSamplerReady &&
+        (AppState.audioEnabled.instrument || (AppState.currentScoreData && needsSampledPlayback()))) {
+        try {
+            await ensurePianoSamplerLoaded({ standardOnly: true });
+        } catch (_) {
+            if (!AppState.enhancedPianoEnabled && (AppState.isPlaying || AppState.countInActive || playbackStartPending)) {
+                pausePlaybackFromToolbar();
+            }
+        }
+    }
+    // A second toggle while we waited takes precedence.
+    pianoSampler.setEnabled(AppState.enhancedPianoEnabled);
 }
 
 function needsSampledPlayback() {
@@ -2730,7 +2750,7 @@ function playLocalPianoNote(midi, velocity = 100, durationMs = null, options = {
 
     if (options.playbackRunId != null && (options.playbackRunId !== playbackRunId || !AppState.isPlaying)) return;
 
-    if (!pianoSamplerReady && !options.livePress?.sampleReady) {
+    if (!pianoSamplerReady && !pianoSampler.enhancedReady && !options.livePress?.sampleReady) {
         const singleKey = options.livePress?.source === 'ui' && !pianoSamplerReadyPromise;
         const loading = singleKey ? prepareVirtualSample(midi) : ensurePianoSamplerLoaded();
         loading
@@ -2755,15 +2775,17 @@ function playLocalPianoNote(midi, velocity = 100, durationMs = null, options = {
     // Tone captures release on each source at attack; restore the shared default
     // synchronously so ordinary score notes and live input keep their envelope.
     const savedRelease = pianoSampler.release;
+    let voice;
     try {
         if (options.staccato) pianoSampler.release = Math.min(savedRelease, 0.08);
-        pianoSampler.triggerAttack(noteName, liveTime, normalized.gain);
+        voice = pianoSampler.triggerAttack(noteName, liveTime, normalized.gain,
+            options.layerVelocity ?? normalized.midi, !!options.livePress);
     } finally {
         pianoSampler.release = savedRelease;
     }
     if (Number.isFinite(durationMs) && durationMs > 0) {
         const scheduleRelease = options.playbackRunId != null ? schedulePlaybackTimeout : setTimeout;
-        scheduleRelease(() => pianoSampler.triggerRelease(noteName, getLiveAudioTime()), durationMs);
+        scheduleRelease(() => pianoSampler.triggerRelease(noteName, getLiveAudioTime(), voice), durationMs);
     }
 }
 
@@ -2889,6 +2911,7 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
             playLocalPianoNote(midi, localAudioVelocity, null, {
                 lowLatencyLive: source === 'ui' ? true : !!AppState.liveLowLatencyMonitoringEnabled,
                 livePress: press,
+                layerVelocity: liveVelocity,
                 retrigger: true
             });
         }
@@ -3030,7 +3053,7 @@ function releaseLiveInputNote(midi, owner) {
     // the full bank. Release the pitch when its last local owner leaves.
     if (press.local && ![...owners.values()].some(other => other.local)) {
         const noteName = getSamplerNoteName(midi);
-        if (noteName) pianoSampler.triggerRelease(noteName, getLiveAudioTime());
+        if (noteName) pianoSampler.releaseLive(noteName, getLiveAudioTime());
     }
     if (press.output && !sharesLiveOutput(owners, press)) {
         sendMidiOutNoteOff(midi, press.output, press.offStatus);
@@ -4167,6 +4190,20 @@ if (lowLatencyPlaybackCheckbox) {
     });
 }
 
+const enhancedPianoCheckbox = document.getElementById('check-enhanced-piano');
+enhancedPianoCheckbox.checked = AppState.enhancedPianoEnabled;
+enhancedPianoCheckbox.addEventListener('change', () => {
+    AppState.enhancedPianoEnabled = enhancedPianoCheckbox.checked;
+    setStoredBool(TRAINER_ENHANCED_PIANO_STORAGE_KEY, AppState.enhancedPianoEnabled);
+    syncPianoSound();
+});
+document.getElementById('retry-enhanced-piano').addEventListener('click', () => {
+    if (!AppState.enhancedPianoEnabled) return;
+    // Keep keyboard focus in Playback sound when the retry button disappears.
+    enhancedPianoCheckbox.focus({ preventScroll: true });
+    pianoSampler.setEnabled(true);
+});
+
 const expressivePlaybackCheckbox = document.getElementById('check-expressive-playback');
 if (expressivePlaybackCheckbox) {
     expressivePlaybackCheckbox.checked = AppState.expressivePlaybackEnabled;
@@ -5011,9 +5048,10 @@ LedEngine.init();
 WLEDController.clearLastSignature();
 initLedOutputControls();
 applyPersistedTrainerAndSettingsPreferences();
+if (AppState.enhancedPianoEnabled) syncPianoSound();
 if (AppState.audioEnabled.instrument) preparePianoSounds();
 document.getElementById('virtual-keyboard').addEventListener('pointerover', event => {
-    if (pianoSamplerReadyPromise || !AppState.audioEnabled.virtual) return;
+    if (pianoSamplerReadyPromise || pianoSampler.enhancedReady || !AppState.audioEnabled.virtual) return;
     const key = event.target.closest('.key');
     if (key) prepareVirtualSample(Number(key.dataset.midi)).catch(() => {});
 });

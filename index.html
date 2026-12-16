@@ -126,6 +126,7 @@
                 'js/speed-trainer.js',
                 'js/practice-history.js',
                 'js/practice-transfer.js',
+                'js/salamander-piano.js',
                 'js/trainer-core.js',
                 'js/numeric-controls.js',
                 'js/appearance.js',
@@ -681,10 +682,14 @@
             <details id="playback-sound" class="menu-section">
                 <summary>Playback sound <span id="playback-sound-summary" class="menu-value"></span></summary>
                 <div class="practice-options-stack">
+                    <label class="inline-row-flex"><input type="checkbox" id="check-enhanced-piano" aria-describedby="enhanced-piano-note enhanced-piano-status"> Enhanced piano</label>
+                    <div class="practice-inline-note" id="enhanced-piano-note">Hear the tone change from soft to bright as you play. Loads four velocity layers for MIDI In and expressive score playback (about 12 MB extra).</div>
+                    <div id="enhanced-piano-status" class="practice-inline-note" role="status" hidden></div>
+                    <button type="button" id="retry-enhanced-piano" hidden>Retry loading piano sounds</button>
                     <label class="inline-row-flex"><input type="checkbox" id="check-expressive-playback" aria-describedby="expressive-playback-note"> Expressive score playback</label>
                     <div class="practice-inline-note" id="expressive-playback-note">Play staccato, accents, written dynamic levels, crescendos, and diminuendos through App Audio and MIDI Out. Pedal markings are not included.</div>
                     <label class="inline-row-flex"><input type="checkbox" id="check-low-latency-playback"> Use simple synth playback (experimental)</label>
-                    <div class="practice-inline-note">Uses a lighter synth sound instead of the sampled piano. May feel snappier, but sounds less realistic.</div>
+                    <div class="practice-inline-note">Use a lighter synth for score playback in Realtime and Follow Me. Live input still uses the piano.</div>
                 </div>
             </details>
         </fieldset>

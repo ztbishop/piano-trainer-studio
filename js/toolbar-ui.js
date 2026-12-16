@@ -347,6 +347,33 @@ function updateLayoutSummary() {
 }
 document.getElementById('display-layout').addEventListener('change', updateLayoutSummary);
 
+function updatePlaybackSoundSummary() {
+    const synth = document.getElementById('check-low-latency-playback').checked && !document.getElementById('mode-wait').checked;
+    const pianoState = document.getElementById('enhanced-piano-status').dataset.state;
+    const piano = { loading: 'Piano · Loading…', ready: 'Enhanced piano', error: 'Standard piano' }[pianoState] || 'Piano';
+    const sound = synth ? 'Simple synth' : piano;
+    const text = document.getElementById('check-expressive-playback').checked ? sound + ' · Expressive' : sound;
+    const label = document.getElementById('playback-sound-summary');
+    if (label.textContent !== text) label.textContent = text;
+}
+
+function updateEnhancedPianoStatus({ state, loaded, total }) {
+    const status = document.getElementById('enhanced-piano-status');
+    // Limit live-region announcements while individual recordings finish loading.
+    const percent = total ? Math.floor(loaded * 10 / total) * 10 : 0;
+    const text = {
+        loading: `Loading enhanced piano (${percent}%). You can keep playing with the standard piano.`,
+        ready: 'Enhanced piano is ready.',
+        error: 'Enhanced piano could not load. The standard piano is still available.'
+    }[state] || '';
+    if (status.dataset.state === state && status.textContent === text) return;
+    status.dataset.state = state;
+    status.hidden = state === 'off';
+    status.textContent = text;
+    document.getElementById('retry-enhanced-piano').hidden = state !== 'error';
+    updatePlaybackSoundSummary();
+}
+
 // Read control state only; this summary never writes practice or routing preferences.
 function updatePracticeSummary() {
     const summary = document.getElementById('practice-summary');
@@ -365,8 +392,7 @@ function updatePracticeSummary() {
     setSummary('practice-feedback-summary', feedback.join(' · ') || 'Off');
     setSummary('practice-assignment-summary', document.getElementById('assignment-mode').selectedOptions[0]?.textContent || '');
     setSummary('led-setup-summary', document.getElementById('led-output-mode').selectedOptions[0]?.textContent || 'None');
-    const sound = checked('check-low-latency-playback') ? 'Simple synth' : 'Piano';
-    setSummary('playback-sound-summary', checked('check-expressive-playback') ? sound + ' · Expressive' : sound);
+    updatePlaybackSoundSummary();
     window.PracticeUI?.sync();
 }
 document.addEventListener('change', () => requestAnimationFrame(updatePracticeSummary));

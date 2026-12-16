@@ -9,8 +9,12 @@ function store(data){return new Proxy(data,{get(target,key){
 const document={body:{appendChild(){}},getElementById:()=>null,createElement:()=>({style:{},setAttribute(){},appendChild(){}})};
 const window={localStorage:store(local),sessionStorage:store(session)};
 Object.defineProperty(window,'indexedDB',{get(){throw Error('Settings must never access score storage');}});
-const context=vm.createContext({window,document,console});
-for(const file of ['storage','trainer-state'])vm.runInContext(fs.readFileSync('js/'+file+'.js','utf8'),context);
+function loadState() {
+    const context=vm.createContext({window,document,console});
+    for(const file of ['storage','trainer-state'])vm.runInContext(fs.readFileSync('js/'+file+'.js','utf8'),context);
+    return context;
+}
+const context=loadState();
 const api=vm.runInContext('({validate:validateSettingsBackupPayload,import:importSettingsBackupPayload,export:buildSettingsBackupPayload,keys:RESETTABLE_PREFERENCE_KEYS})',context);
 Object.assign(api,{get:k=>local[k]??null,set:(k,v)=>{local[k]=v;},snapshot:()=>JSON.stringify({local,session,writes}),localSnapshot:()=>JSON.stringify(local),failOnce:k=>{failKey=k;}});
 const key = 'pt_handAssignment_v1_' + 'c'.repeat(32);
@@ -39,6 +43,21 @@ assert(api.keys.includes(hideBar));
 api.import({version:1, settings:{[hideBar]:true}});
 assert.equal(api.export().settings[hideBar], 'true');
 assert.throws(() => api.import({version:1, settings:{[hideBar]:'sometimes'}}));
+const enhanced = 'pt_enhancedPianoEnabled';
+const readEnhancedOnReload = () => vm.runInContext('AppState.enhancedPianoEnabled', loadState());
+assert.equal(vm.runInContext('AppState.enhancedPianoEnabled', context), false);
+api.import({version:1, settings:{[enhanced]:true}});
+assert.equal(api.export().settings[enhanced], 'true');
+assert.equal(readEnhancedOnReload(), true);
+const beforeInvalidPiano = api.snapshot();
+assert.throws(() => api.import({version:1, settings:{[enhanced]:'sometimes'}}), /expected true or false/);
+assert.equal(api.snapshot(), beforeInvalidPiano);
+api.import({version:1, settings:{[hideBar]:true}});
+assert.equal(api.get(enhanced), null, 'Older backups should leave enhanced piano off');
+assert.equal(readEnhancedOnReload(), false);
+api.import({version:1, settings:{[enhanced]:true}});
+vm.runInContext('clearSavedPreferences()', context);
+assert.equal(api.get(enhanced), null, 'Reset must remove the enhanced piano preference');
 // The shared suite finishes by simulating a persistent storage failure.
 const sharedChecks = runChecks(api);
 console.log('Settings backup validation: '+sharedChecks+' shared and '+(3 + invalid.length)+' hand override checks passed (in-memory stores only).');

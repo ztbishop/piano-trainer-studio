@@ -143,6 +143,25 @@ At `c0cc766`, playing each key once could leave a second target for Wait for Me 
 
 Checked all 1,235 duet and 1,501 solo source attacks against the cached notehead anchors. After resize and 115% zoom, one press painted both distinct F3 positions in duet measure 9, both staves for F4 in duet measure 17 and one overlapping G4 position in solo measure 30. [Browser regression](../tests/tab-grading-browser.cjs) covers shared and separate attacks, early input, one-hand practice, separate instruments and TAB. [Voice regression](../tests/voice-fill-browser.cjs) covers the combined action, Undo and manual choices. No physical MIDI, LED or listening checks.
 
+## Enhanced piano checks
+
+December 15, 2026. Run [the Salamander browser test](../tests/salamander-browser.cjs) with `node tests/salamander-browser.cjs` against the [local server](#alternative-local-server-and-launchers) with Chrome and Playwright. It uses an isolated profile, muted output and simulated MIDI. Also run `node tests/settings-backup.cjs` and [Standard startup](../tests/startup-browser.cjs). The [recording builder](../assets/audio/salamander-enhanced/SOURCE.md) checked all 120 MP3s. Their first 300 ms measured within 0.03 dB RMS of each corresponding Standard OGG. This measures signal level, not perceived loudness.
+
+- Verified zero extra recordings with Enhanced off, loading cancellation, an injected 404 and retry, four distinct middle C recordings, real audio at the piano bus, monitoring boost, MIDI velocity, retriggers, same-pitch ownership, simple synth selection in all three modes, and settings reload. The Expressive Playback Demo reached all four layers. With Standard requests held back, Enhanced played through the handoff and a held virtual key released on its original sampler. All four outgoing samplers reported disposal after release. Inspected Audio / Routing at 1366 × 850, 768 × 1024 and 390 × 720.
+- Separate local measurements in muted Chrome using a 48 kHz output context are below. Each row started with its own fresh page and warmed the audio context before loading one bank. Measured the time to fetch and decode the bank, the stereo float buffers, and median JavaScript time for eight consecutive MIDI note-ons through `triggerVirtualKey()`. Each run played 64 eight-note chords with monitoring on and no score, a 112 ms target interval and 64 ms holds. Sampled the piano bus before each release and checked for remaining voices. All chords produced a signal and all keys released.
+
+| Bank | Load over loopback | Decoded audio alone | Median chord processing |
+| --- | ---: | ---: | ---: |
+| Standard | 0.52 s | 154.7 MiB | 2.1 ms |
+| Enhanced | 0.76 s | 188.8 MiB | 2.1 ms |
+| Eight layers, simulated | 1.24 s | 377.6 MiB | 1.8 ms |
+| Four full-length source layers, experimental | 2.11 s | 607.7 MiB | 2.2 ms |
+| Eight full-length source layers, simulated | 5.76 s | 1,215.5 MiB | 3.0 ms |
+
+The last three rows were temporary experiments. Eight-layer runs decoded the same four takes a second time into independent buffers and alternated banks. The full-length tests used the original 48 kHz FLAC files. At the [pinned revision](../assets/audio/salamander-enhanced/SOURCE.md), the four full-length takes occupy 175 MiB on disk. All eight odd-numbered takes would occupy 344 MiB. Only Standard and Enhanced ship. Enhanced adds 11,634,360 bytes of MP3 data to the desktop files. If Standard was already loaded, its buffers stay available and the combined audio alone can occupy about 344 MiB. Browser and decoder overhead are additional.
+
+After loading, four simulated middle C strikes per bank first crossed the analyser threshold of 0.0005 within 6–20 ms for Standard (rounded) and 8–14 ms for Enhanced. These short measurements include polling jitter and exclude physical MIDI, speakers and audio drivers. They are not end-to-end latency estimates. Compare [the demo](MIDI_AUDIO_LED.md#expression-comparison-demo) and soft versus hard strikes on a real keyboard at the same volume. Check long bass holds, rapid repetitions, timing while loading and memory on an iPad before wider rollout.
+
 ## Practice notice and piano sample reuse
 
 December 15, 2026. In isolated Chrome, `tests/voice-fill-browser.cjs` checked the toolbar marker, notice above the modes with Hand assignment closed, explicit keyboard activation, focus on the resulting choices and removal on score change. `tests/practice-ui-browser.cjs` checked one **App plays** label in every mode at 320 pixels. Inspected the notice at 1280, 844, 760, 390 and 320 pixels including short landscape and dark mode. See the [updated voice comparison](#clair-de-lune-voice-comparison) for both editions.

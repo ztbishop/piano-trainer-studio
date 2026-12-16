@@ -111,6 +111,7 @@ Your music and settings live in **this browser on this device**. They can disapp
 
 - **Audio / Routing** controls browser sound and MIDI output separately. To hear your keyboard through the browser, enable **App Audio → Routing → MIDI In**. Turn it off if you hear each key twice. For sound through an external instrument, select **Settings → MIDI Setup → MIDI Out** and check its routing.
 - **Audio / Routing → Playback sound → Expressive score playback** adds staccato, accents and dynamics to score playback. Try the **Expressive Playback Demo** in Realtime. [Listening guide](docs/MIDI_AUDIO_LED.md#expression-comparison-demo)
+- For a softer tone on gentle strikes and a brighter one on harder strikes, turn on **Audio / Routing → Playback sound → Enhanced piano**. It loads four recorded levels (about 12 MB extra). Try the same key softly and firmly with **MIDI In** enabled under **App Audio**, or listen to measures 5–8 of the demo with **Expressive score playback** on and the simple synth off. Leave Enhanced off to use less memory.
 - **Display → Layout & spacing** offers Auto-fit, Book mode and Single line. Use **Highlight current measure** to follow the cursor, or **Hide toolbar during playback** for more space. Tap the blue **Pause** beside fullscreen to restore the toolbar.
 - **Display → Key size** switches between **Fit all keys** and **Large keys**. Use the arrows to reach other octaves. Hide the keyboard with **×** and restore it with **Show keyboard**.
 - **Transpose** changes key or shifts by semitones. The original PDF is set aside until you choose **Reset transposition**. Save the shifted score separately.
@@ -189,7 +190,7 @@ OpenSheetMusicDisplay and VexFlow draw the score. Tone.js plays the piano, webms
 
 **Five White Keys**, **C Major Scale**, **C Major Chords** and the **Expressive Playback Demo** are original Piano Trainer Studio exercises shared under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The **Musette in D** (BWV Anh. 126) credits PianoXML for its public-domain edition.
 
-The [Salamander Grand Piano samples](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander) by Alexander Holm are licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
+The [Standard Salamander piano](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander) and [Enhanced Salamander piano](assets/audio/salamander-enhanced/SOURCE.md) by Alexander Holm are licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
 
 Thanks to WLED, MIDIWeb, MuseTrainer, Node.js and Audiveris.
 

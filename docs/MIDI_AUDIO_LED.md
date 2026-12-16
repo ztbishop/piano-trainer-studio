@@ -52,15 +52,32 @@ The October 30 checks cover every listed size and real-score size changes; see [
 
 Local and MIDI destinations have independent flags. Wait/Follow controls constrain score-hand playback without rewriting saved output flags. Live MIDI monitoring can double the piano's own sound if both are enabled; this is a routing choice, not grading.
 
-Tone uses locally bundled Salamander samples, preferring OGG when supported and otherwise MP3. Before the full piano has been requested, hovering over or playing a virtual key requests its nearest recorded pitch. The recordings run from A0 to C8 in three-semitone steps. `ensurePianoSamplerLoaded()` shares those same per-pitch requests when a score or instrument monitoring needs the full bank. `ensureLiveAudioReady()` resumes the existing audio context before waiting for samples. Generic gestures and focus recovery can unlock audio without downloading the piano. The optional `lowLatencyPlaybackSynth` is an alternative for score playback in Realtime/Follow. Live monitoring uses the sampler. The `lowLatencyLive` option in `playLocalPianoNote()` affects release and retrigger behavior.
+The default Standard piano uses locally bundled Salamander samples, preferring OGG when supported and otherwise MP3. Before the full piano has been requested, hovering over or playing a virtual key requests its nearest recorded pitch. The recordings run from A0 to C8 in three-semitone steps. `ensurePianoSamplerLoaded()` shares those same per-pitch requests when a score or instrument monitoring needs the full bank. `ensureLiveAudioReady()` resumes the existing audio context before waiting for samples. Generic gestures and focus recovery can unlock audio without downloading the piano. The optional `lowLatencyPlaybackSynth` is an alternative for score playback in Realtime/Follow. Live monitoring uses the sampler. The `lowLatencyLive` option in `playLocalPianoNote()` affects release and retrigger behavior.
 
-**Loading piano sounds…** covers fetching and decoding the 30 recordings. Switching scores on the same page reuses the loaded piano. A new tab or page reload rebuilds it even when the browser supplies all the recordings from cache. The hosted site's cache policy can change. The bundled local server uses `no-store` and serves the files from the host computer. [Browser measurements](DEVELOPMENT.md#practice-notice-and-piano-sample-reuse)
+**Loading piano sounds…** covers fetching and decoding the 30 Standard recordings. Switching scores on the same page reuses the loaded piano. A new tab or page reload rebuilds it even when the browser supplies all the recordings from cache. The hosted site's cache policy can change. The bundled local server uses `no-store` and serves the files from the host computer. [Browser measurements](DEVELOPMENT.md#practice-notice-and-piano-sample-reuse)
 
 Selecting Follow Me applies a lower Tone look-ahead/update interval/latency profile; selecting another mode restores the captured default profile. The choice is based on mode, including when paused. Changes to context timing can affect metronome and monitoring together.
 
+### Enhanced piano
+
+**Audio / Routing → Playback sound → Enhanced piano** is off by default. It affects the sound from App Audio. Enable **MIDI In** under **App Audio → Routing** to hear your keyboard through it. With simple synth selected, score playback in Realtime and Follow Me bypasses the piano. MIDI Out retains its own destination and original note velocities.
+
+| MIDI velocity | Recording | Example |
+| --- | --- | --- |
+| 1–44 | 3 | pp |
+| 45–68 | 7 | p |
+| 69–100 | 11 | mp, mf, virtual keys and ordinary unmarked score notes |
+| 101–127 | 15 | f through fff |
+
+Each note plays one recording. Live MIDI selects the take before applying **MIDI In Boost** to monitoring gain. Score playback uses its existing velocity, so turn on **Expressive score playback** to hear the tone follow markings. The split points approximate four regions of the original instrument. Each recording is [level matched to Standard](../assets/audio/salamander-enhanced/SOURCE.md), and gain still varies within each region. Long sustained tones can fade sooner than in Standard.
+
+The saved `pt_enhancedPianoEnabled` preference is included in settings backups. Reset and older backups default to off. Selecting Enhanced or reopening with it enabled requests 120 local MP3s (11.6 MB). All are bundled with a desktop download. The browser decodes four at a time and switches new attacks only when all layers are ready. On failure Standard remains available and **Retry loading piano sounds** starts a fresh attempt. Unchecking cancels pending requests. If a score or MIDI monitoring needs a cold Standard bank, Enhanced continues while it loads.
+
+Releases follow the sampler that sounded each pitch, including across a switch. Newer strikes replace older ones on the same pitch. A stale timer or live key-up cannot release a newer score strike. Pause and Reset release both current and retiring samplers. [Measurements and device checks](DEVELOPMENT.md#enhanced-piano-checks)
+
 ### Optional expressive score playback
 
-**Audio / Routing → Expressive score playback** is off by default. Its boolean preference `pt_expressivePlaybackEnabled` participates in settings backup/import/reset; older backups that omit it restore the default off state. Switching it during playback/count-in pauses through the existing output-cleanup path. Mode changes preserve the preference.
+**Audio / Routing → Playback sound → Expressive score playback** is off by default. Its boolean preference `pt_expressivePlaybackEnabled` participates in settings backup/import/reset; older backups that omit it restore the default off state. Switching it during playback/count-in pauses through the existing output-cleanup path. Mode changes preserve the preference.
 
 `js/score-expression.js` combines parsed OSMD expressions with read-only MusicXML wedge metadata from `js/score-expression-source.js`, without changing notes, engraving, cursor timing or expected-note matching. It supplies output parameters to the existing score-routing path, including deferred Follow Me accompaniment. The same velocities and durations reach App Audio and MIDI Out; live keyboard/virtual input and metronome behavior are unchanged.
 
@@ -73,7 +90,7 @@ Selecting Follow Me applies a lower Tone look-ahead/update interval/latency prof
 - The latest expression on a note's source staff takes priority. Before that staff's first fixed marking or gradual-dynamic start, it inherits the latest unambiguous expression level from the same instrument. This accommodates common piano files with markings on only one staff without overriding explicit independent staff dynamics. Parsed staff placement does not fully specify every author's intended voice/part scope; this is a basic playback convention, not full notation interpretation.
 - Dynamics are queried by source position rather than playback history, including seeks and repeats. Cached metadata belongs to each loaded OSMD sheet; rebinding clears its previous source and resolver caches. Valid score-partwise source parts supply wedge start/stop positions from the MusicXML stream, mapped by part ID, staff identity and measure ordinal onto OSMD measure starts. Divisions, note durations, backup and forward determine only this expression clock; grace notes and additional chord tones do not advance it. Wedge numbers pair starts/stops within a part, with the starting staff retaining ownership. Only offsets marked `sound="yes"` affect playback, following the [MusicXML offset rule](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/offset/); graphical placement never moves the playback boundary.
 - Source wedge metadata replaces parsed wedges for each valid mapped part, recovering boundaries that OSMD shortened or collapsed. Missing, unsupported, malformed or ambiguous source parts retain the OSMD fallback; other valid parts remain usable. Text `cresc.`/`dim.` stays on OSMD's parsed spans, which may be auto-closed at score end. Fallback spans retain parsed ending offsets, and missing, invalid or nonpositive spans are ignored. The source parser never adds required notes or changes grace/cue-note matching. See [loading and source identity](SCORES_AND_STORAGE.md#import-paths-and-source-identity).
-- Compound dynamics (`sfz`, `fp`), pedal, rubato, fermatas and other articulations are outside this feature. Sample velocity changes gain; the current sampler has no velocity-layer switching, and no additional samples are required for gradual dynamics.
+- Compound dynamics (`sfz`, `fp`), pedal, rubato, fermatas and other articulations are outside this feature. Standard changes gain with velocity. Enhanced also selects a different take when a new attack crosses a layer boundary.
 
 Validation and remaining listening/device acceptance are recorded in [Development](DEVELOPMENT.md#basic-expression-checks) and [TODO](TODO.md).
 
@@ -97,6 +114,8 @@ Open **Scores → Demo Scores → Expressive Playback Demo**. This original CC0 
 | 7–8 | The same pitch becomes softer from **f** to **pp** on the final note. |
 
 Explicit starting and ending levels make the ramps unambiguous and much larger than the modest targetless default. There are no articulations within the ramp sections and no sustained melody covering them. Expression off uses velocity 100 and the ordinary gate throughout.
+
+To compare the two pianos, leave expression on and the simple synth off. Replay measures 5–8 at the same volume, first with Standard and then once **Enhanced piano is ready**. Listen for the change in attack and brightness as the repeated C grows louder and then softer.
 
 Separate successive crescendos without ending dynamics do accumulate the chosen +16 steps, bounded at 124; diminuendos are bounded at 28. Written fixed dynamics reset the level. Replaying, seeking or looping the same passage does not add another increase/decrease: the result is determined by source position. The engine retains this modest default; the demo uses written targets for a clear comparison.
 
