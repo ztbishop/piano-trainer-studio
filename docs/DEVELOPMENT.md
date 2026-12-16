@@ -25,6 +25,16 @@ Before the fix the old PDF module failed while binding to the updated page. Reus
 
 **Salamander deployment.** With the previous main branch (`9d93ae5`) cached, Chrome reused the older trainer scripts at version 1.61. The new menu appeared but selecting Concert never showed Apply. With the asset revision in place, the same profile fetched matching scripts and styles and showed Apply without starting a sample load. The cached upgrade and fresh backup import from the v1.61 tag also passed with both builds reporting 1.61.
 
+### Restoring older backups in v1.62-rc.1
+
+December 15, 2026. Tested the downloaded candidate ZIP in disposable Chrome profiles with example scores and preferences. The [upgrade test](../tests/release-upgrade-browser.cjs) passed with both the official v1.61 download (`3b9bf0a`) and the earlier website (`03a27ab`). These builds display the same version but use different library database versions. Opening the original v1.61 build after a database upgrade can prevent access to the library. Preserve browser data and use the newer build to reopen it.
+
+- Settings from all 35 earlier tags (v1.0.0 through v1.6.0) passed validation with their defaults. Customized exports from each restored through the candidate's file input and reloaded. Import replaces global preferences. Missing piano quality defaults to Enhanced. Missing expressive playback stays off. Retired Simple synth and virtual LED flags are ignored. Separate MIDI Out left/right flags from before v1.1.3 do not select Assigned hands. Input velocity and live low-latency monitoring stay enabled.
+- **Legacy zoom exception.** v1.0.0 through v1.0.7 could save 151–200% zoom. The candidate rejects the settings file before writing anything. Changing only `pt_trainerZoom` to `"150"` in a copy of a 200% v1.0.7 backup allowed it to import. Starting with v1.0.8 the control caps zoom at 150%.
+- Library exports from all 35 tags merged into the candidate. Repeating imports and reloading retained 109 fixture scores, 35 folders and four PDF attachments without duplicates. Checked MusicXML and MXL data, folder placement, PDF bytes and measure markings. These tests used generated backups and did not access personal libraries.
+
+### First session and practice checks
+
 **First session.** With the local server running, use `node tests/first-session-browser.cjs`. The desktop and 390 px checks covered menu labels, denied MIDI permission, no devices, a lost and restored input, the last accepted key, DDP helper loss and recovery, HTTP JSON fallback, and a valid MIDI import after rejected files. Requests to the helper and controller were intercepted. The score stayed usable after failed opens. The guide test also covers denied storage. The MIDI stall comparison now loads the original application scripts with their matching HTML and CSS. The old miss reproduced, and the current on-time, late, untimestamped and expired cases passed.
 
 **Practice.** Chrome 159, simulated MIDI at 120 BPM, feedback enabled. Run `node tests/practice-latency-browser.cjs` with each set of arguments. Each trial included one intentional extra note. All three finished with the expected grades. These are controlled short sessions with muted browser output.
@@ -870,6 +880,7 @@ Historical score examples in `DEV_NOTES.md` include Mozart Fantasy in D minor K.
 
 ## Version and release policy
 
+- GitHub Pages serves the root of `codex/production` at [pianotrainerstudio.com](https://pianotrainerstudio.com/). Pushing `main`, creating a tag and choosing GitHub Latest are separate from updating that branch. For an authorized site deployment, verify the intended commit against the release tag, then verify the Pages build commit and the live app. Several builds have shared the same displayed version.
 - Documentation-only changes do not change application versions.
 - For an explicitly requested version/release update, keep `version.json` and `index.html`'s `FALLBACK_ASSET_VERSION` consistent.
 - `trainer-state.js` derives `APP_VERSION` from bootstrap/manifest data; it has no separate hardcoded release number to bump.
