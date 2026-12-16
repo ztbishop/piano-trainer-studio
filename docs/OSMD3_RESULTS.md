@@ -8,7 +8,71 @@ Started December 15, 2026 on `codex/osmd3` from verified `main` at `fef11d4`. Ke
 - **Tempo** — Keep the [iterator tempo trial](#iterator-tempo-trial) with [checks against the played route](#tempo-on-the-played-route). Preserve the trainer's beat calculations, input gates and step cursor. Wait has its own steady click.
 - **Feedback** — Keep the engine. The [indexed marker trial](#indexed-marker-trial) is now active in practice on this branch only. It retains the original positions for grading and fallback. There is no player-facing switch. All results below the trial section describe the initial renderer evaluation through `aa0a965` unless marked otherwise.
 - **Rest durations** — Keep the [hidden rest correction](#hidden-rest-timing-in-practice) on this branch. [Check for a native fix](DEVELOPMENT.md#oversized-rest-investigation) before each OSMD update.
-- **Next** — Repeat the long MIDI comparison on the final candidate. Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+- **Next** — The [sustained comparison](#sustained-practice-comparison) found stable feedback counts and no progressive slowdown. Investigate queued Wait input and the incomplete Follow run. Check pass-specific tempos and nested repeats, the original trill example, historical Chopin edition and physical listening, piano, LED and tablet acceptance. See [open work](TODO.md#after-the-next-release).
+
+## Sustained practice comparison
+
+December 16, 2026. Tested `main` at `fef11d4` (OSMD 1.9.7) against `codex/osmd3` at `887c247` (3.0.0 including the early credit correction). The same test driver used two separate local origins, one at a time, in disposable Chrome 159.0.8154.59 profiles on Windows at 1280 × 820. Notation view, Debug off, muted output and simulated MIDI through the registered input handler. Both builds include the trainer, feedback, audio and cursor code. These comparisons cannot isolate the renderer or measure physical latency.
+
+### Reusing the same page
+
+Ran [six passes](DEVELOPMENT.md#sustained-practice-on-one-page) on each build, candidate first. One load of 64 measures, 1,024 three-note chords per pass, an extra wrong note on every chord, live input monitoring and all four Enhanced Salamander layers. The player targeted 100 ms between chords and waited for each new Wait for Me group. This catches accumulation and incorrect grading on open targets. A late page can hold the player back.
+
+| Per build | main | OSMD 3 |
+| --- | ---: | ---: |
+| Active time across six passes | 10 min 22 s | 10 min 20 s |
+| Required notes credited / deliberate errors counted | 18,432 / 6,144 | 18,432 / 6,144 |
+| Peak live markers / red review markers per pass | 35 / 1,024 | 35 / 1,024 |
+| Chord handling p95, first quarter of pass 1 → last quarter of pass 6 | 5.5 → 3.1 ms | 4.3 → 4.6 ms |
+| Slowest single chord handler | 29.1 ms | 47.3 ms |
+| Actual chord spacing p95 across passes | 106.2–108.3 ms | 105.3–106.9 ms |
+| Frame gap p95 across passes | 8.5–25 ms | 8.6–8.7 ms |
+| Gaps over 50 ms / longest gap | 4 / 133.2 ms | 6 / 141.6 ms |
+| JS heap after loading, before play | 24.68 MiB | 26.24 MiB |
+| JS heap after each reset, MiB | 27.33, 27.44, 26.96, 27.02, 27.13, 27.16 | 30.02, 29.32, 29.43, 29.49, 29.59, 29.57 |
+| DOM nodes after every reset | 26,649 | 18,408 |
+| JS listeners after reset, range | 813–829 | 817–841 |
+
+All 12 resets cleared grades, live marks, review history, held and monitored notes, piano voices, reservations, tracked timeouts and visual sustains. Both builds kept their post-reset node counts flat. The candidate retained 2.41 MiB more JS heap on the final reset with about 31% fewer nodes. Chrome's backing storage estimate stayed near 192 MiB on each. Samples followed a 1.2 s idle period and forced collection at load, review and reset. The counters cover different resources and cannot establish total process, sample or GPU memory.
+
+There was no progressive slowdown across these passes. OSMD 3 had a slower final quarter than main and some isolated long frames. The longest candidate frame gap was on pass four and the slowest chord on pass one. Frame gaps cover active practice up to the last attack, excluding the switch to full review. The measurement stops at the browser and does not time the physical display or speakers.
+
+### Independent MIDI clock
+
+Used [the latency test](DEVELOPMENT.md#midi-grading-latency-benchmark) on fresh pages with Standard piano. Alternated build order, including the normal Realtime and fixed Wait and Follow reruns. Realtime and Wait used `64 180` (1,024 groups at 83.3 ms). Follow used `12 120` with two required notes per group and bass accompaniment. All trials added one deliberate wrong key except the heavy runs with one per group. Results include incomplete runs.
+
+| Trial | main correct / wrong | OSMD 3 correct / wrong |
+| --- | --- | --- |
+| Realtime, feedback on, two trials | 3,072 / 1 both | 3,066 / 7 then 3,072 / 1 |
+| Realtime, feedback off, two trials | 3,063 / 10 then 3,072 / 1 | 3,072 / 1 both |
+| Realtime, heavy feedback, two trials | 3,069 / 1,027 both | 3,066 / 1,030 then 3,072 / 1,024 |
+| Wait fixed, two trials | 3,048 / 23 incomplete then 3,072 / 1 | 3,048 / 23 incomplete then 3,072 / 1 |
+| Wait cued | 3,072 / 1 | 3,072 / 1 |
+| Follow fixed, four trials | 384 / 1 all four | 376 / 7 incomplete then 384 / 1 three times |
+| Follow cued | 384 / 1 | 384 / 1 |
+
+**Realtime.** All twelve runs opened every group and finished. Main missed five of 6,144 chords, OSMD 3 four of 6,144. Every uncredited pitch belonged to a complete chord sent after its deadline, by 6.8–61.5 ms on main and 9.1–94.3 ms on OSMD 3. There were no uncredited on-time pitches in these traces. Late sends occurred with feedback both enabled and disabled across the comparison. This does not identify the cause of worker delays or exclude contention from page work. Last target opening relative to the initial grid ranged from −2.8 to +10.3 ms on main and −7.6 to +14.9 ms on OSMD 3. The slowest heavy-run frame gaps reached 83.4 and 125.1 ms respectively. Three extra red markers per missed chord could temporarily raise the live red count above 32.
+
+**Wait.** Both initial fixed trials were still waiting for target 1,017 when the player ran out of input. The first unexpected grade was for zero-based group 134 on main and 200 on the candidate, both delivered while the preceding group was current. Both fixed reruns and both cued runs completed. A separate local probe reproduced the queued-input problem on both builds. Use one bar from `makeScore(1,180)`, both hands, feedback on. Play four groups normally. Send the fifth and sixth chords (including key-ups) in the same task with attack timestamps 83.3 ms apart and release timestamps 20 ms after each attack. The second chord arrived 0.3–0.4 ms after the first while the old target was still current, before the 10 ms Wait advance in `checkWaitModeAdvance`. Twice per build the second chord received three wrong grades. Replaying it on the new target allowed completion with 48 correct and three wrong. Two normally spaced controls per build scored 48/0. This identifies a shared timing risk. The original long trials lack the preceding event spacing needed to prove the same cause.
+
+**Follow.** One candidate run shifted the Follow clock three times by a combined 538.7 ms. The first input ahead of the target was group 33 and the first unexpected wrong grade was at 80. The fixed player ended four chords short. All three alternating reruns passed. In one, a 51.3 ms adjustment left 101 groups arriving ahead of the target and all received credit. Main finished all four fixed runs without an adjustment. Cued Follow completed on both builds with one 79.3 ms adjustment on OSMD 3. The trainer deliberately adjusts its schedule for late hits. Keep the incomplete case open until independently timestamped input can separate host delays from changes in the trainer or renderer.
+
+The [benchmark](../tests/practice-latency-browser.cjs) now reports the spacing before the first input outside its target and the first unexpected wrong grade. This is post-processing of the captured trace. The original incomplete trials predate those fields.
+
+### Rendering and structural timing
+
+On both builds the [stall test](../tests/realtime-midi-stall-browser.cjs) recovered two on-time presses delivered after a 150 ms main-thread stall and retained the misses for late, unstamped and expired input. The [repeat test](../tests/osmd-repeat-timing-browser.cjs) passed in Realtime, Wait and Follow on both builds. The candidate's Realtime target intervals were 503.4 and 496.3 ms for the two 500 ms jumps. With `--slow-ending` main failed the return tempo check at 96 instead of 120 BPM. The candidate passed all three modes, taking 624.0 and 502.7 ms for the 625 and 500 ms Realtime jumps. These are browser timings. Audible output and physical MIDI still need direct checks.
+
+Three [render trials](../tests/osmd-render-browser.cjs) per build and score, each with six zooms. Medians use three initial renders, all 18 zoom renders and three post-zoom JS heap deltas from the ready page. The initial render measures the renderer call within loading. Results vary with machine load.
+
+| Score | Build | Initial render | Zoom render | SVG descendants at load | JS heap change |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Musette, 243 heads | main | 188 ms | 122.5 ms | 2,849 | +6.88 MiB |
+| Musette | OSMD 3 | 110 ms | 50 ms | 2,219 | +8.93 MiB |
+| 100 measures, 4,800 heads | main | 1,270 ms | 1,163 ms | 35,076 | +29.63 MiB |
+| 100 measures | OSMD 3 | 311 ms | 228.5 ms | 20,876 | +29.40 MiB |
+
+All head counts survived every zoom. Dense initial renders ranged from 1,228–1,427 ms on main and 295–602 ms on OSMD 3. The speed improvement was clear on these scores. Retained JS heap was similar on the dense study and higher on Musette.
 
 ## Single credit for early input
 

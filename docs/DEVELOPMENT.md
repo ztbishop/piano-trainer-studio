@@ -416,6 +416,20 @@ The generated grand staff has a two-note right-hand chord and one bass note on e
 
 The JSON compares expected and actual grading and reports first- and last-quarter 95th percentiles in milliseconds. `queue` measures scheduled attack to handler entry, including worker timer jitter. On instrumented runs, `playerLate` is the delay before the worker sends and `delivery` measures from send until the main thread handles it. `chord` measures synchronous handling of every note-on in the chord, including score and SVG updates. `overlay` measures the portion spent in staff feedback redraws. `frame` measures scheduled attack to the next animation-frame callback, an opportunity to paint. Physical key travel, USB/Bluetooth MIDI, audio output, display scanout and LED transport require separate measurement. A reserved early note can earn credit on the next group, so use the final score when evaluating grading. A completed benchmark can report a grading mismatch.
 
+### Sustained practice on one page
+
+Run the [session test](../tests/osmd-session-browser.cjs) once per local build in a separate test shell. Use the same test files on both origins. Let one run finish before starting the next.
+
+```powershell
+$env:PT_TEST_ORIGIN = 'http://127.0.0.1:5500'
+$env:PT_TEST_PIANO = 'enhanced'
+node tests/osmd-session-browser.cjs 6 64 100
+```
+
+The arguments are passes, measures and target chord spacing in milliseconds. Use `2 4 65` for a smoke test. One disposable Chrome page keeps the same score loaded through Play, end review and Reset. Wait for Me cues the next chord when ready. Each chord has three required notes and one deliberate error. The simulated MIDI input uses live monitoring with rotating velocities. The test checks grades after each chord, the active piano layers, the live marker limit, full review and cleanup after Reset. Use the independent fixed-clock benchmark above for deadline misses.
+
+Each pass writes a JSON line with synchronous note-on handling, actual chord spacing and animation-frame gaps during play. Chrome collects garbage on request only at idle checkpoints after loading, review and Reset. Compare successive warm resets for retained JS heap, DOM nodes and listeners. Chrome may report separate embedder and backing storage estimates. These figures do not measure total process, GPU or decoded audio memory. See [paired runs](OSMD3_RESULTS.md#sustained-practice-comparison).
+
 ### November 30, 2026 measurements
 
 The following cases ran serially in Chrome 158.0.8127.38 on Windows against application commit `59d25c3`, after the concurrent Guitar Trainer test was paused. Times are for a whole chord. At 120 BPM, sixteenths arrive every 125 ms. At 180 BPM they arrive every 83.3 ms.

@@ -270,6 +270,18 @@ async function main() {
         const quarter = Math.floor(count / 4);
         const phase = ready.map(group => group.t - ready[0].t - group.i * interval);
         const wrongTarget = events.filter(e => e.target !== e.i);
+        // Check for bunched input when a gated mode falls behind. Derive
+        // spacing from the captured trace, outside the timed MIDI callback.
+        function spacingBefore(event) {
+            if (!event?.i) return null;
+            const prior = events[event.i - 1];
+            const sentGap = event.sentMs - prior.sentMs;
+            const arrivalGap = sentGap + event.delivery - prior.delivery;
+            return {previousGroup:prior.i, previousCorrect:prior.correct, previousPlayerLateMs:+prior.playerLate.toFixed(1),
+                sentGapMs:+sentGap.toFixed(1), arrivalGapMs:+arrivalGap.toFixed(1),
+                afterPreviousHandlerMs:+(arrivalGap - prior.chord).toFixed(1)};
+        }
+        const firstUnexpectedWrong = events.find(e => e.wrong > Number(mistakes === 'each' || (e.i === 5 && mistakes === 'one'))) ?? null;
         const intended = {correct:count * perChord, wrong:mistakes === 'each' ? count : Number(mistakes === 'one')};
         if (mode === 'realtime' && finished && ready.length === count) {
             assert.equal(capture.uncredited.reduce((n,group) => n + group.pitches.length,0), intended.correct - score.correct);
@@ -299,12 +311,13 @@ async function main() {
             maxFrameGapMs:quantile(frames,1), firstGroupWithoutImmediateCredit:events.find(e=>e.correct !== perChord)?.i ?? null,
             maxPlayerLateMs:quantile(events.map(e=>e.playerLate),1), maxDeliveryMs:quantile(events.map(e=>e.delivery),1),
             groupsSentOutsideTarget:wrongTarget.length, firstOutsideTarget:wrongTarget[0] ?? null,
+            firstOutsideSpacing:spacingBefore(wrongTarget[0]),
             readyPhaseAtGroup16ms:phase[16] == null ? null : +phase[16].toFixed(1),
             followLateHitRebases:capture.followRebases, followLateHitShiftMs:+capture.followRebaseMs.toFixed(1),
             longestAnimationFrame:capture.longestAnimationFrame,
             maxCursorStyleMs:capture.maxCursorStyleMs ?? 0,
             lastReadyVsFixedGridMs:+(ready.at(-1).t-ready[0].t-ready.at(-1).i*interval).toFixed(1),
-            firstUnexpectedWrong:events.find(e => e.wrong > Number(mistakes === 'each' || (e.i === 5 && mistakes === 'one'))) ?? null,
+            firstUnexpectedWrong, firstUnexpectedWrongSpacing:spacingBefore(firstUnexpectedWrong),
             uncredited:capture.uncredited},null,2));
     } finally { await browser.close(); }
 }

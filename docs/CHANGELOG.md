@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Sustained practice comparison on codex/osmd3
+
+Added a [repeated-session test](DEVELOPMENT.md#sustained-practice-on-one-page) and input spacing details in the latency benchmark. [Comparison with main](OSMD3_RESULTS.md#sustained-practice-comparison) records grading, frame gaps, retained memory, timing and the remaining Wait and Follow risks. Tests and documentation only.
+
 ## December 16, 2026 — Single credit for early input on codex/osmd3
 
 An early press can satisfy one independent target. Both hands sharing a piano note still receive [one credit with both markers](OSMD3_RESULTS.md#single-credit-for-early-input). Added tests for Realtime misses, Follow reattacks and reserved staff selection. No renderer, scheduler, expression, version or deployment change.
