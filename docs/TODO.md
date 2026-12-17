@@ -6,6 +6,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 See the [owner checklist](RELEASE_CHECKLIST.md) for remaining device tests and [release rehearsal](DEVELOPMENT.md#release-rehearsal) for automated coverage. The v1.63 baseline includes [OSMD 3 and indexed feedback](OSMD3_RESULTS.md#decisions-and-next-checks).
 
+- [x] Rehearse the [player ZIP exclusions](DEVELOPMENT.md#version-and-release-policy). Checked archive paths, launcher and license bytes, Mac launcher syntax, all five demo entries, and the extracted local server. Chrome opened Five White Keys, Quick start, the player guide, LED setup and the companion PDF guide.
+- [ ] Verify the first published ZIP that uses the [archive rules](DEVELOPMENT.md#version-and-release-policy).
 - [x] Refresh the [player guide](../README.md), [LED setup](LED-Setup.md), screenshots and in-app Quick start. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
 - [x] Check the first session in isolated Chrome. Verify menu labels and Help, opening a local file, MIDI denial and reconnect, conversion errors, and HTTP JSON fallback after switching to DDP. Add **Settings → Connection check**. [First-session test](../tests/first-session-browser.cjs)
 - [x] Make the Windows and Mac launchers wait for the correct server. Check Windows paths with spaces, missing Node and occupied ports. Record executable permissions and LF for active Mac launchers. Keep the existing desktop origin and show MIDIWeb directions on the Wi-Fi page. [Launcher checks](DEVELOPMENT.md#alternative-local-server-and-launchers)

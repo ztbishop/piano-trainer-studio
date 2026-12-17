@@ -184,7 +184,7 @@ Open **Settings → Connection check** and press a piano key. Check the input, n
 
 ## Project and credits
 
-[GitHub repository](https://github.com/ztbishop/piano-trainer-studio) · [GitHub Pages](https://ztbishop.github.io/piano-trainer-studio/) · [Release notes](https://github.com/ztbishop/piano-trainer-studio/releases) · [Developer documentation](docs/README.md)
+[GitHub repository](https://github.com/ztbishop/piano-trainer-studio) · [GitHub Pages](https://ztbishop.github.io/piano-trainer-studio/) · [Release notes](https://github.com/ztbishop/piano-trainer-studio/releases) · [Developer documentation](https://github.com/ztbishop/piano-trainer-studio/tree/dev/docs)
 
 For guitar, tablature and synchronized media, try [Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/).
 
