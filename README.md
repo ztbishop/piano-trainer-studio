@@ -106,6 +106,7 @@ Your music and settings live in **this browser on this device**. They can disapp
 
 - **Import to library…** adds several files to the selected folder and skips exact duplicates. **Demo Scores** stays separate until you save your own copy.
 - Search by title or filename. **Select All** includes matches on every page.
+- Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and hand assignments. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Piano Trainer.
 - Use **⋯** beside a song to download its saved MusicXML or MXL. Keep the original file if you imported a different format. **Export folder** saves a portable library backup without practice history.
 - If storage is unavailable, restore browser storage access and choose **Retry library** or reload. **Do not clear site data.** That can erase your scores. You can still open files and demos during the session.
 

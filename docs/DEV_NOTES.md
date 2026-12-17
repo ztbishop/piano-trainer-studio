@@ -1,5 +1,12 @@
 # Historical development notes
 
+## Selected library exports · 2026-12-17
+
+Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and hand assignments. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Piano Trainer.
+
+Disposable Chrome checks exercised all three downloads and restored each into a fresh library. The drawer test covers same-title entries with different PDFs, phone and desktop selections and omission of history. Owner verification with personal files remains open.
+
+
 ## Detach companion pages, December 16, 2026
 
 The PDF menu switches between attach and detach for digital scores. The library browser regression checks cancellation and confirmation on a saved score sharing a PDF with another arrangement. The companion and library PDF suites passed in isolated Chrome. A separate PNG check exercised the control at 1200 and 390 pixels. Physical piano and LED testing remains separate.

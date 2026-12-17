@@ -486,7 +486,7 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
 
     info.textContent = selectedCount > 0
         ? `${selectedCount} selected`
-        : 'Select folders to delete';
+        : 'Select folders to export or delete';
 
     const selectAllBtn = document.createElement('button');
     selectAllBtn.type = 'button';
@@ -502,7 +502,7 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
         }
         await refreshScoresDrawer();
     });
-    actions.appendChild(selectAllBtn);
+    actions.append(selectAllBtn, libraryExportButton('folders', selectedCount));
 
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
@@ -576,7 +576,7 @@ function createFolderListRow(option, { activeFolderId = '__all__', folders = [],
 
         row.addEventListener('click', () => {
             const next = toggleFolderLibrarySelection(option.value);
-            updateManagedRow(row, next.has(option.value), next.size, 'Select folders to delete');
+            updateManagedRow(row, next.has(option.value), next.size, 'Select folders to export or delete');
         });
 
         return row;
@@ -615,13 +615,7 @@ function createFolderListRow(option, { activeFolderId = '__all__', folders = [],
         e.stopPropagation();
 
         const action = await showFolderRowActionMenu(folder);
-        if (action === 'export') {
-            try {
-                const payload = await ScoreLibrary.exportBackup(folder.id, message => setLibraryStatus(message, 'error'));
-                downloadLibraryData(JSON.stringify(payload, null, 2), folder.name + '.json', 'application/json');
-            } catch (error) { window.alert(error.message || 'Could not export folder.'); }
-            return;
-        }
+        if (action === 'export') return exportLibrarySelection(folder.id, folder.name + '.json');
         if (action === 'rename') {
             const nextName = window.prompt('Rename folder:', folder.name || 'New Folder');
             if (nextName == null) return;
@@ -805,7 +799,7 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
 
     info.textContent = selectedCount > 0
         ? `${selectedCount} selected`
-        : 'Select scores to move or delete';
+        : 'Select scores to export, move or delete';
 
     const selectAllBtn = document.createElement('button');
     selectAllBtn.type = 'button';
@@ -825,9 +819,9 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
         setScoreLibrarySelection(Array.from(next));
         const pane = toolbar.closest('.scores-split-pane, .scores-browser-body');
         pane.querySelectorAll('.scores-manage-row-button').forEach(row => paintManagedSelection(row, select));
-        updateSelectionActions(pane, next.size, 'Select scores to move or delete');
+        updateSelectionActions(pane, next.size, 'Select scores to export, move or delete');
     });
-    actions.appendChild(selectAllBtn);
+    actions.append(selectAllBtn, libraryExportButton('scores', selectedCount));
 
     const moveBtn = document.createElement('button');
     moveBtn.type = 'button';
@@ -907,6 +901,7 @@ function showScoreRowActionMenu(score) {
             { value: 'rename', label: 'Rename' },
             { value: 'move', label: 'Move' },
             { value: 'download', label: score.fileType === 'mxl' ? 'Download saved MXL' : 'Download saved MusicXML' },
+            { value: 'trainer', label: 'Download Trainer File' },
             { value: 'delete', label: 'Delete', danger: true }
         ]
     });
@@ -960,7 +955,7 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
 
         row.addEventListener('click', () => {
             const next = toggleScoreLibrarySelection(score.id);
-            updateManagedRow(row, next.has(score.id), next.size, 'Select scores to move or delete');
+            updateManagedRow(row, next.has(score.id), next.size, 'Select scores to export, move or delete');
         });
 
         return row;
@@ -993,6 +988,9 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
         e.stopPropagation();
 
         const action = await showScoreRowActionMenu(score);
+        if (action === 'trainer') {
+            return exportLibrarySelection({kind:'scores', ids:[score.id]}, resolvedTitle.slice(0,120) + ' - Piano Trainer.json');
+        }
         if (action === 'download') {
             try {
                 const saved = await ScoreLibrary.getScoreById(score.id);
@@ -1404,28 +1402,34 @@ async function createLibraryFolder() {
     }
 }
 
-async function exportScoreLibraryBackup() {
-    try {
+function libraryExportButton(kind, count) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'scores-toolbar-button';
+    button.dataset.needsSelection = '';
+    button.disabled = !count;
+    button.textContent = 'Export';
+    button.onclick = () => {
+        const ids = Array.from(kind === 'folders' ? getFolderLibrarySelectionSet() : getScoreLibrarySelectionSet());
+        return exportLibrarySelection({kind, ids}, 'piano-trainer-selected-' + kind + '.json');
+    };
+    return button;
+}
+
+function exportScoreLibraryBackup() {
+    return exportLibrarySelection(null, 'Scores-Library-Backup.json');
+}
+
+function exportLibrarySelection(scope, fileName) {
+    return runLibraryOperation(async () => {
         if (await window.CompanionPDF?.hasUnsavedPdf() && !window.confirm(
             'This backup will omit unsaved PDF changes. Cancel and choose Save to Library to include them. Back up saved items only?'
         )) return;
-        const payload = await ScoreLibrary.exportBackup(null, message => setLibraryStatus(message, 'error'));
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'Scores-Library-Backup.json';
-        link.addEventListener('click', (event) => {
-            event.stopPropagation();
-        });
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-    } catch (err) {
-        console.error('Could not export score library', err);
-        window.alert('Could not export the library backup.');
-    }
+        const warnings = [];
+        const payload = await ScoreLibrary.exportBackup(scope, message => warnings.push(message));
+        downloadLibraryData(JSON.stringify(payload, null, 2), fileName, 'application/json');
+        setLibraryStatus('Exported ' + payload.scores.length + ' scores. ' + warnings.join(' '));
+    });
 }
 
 function previewLibraryMerge(prepared) {

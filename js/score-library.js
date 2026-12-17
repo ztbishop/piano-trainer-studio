@@ -436,18 +436,28 @@ const ScoreLibrary = {
         return ids.length;
     },
 
-    async exportBackup(folderId = null, warn = console.warn) {
-        const {folders, scores, pdfs = []} = await this.readMergeSnapshot(true, folderId);
+    async exportBackup(scope = null, warn = console.warn) {
+        const {kind, ids} = typeof scope === 'string' ? {kind:'folders', ids:[scope]} : scope || {};
+        const selectedIds = new Set(ids);
+        if (scope && (!selectedIds.size || !['folders','scores'].includes(kind))) throw Error('Select scores or folders to export.');
+        const byFolder = kind === 'folders';
+        const includesScore = score => !scope || selectedIds.has(byFolder ? score.folderId : score.id);
+        const {folders, scores, pdfs = []} = await this.readMergeSnapshot(true, includesScore);
         folders.sort((a,b) => String(a.name || '').localeCompare(String(b.name || '')));
         scores.sort((a,b) => String(a.title || '').localeCompare(String(b.title || '')));
-        const selected = scores.filter(score => !folderId || score.folderId === folderId);
-        const practice = await globalThis.PracticeTransfer?.collect(selected, !!folderId, warn);
+        const selected = scores.filter(includesScore);
+        const folderIds = byFolder ? selectedIds : new Set(selected.map(score => score.folderId).filter(Boolean));
+        const exportedFolders = folders.filter(folder => !scope || folderIds.has(folder.id));
+        if (scope && (exportedFolders.length !== folderIds.size || (!byFolder && selected.length !== selectedIds.size))) {
+            throw Error('A selected score or folder no longer exists.');
+        }
+        const practice = await globalThis.PracticeTransfer?.collect(selected, !!scope, warn);
         return {
             version: pdfs.length ? 2 : 1,
             ...(practice && {practice}),
             ...(pdfs.length ? {pdfs:pdfs.map(({hash, bytes}) => ({hash, data:LibraryPDF.encode(bytes)}))} : {}),
             exportedAt: new Date().toISOString(),
-            folders: folders.filter(folder => !folderId || folder.id === folderId).map(folder => ({ ...folder })),
+            folders: exportedFolders.map(folder => ({ ...folder })),
             scores: selected.map(score => ({
                 ...score,
                 rawData: serializeScoreRawData(score.rawData)
@@ -496,14 +506,14 @@ const ScoreLibrary = {
     },
 
     // Snapshot both stores together. Commit rechecks this snapshot inside its write transaction.
-    async readMergeSnapshot(withPdfs = false, folderId = null) {
+    async readMergeSnapshot(withPdfs = false, includesScore = () => true) {
         const snapshot = { folders: [], scores: [] };
         await this.transaction(withPdfs ? ['folders','scores','pdfs'] : ['folders','scores'], 'readonly', async stores => {
             [snapshot.folders,snapshot.scores] = await Promise.all([
                 this.requestToPromise(stores.folders.getAll()), this.requestToPromise(stores.scores.getAll())
             ]);
             if (withPdfs) {
-                const selected = snapshot.scores.filter(s => s.pdf && (!folderId || s.folderId === folderId));
+                const selected = snapshot.scores.filter(s => s.pdf && includesScore(s));
                 const hashes = new Set(selected.map(s => s.pdf.hash));
                 snapshot.pdfs = await Promise.all([...hashes].map(hash => this.requestToPromise(stores.pdfs.get(hash))));
                 if (snapshot.pdfs.some(asset => !asset)) throw new Error('The library is missing PDF data for a selected score.');

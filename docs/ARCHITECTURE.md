@@ -4,6 +4,11 @@ Current project rules: [AGENTS.md](../AGENTS.md). Workflow and regression checks
 
 Use the [developer index](README.md) to route a task to focused subsystem docs. Verified against local revision `b40e412` during the October 20, 2026 review; findings are recorded separately in [the dated review](CODE_REVIEW_2026-10-20.md).
 
+## Selected library exports
+
+ScoreLibrary.exportBackup applies the same score filter to PDF reads and practice collection. The existing folder practice scope excludes history and retains hand assignments. A score selection carries its referenced folders. A folder selection retains explicitly selected empty folders. Missing selections fail before download. The complete backup and existing single-folder calls retain their formats.
+
+
 ## Application model and dependencies
 
 The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shared globals, principally `AppState`. There is no frontend build step, framework, account service, or required application backend. OSMD uses VexFlow for engraving; Tone.js provides audio and metronome scheduling. Core libraries, Salamander piano samples, and webmscore/WASM conversion assets are bundled locally.

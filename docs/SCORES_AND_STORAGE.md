@@ -69,7 +69,7 @@ Each bundled score has a stable numeric `demoId`. Its runtime ID is `__demo_` fo
 
 Search filters the active folder by saved title, filename, and embedded MusicXML work/movement titles, case-insensitively. `scores-ui.js` extracts embedded titles for the active folder on demand when you enter a search and caches them for the session. Failed metadata extraction falls back to title/filename search and never prevents opening the original MXL. No stored title or raw data is rewritten.
 
-Song menus download saved MusicXML or MXL. Folder exports include the selected folder, its scores and their referenced PDFs. Both full and folder backups use the same merge preview.
+Song menus download saved MusicXML or MXL. Folder exports include the selected folder, its scores and their referenced PDFs. Download Trainer File and both selection toolbars use the folder export rules for related PDFs and practice data. All exports use the same merge preview.
 
 ## Practice history
 
