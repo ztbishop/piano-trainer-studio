@@ -342,6 +342,18 @@ const ScoreLibrary = {
         return this.transaction(['pdfs'], 'readonly', ({pdfs}) => this.requestToPromise(pdfs.get(hash)));
     },
 
+    detachPdf(id, hash) {
+        return this.transaction(['scores','catalog','pdfs'], 'readwrite', async stores => {
+            const score = await this.requestToPromise(stores.scores.get(id));
+            if (score?.pdf?.hash !== hash) return false;
+            delete score.pdf;
+            score.updatedAt = Date.now();
+            this.writeScore(stores, score);
+            LibraryPDF.release(stores, hash);
+            return true;
+        });
+    },
+
     updatePdfMapping(id, hash, boxes, mapping, options = {}) {
         return this.transaction(['scores','catalog'], 'readwrite', async stores => {
             const score = await this.requestToPromise(stores.scores.get(id));

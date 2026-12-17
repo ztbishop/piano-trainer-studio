@@ -125,6 +125,8 @@ Display staff and clef remain owned by OSMD. `HandAssignment` resolves left/righ
 
 ## Persistence and external services
 
+The companion PDF controller resets its reader when detaching pages and keeps the current score available for another attachment. For a saved companion, `ScoreLibrary.detachPdf` checks the entry and PDF fingerprint, updates the score and catalog, and releases the PDF only after its last reference in the same transaction.
+
 - IndexedDB `pianoTrainerLibrary` stores scores, folders and shared PDF bytes. Each score owns its attachment name, boxes, note positions, marker visibility and visit mapping. When a measure box is removed, retained note positions carry their original PDF coordinates in `noteAnchors`. Older entries keep their positions inside the measure boxes. [Storage and backup formats](SCORES_AND_STORAGE.md)
 - localStorage stores preferences, calibration, and content-fingerprinted hand assignments (legacy updater/starter keys remain unused). Settings backups and [library transfers](SCORES_AND_STORAGE.md#practice-data-in-library-transfers) share the same assignment validation rules.
 - Storage is browser-origin-specific; changing hostname/port or browser creates a separate library/settings context. There is no automatic cloud sync.

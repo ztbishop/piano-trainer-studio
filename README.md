@@ -79,6 +79,8 @@ Find music at [MuseTrainer](https://musetrainer.github.io/library/), [PianoML](h
 4. To refine the cursor, choose **Add note positions…** or **Edit note positions…**, then **Find notes automatically** or **Place manually…**. Review the draft and choose **Save positions**.
 5. Choose **Scores → Save to Library** to keep the PDF with your score. Replacing a saved PDF replaces its markings and repeat assignments. Choose **Save a copy** to keep both editions.
 
+To remove the pages, choose **Scores → PDF → Detach PDF or images**. If the attachment is saved, confirm to remove it from this library entry.
+
 **The digital score determines the notes and timing.** Moving a PDF marker changes where the guide appears. For scan cleanup, missing measures and repeat endings, see the [companion PDF guide](docs/COMPANION_PDF.md).
 
 ### If you only have a piano PDF

@@ -1,5 +1,9 @@
 # Historical development notes
 
+## Detach companion pages, December 16, 2026
+
+The PDF menu switches between attach and detach for digital scores. The library browser regression checks cancellation and confirmation on a saved score sharing a PDF with another arrangement. The companion and library PDF suites passed in isolated Chrome. A separate PNG check exercised the control at 1200 and 390 pixels. Physical piano and LED testing remains separate.
+
 This file preserves prior investigations and release notes. Old filenames, stable-base labels, setup instructions, and version directives describe their historical context; they are not the current implementation baseline or working rules.
 
 Current rules: [AGENTS.md](../AGENTS.md). Current architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Run/test/release workflow: [DEVELOPMENT.md](DEVELOPMENT.md). Current context: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).

@@ -1016,6 +1016,7 @@ function initPdfCompanion() {
     updateMarkerControls();
     current = undefined; loopKey = undefined; currentVisit = 0;
     file.value = ''; attach.disabled = true;
+    attach.textContent = 'Attach PDF or images…';
     setEditing(false); updateAttachStatus(''); sync();
   }
   async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf', createdFromScan = false) {
@@ -1072,6 +1073,7 @@ function initPdfCompanion() {
       const sourceHash = xml && (createdFromScan || saved?.scanSource) && scoreContentFingerprint(xml,'audiveris-layout');
       scanSource = sourceHash && (createdFromScan || saved?.scanSource===sourceHash) ? sourceHash : undefined;
       scanXml = scanSource ? xml : undefined;
+      attach.textContent = 'Detach PDF or images';
       attachedFile = libraryFile; attachedHash = hash; boundScoreId = libraryId; needsRetry = false;
       const space = appLocalStorage.getItem('pt_pdfScrollSpace_' + hash);
       scrollSpace.value = space === 'compact' || space === 'extra' ? space : 'standard';
@@ -1327,7 +1329,25 @@ function initPdfCompanion() {
     appLocalStorage.setItem(PDF_ZOOM_STORAGE_KEY, zoom.value);
     renderPage();
   };
-  attach.onclick = () => file.click();
+  attach.onclick = async () => {
+    if (!attachedFile) return file.click();
+    const version = generation;
+    if (boundScoreId) {
+      if (!window.confirm('Detach “'+attachedFile.name+'” from this score and its library entry?')) return;
+      try {
+        const removed = await ScoreLibrary.detachPdf(boundScoreId, attachedHash);
+        if (version !== generation) return;
+        if (!removed) return updateAttachStatus('The saved attachment changed. Reopen the score.');
+      } catch (error) {
+        if (version === generation) updateAttachStatus('Could not detach the saved PDF. '+error.message);
+        return;
+      }
+    }
+    reset();
+    attach.disabled = false;
+    window.ScoresUI?.updateScoresActionButtonsState();
+    attach.focus();
+  };
   bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
   return {position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,

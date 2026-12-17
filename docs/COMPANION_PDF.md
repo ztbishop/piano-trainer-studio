@@ -4,6 +4,8 @@ For best results, start with clean MusicXML or MXL and attach the matching PDF. 
 
 Open the digital score in **Scores**, then choose **PDF → Attach PDF or images…** and select the local printed edition. MusicXML, MXL and scores opened through the existing MIDI or Guitar Pro importer all supply the trainer's notes and timing. The PDF supplies the page you read. The virtual keyboard, hand assignments, grading and three practice modes still use the digital score.
 
+To return to the digital score, choose **Scores → PDF → Detach PDF or images**. For a saved attachment, confirm to remove the link from that library entry. Other scores keep their copies. Reattaching the same pages restores markings remembered in this browser.
+
 Attaching a PDF manually to a new score/PDF pair opens **Mark measures** with a blank map. Drag a box around the first measure, covering both piano staves even when one hand rests. The measure selector advances after each box. Or choose **Find boxes in score** to review suggested boxes. Choose **Done marking** when you are ready to practice. Reattaching the same pair with saved boxes opens directly in reading view, even if you marked only part of the score.
 
 The marker uses the digital score’s measure labels. If the score labels a pickup **0** and the first full bar **1**, mark them in that order. Scan previews, the reader and **First printed measure** show the same labels, including letters such as **7a**. For MIDI and Guitar Pro imports, the labels come from the converted score. When a label is missing, the marker shows **0** for a recognized opening pickup and otherwise uses the bar’s one-based position.
