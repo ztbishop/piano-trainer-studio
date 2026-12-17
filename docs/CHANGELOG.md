@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Settings backup range compatibility
+
+Older integer settings import at the nearest current limit. A 200% score zoom from v1.0.7 restores as 150% and the other preferences in the file still import. Malformed settings, including invalid loop bounds and MIDI note keys, still fail validation. [Import behavior](SCORES_AND_STORAGE.md#settings-backup-validation-and-compatibility) · [Regression checks](DEVELOPMENT.md#settings-backup-validation-checks)
+
 ## December 16, 2026 — Early attacks in Realtime
 
 A fresh press up to 50 ms before the next step can now count even after a long rest or on a repeated pitch. The [allowance](PRACTICE_ENGINE.md#early-input-and-follow-me-waits) shrinks for closely spaced notes. [Regression checks](DEVELOPMENT.md#realtime-early-attacks) covered the cutoff and replayed all six score collections.

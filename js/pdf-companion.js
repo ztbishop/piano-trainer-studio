@@ -1305,15 +1305,16 @@ function initPdfCompanion() {
     byId('from').focus({preventScroll:true});
   };
   const zoom = byId('zoom'), percent = byId('zoom-percent');
+  [zoom.min, zoom.max] = INTEGER_PREFERENCE_RANGES[PDF_ZOOM_STORAGE_KEY];
   let pdfZoom;
   function showZoom() {
     percent.value = zoom.value + '%';
     zoom.setAttribute('aria-valuetext', percent.value);
   }
   function loadZoom() {
-    const legacy = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 50, 150, 100);
-    pdfZoom = Math.round(getClampedNumber(PDF_ZOOM_STORAGE_KEY, 50, 200, legacy) / 5) * 5;
-    zoom.value = pdfZoom;
+    const legacy = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 100);
+    zoom.value = getClampedNumber(PDF_ZOOM_STORAGE_KEY, legacy);
+    pdfZoom = Number(zoom.value);
     showZoom();
     appLocalStorage.setItem(PDF_ZOOM_STORAGE_KEY, String(pdfZoom));
     renderPage();

@@ -1154,9 +1154,11 @@ Open `docs/diagnostics/storage-unavailable.html` on the existing server, then **
 
 ### Settings backup validation checks
 
-Run `node tests/settings-backup.cjs` for 46 shared isolated cases: all supported keys, current/unversioned wrapper/flat formats, typed primitives, calibration/assignments, unknown/null keys, replacement semantics, round trip, rejection without writes and commit rollback. The harness uses memory-only stores and a throwing IndexedDB getter. Also run `node tests/storage-unavailable.cjs` for unavailable preference storage.
+Run `node tests/settings-backup.cjs` for shared isolated cases covering all supported keys, current and legacy formats, clamping at both ends of every integer preference range, calibration offsets, assignments, replacement, round trips, rejection without writes and commit rollback. The harness uses memory-only stores and a throwing IndexedDB getter. Also run `node tests/storage-unavailable.cjs` for unavailable preference storage. When changing a control’s range, update `INTEGER_PREFERENCE_RANGES` in [trainer-state.js](../js/trainer-state.js) and keep the HTML limits and regression cases in sync.
 
-Open `docs/diagnostics/settings-backup.html` through the existing server and choose **Run isolated checks**. It patches only the storage providers and alert/reload sinks before loading the current modules; native browser stores are never opened. The same 46 cases plus three actual FileReader cases (malformed JSON, unsupported version, valid legacy file) give 49 checks. Reload is counted rather than navigating the page; this does not establish real profile migration, disk quota exhaustion or hardware restoration. Shared test data lives in `docs/diagnostics/settings-backup-cases.js` so Node and browser run identical validation cases.
+Open `docs/diagnostics/settings-backup.html` through the existing server and choose **Run isolated checks**. It patches the storage providers and alert/reload sinks before loading the current modules. Native browser stores are never opened. It runs the shared cases and uses FileReader to check malformed JSON, an unsupported version and a legacy file with 200% score zoom. The diagnostic records reload requests. Use a disposable browser profile to verify the actual reload and restored controls.
+
+December 16, 2026. The Node suite passed 90 shared cases and 21 hand override checks. Chrome passed the 93 diagnostic checks and the full file input and reload at 1280 × 860 and 390 × 844. The full app restored the expected score zoom, PDF zoom and piano volume at both ends of their ranges. Physical MIDI and LED behavior were outside these checks.
 
 ### Hand-assignment identity checks
 

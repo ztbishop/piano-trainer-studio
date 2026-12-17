@@ -117,8 +117,8 @@ function applyPersistedTrainerAndSettingsPreferences() {
     AppState.midiOutEnabled.other = getStoredBool(TRAINER_MIDIOUT_OTHER_STORAGE_KEY, false);
     AppState.midiOutEnabled.instrument = getStoredBool(TRAINER_MIDIOUT_INSTRUMENT_STORAGE_KEY, false);
     AppState.midiOutEnabled.virtual = getStoredBool(TRAINER_MIDIOUT_VIRTUAL_STORAGE_KEY, false);
-    AppState.midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 0, 100, 65);
-    AppState.midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 50, 200, 100);
+    AppState.midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 65);
+    AppState.midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 100);
     AppState.inputVelocityEnabled = true;
     AppState.liveLowLatencyMonitoringEnabled = true;
     AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
@@ -192,16 +192,16 @@ function applyPersistedTrainerAndSettingsPreferences() {
     if (midiOutVirtualCheckbox) midiOutVirtualCheckbox.checked = AppState.midiOutEnabled.virtual;
 
 
-    const pianoVolume = getClampedNumber(TRAINER_PIANO_VOL_STORAGE_KEY, 0, 100, 80);
+    const pianoVolume = getClampedNumber(TRAINER_PIANO_VOL_STORAGE_KEY, 80);
     updatePianoVolume(pianoVolume);
 
-    const midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 0, 100, 65);
+    const midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 65);
     updateMidiOutVolume(midiOutVolume, { save: false });
 
-    const midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 50, 200, 100);
+    const midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 100);
     updateMidiInBoost(midiInBoost, { save: false });
 
-    const zoomPercent = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 50, 150, 100);
+    const zoomPercent = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 100);
     if (appLocalStorage.getItem(TRAINER_ZOOM_STORAGE_KEY) === null || appLocalStorage.getItem(TRAINER_ZOOM_STORAGE_KEY) === '') {
         appLocalStorage.setItem(TRAINER_ZOOM_STORAGE_KEY, String(zoomPercent));
     }
@@ -243,7 +243,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     const metronomeMidiOutCheckbox = document.getElementById('check-metronome-midiout');
     if (metronomeMidiOutCheckbox) metronomeMidiOutCheckbox.checked = AppState.metronomeMidiOutEnabled;
 
-    const metronomeVolume = getClampedNumber(METRONOME_VOL_STORAGE_KEY, 0, 100, 25);
+    const metronomeVolume = getClampedNumber(METRONOME_VOL_STORAGE_KEY, 25);
     updateMetroVolume(metronomeVolume, { save: false });
     syncTempoMetronomeDependentUi();
 }
@@ -308,7 +308,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     if (audioInstrumentCheckbox) audioInstrumentCheckbox.checked = false;
     const audioVirtualCheckbox = document.getElementById('enable-virtual-keyboard');
     if (audioVirtualCheckbox) audioVirtualCheckbox.checked = true;
-    updateMidiInBoost(getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 50, 200, 100));
+    updateMidiInBoost(getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 100));
     syncMidiInBoostUi();
 
     AppState.midiOutEnabled.hands = false;
@@ -4259,14 +4259,13 @@ window.addEventListener('resize', () => {
 
 const zoomSlider = document.getElementById('slider-zoom');
 const zoomInput = document.getElementById('val-zoom');
-if (zoomSlider) { zoomSlider.min = '50'; zoomSlider.max = '150'; }
-if (zoomInput) { zoomInput.min = '50'; zoomInput.max = '150'; }
+const zoomRange = INTEGER_PREFERENCE_RANGES[TRAINER_ZOOM_STORAGE_KEY];
+if (zoomSlider) [zoomSlider.min, zoomSlider.max] = zoomRange;
+if (zoomInput) [zoomInput.min, zoomInput.max] = zoomRange;
 function normalizeZoomValue(val) {
-    let normalized = parseInt(val, 10);
+    const normalized = parseInt(val, 10);
     if (isNaN(normalized)) return null;
-    if (normalized < 50) normalized = 50;
-    if (normalized > 150) normalized = 150;
-    return normalized;
+    return clampToRange(normalized, zoomRange);
 }
 function syncZoomControls(val) {
     const normalized = normalizeZoomValue(val);
@@ -4386,7 +4385,7 @@ const metroVolSlider = document.getElementById('slider-metro-vol');
 const metroVolInput = document.getElementById('val-metro-vol');
 
 function updatePianoVolume(value, { save = true } = {}) {
-    const val = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+    const val = clampToRange(parseInt(value, 10) || 0, INTEGER_PREFERENCE_RANGES[TRAINER_PIANO_VOL_STORAGE_KEY]);
     if (pianoVolSlider) pianoVolSlider.value = val;
     if (pianoVolInput) pianoVolInput.value = val;
     if (save) {
@@ -4400,7 +4399,7 @@ const midiOutVolSlider = document.getElementById('slider-midiout-vol');
 const midiOutVolInput = document.getElementById('val-midiout-vol');
 
 function updateMidiOutVolume(value, { save = true } = {}) {
-    const val = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+    const val = clampToRange(parseInt(value, 10) || 0, INTEGER_PREFERENCE_RANGES[TRAINER_MIDIOUT_VOL_STORAGE_KEY]);
     AppState.midiOutVolume = val;
     if (midiOutVolSlider) midiOutVolSlider.value = val;
     if (midiOutVolInput) midiOutVolInput.value = val;
@@ -4420,7 +4419,7 @@ function syncMidiInBoostUi() {
 }
 
 function updateMidiInBoost(value, { save = true } = {}) {
-    const val = Math.max(50, Math.min(200, parseInt(value, 10) || 100));
+    const val = clampToRange(parseInt(value, 10) || 100, INTEGER_PREFERENCE_RANGES[TRAINER_MIDIIN_BOOST_STORAGE_KEY]);
     AppState.midiInBoost = val;
     if (midiInBoostSlider) midiInBoostSlider.value = val;
     if (midiInBoostInput) midiInBoostInput.value = val;
@@ -4431,7 +4430,7 @@ function updateMidiInBoost(value, { save = true } = {}) {
 }
 
 function updateMetroVolume(value, { save = true } = {}) {
-    const val = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+    const val = clampToRange(parseInt(value, 10) || 0, INTEGER_PREFERENCE_RANGES[METRONOME_VOL_STORAGE_KEY]);
     if (metroVolSlider) metroVolSlider.value = val;
     if (metroVolInput) metroVolInput.value = val;
     if (save) {

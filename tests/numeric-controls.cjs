@@ -95,12 +95,18 @@ const zoomRange = new Element('slider-zoom', '100');
 const zoomNumber = new Element('val-zoom', '100');
 let renderCount = 0;
 const saved = [];
-vm.runInNewContext(zoomSource, {
+const storage = { getItem: () => null, setItem: (...args) => saved.push(args), removeItem() {} };
+const context = vm.createContext({
+    window: { localStorage: storage, sessionStorage: storage },
     document: { getElementById: id => id === 'slider-zoom' ? zoomRange : zoomNumber },
-    osmd: { IsReadyToRender: () => true, EngravingRules: {}, zoom: 1 }, AppState: {releasedIncorrectFeedback:[]},
-    appLocalStorage: { setItem: (...args) => saved.push(args) }, TRAINER_ZOOM_STORAGE_KEY: 'test-zoom',
+    osmd: { IsReadyToRender: () => true, EngravingRules: {}, zoom: 1 },
     clearFeedbackVisualStatePreserveScoring() {}, renderScoreAndRefreshGeometry() { renderCount++; }
 });
+for (const file of ['storage', 'trainer-state']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, `../js/${file}.js`), 'utf8'), context);
+}
+saved.length = 0;
+vm.runInContext(zoomSource, context);
 zoomRange.dispatchEvent({ type: 'input', target: { value: '103' } });
 assert.equal(String(zoomNumber.value), '103');
 assert.equal(renderCount, 0);

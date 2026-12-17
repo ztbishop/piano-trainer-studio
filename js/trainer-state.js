@@ -224,6 +224,30 @@ const METRONOME_VOL_STORAGE_KEY = 'pt_metronomeVolume';
 const METRONOME_MIDIOUT_STORAGE_KEY = 'pt_metronomeMidiOutEnabled';
 const ACCENTED_DOWNBEAT_STORAGE_KEY = 'pt_accentedDownbeatEnabled';
 
+const PERCENT_RANGE = [0, 100];
+const LED_CALIBRATION_OFFSET_RANGE = [-40, 40];
+const INTEGER_PREFERENCE_RANGES = {
+    [LED_COUNT_STORAGE_KEY]: [1, 500],
+    [LED_MASTER_BRIGHTNESS_STORAGE_KEY]: [1, 100],
+    [LED_FUTURE1_PCT_STORAGE_KEY]: PERCENT_RANGE,
+    [LED_FUTURE2_PCT_STORAGE_KEY]: PERCENT_RANGE,
+    [TRAINER_PIANO_VOL_STORAGE_KEY]: PERCENT_RANGE,
+    [TRAINER_MIDIOUT_VOL_STORAGE_KEY]: PERCENT_RANGE,
+    [METRONOME_VOL_STORAGE_KEY]: PERCENT_RANGE,
+    [TRAINER_MIDIIN_BOOST_STORAGE_KEY]: [50, 200],
+    [TRAINER_ZOOM_STORAGE_KEY]: [50, 150],
+    [PDF_ZOOM_STORAGE_KEY]: [50, 200],
+    [MIDI_IN_CHANNEL_STORAGE_KEY]: [0, 16],
+    [MIDI_OUT_CHANNEL_STORAGE_KEY]: [1, 16],
+    [MIDI_LIGHTS_CHANNEL_STORAGE_KEY]: [1, 16],
+    // Retained for older backups; the current preview depth is fixed at one.
+    [TRAINER_FUTURE_DEPTH_STORAGE_KEY]: [0, Number.MAX_SAFE_INTEGER]
+};
+
+function clampToRange(value, [min, max]) {
+    return Math.min(max, Math.max(min, value));
+}
+
 const DEFAULT_PREFERENCES = Object.freeze({
     playerPianoType: 88,
     pianoQuality: DEFAULT_PIANO_QUALITY,
@@ -364,19 +388,19 @@ function getStoredPianoQuality() {
 function normalizeLedCount(value) {
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return 88;
-    return Math.max(1, Math.min(500, Math.round(numericValue)));
+    return clampToRange(Math.round(numericValue), INTEGER_PREFERENCE_RANGES[LED_COUNT_STORAGE_KEY]);
 }
 
 function normalizeLedMasterBrightness(value) {
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return 70;
-    return Math.max(1, Math.min(100, Math.round(numericValue)));
+    return clampToRange(Math.round(numericValue), INTEGER_PREFERENCE_RANGES[LED_MASTER_BRIGHTNESS_STORAGE_KEY]);
 }
 
 function normalizeLedFuturePct(value, fallback) {
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return fallback;
-    return Math.max(0, Math.min(100, Math.round(numericValue)));
+    return clampToRange(Math.round(numericValue), PERCENT_RANGE);
 }
 
 function getStoredBool(key, fallback) {
@@ -392,11 +416,10 @@ function getStoredNumber(key, fallback) {
     return Number.isFinite(value) ? value : fallback;
 }
 
-function getClampedNumber(key, min, max, defaultVal) {
+function getClampedNumber(key, defaultVal) {
     const raw = appLocalStorage.getItem(key);
-    if (raw === null || raw === '') return Math.min(max, Math.max(min, defaultVal));
-    const num = Number(raw);
-    return Math.min(max, Math.max(min, Number.isFinite(num) ? num : defaultVal));
+    const num = raw === null || raw === '' ? defaultVal : Number(raw);
+    return clampToRange(Number.isFinite(num) ? num : defaultVal, INTEGER_PREFERENCE_RANGES[key]);
 }
 
 function setStoredBool(key, value) {
@@ -484,10 +507,10 @@ function validateSettingsBackupPayload(payload) {
     if (!record(raw)) throw new Error('Settings backup settings must be an object.');
     const normalized = {};
     const invalid = (key, expectation) => { throw new Error(`Invalid setting "${key}": ${expectation}. Nothing was imported.`); };
-    const number = (value, key, min, max) => {
+    const integer = (value, key) => {
         if ((typeof value !== 'number' && typeof value !== 'string') || String(value).trim() === '') invalid(key, 'expected a number');
         const n = Number(value);
-        if (!Number.isFinite(n) || !Number.isInteger(n) || n < min || n > max) invalid(key, `expected an integer from ${min} to ${max}`);
+        if (!Number.isInteger(n)) invalid(key, 'expected an integer');
         return n;
     };
     const enums = {
@@ -498,14 +521,6 @@ function validateSettingsBackupPayload(payload) {
         pt_appearance: ['light', 'soft-light', 'dark'], pt_playerPianoType: PLAYER_PIANO_SIZES.map(String),
         pt_ledOutputMode: ['none', 'midi', 'wled'], pt_wledTransport: ['http-json', 'ddp'],
         pt_trainerMode: ['realtime', 'wait', 'follow'], pt_wledTransportWarningAccepted: ['0', '1']
-    };
-    const ranges = {
-        pt_ledCount: [1, 500], pt_ledMasterBrightness: [1, 100], pt_ledFuture1Pct: [0, 100], pt_ledFuture2Pct: [0, 100],
-        pt_trainerPianoVolume: [0, 100], pt_trainerMidiOutVolume: [0, 100], pt_metronomeVolume: [0, 100],
-        pt_trainerMidiInBoost: [50, 200], pt_trainerZoom: [50, 150], pt_pdfZoom: [50, 200],
-        pt_savedMidiInChannel: [0, 16], pt_savedMidiOutChannel: [1, 16], pt_savedMidiLightsChannel: [1, 16],
-        // Retained for older backups; the current preview depth is fixed at one.
-        pt_futurePreviewDepth: [0, Number.MAX_SAFE_INTEGER]
     };
     const strings = ['pt_savedMidiInName', 'pt_savedMidiOutName', 'pt_savedMidiLightsName',
         'pt_savedMidiIn', 'pt_savedMidiOut', 'pt_savedMidiLights', 'pt_wledIp'];
@@ -539,8 +554,8 @@ function validateSettingsBackupPayload(payload) {
         if (owns(enums, key)) {
             if (!['string', 'number'].includes(typeof value) || !enums[key].includes(String(value))) invalid(key, 'unsupported choice');
             normalized[key] = String(value);
-        } else if (owns(ranges, key)) {
-            normalized[key] = String(number(value, key, ...ranges[key]));
+        } else if (owns(INTEGER_PREFERENCE_RANGES, key)) {
+            normalized[key] = String(clampToRange(integer(value, key), INTEGER_PREFERENCE_RANGES[key]));
         } else if (strings.includes(key)) {
             if (typeof value !== 'string') invalid(key, 'expected text');
             normalized[key] = value;
@@ -553,9 +568,8 @@ function validateSettingsBackupPayload(payload) {
         } else if (key === LED_CALIBRATION_STORAGE_KEY) {
             const parsed = jsonObject(value, key), calibration = {};
             for (const [midi, offset] of Object.entries(parsed)) {
-                if (!/^(0|[1-9]\d*)$/.test(midi)) invalid(key, 'invalid MIDI note key');
-                number(midi, key, 0, 127);
-                calibration[midi] = number(offset, key, -40, 40);
+                if (!/^(0|[1-9]\d*)$/.test(midi) || Number(midi) > 127) invalid(key, 'invalid MIDI note key');
+                calibration[midi] = clampToRange(integer(offset, key), LED_CALIBRATION_OFFSET_RANGE);
             }
             normalized[key] = JSON.stringify(calibration);
         } else invalid(key, 'no supported validation rule');
@@ -578,8 +592,7 @@ function validateSettingsBackupPayload(payload) {
             for (const [id, role] of Object.entries(saved[field])) {
                 if (!['left', 'right', 'accompaniment', 'ignore'].includes(role)) invalid(key, 'unsupported hand role');
                 if (field === 'staff') {
-                    if (!/^[1-9]\d*$/.test(id)) invalid(key, 'invalid staff number');
-                    number(id, key, 1, Number.MAX_SAFE_INTEGER);
+                    if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) invalid(key, 'invalid staff number');
                 } else {
                     let pair; try { pair = JSON.parse(id); } catch (_) { invalid(key, 'invalid voice identity'); }
                     if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(value => typeof value === 'string')) invalid(key, 'invalid voice identity');
@@ -652,14 +665,14 @@ function handleSettingsBackupImportFile(file) {
 function normalizeMidiChannel(value, fallback = 1) {
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return fallback;
-    return Math.max(1, Math.min(16, Math.round(numericValue)));
+    return clampToRange(Math.round(numericValue), INTEGER_PREFERENCE_RANGES[MIDI_OUT_CHANNEL_STORAGE_KEY]);
 }
 
 function normalizeMidiInputChannel(value, fallback = 0) {
     const numericValue = Number(value);
     if (!Number.isFinite(numericValue)) return fallback;
     if (numericValue <= 0) return 0;
-    return Math.max(1, Math.min(16, Math.round(numericValue)));
+    return normalizeMidiChannel(numericValue, fallback);
 }
 
 seedFirstRunDefaults();

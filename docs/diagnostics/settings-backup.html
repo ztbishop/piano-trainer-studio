@@ -30,9 +30,9 @@ document.getElementById('run').onclick=async function(){
  if(before!==JSON.stringify({testLocalData,testSessionData,testWrites})||testReloads!==0||message.includes('Settings imported'))throw Error('Invalid file changed data or reloaded');
  report('Invalid JSON/version file reports failure without writes or reload');extra++;
  }
- const message=await read(JSON.stringify({settings:{pt_appearance:'dark'}}));
- if(!message.includes('Settings imported')||testReloads!==1||testLocalData.pt_appearance!=='dark')throw Error('Legacy file import failed');
- report('Legacy FileReader import succeeds and requests reload only after commit');extra++;
+ const message=await read(JSON.stringify({version:1,appVersion:'1.0.7',settings:{pt_appearance:'dark',pt_trainerZoom:'200'}}));
+ if(!message.includes('Settings imported')||testReloads!==1||testLocalData.pt_appearance!=='dark'||testLocalData.pt_trainerZoom!=='150')throw Error('Legacy file import failed');
+ report('Legacy FileReader import clamps 200% zoom to 150% and requests reload only after commit');extra++;
  const count=runSettingsBackupValidationChecks({validate:validateSettingsBackupPayload,import:importSettingsBackupPayload,export:buildSettingsBackupPayload,keys:RESETTABLE_PREFERENCE_KEYS,
  get:k=>testLocalData[k]??null,set:(k,v)=>{testLocalData[k]=v;},snapshot:()=>JSON.stringify({testLocalData,testSessionData,testWrites}),localSnapshot:()=>JSON.stringify(testLocalData),failOnce:k=>{testFailKey=k;},report});
  output.textContent+='Completed '+(count+extra)+' checks. Native browser settings and score storage untouched.';
