@@ -51,6 +51,20 @@ The 14 rejections include LilyPond 13a (extreme keys), 33e (invalid octave shift
 
 The [live MIDI regression](../tests/hidden-notes-browser.cjs) runs separately against the local server. A two-note study went from two correct and one error when playing a hidden D to two correct and zero errors. The extended study checks a hidden chord member, skipped beats, a hidden grace, a visible unison and an unrelated wrong note. All three modes returned six correct and only the intentional error. The [ornament tests](../tests/ornaments-browser.cjs), repeat, cross-staff, unison, queued-input, marker placement, beam reflow and 23 bundled score onset checks also passed. Physical MIDI, listening, LEDs and real tablet checks remain open.
 
+## Qualifying OSMD updates
+
+Run the [maintainer tool](../tools/osmd/qualify-osmd.cjs) from the `dev` Git checkout with Node 22 or newer, Git, `tar`, Playwright, and Chrome. Use a version such as the currently bundled 3.0.0 to rehearse the workflow.
+
+```powershell
+node tools/osmd/qualify-osmd.cjs 3.0.0
+```
+
+If Playwright is installed outside the checkout, set `PT_PLAYWRIGHT_MODULE` to its module folder. The tool checks the exact npm archive against npm's SHA-512, stages the unmodified browser bundle in a temporary copy of tracked app files, and starts a private loopback server. It runs the existing feedback, beam reflow, clef, unison, cross-staff, repeat, alternate-ending, and rest checks. The [native and hooked rest comparison](#oversized-rest-investigation) blocks installation if upstream behavior changes, even if notes still land correctly with the hook. Read the reported temporary folder for `report.json`, per-check logs, and the upstream license. `--archive FILE` can reuse a downloaded archive. It still checks the exact version against npm.
+
+For a changed bundle, prepare a reviewed notice that includes the complete package license and the relevant bundled dependency notices. Supply it with `--notice FILE`. The notice for the already recorded bundle is reusable. After all required checks pass, the tool offers to install. In a noninteractive shell, use `--install` to request installation after a fresh run of the checks in that invocation. Close app tabs first. The tool verifies the checkout is still the one tested, backs up replaced files under `tools/osmd/.backups/`, and installs the tested bytes with an updated asset revision and [vendor record](../assets/js/osmd-vendor.json). The report identifies the backup. Review the resulting Git diff and source notes. To roll back an installation, restore the listed files together from the backup.
+
+Before publishing, check listening, physical MIDI/LEDs, tablet feedback, and owner scores such as Mozart K.397. The automated run reports these as manual checks. The updater is a Git-checkout tool and is excluded from player ZIPs.
+
 ## Updating webmscore
 
 Use `node tools/check-webmscore.cjs` from the project root with Node 18 or later. It compares the converter used by the importer with the npm latest tag and checks the local files are present. It runs only when requested, makes one registry request and writes nothing. On December 16, 2026 both versions were 1.2.1 and the ten source archive checksums matched.

@@ -62,12 +62,23 @@ async function main() {
         await page.locator('#file-input').setInputFiles(path.join(__dirname,'../docs/diagnostics/fixtures/beam-contours.musicxml'));
         await page.waitForFunction(() => hasPlayableScore && !activeScoreLoads);
         if (dir) fs.mkdirSync(dir,{recursive:true});
+        let referenceBeams;
         for (const [width,zoom] of [[1100,100],[740,100],[1100,100],[1100,75],[1100,125],[1100,100]]) {
             await page.setViewportSize({width,height:900});
             await page.waitForFunction(() => !scoreRenderWidthChanged());
             await page.evaluate(z => {
                 if (osmd.zoom !== z / 100) applyZoom(z,{save:false});
             },zoom);
+            if (width === 1100 && zoom === 100) {
+                const beams = await page.evaluate(() => [...GeometryEngine.getSvg()
+                    .querySelectorAll('.vf-beam path,path.vf-beam')].map(beam => {
+                    const {a,b,c,d,e,f} = beam.getCTM();
+                    return [beam.getAttribute('d'),a,b,c,d,e,f];
+                }));
+                assert(beams.length > 0,'Beam fixture must contain rendered beam paths');
+                if (referenceBeams) assert.deepEqual(beams,referenceBeams,'Beam geometry must return after resizing or zooming');
+                else referenceBeams = beams;
+            }
             for (const green of [true,false]) {
                 const {markers,count} = await page.evaluate(observe,green);
                 assert.equal(count,21);
