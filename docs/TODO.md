@@ -117,6 +117,7 @@ The following ideas are separate from the renderer upgrade.
 
 - [x] **Move keyboard controls off the toolbar and measure shading to Display.** [Chrome checks](DEVELOPMENT.md#instrument-shortcuts-and-display) covered the saved choices, all 88 key targets, PDF marking and narrow split layouts with touch emulation.
 
+- [x] **Allow slight anticipation in Realtime.** Repeated pitches, short taps and entries after long notes or rests now pass the [early attack checks](DEVELOPMENT.md#realtime-early-attacks). All six score collections matched the baseline. Physical keyboard feel remains unverified.
 - [x] **Accept optional hidden pitches when played.** Verified hidden chord members, individual hidden attacks, null heads, a hidden grace, required reattacks and unrelated errors in all modes with [simulated MIDI](DEVELOPMENT.md#headless-score-collections). Physical input acceptance remains open.
 - [x] Recover five unmarked UTF-16LE scores and the UTF-16BE root of MozaChloSample.mxl. [Import checks and limits](DEVELOPMENT.md#score-import-and-midi-recheck)
 - [x] Reproduce and fix the Wait stall on fractional pitches. Verify all four examples, previews, live modes and scheduled output. Classify the 13 XML differences separately from grading. [Results](DEVELOPMENT.md#score-import-and-midi-recheck)

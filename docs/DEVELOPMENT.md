@@ -580,6 +580,14 @@ These Chrome runs used simulated MIDI. In the first Realtime run the first affec
 
 In the second Realtime run all ten uncredited pitches came from four chords generated after their target windows closed. The source timestamps were late by 141.9, 144.0, 100.0 and 39.5 ms respectively. Review restores every recorded red mark. Realtime already suppresses extra missed-note marks when a wrong key has been marked in the same group, so the number of red marks can be lower than the wrong-note score.
 
+### Realtime early attacks
+
+Run `node tests/realtime-early-attack-browser.cjs` against the local server. The [test](../tests/realtime-early-attack-browser.cjs) uses real OSMD columns and a simulated MIDI port. It steps the clock directly to check 50 vs 51 ms, the 40% cap at fast tempos, playback speed, delayed delivery, released taps, rests, repeats, wrong keys, ties, grace and hidden notes, and the loop boundary. Keep the [stall test](#timestamped-midi-during-a-cpu-stall) for the opposite delivery order.
+
+On December 16, 2026 all 18 cases passed. A separate two-staff Chrome replay at 120 BPM moved four right-hand notes 35 ms early. It improved from 9/12 hits and five errors to 12/12 with zero errors. The same notes 35 ms late retained full credit. Across 16 simulated performances with up to 40 ms variation, repeated quarters improved from 390/512 hits to 512/512 and half notes from 265/512 to 512/512. These are synthetic inputs. Verify playing feel on a physical keyboard separately.
+
+The six [score collections](#headless-score-collections) replay on the target step, so they complement the early-input cases. All 1,548 per-file reports matched the baseline at `6b991c3` apart from elapsed time. All 65,763 required inputs earned credit, 461 optional inputs added no errors, and 64,983 measurable head visits passed both placement checks. Eight known import failures and eight files with unavailable noteheads remained unchanged.
+
 ### Timestamped MIDI during a CPU stall
 
 Run `node tests/realtime-midi-stall-browser.cjs` against the local server. An independent worker timestamps and posts the chord while a 150 ms busy loop spans the first Realtime deadline. The playback callback advances before Chrome dispatches the queued input. At revision `adb0c69` both first-bar misses remained and the repeated pitch earned credit in bar two. With the fix, both first-bar notes earned credit, the false red marks disappeared and the repeated pitch in bar two remained available. An attack timestamped after the boundary, missing timestamps and a delay exceeding 200 ms retained ordinary grading. The simulation uses the registered input callback. Confirm the timestamp and delay on the owner’s hardware separately. [Web MIDI receipt-time semantics](https://www.w3.org/TR/webmidi/#midiinput-interface)

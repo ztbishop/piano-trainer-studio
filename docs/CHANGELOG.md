@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 16, 2026 — Early attacks in Realtime
+
+A fresh press up to 50 ms before the next step can now count even after a long rest or on a repeated pitch. The [allowance](PRACTICE_ENGINE.md#early-input-and-follow-me-waits) shrinks for closely spaced notes. [Regression checks](DEVELOPMENT.md#realtime-early-attacks) covered the cutoff and replayed all six score collections.
+
 ## December 16, 2026 — Optional hidden pitches and score checks
 
 Playing a hidden pitch at its written step could reduce accuracy even though skipping it earned full credit. [Practice grading](PRACTICE_ENGINE.md#matching-and-scoring) now accepts either choice in all three modes. The [headless score checks](DEVELOPMENT.md#headless-score-collections) compare onsets, performed steps, simulated MIDI and painted feedback with the rendered music. No engraving or scheduler changes.

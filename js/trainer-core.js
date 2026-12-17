@@ -2065,6 +2065,14 @@ function getSingleHandPracticeBeatsUntilNextEvent(windowInfo) {
     });
 }
 
+function reserveEarlyAttack(reservation) {
+    const { midi, staffId } = reservation;
+    AppState.earlyGraceReservations.set(midi, reservation);
+    AppState.heldCorrectNotes.set(midi, staffId);
+    AppState.preExpectedHeldNotes.add(midi);
+    return reservation;
+}
+
 function tryReserveSingleHandEarlyGrace(midi) {
     if (!AppState.isPlaying) return null;
     if (AppState.mode !== 'follow' && AppState.mode !== 'realtime') return null;
@@ -2085,7 +2093,7 @@ function tryReserveSingleHandEarlyGrace(midi) {
     const allowTapCarry = AppState.mode === 'follow'
         ? true
         : (Number.isFinite(beatsUntilTarget) && beatsUntilTarget <= 1.05);
-    const reservation = {
+    return reserveEarlyAttack({
         midi,
         staffId: matched.staffId,
         handRole: matched.handRole,
@@ -2093,14 +2101,36 @@ function tryReserveSingleHandEarlyGrace(midi) {
         timestamp: nextEvent.timestamp,
         allowTapCarry,
         beatsUntilTarget: Number.isFinite(beatsUntilTarget) ? beatsUntilTarget : null
-    };
-
-    AppState.earlyGraceReservations.set(midi, reservation);
-    AppState.heldCorrectNotes.set(midi, matched.staffId);
-    AppState.preExpectedHeldNotes.add(midi);
-    return reservation;
+    });
 }
 
+function tryReserveRealtimeEarlyAttack(midi, eventTime) {
+    const ctx = AppState.currentExpectedContext;
+    if (AppState.mode !== 'realtime' || !ctx || ctx.loopBoundary || !Number.isFinite(ctx.inputEnd)) return null;
+
+    // Use the scheduled interval, including tempo scaling and repeat jumps.
+    // Keep short taps only near its end, even when the preceding note is long.
+    const now = performance.now();
+    const attack = Number.isFinite(eventTime) && eventTime > 0 ? eventTime : now;
+    if (attack > now || now - attack > MAX_QUEUED_MIDI_AGE_MS) return null;
+    const lead = ctx.inputEnd - attack;
+    const allowance = Math.min(50, 0.4 * (ctx.inputEnd - ctx.inputStart));
+    if (!(lead >= 0 && lead <= allowance && allowance > 0)) return null;
+
+    // playbackLoop has already stepped to the next performed column. Only
+    // a new press can reserve it, never a key held through a repeated pitch.
+    const next = osmd.cursor.Iterator;
+    if (next.EndReached) return null;
+    const matched = collectRenderablePreviewNotesFromEntries(next.CurrentVoiceEntries, 1)
+        .find(note => note.midi === midi);
+    if (!matched) return null;
+
+    return reserveEarlyAttack({
+        midi, staffId: matched.staffId, handRole: matched.handRole,
+        measureIndex: next.CurrentMeasureIndex, timestamp: next.currentTimeStamp.RealValue,
+        allowTapCarry: true
+    });
+}
 
 function tryReserveRealtimeUpcomingHeldNote(midi) {
     if (!AppState.isPlaying || AppState.mode !== 'realtime') return null;
@@ -2141,20 +2171,15 @@ function tryReserveRealtimeUpcomingHeldNote(midi) {
         const matched = event.notes.find(note => note.midi === midi && AppState.practice[note.handRole || getAssignedHandRoleForStaff(note.staffId)]);
         if (!matched) continue;
 
-        const reservation = {
+        return reserveEarlyAttack({
             midi,
             staffId: matched.staffId,
-        handRole: matched.handRole,
+            handRole: matched.handRole,
             measureIndex: event.measureIndex,
             timestamp: event.timestamp,
             allowTapCarry: false,
             beatsUntilTarget
-        };
-
-        AppState.earlyGraceReservations.set(midi, reservation);
-        AppState.heldCorrectNotes.set(midi, matched.staffId);
-        AppState.preExpectedHeldNotes.add(midi);
-        return reservation;
+        });
     }
 
     return null;
@@ -3129,15 +3154,16 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                 return;
             }
             const sustainMatch = !expectedMatch ? findSatisfiedOrSustainedMatchForMidi(midi, gatedMidiTime) : null;
-            const repeatCarryReservation = (!expectedMatch && sustainMatch?.source === 'already-hit')
-                ? tryReserveSingleHandEarlyGrace(midi)
-                : null;
-            const realtimeUpcomingReservation = (!expectedMatch && !sustainMatch && !repeatCarryReservation)
-                ? tryReserveRealtimeUpcomingHeldNote(midi)
-                : null;
-            const earlyGraceReservation = (!expectedMatch && !sustainMatch && !realtimeUpcomingReservation)
-                ? tryReserveSingleHandEarlyGrace(midi)
-                : (realtimeUpcomingReservation || repeatCarryReservation);
+            let earlyGraceReservation = null;
+            if (!expectedMatch) {
+                earlyGraceReservation = tryReserveRealtimeEarlyAttack(midi, eventTime);
+                if (!earlyGraceReservation && !sustainMatch) {
+                    earlyGraceReservation = tryReserveRealtimeUpcomingHeldNote(midi);
+                }
+                if (!earlyGraceReservation && (!sustainMatch || sustainMatch.source === 'already-hit')) {
+                    earlyGraceReservation = tryReserveSingleHandEarlyGrace(midi);
+                }
+            }
             const isCorrect = !!expectedMatch;
             const isAcceptedRepeat = !expectedMatch && !!sustainMatch;
             const isEarlyGraceReserved = !!earlyGraceReservation;

@@ -105,7 +105,7 @@ The core intentionally still spans several responsibilities. Use function names 
 | Audio/context/metronome | `applyToneLatencyProfileForMode`, `ensurePianoSamplerLoaded`, `scheduleMetronomeForPlaybackWindow`, `startWaitModeMetronome` | [MIDI/audio/LED](MIDI_AUDIO_LED.md) |
 | Score/MXL lifecycle | `readScoreFile`, `extractMusicXmlFromMxl`, `getCanonicalMusicXmlForTranspose`, `getOsmdLoadPayload`, `loadScoreIntoApp`, `initSongUI` | [Scores](SCORES_AND_STORAGE.md) |
 | Staff and hand resolution | `rebuildGlobalStaffIdentityMap`, `getResolvedStaffAssignmentIdFromNote`, `HandAssignment.roleForNote` | [Scores](SCORES_AND_STORAGE.md) |
-| Preview/early input | `ensureLedPreviewTimelineBuilt`, `findSingleHandPracticeTimelineWindow`, `tryReserveSingleHandEarlyGrace`, `tryReserveRealtimeUpcomingHeldNote` | [Practice](PRACTICE_ENGINE.md) |
+| Preview/early input | `ensureLedPreviewTimelineBuilt`, `findSingleHandPracticeTimelineWindow`, `tryReserveSingleHandEarlyGrace`, `tryReserveRealtimeEarlyAttack`, `tryReserveRealtimeUpcomingHeldNote` | [Early input](PRACTICE_ENGINE.md#early-input-and-follow-me-waits) |
 | Key/audio/output state | `triggerVirtualKey`, `renderVirtualKeyboard`, `schedulePlaybackForDestinations`, `startVisualSustains`, `clearVisuals` | [MIDI/audio/LED](MIDI_AUDIO_LED.md) |
 | Transport/navigation | `startPlaybackFromToolbar`, `doCountInAndStart`, `stopPlaybackState`, `checkWaitModeAdvance`, `playbackLoop` | [Practice](PRACTICE_ENGINE.md) |
 | Render/zoom/seek integration | `renderScoreAndRefreshGeometry`, resize handler, `applyZoom`, canvas click handler | [Rendering](RENDERING_AND_TRANSPOSE.md) |

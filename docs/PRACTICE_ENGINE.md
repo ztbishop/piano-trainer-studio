@@ -94,6 +94,8 @@ Realtime keeps the most recently closed group during continuous play. A MIDI not
 
 ## Early input and Follow Me waits
 
+- In Realtime, `tryReserveRealtimeEarlyAttack()` accepts a fresh key press for the immediately following played column up to 50 ms early, capped at 40% of the scheduled interval leading to that column. At 100 ms between steps the allowance is 40 ms. This works after long notes and rests, and includes taps released before the target opens. The current required pitch and optional ornaments still take priority. Holding a key through a repeat earns no second hit. The reservation uses the iterator's next performed step and stops at a practice-loop boundary or the end of playback. [Timing checks](DEVELOPMENT.md#realtime-early-attacks)
+- The allowance supplements the existing held-note and one-hand rules below. It does not change late scoring or the playback clock.
 - `tryReserveRealtimeUpcomingHeldNote()` searches future timeline events within 1.1 quarter-note beats and requires the note to remain held for carry.
 - `tryReserveSingleHandEarlyGrace()` applies only with one practice hand and no unsatisfied current group. Follow Me permits tap carry: the note may be released before its target. In Realtime this path allows tap carry within 1.05 beats.
 - Building the target group consumes eligible reservations and adds credit. If all required notes are already satisfied, a callback enters `checkWaitModeAdvance()` to avoid waiting for a redundant keydown.
