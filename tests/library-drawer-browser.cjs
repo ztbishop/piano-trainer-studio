@@ -139,8 +139,9 @@ async function main() {
         await button('Cancel').click();
         await button('Manage scores').waitFor();
         await resize(390);
-        await button('Manage folders').press('Enter');
-        await button('First').press('Space');
+        // Wait for the phone drawer to replace the desktop rows after resize.
+        await page.locator('.scores-browser-body').getByRole('button',{name:'Manage folders'}).press('Enter');
+        await page.locator('.scores-manage-row-button').filter({hasText:'First'}).press('Space');
         await snap('library-folders-phone');
         await button('Second').click();
         const folders = await exportSelection(button('Export'));

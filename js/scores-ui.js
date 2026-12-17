@@ -1432,69 +1432,141 @@ function exportLibrarySelection(scope, fileName) {
     });
 }
 
-function previewLibraryMerge(prepared) {
-    return new Promise(resolve => {
-        const choices = { folders: Object.create(null), scores: Object.create(null) };
-        const dialog = document.createElement('dialog');
-        dialog.className = 'scores-save-dialog scores-merge-dialog';
-        dialog.setAttribute('aria-labelledby', 'scores-merge-heading');
-        const heading = document.createElement('h3'); heading.id = 'scores-merge-heading'; heading.textContent = 'Import library backup';
-        const note = document.createElement('p');
-        note.textContent = 'Matched scores can receive a missing PDF. Existing attachments are kept. Possible duplicates stay separate unless you choose an existing entry.';
-        const summary = document.createElement('p'); summary.setAttribute('role', 'status');
-        const rows = document.createElement('div'); rows.className = 'scores-merge-rows';
-        const footer = document.createElement('div'); footer.className = 'scores-merge-footer';
-        const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.type = 'button';
-        const confirm = document.createElement('button'); confirm.textContent = 'Import'; confirm.type = 'button';
-        const finish = value => { dialog.close(); dialog.remove(); resolve(value); };
-        cancel.onclick = () => finish(null);
-        dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
-        confirm.onclick = () => finish(choices);
-        const addChoice = (key, labelText, options, value, change) => {
-            const label = document.createElement('label'); label.textContent = labelText;
-            const select = document.createElement('select'); select.id = key;
-            for (const [value, text] of options) { const option = document.createElement('option'); option.value = value; option.textContent = text; select.appendChild(option); }
-            select.value = value;
-            select.onchange = () => { change(select.value); render(); document.getElementById(key)?.focus(); };
-            label.appendChild(select); rows.appendChild(label);
-        };
-        const render = () => {
-            let plan;
-            try { plan = ScoreLibrary.planBackupMerge(prepared, choices); }
-            catch (error) { summary.textContent = error.message; confirm.disabled = true; return; }
-            confirm.disabled = false;
-            summary.textContent = `Scores to add: ${plan.added} · Already represented: ${plan.skipped} · Possible duplicates: ${plan.uncertain}. Folders reused: ${plan.foldersReused} · New folders: ${plan.foldersAdded}.`;
-            if (plan.pdfsAdded) summary.textContent += ` PDF attachments to restore: ${plan.pdfsAdded}.`;
-            if (prepared.practice) summary.textContent += ' ' + PracticeTransfer.merge(prepared.practice);
-            rows.replaceChildren();
-            for (const row of plan.folderRows) {
-                if (row.suggestion) addChoice(`merge-folder-${row.incoming.id}`, `Folder: ${row.incoming.name}`, [['reuse', `Use existing folder: ${row.suggestion.name}`], ['separate', 'Keep as a separate folder']], choices.folders[row.incoming.id] || 'reuse', value => { choices.folders[row.incoming.id] = value; choices.scores = Object.create(null); });
-                else if (!row.target) {
-                    const description = document.createElement('p'); description.textContent = `New folder: ${row.incoming.name}`; rows.appendChild(description);
+// Keep original identities for repeat restores. An explicit destination never
+// gives an existing folder the incoming folder's aliases.
+async function previewLibraryMerge(files, current) {
+    const snapshot = await ScoreLibrary.readMergeSnapshot();
+    const snapshotKey = ScoreLibrary.mergeSnapshotKey(snapshot);
+    const keys = new WeakMap();
+    function key(row) {
+        if (!keys.has(row)) keys.set(row,ScoreLibrary.sourceKey(row.rawData));
+        return keys.get(row);
+    }
+    const local = new Map();
+    for (const score of snapshot.scores) {
+        if (!local.has(key(score))) local.set(key(score),[]);
+        local.get(key(score)).push(score);
+    }
+    function read(payload) {
+        if (payload?.format === 'guitar-trainer-library') throw Error('Choose a Piano Trainer backup.');
+        return ScoreLibrary.validateBackup(payload);
+    }
+    async function plan(groups,batches,options,choices = {folders:Object.create(null), scores:Object.create(null)}) {
+        const folders = new Map(), scores = [], pdfs = new Map(), overlaps = [];
+        const byMusic = new Map(), ids = new Set();
+        const selections = new Map(batches.map(b=>[b,new Set()]));
+        const same = (a,b) => ScoreLibrary.sameScoreData(a.rawData,b.rawData);
+        const incoming = {folders:[],scores,pdfs};
+        for (const {destination,original,batch,rows} of groups) {
+            let folderId = null;
+            if (destination) {
+                const folderKey = destination.id ? 'id:'+destination.id : 'new:'+destination.name.toLowerCase();
+                if (!folders.has(folderKey)) {
+                    const id = destination.id || makeLibraryId();
+                    const folder = original ? destination : {id, name:destination.name, mergeIds:[id], createdAt:Date.now(), updatedAt:Date.now()};
+                    folders.set(folderKey,folder);
+                    incoming.folders.push(folder);
+                }
+                folderId = folders.get(folderKey).id;
+            }
+            for (const row of rows) {
+                selections.get(batch).add(row);
+                const music = key(row);
+                if (!byMusic.has(music)) byMusic.set(music,[]);
+                const versions = byMusic.get(music);
+                const related = versions.find(v=>same(row,v.score) && row.mergeIds.some(id=>v.score.mergeIds.includes(id)));
+                const other = related || versions.find(v=>same(row,v.score));
+                const saved = local.get(music)?.find(item=>same(item,row));
+                if (other || saved) {
+                    const reason = other ? 'also in '+(other.batch===batch?'this file':other.batch.name) : 'same music as '+saved.title+' in this library';
+                    overlaps.push(row.title+' · '+batch.name+' — '+reason+(related ? '. Keep the first entry and fill a missing PDF.' : '. Separate copies keep their own identity.'));
+                }
+                const pdf = options.pdf && row.pdf;
+                if (pdf) {
+                    const asset = batch.data.pdfs.get(pdf.hash);
+                    if (pdfs.has(pdf.hash) && !ScoreLibrary.sameScoreData(pdfs.get(pdf.hash),asset))
+                        throw Error('Different PDFs share a fingerprint. Select only one of the conflicting files.');
+                    pdfs.set(pdf.hash,asset);
+                }
+                if (related) {
+                    if (pdf && !related.score.pdf) related.score.pdf = pdf;
+                    continue;
+                }
+                const score = {...row,folderId};
+                if (!options.pdf) delete score.pdf;
+                if (ids.has(score.id)) {
+                    overlaps.push(row.title+' · '+batch.name+' — changed music. Add as a separate version.');
+                    score.id = makeLibraryId();
+                }
+                ids.add(score.id);
+                versions.push({score,batch});
+                scores.push(score);
+            }
+        }
+        const practice = {loops:new Map(),handAssignments:new Map(),skipped:0};
+        for (const batch of batches) {
+            const data = batch.practice;
+            if (!data) continue;
+            const selected = selections.get(batch);
+            const scope = new Set([...selected].map(s=>s.id));
+            // Identical copies share hands and loops even if the export
+            // referenced a different copy in the same source backup.
+            if (selected.size && selected.size < batch.data.scores.length) {
+                const sources = new Map();
+                for (const row of selected) {
+                    if (!sources.has(key(row))) sources.set(key(row),[]);
+                    sources.get(key(row)).push(row);
+                }
+                for (const row of batch.data.scores) {
+                    if (sources.get(key(row))?.some(s=>same(row,s))) scope.add(row.id);
                 }
             }
-            for (const row of plan.scoreRows) {
-                if (row.candidates.length) {
-                    const folder = prepared.incoming.folders.find(folder => folder.id === row.incoming.folderId)?.name || 'Unfiled';
-                    addChoice(`merge-score-${row.incoming.id}`, `${row.incoming.title} (${folder}) — possible duplicate`, [['', 'Keep separate (recommended)'], ...row.candidates.map(candidate => [candidate.id, `Use existing entry: ${candidate.title} (${candidate.id.slice(-8)})`])], choices.scores[row.incoming.id] || '', value => { choices.scores[row.incoming.id] = value; });
-                } else if (row.changed) {
-                    const description = document.createElement('p'); description.textContent = `${row.incoming.title}: different content; add a separate version.`; rows.appendChild(description);
-                }
+            const onlySelected = entries => Array.isArray(entries) ? entries.filter(e=>scope.has(e?.scoreId)) : entries;
+            const filtered = {...data,loops:options.loops ? onlySelected(data.loops) : [],
+                handAssignments:options.hands ? onlySelected(data.handAssignments) : []};
+            if (!options.history) delete filtered.history;
+            const partial = await PracticeTransfer.prepare(filtered,batch.data.scores);
+            for (const field of ['loops','handAssignments']) for (const [id,value] of partial[field]) {
+                if (!practice[field].has(id)) practice[field].set(id,value);
             }
-        };
-        footer.append(cancel, confirm); dialog.append(heading, note, summary, rows, footer);
-        render(); document.body.appendChild(dialog); dialog.showModal(); cancel.focus();
-    });
+            if (Array.isArray(partial.history)) practice.history = (practice.history || []).concat(partial.history);
+            practice.skipped += partial.skipped;
+        }
+        const prepared = {incoming,practice,snapshot,snapshotKey};
+        const merge = ScoreLibrary.planBackupMerge(prepared,choices);
+        const summary = 'Scores to add: '+merge.added+' · Already represented: '+merge.skipped+
+            ' · Possible duplicates: '+merge.uncertain+' · New folders: '+merge.foldersAdded+
+            ' · Reused folders: '+merge.foldersReused+' · PDFs to add: '+merge.pdfsAdded+'. '+PracticeTransfer.merge(practice);
+        function review(parent,select,update) {
+            for (const {incoming:folder,suggestion} of merge.folderRows) {
+                if (suggestion) select(parent,'Folder · '+folder.name,[['reuse','Use existing folder · '+suggestion.name],
+                    ['separate','Keep as a separate folder']],choices.folders[folder.id] || 'reuse',value=>{
+                    choices.folders[folder.id] = value;
+                    choices.scores = Object.create(null);
+                    update(choices);
+                });
+            }
+            for (const {incoming:row,candidates,changed} of merge.scoreRows) {
+                if (changed) parent.append(document.createTextNode(row.title+' has different music. Add a separate version. '));
+                if (candidates.length) select(parent,row.title+' · possible duplicate',
+                    [['','Keep separate'],...candidates.map(c=>[c.id,'Use existing entry · '+c.title+' ('+c.id.slice(-8)+')'])],
+                    choices.scores[row.id] || '',value=>{choices.scores[row.id]=value;update(choices);});
+            }
+        }
+        return {prepared,choices,summary,overlaps,review};
+    }
+    return window.previewTrainerImport(files,{folders:snapshot.folders,current,read,plan,extras:[['hands','Hand assignments']]});
 }
 
-async function importScoreLibraryBackupFile(file) {
-    if (!file) return;
+async function importScoreLibraryBackupFile(input) {
+    const files = Array.isArray(input) ? input : [input];
+    if (!files[0]) return;
     await runLibraryOperation(async () => {
         ensureScoresDrawerOpen();
-        setLibraryStatus(`Checking backup: ${file.name}`);
-        const prepared = await ScoreLibrary.prepareBackupMerge(JSON.parse(await file.text()));
-        const choices = await previewLibraryMerge(prepared);
-        if (!choices) { setLibraryStatus('Import cancelled. No library changes.'); return; }
+        setLibraryStatus('Checking library backups…');
+        const preview = await previewLibraryMerge(files, AppState.scoreLibrarySelectedFolderId);
+        if (!preview) { setLibraryStatus('Import cancelled. No library changes.'); return; }
+        const {prepared,choices} = preview;
         const result = await ScoreLibrary.applyBackupMerge(prepared, choices);
         setScoreLibraryManageMode(false);
         setFolderLibraryManageMode(false);
@@ -1564,8 +1636,7 @@ function initScoresDrawerShell() {
         backupInput.dataset.boundScoresBackupInput = 'true';
         backupInput.addEventListener('change', async () => {
             try {
-                const [file] = backupInput.files || [];
-                await importScoreLibraryBackupFile(file);
+                await importScoreLibraryBackupFile(Array.from(backupInput.files || []));
             } finally {
                 backupInput.value = '';
             }

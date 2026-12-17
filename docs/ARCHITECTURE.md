@@ -4,6 +4,10 @@ Current project rules: [AGENTS.md](../AGENTS.md). Workflow and regression checks
 
 Use the [developer index](README.md) to route a task to focused subsystem docs. Verified against local revision `b40e412` during the October 20, 2026 review; findings are recorded separately in [the dated review](CODE_REVIEW_2026-10-20.md).
 
+## Library import preview
+
+The native dialog in `js/library-import.js` owns the file list, search, selection, destinations and inclusion options. Text from backups uses DOM text nodes. New choices invalidate pending previews. The adapter in `js/scores-ui.js` combines validated rows, compares the original music before matching identities, and checks practice identities within each source file. The existing merge planner handles ambiguous copies, snapshot checks and the atomic library write. Practice storage follows the commit. No backup format or database version change.
+
 ## Selected library exports
 
 ScoreLibrary.exportBackup applies the same score filter to PDF reads and practice collection. The existing folder practice scope excludes history and retains hand assignments. A score selection carries its referenced folders. A folder selection retains explicitly selected empty folders. Missing selections fail before download. The complete backup and existing single-folder calls retain their formats.

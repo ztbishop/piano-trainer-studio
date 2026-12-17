@@ -109,6 +109,7 @@
                 'js/content-fingerprint.js',
                 'js/library-pdf.js',
                 'js/score-library.js',
+                'js/library-import.js',
                 'js/scores-ui.js',
                 'js/led.js',
                 'js/midi.js',
@@ -140,6 +141,7 @@
             await Promise.all([
                 markup,
                 loadStyle('style.css'),
+                loadStyle('assets/library-import.css'),
                 loadStyle('assets/toolbar.css'),
                 loadScript('assets/js/Tone.js'),
                 loadScript('assets/js/opensheetmusicdisplay.min.js')
@@ -177,7 +179,7 @@
                 <button type="button" data-view="split">Side by side</button>
             </div>
             <input type="file" id="score-import-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" multiple style="display:none;">
-            <input type="file" id="library-backup-input" accept=".json,application/json" style="display:none;">
+            <input type="file" id="library-backup-input" multiple accept=".json,application/json" style="display:none;">
             <input type="file" id="file-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.pdf,.png,.jpg,.jpeg,.webp" multiple style="display:none;">
         </div>
 

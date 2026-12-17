@@ -285,7 +285,7 @@ document.addEventListener('click', (e) => {
         e.target.closest('.scores-action-menu-overlay') ||
         e.target.closest('.scores-folder-picker-overlay') ||
         e.target.closest('.scores-folder-dialog') ||
-        e.target.closest('.scores-save-dialog')
+        e.target.closest('.scores-save-dialog, .trainer-import')
     ) {
         return;
     }
