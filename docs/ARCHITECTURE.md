@@ -8,6 +8,10 @@ Use the [developer index](README.md) to route a task to focused subsystem docs. 
 
 A copy ID scopes the hand and loop keys to both the source fingerprint and the saved edition. PDF storage follows the same identity. A new copy gets fresh IDs and no inherited merge aliases. Normal open, recent open, live Save a copy, transpose and reset retain that binding. For old duplicate rows, the catalog narrows candidates, exact source equality verifies them and the oldest retains the legacy key. On first open the other rows get deterministic copy IDs and a snapshot of the shared preferences. The v3 backup preserves those IDs. Versions 1 and 2 remain supported.
 
+## Direct Trainer File opening
+
+The Open File picker and empty-pane drops route JSON through openScoreSelection and the existing ScoresUI library preview. The merge transaction returns the actual allocated or matched ID for openLibraryScore, including when a source ID collides with different music. Only an explicit **Import and open** click on a validated single-song file requests opening. Skip, deselection, validation failures and collections suppress the action. The normal library restore entry point remains import-only.
+
 ## Library import preview
 
 The dialog keeps decisions outside the JSON and asks for confirmation before submitting replacements. Each override binds to the incoming row and its match. The adapter compares exact music, prefers saved identities and keeps explicit copies separate. It validates hands and loops against the source before mapping them to the destination identity. The write transaction rechecks the snapshot, updates the catalog and releases obsolete PDFs after score writes. Practice data is written after the library transaction. No new backup version is needed.

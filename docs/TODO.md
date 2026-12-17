@@ -12,7 +12,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 - [x] **Phase 4. Conflict management.** Explain differences and offer merge missing information by default, add as a copy (Copy 1, Copy 2…), confirmed replacement or skip. Allow a batch default and per-song overrides. Never replace on title alone.
 - [ ] Check Phase 4 using a spare library and a personal backup. Verify numbered copies and reopen a replaced song to check hands and PDF markings.
 - **Phase 5 applies only to Guitar Trainer.** Track profile management in the Guitar Trainer TODO.
-- [ ] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
+- [x] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
+- [ ] Check a personal Trainer File on another device with Import and open. Verify the saved markings, loop and hand assignments.
 
 
 ## Before the next release

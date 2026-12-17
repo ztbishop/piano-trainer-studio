@@ -1741,6 +1741,7 @@ function isScorePdf(file) {
 
 function scoreFileTypeWarning(file) {
     const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+    if (extension==='.json') return 'Choose a Trainer JSON file through Scores → Open File.';
     if (document.getElementById('file-input').accept.split(',').includes(extension) || isScorePdf(file)) return '';
     if (/^(audio|video)\//.test(file.type)) return 'Audio and video cannot be opened as scores. Choose a digital score file.';
     return 'Unsupported file type. Choose a digital score such as MusicXML or MXL.';
@@ -1749,6 +1750,16 @@ function scoreFileTypeWarning(file) {
 function openScoreSelection(files, dropTarget = null) {
     const list = Array.from(files);
     if (!list.length) return;
+    const trainerJson = file => /\.json$/i.test(file.name) || (!file.name.includes('.') && file.type==='application/json');
+    if (list.some(trainerJson)) {
+        if (!list.every(trainerJson)) return showScoreFileHint('Choose Trainer JSON files separately from music, PDFs and images.');
+        if (activeScoreLoads) return showScoreFileHint('A score is opening. Please wait.');
+        if (dropTarget && AppState.currentScoreData!=null) return showScoreFileHint('Use Scores → Open File to replace the current score.');
+        if (dropTarget && !document.getElementById('music-area').contains(dropTarget))
+            return showScoreFileHint('Drop the score in the empty notation pane.');
+        showScoreFileHint('');
+        return window.ScoresUI.importScoreLibraryBackupFile(list,true);
+    }
     if (list.every(file => window.CompanionPDF?.isScoreImage(file))) {
         if (dropTarget && !document.getElementById('score-stage').contains(dropTarget)) {
             return showScoreFileHint('Drop images on the score.');

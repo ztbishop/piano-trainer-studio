@@ -1447,7 +1447,7 @@ function exportLibrarySelection(scope, fileName) {
 
 // Keep original identities for repeat restores. An explicit destination never
 // gives an existing folder the incoming folder's aliases.
-async function previewLibraryMerge(files, current) {
+async function previewLibraryMerge(files, current, direct = false) {
     const snapshot = await ScoreLibrary.readMergeSnapshot();
     const snapshotKey = ScoreLibrary.mergeSnapshotKey(snapshot);
     const keys = new WeakMap();
@@ -1636,24 +1636,25 @@ async function previewLibraryMerge(files, current) {
         }
         return {prepared,choices,summary,review};
     }
-    return window.previewTrainerImport(files,{folders:snapshot.folders,current,read,plan,extras:[['hands','Hand assignments']]});
+    return window.previewTrainerImport(files,{folders:snapshot.folders,current,read,plan,direct,extras:[['hands','Hand assignments']]});
 }
 
-async function importScoreLibraryBackupFile(input) {
+async function importScoreLibraryBackupFile(input, direct = false) {
     const files = Array.isArray(input) ? input : [input];
     if (!files[0]) return;
     await runLibraryOperation(async () => {
         ensureScoresDrawerOpen();
         setLibraryStatus('Checking library backups…');
-        const preview = await previewLibraryMerge(files, AppState.scoreLibrarySelectedFolderId);
+        const preview = await previewLibraryMerge(files, AppState.scoreLibrarySelectedFolderId, direct);
         if (!preview) { setLibraryStatus('Import cancelled. No library changes.'); return; }
         const {prepared,choices} = preview;
-        const result = await ScoreLibrary.applyBackupMerge(prepared, choices);
+        const result = await ScoreLibrary.applyBackupMerge(prepared, choices, preview.openAfterImport);
         setScoreLibraryManageMode(false);
         setFolderLibraryManageMode(false);
         AppState.scoreLibraryView = 'folders';
         await refreshScoresDrawer();
         setLibraryStatus(`Backup merged: ${result.added} scores added, ${result.skipped} already represented. ${result.foldersAdded} new folders, ${result.foldersReused} reused. Matches replaced: ${preview.overlaps?.filter(m=>m.action==='replace').length || 0}. ${result.practice || ''}`);
+        if (result.openId) await openLibraryScore({id:result.openId});
     });
     if (document.activeElement === document.body) document.getElementById('scores-library-tools')?.focus();
 }

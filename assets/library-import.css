@@ -32,7 +32,7 @@ dialog.trainer-import [hidden] { display: none; }
 }
 .trainer-import button { cursor: pointer; flex-shrink: 0; min-height: 38px; }
 .trainer-import button:hover { background: #619bd026; }
-.trainer-import button[data-import] { background: #145ca5; color: white; border-color: transparent; }
+.trainer-import button[data-import]:has(+ [data-open][hidden]), .trainer-import button[data-open] { background: #145ca5; color: white; border-color: transparent; }
 .trainer-import button:disabled { opacity: .5; cursor: default; }
 .trainer-import [data-files] > div { padding: 4px 0; }
 .trainer-import [data-files] button { font-size: .85rem; }
@@ -58,3 +58,12 @@ dialog.trainer-import [hidden] { display: none; }
 .trainer-import :is([data-policy],[data-overlaps]) label { flex-wrap: wrap; font-weight: 600; }
 .trainer-import [data-overlaps] > div > div { padding: 8px 12px; margin-bottom: 8px; background: #719aca14; border-radius: 8px; }
 .trainer-import [data-overlaps] p { margin: 4px 0; }
+
+.trainer-import footer:has([data-open]:not([hidden])) { justify-content: flex-end; }
+@media (max-width: 640px) {
+    .trainer-import footer:has([data-open]:not([hidden])) span { flex-basis: 100%; }
+}
+@media (max-width: 440px) {
+    .trainer-import footer:has([data-open]:not([hidden])) { gap: 5px; padding-inline: 8px; }
+    .trainer-import footer:has([data-open]:not([hidden])) button { padding-inline: 7px; font-size: 14px; }
+}

@@ -682,9 +682,9 @@ const ScoreLibrary = {
             foldersAdded: folderRows.filter(row => !row.target).length, foldersReused: folderRows.filter(row => row.target).length };
     },
 
-    async applyBackupMerge(prepared, choices = {}) {
+    async applyBackupMerge(prepared, choices = {}, openAfterImport = false) {
         const plan = this.planBackupMerge(prepared, choices);
-        let failure;
+        let failure, openId;
         try {
             await this.transaction(['folders', 'scores', 'pdfs', 'catalog'], 'readwrite', (stores, tx) => {
                 const current = {}; let reads = 0;
@@ -713,6 +713,8 @@ const ScoreLibrary = {
                         }
                         const needed = new Set(), retired = new Set();
                         for (const row of plan.scoreRows) {
+                            const id = row.target?.id ?? allocate(row.incoming.id, scoreIds);
+                            if (openAfterImport && plan.scoreRows.length===1) openId = id;
                             const pdf = (!row.target?.pdf || row.replace?.pdf) && row.incoming.pdf;
                             if (pdf) needed.add(pdf.hash);
                             if (row.replace) {
@@ -720,7 +722,7 @@ const ScoreLibrary = {
                                 this.writeScore(stores,{...row.target,mergeIds,title:row.incoming.title,updatedAt:Date.now(),...(pdf?{pdf}:{})});
                                 if (pdf && row.target.pdf && pdf.hash!==row.target.pdf.hash) retired.add(row.target.pdf.hash);
                             } else if (row.target) remember(row.target, row.incoming, stores.scores, pdf);
-                            else this.writeScore(stores, { ...row.incoming, id: allocate(row.incoming.id, scoreIds), folderId: folderMap.get(row.incoming.folderId) || null }, true);
+                            else this.writeScore(stores, { ...row.incoming, id, folderId: folderMap.get(row.incoming.folderId) || null }, true);
                         }
                         for (const hash of retired) LibraryPDF.release(stores,hash);
                         for (const hash of needed) LibraryPDF.store(stores.pdfs, hash, prepared.incoming.pdfs.get(hash)).catch(error => {
@@ -733,6 +735,7 @@ const ScoreLibrary = {
             });
         } catch (error) { throw failure || error; }
         const result = { added: plan.added, skipped: plan.skipped, foldersAdded: plan.foldersAdded, foldersReused: plan.foldersReused };
+        if (openId) result.openId = openId;
         if (prepared.practice) {
             try { result.practice = PracticeTransfer.merge(prepared.practice, true); }
             catch { result.practice = 'Library saved. Some practice data could not be restored.'; }

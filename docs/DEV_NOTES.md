@@ -1,5 +1,11 @@
 # Historical development notes
 
+## Direct Trainer Files · 2026-12-17
+
+Phase 6 adds a single-song open action to the import preview reached from Open File and empty-pane drops. Opening follows the library commit so the saved song remains available even if rendering fails.
+
+In isolated Chrome, `tests/trainer-file-browser.cjs` checks invalid JSON content, cancellation, multiple files, collections, narrow-screen controls, opening a dropped song, Skip, opening the numbered copy and importing without switching. It also checks opening different music that reused an existing source ID. Personal libraries and hardware remain untested.
+
 ## Library import conflicts · 2026-12-17
 
 Phase 4 adds batch decisions and per-song overrides for matching music. Merge stays the default. Copies are numbered automatically. Replacement requires confirmation and keeps the existing folder. Skip excludes the song and its associated data. History remains an independent library option.

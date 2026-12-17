@@ -8,6 +8,7 @@ Desktop file drops into the empty notation pane use the same selection path as *
 
 | Input | Path and stored data |
 | --- | --- |
+| `.json` | Piano Trainer Files and library backups open an import preview. A single song offers **Import and open**. Selecting a copy opens its independent library entry. |
 | `.png`, `.jpg`, `.jpeg`, `.webp` | Open, attach, drop or paste images. [Prepare sheet music](COMPANION_PDF.md#photos-and-scans) makes one local PDF. Only that PDF goes through the normal attachment and backup flow. |
 | `.pdf` | Open File or a drop into empty notation offers confirmed desktop Audiveris conversion to MXL. A PDF can also be attached to the current digital score. The ordinary digital-score picker and attachment instructions are available when conversion is unavailable. |
 | `.xml`, `.musicxml` | Text MusicXML. Detect UTF-16 from the byte order mark or the opening XML declaration bytes before reading text. |

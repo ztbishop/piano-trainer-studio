@@ -1,5 +1,5 @@
 // Shared library preview. Only the caller can commit the returned plan.
-window.previewTrainerImport = async function(files, {folders, current, read, plan, extras}) {
+window.previewTrainerImport = async function(files, {folders, current, read, plan, extras, direct = false}) {
     const dialog = document.createElement('dialog');
     dialog.className = 'trainer-import scores-merge-dialog';
     dialog.setAttribute('aria-labelledby','transfer-heading');
@@ -27,7 +27,7 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
         <details data-overlaps hidden><summary></summary><div></div></details>
         <div data-review></div>
       </section>
-      <footer><span role="status"></span><button data-cancel>Cancel</button><button data-import disabled>Import</button></footer>`;
+      <footer><span role="status"></span><button data-cancel>Cancel</button><button data-import disabled>Import</button><button data-open hidden>Import and open</button></footer>`;
     const get = key => dialog.querySelector('[data-'+key+']');
     const node = (tag, text) => {
         const el = document.createElement(tag);
@@ -206,7 +206,7 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
                 batches.splice(batches.indexOf(batch),1);
                 refresh();
             };
-            const info = node('span',batch.name+' · '+(batch.error || batch.data.scores.length+' scores'));
+            const info = node('span',batch.name+' · '+(batch.error || batch.data.scores.length+(batch.data.scores.length===1?' score':' scores')));
             if (batch.error) info.className = 'transfer-error';
             line.append(info,remove);
             get('files').append(line);
@@ -226,6 +226,7 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
     async function add(list) {
         if (loading || !list.length) return;
         loading = true; revision++; result = null;
+        get('open').hidden = true;
         get('import').disabled = get('add').disabled = true;
         dialog.querySelector('section').inert = true;
         for (const file of list) {
@@ -251,13 +252,17 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
     async function update(choices) {
         const token = ++revision;
         get('import').disabled = true;
+        get('open').hidden = true;
         result = null;
         get('review').replaceChildren();
         lastChoices = choices;
         const active = groups().map(g=>({...g,rows:custom.checked ? g.scores.filter(s=>g.selected.has(s)) : g.scores}))
             .filter(g=>g.rows.length || (!g.scores.length && (!custom.checked || g.empty)));
         const count = active.reduce((n,g)=>n+g.rows.length,0);
-        get('count').textContent = count+' scores selected · '+active.filter(g=>g.folder).length+' source folders';
+        const single = direct && batches.length===1 && batches[0].data?.scores.length===1;
+        dialog.querySelector('h2').textContent = single ? 'Import song' : 'Import library';
+        get('count').textContent = single && count ? batches[0].data.scores[0].title :
+            count+' scores selected · '+active.filter(g=>g.folder).length+' source folders';
         controls.history.disabled = !batches.some(b=>b.full);
         if (!manualHistory || controls.history.disabled)
             controls.history.checked = options.history = !custom.checked && batches.length===1 && !!batches[0].full;
@@ -287,6 +292,7 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
             if (review) review(get('review'),select,update);
             const counts = actions.map(([action,label])=>[label,overlaps.filter(m=>m.action===action).length]);
             status.textContent = [summary,...counts.filter(([,n])=>n).map(([label,n])=>label+' · '+n)].join(' • ');
+            get('open').hidden = !single || count!==1 || overlaps.some(m=>m.action==='skip');
             result = preview;
             get('import').disabled = false;
         } catch (error) {
@@ -297,8 +303,10 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
         const finish = value=>{ revision++; dialog.close(); dialog.remove(); resolve(value); };
         get('cancel').onclick = () => finish(null);
         dialog.oncancel = event=>{event.preventDefault();finish(null);};
-        get('import').onclick = () => {
+        get('import').onclick = get('open').onclick = event => {
             if (!result) return;
+            const openAfterImport = event.currentTarget===get('open');
+            if (openAfterImport && get('open').hidden) return;
             const replacements = result.overlaps.filter(m=>m.action==='replace');
             if (replacements.length) {
                 const titles = replacements.slice(0,8).map(m=>m.target.title+' ← '+m.row.title+' ('+m.source+')');
@@ -307,7 +315,7 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
                 if (!window.confirm('Confirm replacement ('+replacements.length+')?\n\n'+titles.join('\n')+
                     '\n\nIncoming titles and included data can overwrite saved edits, markings and practice settings.'+warning+' This cannot be undone.')) return;
             }
-            finish(result);
+            finish({...result,openAfterImport});
         };
         get('add').onclick = () => get('picker').click();
         get('picker').onchange = event => {
