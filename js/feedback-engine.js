@@ -88,8 +88,26 @@ function formatMusetteCredits(width) {
 function engraveScore() {
     const width = document.getElementById('osmd-container')?.offsetWidth;
     formatMusetteCredits(width);
-    if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
-    else osmd.render();
+    // Keep playback-only jumps out of OSMD's barline and spacing calculations.
+    const jumps = osmd.Sheet?.Repetitions?.length ? getPlaybackEndingJumps(osmd.Sheet) : [];
+    // A redraw asks OSMD to update the cursor too. Keep the live Fine stop
+    // intact while OSMD walks backwards to find a barline for the display.
+    const live = osmd.cursor?.Iterator;
+    const stop = live?.EndReached && fineStops.get(live);
+    if (stop) {
+        const visual = osmd.Sheet.MusicPartManager.getIterator();
+        visual.SkipInvisibleNotes = live.SkipInvisibleNotes;
+        while (!visual.EndReached && visual.CurrentEnrolledTimestamp.RealValue < stop.enrolledTime) visual.moveToNext();
+        osmd.cursor.iterator = visual;
+    }
+    for (const {back, marker} of jumps) if (back[0] === marker) back.shift();
+    try {
+        if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
+        else osmd.render();
+    } finally {
+        for (const {back, marker} of jumps) if (!back.includes(marker)) back.unshift(marker);
+        if (stop) osmd.cursor.iterator = live;
+    }
     return width;
 }
 
@@ -103,7 +121,9 @@ function refreshRenderedGeometry(width, afterLayout) {
     window.HandPreview?.refresh();
     afterLayout?.();
     renderFeedbackOverlay();
-    GeometryEngine.renderMeasureHighlight(AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex);
+    const live = osmd.cursor?.Iterator;
+    const stop = live?.EndReached && fineStops.get(live);
+    GeometryEngine.renderMeasureHighlight(AppState.currentExpectedContext?.measureIndex ?? stop?.measureIndex ?? live?.CurrentMeasureIndex);
     GeometryEngine.renderLooper();
     if (window.FeedbackDebug?.renderStickyDebug) {
         window.FeedbackDebug.renderStickyDebug();
@@ -149,7 +169,8 @@ function resizePracticeNotation(displayTime, { widthOnly = false } = {}) {
                 const x = getCursorSvgX(), y = staffY(marker) + offsetY;
                 marker.anchor = x != null && Number.isFinite(y) ? {x, y} : null;
             }
-            drawAt(displayTime);
+            const stop = live.EndReached && fineStops.get(live);
+            drawAt(stop?.enrolledTime ?? displayTime);
         } finally {
             cursor.iterator = live;
         }

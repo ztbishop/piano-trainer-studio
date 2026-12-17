@@ -431,9 +431,104 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 
 // ===== Score renderer + transport primitives =====
 
+// OSMD 3 assigns directions to their containing measure. A segno at the very
+// end of a full bar starts the next bar, and To Coda at beat one ends the
+// previous one. Move the original directions only for a complete, matched
+// D.S. al Coda with both boundary placements and no competing instructions.
+function alignDalSegnoDirections(part, bars) {
+    if (part.querySelector('offset, repeat, ending, barline > segno, barline > coda') ||
+        part.querySelectorAll('sound').length !== 4) return false;
+    const directions = part.querySelectorAll('direction');
+    if (directions.length !== 4) return false;
+    const [segno, toCoda, jump, coda] = directions;
+    const ids = [];
+    for (const [i, name] of ['segno', 'tocoda', 'dalsegno', 'coda'].entries()) {
+        const direction = directions[i];
+        const type = direction.querySelector(':scope > direction-type');
+        const sound = direction.querySelector(':scope > sound');
+        const id = sound?.getAttribute(name);
+        if (!id?.trim() || sound.attributes.length !== 1 || sound.childElementCount ||
+            direction.childElementCount !== 2 || type?.childElementCount !== 1) return false;
+        ids.push(id);
+    }
+    if (ids[0] !== ids[2] || ids[1] !== ids[3] ||
+        !segno.querySelector('direction-type > segno') || !coda.querySelector('direction-type > coda') ||
+        toCoda.querySelector('direction-type > words')?.textContent.trim() !== 'To Coda' ||
+        jump.querySelector('direction-type > words')?.textContent.trim() !== 'D.S. al Coda') return false;
+    const [start, exit, back, tail] = Array.from(directions, d => bars.indexOf(d.parentElement));
+    if (start < 0 || start + 1 >= exit - 1 || exit >= back || tail !== back + 1 ||
+        segno.nextElementSibling || toCoda.previousElementSibling ||
+        jump.nextElementSibling || coda.previousElementSibling) return false;
+    bars[start + 1].querySelector('note').before(segno);
+    bars[exit - 1].querySelector('note:last-of-type').after(toCoda);
+    return true;
+}
+
+// The reader hook runs on OSMD's own copy, including after MXL unpack.
+// Only infer bar boundaries for a single staff in a simple, steady meter.
+function preserveMeasureBoundaries(xml) {
+    if (typeof xml !== 'string') return xml;
+    const blank = /<measure(?:\s[^>]*)?(?:\/>|>\s*<\/measure\s*>)/.test(xml);
+    const dalSegno = /\bdalsegno\s*=/.test(xml) && /\btocoda\s*=/.test(xml);
+    if (!blank && !dalSegno) return xml;
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const root = doc.documentElement;
+    if (root.nodeName !== 'score-partwise' || root.namespaceURI || doc.querySelector('parsererror')) return xml;
+    const parts = root.querySelectorAll(':scope > part');
+    if (parts.length !== 1) return xml;
+    const part = parts[0], bars = Array.from(part.querySelectorAll(':scope > measure'));
+    if (bars.length < 3 || part.querySelector('measure-style, backup, forward, grace, [implicit="yes"], [non-controlling="yes"]') ||
+        part.querySelectorAll('attributes > time').length !== 1 ||
+        part.querySelectorAll('attributes > divisions').length !== 1 ||
+        Array.from(part.querySelectorAll('staves, staff')).some(s => s.textContent.trim() !== '1')) return xml;
+    const time = bars[0].querySelector('attributes > time');
+    if (time?.children.length !== 2 || time.hasAttribute('number')) return xml;
+    const divisions = Number(bars[0].querySelector('attributes > divisions')?.textContent);
+    const beats = Number(time.querySelector('beats')?.textContent);
+    const unit = Number(time.querySelector('beat-type')?.textContent);
+    const duration = 4 * divisions * beats / unit;
+    if (![divisions, beats, unit, duration].every(n => Number.isSafeInteger(n) && n > 0) ||
+        !Number.isInteger(Math.log2(unit))) return xml;
+
+    function fullBar(bar) {
+        let length = 0, last = 0;
+        for (const note of bar.querySelectorAll(':scope > note')) {
+            const n = Number(note.querySelector('duration')?.textContent);
+            if (!Number.isSafeInteger(n) || n <= 0) return false;
+            if (note.querySelector('chord')) {
+                if (n > last) return false;
+            } else {
+                last = n;
+                length += n;
+            }
+        }
+        return length === duration;
+    }
+
+    if (dalSegno) {
+        return bars.every(fullBar) && alignDalSegnoDirections(part, bars)
+            ? new XMLSerializer().serializeToString(doc) : xml;
+    }
+
+    // OSMD 3 gives a wholly empty measure zero duration. A hidden full-bar
+    // rest preserves the silence without introducing a visible or graded note.
+    let changed = false;
+    for (let i = 1; i < bars.length - 1; i++) {
+        const bar = bars[i];
+        if (bar.childElementCount || bar.textContent.trim() ||
+            !fullBar(bars[i-1]) || !fullBar(bars[i+1])) continue;
+        const rest = doc.createElement('note');
+        rest.setAttribute('print-object', 'no');
+        rest.innerHTML = '<rest measure="yes"/><duration>' + duration + '</duration>';
+        bar.append(rest);
+        changed = true;
+    }
+    return changed ? new XMLSerializer().serializeToString(doc) : xml;
+}
+
 function createScoreRenderer(container) {
     const renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
-        onXMLRead: preserveHiddenRestTiming,
+        onXMLRead: xml => preserveMeasureBoundaries(preserveHiddenRestTiming(xml)),
         followCursor: false, // The notation pane owns scrolling, including barline turns.
         autoResize: false,
         drawTitle: true,
@@ -445,6 +540,34 @@ function createScoreRenderer(container) {
     return renderer;
 }
 let osmd = createScoreRenderer('osmd-container');
+
+// OSMD 3 selects the correct start for each pass, but on pass one it
+// continues through the adjacent 2,3 ending before taking the only repeat.
+// Use the first ending's own closing instruction as the playback jump.
+const playbackEndingJumps = new WeakMap();
+function getPlaybackEndingJumps(sheet) {
+    if (playbackEndingJumps.has(sheet)) return playbackEndingJumps.get(sheet);
+    const jumps = [];
+    for (const repeat of sheet.Repetitions) {
+        const back = repeat.BackwardJumpInstructions;
+        if (repeat.FromWords || repeat.SkipRepetition || repeat.UserNumberOfRepetitions !== 3 ||
+            back.length !== 1 || back[0].Times !== 3 || repeat.EndingParts.length !== 2) continue;
+        const [first, last] = repeat.EndingParts;
+        const end = back[0].measureIndex;
+        if (first.endingIndices.join(',') !== '1' || last.endingIndices.join(',') !== '2,3' ||
+            repeat.StartIndex >= end - 1 || first.part.StartIndex !== end - 1 || first.part.EndIndex !== end - 1 ||
+            last.part.StartIndex !== end || last.part.EndIndex !== end) continue;
+        const measure = sheet.SourceMeasures[end - 1];
+        const instructions = measure.LastRepetitionInstructions;
+        if (instructions.length !== 1 || measure.endsWithLineRepetition()) continue;
+        const marker = instructions[0];
+        if (marker.parentRepetition === repeat && marker.type === opensheetmusicdisplay.RepetitionInstructionEnum.Ending) {
+            jumps.push({back, marker});
+        }
+    }
+    playbackEndingJumps.set(sheet, jumps);
+    return jumps;
+}
 
 // OSMD clears its previous sheet during load. Keep that renderer and its live
 // iterator untouched until the replacement has also engraved successfully.
@@ -3167,8 +3290,7 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
             if (loopRestart) {
                 loopRestart.callback();
             } else {
-                osmd.cursor.update();
-                handleAutoScroll();
+                updatePlaybackPosition();
                 playbackLoop();
             }
         };
@@ -3207,6 +3329,16 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
         const due = !loopRestart && gatedMidiTime != null ? gatedMidiTime + delayMs : null;
         scheduleGatedAdvance(advance, delayMs, due);
     }
+}
+
+function updatePlaybackPosition() {
+    const it = osmd.cursor.Iterator;
+    // At an early Fine, OSMD 3 walks back and forward to draw the end
+    // barline. That can clear EndReached and restart in a skipped ending.
+    // Leave the cursor on the last played entry in that case.
+    if (it?.EndReached && it.CurrentMeasureIndex < osmd.Sheet.SourceMeasures.length) return;
+    osmd.cursor.update();
+    handleAutoScroll();
 }
 
 function scheduleGatedAdvance(advance, delayMs, dueMs) {
@@ -4844,8 +4976,7 @@ function playbackLoop(startScoreClock = false) {
         // leave the transport playing with no target or continuation.
         globalThis.PracticeHistory?.finish();
         pausePlaybackFromToolbar();
-        osmd.cursor.update();
-        handleAutoScroll();
+        updatePlaybackPosition();
         return;
     }
     
@@ -4853,7 +4984,7 @@ function playbackLoop(startScoreClock = false) {
     const entries = osmd.cursor.Iterator.CurrentVoiceEntries;
     if (!entries || entries.length === 0) {
         osmd.cursor.Iterator.moveToNext();
-        osmd.cursor.update();
+        if (!osmd.cursor.Iterator.EndReached) osmd.cursor.update();
         schedulePlaybackFrame(() => playbackLoop(startScoreClock));
         return;
     }
@@ -4954,6 +5085,11 @@ function playbackLoop(startScoreClock = false) {
     const isEndReached = osmd.cursor.Iterator.EndReached;
     
     if (isEndReached) {
+        if (nextMeasureIdx < osmd.Sheet.SourceMeasures.length) {
+            fineStops.set(osmd.cursor.Iterator, {
+                measureIndex: currentMeasureIdx, enrolledTime: AppState.currentExpectedContext.enrolledTime
+            });
+        }
         // The final event runs to the written bar end, including any remaining
         // sustain in another voice. Use the note only if bar timing is absent.
         const barEnd = currentMeasure?.AbsoluteTimestamp?.RealValue + currentMeasure?.Duration?.RealValue;
@@ -5010,8 +5146,7 @@ function playbackLoop(startScoreClock = false) {
             
             processMissedNotes();
             if (!document.getElementById('check-looper').checked) {
-                osmd.cursor.update();
-                handleAutoScroll();
+                updatePlaybackPosition();
                 AppState.anchorTime = Tone.now();
                 playbackLoop();
                 return;
@@ -5110,8 +5245,7 @@ function playbackLoop(startScoreClock = false) {
             schedulePlaybackTimeout(() => {
                 if (AppState.isPlaying && (AppState.mode === 'wait' || AppState.mode === 'follow')) {
                     processMissedNotes();
-                    osmd.cursor.update(); 
-                    handleAutoScroll();
+                    updatePlaybackPosition();
                     playbackLoop();
                 }
             }, advanceDelayMs); 
@@ -5121,13 +5255,16 @@ function playbackLoop(startScoreClock = false) {
         schedulePlaybackTimeout(() => {
             if (AppState.isPlaying) {
                 processMissedNotes();
-                osmd.cursor.update(); 
-                handleAutoScroll();
+                updatePlaybackPosition();
                 playbackLoop();
             }
         }, timeToWaitMs);
     }
 }
+
+// An early Fine leaves OSMD's iterator in an unplayed bar. Keep the actual
+// last visit available for redraws after clearing the practice context.
+const fineStops = new WeakMap();
 
 function getLoopMeasure(bound) {
     // Both typed values and slider positions can be drafts during playback.
