@@ -1,5 +1,11 @@
 # Historical development notes
 
+## Library import conflicts · 2026-12-17
+
+Phase 4 adds batch decisions and per-song overrides for matching music. Merge stays the default. Copies are numbered automatically. Replacement requires confirmation and keeps the existing folder. Skip excludes the song and its associated data. History remains an independent library option.
+
+Isolated Chrome checks in `tests/library-import-browser.cjs` cover mixed decisions, cancellation, confirmed replacement, numbered copies, unrelated music with the same title and narrow screens. `tests/library-copies-browser.cjs` checks PDF markings, loops and hand assignments on copied and replaced songs. Personal backups and hardware remain untested.
+
 ## Independent copies · 2026-12-17
 
 Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Piano also copies hand assignments. **Save a copy** switches the open score to the new edition immediately. When you open older entries with identical music files, the oldest keeps the original settings and the others start with copies of those settings. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.

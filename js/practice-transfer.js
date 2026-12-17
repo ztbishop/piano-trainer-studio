@@ -46,7 +46,7 @@ window.PracticeTransfer = (() => {
         return practice;
     }
 
-    async function prepare(data, scores) {
+    async function prepare(data, scores, identify = score=>HandAssignment.sourceIdentity(score)) {
         const prepared = {loops:new Map(), handAssignments:new Map(), skipped:0};
         if (!data || !['library','folder'].includes(data.scope)) {
             prepared.skipped++;
@@ -59,7 +59,7 @@ window.PracticeTransfer = (() => {
             const score = byId.get(entry?.scoreId);
             if (!score) return null;
             if (!verified.has(score)) {
-                try { verified.set(score, await HandAssignment.sourceIdentity(score)); }
+                try { verified.set(score, await identify(score)); }
                 catch { verified.set(score, null); }
             }
             const identity = verified.get(score);
@@ -99,7 +99,7 @@ window.PracticeTransfer = (() => {
                 const storage = appLocalStorage.requireStorage();
                 const entries = {};
                 for (const [key, value] of preferences) {
-                    if (storage.getItem(key) === null) entries[key] = JSON.stringify(value);
+                    if (prepared.replaceKeys?.has(key) || storage.getItem(key) === null) entries[key] = JSON.stringify(value);
                 }
                 const count = Object.keys(entries).length;
                 if (commit && count) appLocalStorage.replace(entries);

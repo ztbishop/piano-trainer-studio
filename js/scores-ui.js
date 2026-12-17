@@ -1455,8 +1455,10 @@ async function previewLibraryMerge(files, current) {
         if (!keys.has(row)) keys.set(row,ScoreLibrary.sourceKey(row.rawData));
         return keys.get(row);
     }
-    const local = new Map();
+    const local = new Map(), knownIds = new Set();
     for (const score of snapshot.scores) {
+        knownIds.add(score.id);
+        for (const id of score.mergeIds || []) knownIds.add(id);
         if (!local.has(key(score))) local.set(key(score),[]);
         local.get(key(score)).push(score);
     }
@@ -1464,10 +1466,31 @@ async function previewLibraryMerge(files, current) {
         if (payload?.format === 'guitar-trainer-library') throw Error('Choose a Piano Trainer backup.');
         return ScoreLibrary.validateBackup(payload);
     }
+    const identities = new WeakMap();
+    function identity(row) {
+        if (!identities.has(row)) identities.set(row,HandAssignment.sourceIdentity(row).catch(()=>null));
+        return identities.get(row);
+    }
+    function indexBatch(batch) {
+        if (batch.multiple) return;
+        const sources = new Map();
+        batch.multiple = new Set();
+        for (const row of batch.data.scores) {
+            if (row.copyId) continue;
+            const first = sources.get(key(row));
+            if (first) { batch.multiple.add(first); batch.multiple.add(row); }
+            else sources.set(key(row),row);
+        }
+        const ids = entries=>new Set(Array.isArray(entries)?entries.map(e=>e?.scoreId):[]);
+        batch.loopIds = ids(batch.practice?.loops);
+        batch.handIds = ids(batch.practice?.handAssignments);
+    }
     async function plan(groups,batches,options,choices = {folders:Object.create(null), scores:Object.create(null)}) {
-        const folders = new Map(), scores = [], pdfs = new Map(), overlaps = [];
+        const folders = new Map(), scores = [], pdfs = new Map(), replacements = new Map(), empty = new Set();
+        const titles = [...snapshot.scores,...groups.flatMap(g=>g.rows)];
+        for (const batch of batches) indexBatch(batch);
         const byMusic = new Map(), ids = new Set(), copies = new Map();
-        const selections = new Map(batches.map(b=>[b,new Set()]));
+        const selections = new Map(batches.map(b=>[b,new Map()]));
         const same = (a,b) => ScoreLibrary.sameScoreData(a.rawData,b.rawData);
         const incoming = {folders:[],scores,pdfs};
         for (const {destination,original,batch,rows} of groups) {
@@ -1482,8 +1505,8 @@ async function previewLibraryMerge(files, current) {
                 }
                 folderId = folders.get(folderKey).id;
             }
+            if (!rows.length) empty.add(folderId);
             for (const row of rows) {
-                selections.get(batch).add(row);
                 if (row.copyId) {
                     if (copies.has(row.copyId) && !same(copies.get(row.copyId),row))
                         throw Error('Two files use one copy identity for different music. Select just one version.');
@@ -1492,14 +1515,24 @@ async function previewLibraryMerge(files, current) {
                 const music = key(row);
                 if (!byMusic.has(music)) byMusic.set(music,[]);
                 const versions = byMusic.get(music);
-                const related = versions.find(v=>same(row,v.score) && (row.copyId
-                    ? row.copyId===v.score.copyId : !v.score.copyId && row.mergeIds.some(id=>v.score.mergeIds.includes(id))));
-                const other = related || versions.find(v=>same(row,v.score));
-                const saved = local.get(music)?.find(item=>same(item,row));
-                if (other || saved) {
-                    const reason = other ? 'also in '+(other.batch===batch?'this file':other.batch.name) : 'same music as '+saved.title+' in this library';
-                    overlaps.push(row.title+' · '+batch.name+' — '+reason+(related ? '. Keep the first entry and fill a missing PDF.' : '. Separate copies keep their own identity.'));
-                }
+                const relatedId = item => row.mergeIds.some(id=>id===item.id || item.mergeIds?.includes(id));
+                const candidates = (local.get(music) || []).filter(item=>same(item,row));
+                const compatible = item => row.copyId ? row.copyId===item.copyId :
+                    (!item.copyId || item.copyId.startsWith('legacy-')) && relatedId(item);
+                let saved = candidates.find(item=>item.id===row.id && compatible(item)) || candidates.find(compatible);
+                // A distinct copy is never a fallback match for its original.
+                const originals = candidates.filter(item=>!item.copyId);
+                const unique = !row.copyId && !batch.multiple.has(row) && !row.mergeIds.some(id=>knownIds.has(id));
+                if (!saved && unique && originals.length===1) saved = originals[0];
+                const related = versions.find(v=>same(row,v.row) && (saved ? v.saved===saved :
+                    compatible(v.row) || (unique && !v.row.copyId && !v.batch.multiple.has(v.row))));
+                const target = saved || related?.row;
+                const details = [];
+                if (options.loops && batch.loopIds.has(row.id)) details.push('Incoming saved loop');
+                if (options.hands && batch.handIds.has(row.id)) details.push('Incoming hand assignments');
+                const match = target && options.resolve(row,target,batch,saved?null:related.batch,details);
+                if (match?.action==='skip') continue;
+                const copy = match?.action==='copy', replace = match?.action==='replace';
                 const pdf = options.pdf && row.pdf;
                 if (pdf) {
                     const asset = batch.data.pdfs.get(pdf.hash);
@@ -1507,26 +1540,44 @@ async function previewLibraryMerge(files, current) {
                         throw Error('Different PDFs share a fingerprint. Select only one of the conflicting files.');
                     pdfs.set(pdf.hash,asset);
                 }
-                if (related) {
-                    if (pdf && !related.score.pdf) related.score.pdf = pdf;
-                    continue;
+                let score;
+                if (related && !copy) {
+                    score = related.score;
+                    if (replace) score.title = row.title;
+                    if (pdf && (replace || !score.pdf)) score.pdf = pdf;
+                } else {
+                    score = {...row,folderId};
+                    if (!options.pdf) delete score.pdf;
+                    if (copy) {
+                        score.id = makeLibraryId();
+                        score.copyId = makeLibraryId();
+                        score.mergeIds = [score.id];
+                        score.title = match.copyTitle = ScoreLibrary.copyTitle(row.title,titles);
+                        titles.push(score);
+                    } else {
+                        if (saved) {
+                            score.id = saved.id;
+                            if (saved.copyId) score.copyId = saved.copyId;
+                        }
+                        versions.push({row,score,batch,saved});
+                    }
+                    if (ids.has(score.id)) score.id = makeLibraryId();
+                    ids.add(score.id);
+                    scores.push(score);
                 }
-                const score = {...row,folderId};
-                if (!options.pdf) delete score.pdf;
-                if (ids.has(score.id)) {
-                    overlaps.push(row.title+' · '+batch.name+' — changed music. Add as a separate version.');
-                    score.id = makeLibraryId();
+                if (replace && saved) {
+                    replacements.set(score.id,{target:saved.id,pdf:!!pdf || !!replacements.get(score.id)?.pdf});
                 }
-                ids.add(score.id);
-                versions.push({score,batch});
-                scores.push(score);
+                selections.get(batch).set(row,{score,replace,saved:!copy && saved});
             }
         }
-        const practice = {loops:new Map(),handAssignments:new Map(),skipped:0};
+        const used = new Set([...selections.values()].flatMap(routes=>[...routes.values()].filter(r=>!r.saved).map(r=>r.score.folderId)));
+        incoming.folders = incoming.folders.filter(folder=>used.has(folder.id) || empty.has(folder.id));
+        const practice = {loops:new Map(),handAssignments:new Map(),replaceKeys:new Set(),skipped:0};
         for (const batch of batches) {
             const data = batch.practice;
             if (!data) continue;
-            const selected = selections.get(batch);
+            const routes = selections.get(batch), selected = new Set(routes.keys());
             const scope = new Set([...selected].map(s=>s.id));
             // Legacy entries can share hands and loops if the export
             // referenced a different copy in the same source backup.
@@ -1545,14 +1596,24 @@ async function previewLibraryMerge(files, current) {
             const filtered = {...data,loops:options.loops ? onlySelected(data.loops) : [],
                 handAssignments:options.hands ? onlySelected(data.handAssignments) : []};
             if (!options.history) delete filtered.history;
-            const partial = await PracticeTransfer.prepare(filtered,batch.data.scores);
-            for (const field of ['loops','handAssignments']) for (const [id,value] of partial[field]) {
-                if (!practice[field].has(id)) practice[field].set(id,value);
+            const partial = await PracticeTransfer.prepare(filtered,batch.data.scores,identity);
+            for (const field of ['loops','handAssignments']) {
+                const values = partial[field];
+                if (!values.size) continue;
+                const storageKey = identity => field==='loops' ? scoreLoopKey(identity) : identity;
+                for (const [row,{score,replace}] of routes) {
+                    const from = storageKey(await identity(row));
+                    if (!values.has(from)) continue;
+                    const to = row.copyId===score.copyId ? from : storageKey(await identity(score));
+                    if (!to) { practice.skipped++; continue; }
+                    if (replace || !practice[field].has(to)) practice[field].set(to,values.get(from));
+                    if (replace) practice.replaceKeys.add(to);
+                }
             }
             if (Array.isArray(partial.history)) practice.history = (practice.history || []).concat(partial.history);
             practice.skipped += partial.skipped;
         }
-        const prepared = {incoming,practice,snapshot,snapshotKey};
+        const prepared = {incoming,practice,snapshot,snapshotKey,replacements};
         const merge = ScoreLibrary.planBackupMerge(prepared,choices);
         const summary = 'Scores to add: '+merge.added+' · Already represented: '+merge.skipped+
             ' · Possible duplicates: '+merge.uncertain+' · New folders: '+merge.foldersAdded+
@@ -1573,7 +1634,7 @@ async function previewLibraryMerge(files, current) {
                     choices.scores[row.id] || '',value=>{choices.scores[row.id]=value;update(choices);});
             }
         }
-        return {prepared,choices,summary,overlaps,review};
+        return {prepared,choices,summary,review};
     }
     return window.previewTrainerImport(files,{folders:snapshot.folders,current,read,plan,extras:[['hands','Hand assignments']]});
 }
@@ -1592,7 +1653,7 @@ async function importScoreLibraryBackupFile(input) {
         setFolderLibraryManageMode(false);
         AppState.scoreLibraryView = 'folders';
         await refreshScoresDrawer();
-        setLibraryStatus(`Backup merged: ${result.added} scores added, ${result.skipped} already represented. ${result.foldersAdded} new folders, ${result.foldersReused} reused. Existing scores kept. ${result.practice || ''}`);
+        setLibraryStatus(`Backup merged: ${result.added} scores added, ${result.skipped} already represented. ${result.foldersAdded} new folders, ${result.foldersReused} reused. Matches replaced: ${preview.overlaps?.filter(m=>m.action==='replace').length || 0}. ${result.practice || ''}`);
     });
     if (document.activeElement === document.body) document.getElementById('scores-library-tools')?.focus();
 }

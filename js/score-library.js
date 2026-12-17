@@ -670,10 +670,13 @@ const ScoreLibrary = {
             const target = known || (choice ? candidates.find(local => local.id === choice) : null);
             if (choice && !known && !target) throw new Error('A selected existing entry is unavailable or used twice. Review the matches again.');
             if (target) reservedScores.add(target.id);
-            scoreRows.push({ incoming: score, target, candidates, changed: knownDifferent });
+            const replace = prepared.replacements?.get(score.id);
+            if (replace && (replace.target!==target?.id || !this.sameScoreData(target.rawData,score.rawData)))
+                throw Error('The selected song changed. Review the import again.');
+            scoreRows.push({ incoming: score, target, candidates, changed: knownDifferent, replace });
         }
         return { folderRows, scoreRows,
-            pdfsAdded: scoreRows.filter(row => row.incoming.pdf && !row.target?.pdf).length,
+            pdfsAdded: scoreRows.filter(row => row.incoming.pdf && (!row.target?.pdf || row.replace?.pdf)).length,
             added: scoreRows.filter(row => !row.target).length, skipped: scoreRows.filter(row => row.target).length,
             uncertain: scoreRows.filter(row => row.candidates.length).length,
             foldersAdded: folderRows.filter(row => !row.target).length, foldersReused: folderRows.filter(row => row.target).length };
@@ -708,13 +711,18 @@ const ScoreLibrary = {
                                 stores.folders.add({ ...row.incoming, id });
                             }
                         }
-                        const needed = new Set();
+                        const needed = new Set(), retired = new Set();
                         for (const row of plan.scoreRows) {
-                            const pdf = !row.target?.pdf && row.incoming.pdf;
+                            const pdf = (!row.target?.pdf || row.replace?.pdf) && row.incoming.pdf;
                             if (pdf) needed.add(pdf.hash);
-                            if (row.target) remember(row.target, row.incoming, stores.scores, pdf);
+                            if (row.replace) {
+                                const mergeIds = [...new Set([...(row.target.mergeIds || []), row.incoming.id, ...row.incoming.mergeIds])];
+                                this.writeScore(stores,{...row.target,mergeIds,title:row.incoming.title,updatedAt:Date.now(),...(pdf?{pdf}:{})});
+                                if (pdf && row.target.pdf && pdf.hash!==row.target.pdf.hash) retired.add(row.target.pdf.hash);
+                            } else if (row.target) remember(row.target, row.incoming, stores.scores, pdf);
                             else this.writeScore(stores, { ...row.incoming, id: allocate(row.incoming.id, scoreIds), folderId: folderMap.get(row.incoming.folderId) || null }, true);
                         }
+                        for (const hash of retired) LibraryPDF.release(stores,hash);
                         for (const hash of needed) LibraryPDF.store(stores.pdfs, hash, prepared.incoming.pdfs.get(hash)).catch(error => {
                             failure = error;
                             try { tx.abort(); } catch { /* Request already aborted. */ }

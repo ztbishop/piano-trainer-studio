@@ -22,7 +22,8 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
           <div data-options></div>
           <details><summary>Map individual folders</summary><div data-maps></div></details>
         </details>
-        <p>Existing songs stay in place. Local edits take priority. For repeated entries, the first selected version supplies the music and later versions can fill missing details.</p>
+        <div data-policy hidden></div>
+        <p data-help hidden>Merge keeps your edits and fills missing details. Replace uses incoming details where provided. Both keep the existing folder. Copies use the import destination. Skip ignores the matched song. Library history is separate.</p>
         <details data-overlaps hidden><summary></summary><div></div></details>
         <div data-review></div>
       </section>
@@ -51,6 +52,56 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
         parent.append(label);
         return input;
     };
+    const actions = [['merge','Merge missing information'],['copy','Add as a copy'],['replace','Replace existing'],['skip','Skip']];
+    const overrides = new Map();
+    let lastChoices;
+    const policy = select(get('policy'),'Matching songs',actions,'merge',()=>{
+        overrides.clear();
+        update(lastChoices);
+    });
+    function conflicts() {
+        const overlaps = [];
+        function resolve(row, target, batch, earlier, details = []) {
+            const choice = overrides.get(row);
+            const action = choice?.target === target ? choice.action : policy.value;
+            const changes = [];
+            for (const [field,label] of [['title','title'],['fileName','filename'],
+                ['recording','recording reference'],['pdfRecording','PDF recording or timing'],['fingering','fingering'],['scorePulse','metronome settings']]) {
+                if (JSON.stringify(row[field]) !== JSON.stringify(target[field]))
+                    changes.push((!target[field]?'incoming only · ':!row[field]?'existing only · ':'different · ')+label);
+            }
+            if (row.pdf?.hash!==target.pdf?.hash)
+                changes.push((!target.pdf?'incoming only · ':!row.pdf?'existing only · ':'different · ')+'PDF');
+            else if (row.pdf) {
+                for (const [field,label] of [['boxes','measure boxes'],['mapping','repeat mapping'],['noteAnchors','note positions'],['showMeasureBoxes','box display'],['showBeatGuide','beat guide'],['showAutomaticNotes','automatic notes']])
+                    if (JSON.stringify(row.pdf[field])!==JSON.stringify(target.pdf[field])) changes.push('different · '+label);
+            }
+            const origin = earlier ? ' in '+earlier.name : ' in your library';
+            const match = {row,target,action,source:batch.name,description:'Matches “'+target.title+'”'+origin+'. '+
+                (changes.length ? changes.join(', ')+'. ' : 'Same music and song details. ')+details.join(' · ')};
+            overlaps.push(match);
+            return match;
+        }
+        return {overlaps,resolve};
+    }
+    function showMatches(overlaps) {
+        get('policy').hidden = get('overlaps').hidden = !overlaps.length;
+        const details = get('overlaps');
+        details.querySelector('summary').textContent = 'Review overlaps ('+overlaps.length+')';
+        const focusIndex = [...details.querySelectorAll('select')].indexOf(document.activeElement);
+        details.querySelector('div').replaceChildren(...overlaps.map(match=>{
+            const {row,target,action,source,description,copyTitle} = match;
+            const block = node('div');
+            select(block,row.title+' · '+source,actions,action,value=>{
+                overrides.set(row,{target,action:value});
+                update(lastChoices);
+            });
+            block.append(node('p',description));
+            if (copyTitle) block.append(node('strong','New song · '+copyTitle));
+            return block;
+        }));
+        if (focusIndex>=0) details.querySelectorAll('select')[focusIndex]?.focus({preventScroll:true});
+    }
     const batches = [], options = {}, controls = {};
     const search = dialog.querySelector('[type=search]');
     const status = dialog.querySelector('[role=status]');
@@ -202,7 +253,7 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
         get('import').disabled = true;
         result = null;
         get('review').replaceChildren();
-        get('overlaps').hidden = true;
+        lastChoices = choices;
         const active = groups().map(g=>({...g,rows:custom.checked ? g.scores.filter(s=>g.selected.has(s)) : g.scores}))
             .filter(g=>g.rows.length || (!g.scores.length && (!custom.checked || g.empty)));
         const count = active.reduce((n,g)=>n+g.rows.length,0);
@@ -226,17 +277,16 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
                 if (value==='new' && folders.some(f=>f.name.trim().toLowerCase()===g.destination.name.toLowerCase()))
                     throw Error('That folder exists. Choose it in the destination list.');
             }
-            const preview = await plan(active,batches,{...options,all:!custom.checked},choices);
+            const {overlaps,resolve} = conflicts();
+            const preview = await plan(active,batches,{resolve,...options,all:!custom.checked},choices);
             if (token!==revision || !dialog.open) return;
-            const {summary,overlaps,review} = preview;
-            if (overlaps.length) {
-                const details = get('overlaps');
-                details.hidden = false;
-                details.querySelector('summary').textContent = 'Review overlaps ('+overlaps.length+')';
-                details.querySelector('div').replaceChildren(...overlaps.map(text=>node('p',text)));
-            }
+            const {summary,review} = preview;
+            preview.overlaps = overlaps;
+            showMatches(overlaps);
+            get('help').hidden = !overlaps.length;
             if (review) review(get('review'),select,update);
-            status.textContent = summary;
+            const counts = actions.map(([action,label])=>[label,overlaps.filter(m=>m.action===action).length]);
+            status.textContent = [summary,...counts.filter(([,n])=>n).map(([label,n])=>label+' · '+n)].join(' • ');
             result = preview;
             get('import').disabled = false;
         } catch (error) {
@@ -247,7 +297,18 @@ window.previewTrainerImport = async function(files, {folders, current, read, pla
         const finish = value=>{ revision++; dialog.close(); dialog.remove(); resolve(value); };
         get('cancel').onclick = () => finish(null);
         dialog.oncancel = event=>{event.preventDefault();finish(null);};
-        get('import').onclick = () => { if (result) finish(result); };
+        get('import').onclick = () => {
+            if (!result) return;
+            const replacements = result.overlaps.filter(m=>m.action==='replace');
+            if (replacements.length) {
+                const titles = replacements.slice(0,8).map(m=>m.target.title+' ← '+m.row.title+' ('+m.source+')');
+                if (replacements.length>8) titles.push('… and '+(replacements.length-8)+' more');
+                const warning = result.warning ? '\n'+result.warning : '';
+                if (!window.confirm('Confirm replacement ('+replacements.length+')?\n\n'+titles.join('\n')+
+                    '\n\nIncoming titles and included data can overwrite saved edits, markings and practice settings.'+warning+' This cannot be undone.')) return;
+            }
+            finish(result);
+        };
         get('add').onclick = () => get('picker').click();
         get('picker').onchange = event => {
             const list = [...event.target.files]; event.target.value = ''; add(list);

@@ -85,6 +85,29 @@ const fixture=ext=>fs.readFileSync(path.join(__dirname,'fixtures','grand-staff-r
         await target.locator('#library-backup-input').setInputFiles([file(result.backup),file(result.scoped)]);
         await target.locator('[data-import]').click();
         await target.waitForFunction(()=>document.querySelector('#scores-status').textContent.startsWith('Backup merged:'));
+        const updated=structuredClone(result.scoped);
+        updated.scores[0].pdf.boxes={};
+        updated.practice.loops[0].min=1;
+        updated.practice.handAssignments[0].assignment.playAccompaniment=false;
+        const transfer=async action=>{
+            await target.locator('#library-backup-input').setInputFiles(file(updated));
+            await target.locator('[data-policy] select').selectOption(action);
+            if(action==='replace')target.once('dialog',d=>d.accept());
+            await target.locator('[data-import]').click();
+            await target.waitForFunction(()=>document.querySelector('#scores-status').textContent.startsWith('Backup merged:'));
+            return target.evaluate(()=>ScoreLibrary.exportBackup());
+        };
+        const copied=await transfer('copy');
+        const additional=copied.scores.find(s=>s.title==='Study (Copy 3)');
+        assert.deepEqual(additional.pdf.boxes,{});
+        assert.equal(copied.practice.loops.find(l=>l.scoreId===additional.id).min,1);
+        assert.equal(copied.practice.handAssignments.find(l=>l.scoreId===additional.id).assignment.playAccompaniment,false);
+        assert.equal(copied.practice.loops.find(l=>l.scoreId===first.id).min,2);
+        const replaced=await transfer('replace');
+        assert.deepEqual(replaced.scores.find(s=>s.id===first.id).pdf.boxes,{});
+        assert.equal(replaced.practice.loops.find(l=>l.scoreId===first.id).min,1);
+        assert.equal(replaced.practice.handAssignments.find(l=>l.scoreId===first.id).assignment.playAccompaniment,false);
+        await target.evaluate(id=>ScoreLibrary.deleteScores([id]),additional.id);
         const restored=await target.evaluate(async ({backup,first,second})=>{
             const repeat=await ScoreLibrary.importBackup(backup);
             const all=await ScoreLibrary.exportBackup();

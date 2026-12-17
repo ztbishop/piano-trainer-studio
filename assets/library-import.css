@@ -54,3 +54,7 @@ dialog.trainer-import [hidden] { display: none; }
     dialog.trainer-import[open] { display: block; overflow: auto; }
     .trainer-import footer { max-height: none; }
 }
+
+.trainer-import :is([data-policy],[data-overlaps]) label { flex-wrap: wrap; font-weight: 600; }
+.trainer-import [data-overlaps] > div > div { padding: 8px 12px; margin-bottom: 8px; background: #719aca14; border-radius: 8px; }
+.trainer-import [data-overlaps] p { margin: 4px 0; }

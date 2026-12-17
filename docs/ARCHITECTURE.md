@@ -10,6 +10,8 @@ A copy ID scopes the hand and loop keys to both the source fingerprint and the s
 
 ## Library import preview
 
+The dialog keeps decisions outside the JSON and asks for confirmation before submitting replacements. Each override binds to the incoming row and its match. The adapter compares exact music, prefers saved identities and keeps explicit copies separate. It validates hands and loops against the source before mapping them to the destination identity. The write transaction rechecks the snapshot, updates the catalog and releases obsolete PDFs after score writes. Practice data is written after the library transaction. No new backup version is needed.
+
 The native dialog in `js/library-import.js` owns the file list, search, selection, destinations and inclusion options. Text from backups uses DOM text nodes. New choices invalidate pending previews. The adapter in `js/scores-ui.js` combines validated rows, compares the original music before matching identities, and checks practice identities within each source file. The existing merge planner handles ambiguous copies, snapshot checks and the atomic library write. Practice storage follows the commit. No backup format or database version change.
 
 ## Selected library exports
