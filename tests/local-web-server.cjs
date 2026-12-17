@@ -17,7 +17,7 @@ function load(root, paths, httpModule, fileSystem = fs, networkInterfaces) {
             if (name === 'http') return httpModule;
             if (name === 'path') return paths;
             if (name === 'fs') return fileSystem;
-            if (name === 'url') return require('node:url');
+            if (name === 'node:url') return require(name);
             if (name === 'os') return networkInterfaces ? { networkInterfaces } : os;
             if (name === 'node:net') return require(name);
             if (name === './connection-qr') return { qrSvg };
@@ -56,12 +56,14 @@ for (const [paths, root] of [[path.win32, 'C:\\test\\PianoApp'], [path.posix, '/
         '/assets/../../PianoApp-other/secret.txt', '/assets/%2e%2e/%2e%2e/PianoApp-other/secret.txt',
         '/assets%5c..%5c..%5cPianoApp-other%5csecret.txt', '/assets/..\\..\\PianoApp-other/secret.txt',
         '/assets/../helper/server.js', '/assets%2f..%2fhelper/server.js', '/.git/config',
-        '/helper/server.js', '/C:/Windows/win.ini', '/assets/../../../Windows/win.ini'
+        '/helper/server.js', '/C:/Windows/win.ini', '/assets/../../../Windows/win.ini',
+        '/assets/../../index.html', '/assets/%2e%2e/%2e%2e/index.html'
     ]) assert.equal(context.safeResolve(request), null, request);
     for (const [request, relative] of [
         ['/', 'index.html'], ['/index.html?v=1.2.9', 'index.html'], ['/js/trainer-core.js', 'js/trainer-core.js'],
         ['/assets/space%20name.txt', 'assets/space name.txt'], ['/assets/%C3%A9.txt', 'assets/é.txt'],
-        ['/assets/../style.css', 'style.css'], ['/assets%5cscore.musicxml', 'assets/score.musicxml']
+        ['/assets/../style.css', 'style.css'], ['/assets%5cscore.musicxml', 'assets/score.musicxml'],
+        ['//index.html', 'index.html'], ['http://127.0.0.1/index.html?v=1', 'index.html']
     ]) assert.equal(context.safeResolve(request)?.fullPath, paths.resolve(root, relative), request);
     assert.equal(context.safeResolve('/connection-info?from=launcher')?.type, 'connection-info');
     if (paths === path.win32) {

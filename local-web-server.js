@@ -4,7 +4,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const url = require("url");
+const { URL } = require("node:url");
 const os = require("os");
 
 const HOST = process.env.PIANO_TRAINER_APP_HOST || "127.0.0.1";
@@ -193,8 +193,15 @@ function isWithinSite(root, filePath) {
 function safeResolve(requestPath) {
   let pathname;
   try {
-    const parsed = url.parse(requestPath);
-    pathname = decodeURIComponent(parsed.pathname || "/");
+    const authority = /^https?:\/\/[^/?#\\]*/i.exec(requestPath);
+    if (authority) {
+      // Validate absolute-form HTTP requests while keeping the original path.
+      new URL(authority[0]);
+      requestPath = requestPath.slice(authority[0].length);
+    }
+    // An opaque URL path keeps dot segments for the filesystem containment check below.
+    const parsed = new URL(`request:_${requestPath}`);
+    pathname = decodeURIComponent(parsed.pathname.slice(1) || "/");
   } catch {
     return { type: "bad-request" };
   }

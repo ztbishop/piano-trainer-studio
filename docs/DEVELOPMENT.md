@@ -336,6 +336,8 @@ Both Windows batch files opened in real minimized consoles on temporary ports. S
 
 The optional server returns HTTP 400 for malformed URL encoding/parsing or decoded NUL paths, and 404 for disallowed/missing files or paths escaping the site root. It treats URL/Windows separators consistently, checks the normalized path against both the site boundary and existing root allowlist, and checks the actual file's canonical path before reading (including directory indexes and junction/symlink targets). Root names sharing the site's prefix do not count as contained. Normal asset query strings, MIME types and `/connection-info` remain supported. These checks belong to `local-web-server.js`; they do not change VS Code Live Server or the separate WLED helper.
 
+The server uses Node's WHATWG `URL` parser and retains path segments until the file resolver can check containment. Run `node --throw-deprecation tests/local-web-server.cjs` to check for parser warnings alongside the existing request and file access tests. On Node 24, isolated Chrome loaded the Windows Desktop app and the iPad/Tablet Wi-Fi connection page and app with `--throw-deprecation` enabled. The Wi-Fi listener was limited to loopback and the default browser opener was intercepted.
+
 ## Optional WLED helper
 
 The helper requires Node.js 18 or newer and has no external npm dependencies:
@@ -349,6 +351,8 @@ It binds to `127.0.0.1:4818`; `GET /api/health` checks availability. It forwards
 The low-latency launcher is `Windows Launchers/WLED Helper - Low Latency (DDP).bat` or its Mac equivalent. App hosting and helper hosting are separate processes. DDP selected without an available helper falls back to HTTP JSON.
 
 The iPad Wi-Fi launcher starts only the app server. It does not start a WLED helper or make the computer's localhost bridge accessible on the iPad. Test iPad HTTP JSON behavior on the actual device/browser/network. See `LED-Setup.md` for calibration and hardware setup.
+
+On Node 24, both Windows WLED scripts passed health, DDP color and clear packets, and HTTP JSON forwarding with a simulated loopback controller. The helper already uses the WHATWG parser. The **Future Use** tablet helper script starts the same loopback service, so its check covers local operation. Remote tablet DDP remains tracked in [TODO](TODO.md).
 
 ## Checks available today
 

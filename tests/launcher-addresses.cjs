@@ -33,7 +33,7 @@ function run(platform, env = {}, argv = ['--open'], isTTY = true) {
                 opens.push({command, args:[...args], child});
                 return child;
             }};
-            assert(['fs','path','url','node:net'].includes(name),name);
+            assert(['fs','path','node:url','node:net'].includes(name),name);
             return require(name);
         }
     });
