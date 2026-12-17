@@ -30,7 +30,15 @@ const unreadable=new Blob([a]);unreadable.arrayBuffer=async()=>{throw Error('Unr
 await api.initialize(null,unreadable);assert.equal(reads.length,before);assert.equal(api.roleForStaff(1),'right');
 await api.initialize('not xml',a);assert.equal(api.roleForStaff(1),'left');
 stored.set(await api.assignmentStorageKey(xml,a),JSON.stringify({staff:{1:'ignore'}}));await api.initialize(xml,b);assert.equal(api.roleForStaff(1),'ignore');
+const original=api.scoreIdentity();
+await api.initialize(xml,b,'independent-1');
+assert.equal(api.scoreIdentity(),api.copyIdentity(original,'independent-1'));
+assert.notEqual(api.scoreIdentity(),original);
+assert.equal(api.roleForStaff(1),'right');
+api.bindCopy('independent-2');
+assert.notEqual(api.scoreIdentity(),api.copyIdentity(original,'independent-1'));
+api.bindCopy(null);assert.equal(api.scoreIdentity(),original);
 assert(stored.has(empty));assert.equal(writes,0);
-assert(fs.readFileSync('js/trainer-core.js','utf8').includes('HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData)'));
+assert(fs.readFileSync('js/trainer-core.js','utf8').includes('HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData, libraryCopyId)'));
 console.log('Assignment identity passed: unchanged XML keys, ignored shared empty key, distinct sources, reopen, Blob/buffer/view equivalence, typed domains, missing/malformed XML and no initialization writes.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

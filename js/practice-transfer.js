@@ -25,7 +25,7 @@ window.PracticeTransfer = (() => {
                 let identity;
                 try { identity = await HandAssignment.sourceIdentity(score); }
                 catch { skipped++; continue; }
-                // Identical copies share each preference. Either may exist alone.
+                // Legacy entries can share a preference. New copies carry their own identity.
                 const key = scoreLoopKey(identity);
                 if (keys.delete(key)) {
                     try {
@@ -120,5 +120,22 @@ window.PracticeTransfer = (() => {
         return messages.join(' ');
     }
 
-    return {collect, prepare, merge};
+    async function copyPreferences(source, copy) {
+        try {
+            const from = await HandAssignment.sourceIdentity(source);
+            const to = await HandAssignment.sourceIdentity(copy);
+            if (!from || !to || from === to) throw Error('No independent copy identity.');
+            const entries = {};
+            const assignment = appLocalStorage.getItem(from);
+            const loop = appLocalStorage.getItem(scoreLoopKey(from));
+            if (assignment) entries[to] = JSON.stringify(assignmentFields(from, assignment));
+            if (loop && isValidScoreLoop(JSON.parse(loop))) entries[scoreLoopKey(to)] = loop;
+            appLocalStorage.replace(entries);
+            return '';
+        } catch {
+            return ' The copy was saved, but its loop or hand assignments could not be copied.';
+        }
+    }
+
+    return {collect, prepare, merge, copyPreferences};
 })();

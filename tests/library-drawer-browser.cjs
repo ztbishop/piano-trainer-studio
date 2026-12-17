@@ -76,6 +76,11 @@ async function main() {
         await recent.press('Enter');
         await page.waitForFunction(() => CompanionPDF.attachment()?.pdf.fileName==='Second.pdf');
         assert.equal(await reads(),0,'Opening a recent score should use an ID lookup');
+        const editions = await page.evaluate(async ids => {
+            const rows = await ScoreLibrary.getScoresByIds(ids);
+            return Promise.all(rows.map(row=>HandAssignment.sourceIdentity(row)));
+        },ids);
+        assert.notEqual(editions[0],editions[1],'Pre-existing editions become independent on open');
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
         await recent.waitFor();

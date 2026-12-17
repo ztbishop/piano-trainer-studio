@@ -4,6 +4,13 @@ window.HandAssignment = (() => {
     const roleLabels = ['Left hand', 'Right hand', 'Accompaniment', 'Ignore'];
     let state = null;
     let storageKey = null;
+    let musicKey = null;
+    function copyIdentity(base, copyId) {
+        return base && copyId ? 'pt_handAssignment_v1_' + scoreContentFingerprint(base + ':' + copyId, 'library-copy-v1') : base;
+    }
+    function bindCopy(copyId) {
+        storageKey = copyIdentity(musicKey, copyId);
+    }
     let staffInfo = [];
     let voices = [];
     let voicesBeforeFill = null;
@@ -98,16 +105,16 @@ window.HandAssignment = (() => {
     async function sourceIdentity(score) {
         const xml = await getCanonicalMusicXmlForTranspose(score.rawData, score);
         const doc = xml && new DOMParser().parseFromString(xml, 'application/xml');
-        return assignmentStorageKey(validScoreXml(xml, doc) ? xml : null, score.rawData);
+        return copyIdentity(await assignmentStorageKey(validScoreXml(xml, doc) ? xml : null, score.rawData), score.copyId);
     }
 
     function defaultAssignment() {
         return { mode: 'staff', staff: { ...defaults }, voice: {}, playAccompaniment: true };
     }
 
-    async function initialize(xml, rawSource = null) {
+    async function initialize(xml, rawSource = null, copyId = null) {
         state = null;
-        storageKey = null;
+        musicKey = storageKey = null;
         storageWarning = '';
         staffInfo = [];
         voices = [];
@@ -192,7 +199,8 @@ window.HandAssignment = (() => {
         indexAttacks(parts);
         state = defaultAssignment();
         try {
-            storageKey = await assignmentStorageKey(hasXml ? xml : null, rawSource);
+            musicKey = await assignmentStorageKey(hasXml ? xml : null, rawSource);
+            bindCopy(copyId);
             if (!hasXml) storageWarning = storageKey
                 ? 'XML metadata unavailable. Staff assignments use this exact source file; voice mapping is unavailable.'
                 : 'Score identity unavailable. Assignments apply only until another score is loaded.';
@@ -602,7 +610,7 @@ window.HandAssignment = (() => {
         render();
     }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
-        scoreIdentity: () => storageKey, sourceIdentity, practicedInstruments, mergePracticeUnisons, beginPreview, makeSelect,
+        scoreIdentity: () => storageKey, sourceIdentity, copyIdentity, bindCopy, practicedInstruments, mergePracticeUnisons, beginPreview, makeSelect,
         playAccompaniment: () => state?.playAccompaniment !== false,
         snapshot: () => JSON.parse(JSON.stringify({ state, voices, staffInfo })) };
 })();

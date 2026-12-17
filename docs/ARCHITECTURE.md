@@ -4,6 +4,10 @@ Current project rules: [AGENTS.md](../AGENTS.md). Workflow and regression checks
 
 Use the [developer index](README.md) to route a task to focused subsystem docs. Verified against local revision `b40e412` during the October 20, 2026 review; findings are recorded separately in [the dated review](CODE_REVIEW_2026-10-20.md).
 
+## Independent song copies
+
+A copy ID scopes the hand and loop keys to both the source fingerprint and the saved edition. PDF storage follows the same identity. A new copy gets fresh IDs and no inherited merge aliases. Normal open, recent open, live Save a copy, transpose and reset retain that binding. For old duplicate rows, the catalog narrows candidates, exact source equality verifies them and the oldest retains the legacy key. On first open the other rows get deterministic copy IDs and a snapshot of the shared preferences. The v3 backup preserves those IDs. Versions 1 and 2 remain supported.
+
 ## Library import preview
 
 The native dialog in `js/library-import.js` owns the file list, search, selection, destinations and inclusion options. Text from backups uses DOM text nodes. New choices invalidate pending previews. The adapter in `js/scores-ui.js` combines validated rows, compares the original music before matching identities, and checks practice identities within each source file. The existing merge planner handles ambiguous copies, snapshot checks and the atomic library write. Practice storage follows the commit. No backup format or database version change.

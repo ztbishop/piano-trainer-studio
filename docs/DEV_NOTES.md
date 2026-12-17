@@ -1,5 +1,11 @@
 # Historical development notes
 
+## Independent copies · 2026-12-17
+
+Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Piano also copies hand assignments. **Save a copy** switches the open score to the new edition immediately. When you open older entries with identical music files, the oldest keeps the original settings and the others start with copies of those settings. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
+
+Disposable Chrome checks in tests/library-copies-browser.cjs cover immediate hand and loop edits, shared PDF bytes, independent markings, combined import and deletion. The drawer and transpose suites cover earlier editions and reset. Personal library and hardware checks remain open.
+
 ## Library import preview · 2026-12-17
 
 Phase 2 adds a combined review before Import. The preview retains the current merge rules. Independent copies and replacement remain separate work. Chrome checks in `tests/library-import-browser.cjs` cover invalid files, adding and removing sources, cancellation, overlaps, filtered songs, folder mapping, mobile layout and keeping the local folder on repeat import. The practice transfer checks cover hand assignments and personal history. PDF checks cover saved markings and repeat restores. Personal libraries and hardware remain untested.

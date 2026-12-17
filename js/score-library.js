@@ -57,8 +57,8 @@ const ScoreLibrary = {
         return (text ? 't' : 'b') + length + ':' + hash;
     },
 
-    catalogEntry({id, title, folderId, fileName, fileType, updatedAt, lastOpenedAt, rawData}) {
-        return {id, title, folderId, fileName, fileType, updatedAt, lastOpenedAt, sourceKey:this.sourceKey(rawData)};
+    catalogEntry({id, title, folderId, fileName, fileType, updatedAt, lastOpenedAt, rawData, copyId}) {
+        return {id, ...(copyId && {copyId}), title, folderId, fileName, fileType, updatedAt, lastOpenedAt, sourceKey:this.sourceKey(rawData)};
     },
 
     writeScore(stores, score, addOnly = false) {
@@ -293,10 +293,68 @@ const ScoreLibrary = {
         return ids.length;
     },
 
-    async saveScore({ title, folderId = null, fileName, fileType, rawData, lastOpenedAt = null, attachment, reuseMatching = false, expectedMatch }) {
+    // Older editions shared a single preference key. On first open, keep
+    // the oldest entry on that key and snapshot the others before editing.
+    async separateLegacyCopies(source) {
+        if (source.copyId) return source;
+        const key = this.sourceKey(source.rawData);
+        const candidates = (await this.getScoreCatalog()).filter(row => !row.copyId && row.sourceKey === key);
+        if (candidates.length < 2) return source;
+        const rows = (await this.getScoresByIds(candidates.map(row => row.id)))
+            .filter(row => row && !row.copyId && this.sameScoreData(source.rawData,row.rawData))
+            .sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0) || a.id.localeCompare(b.id));
+        if (rows.length < 2) return this.getScoreById(source.id);
+        const identity = await HandAssignment.sourceIdentity(source);
+        if (!identity) throw Error('Could not identify these saved copies.');
+        return this.transaction(['scores','catalog'],'readwrite',async stores => {
+            const current = await Promise.all(rows.map(row => this.requestToPromise(stores.scores.get(row.id))));
+            if (current.some(row => !row || !this.sameScoreData(source.rawData,row.rawData))) {
+                throw Error('The library changed. Open the score again.');
+            }
+            const entries = {};
+            for (const row of current.slice(1)) {
+                if (row.copyId) continue;
+                row.copyId = 'legacy-' + scoreContentFingerprint(row.id,'saved-edition-v1');
+                const target = HandAssignment.copyIdentity(identity,row.copyId);
+                for (const [from,to] of [[identity,target],[scoreLoopKey(identity),scoreLoopKey(target)]]) {
+                    const value = appLocalStorage.getItem(from);
+                    if (value !== null && appLocalStorage.getItem(to) === null) entries[to] = value;
+                }
+                this.writeScore(stores,row);
+            }
+            if (Object.keys(entries).length) appLocalStorage.replace(entries);
+            return current.find(row => row.id === source.id);
+        });
+    },
+
+    copyTitle(title, scores) {
+        const used = new Set(scores.map(s => s.title.trim().toLowerCase()));
+        const base = title.replace(/ \(Copy \d+\)$/i,'');
+        for (let n=1;;n++) {
+            const candidate = base + ' (Copy ' + n + ')';
+            if (!used.has(candidate.toLowerCase())) return candidate;
+        }
+    },
+
+    async duplicateScore(id) {
+        return this.transaction(['scores','catalog'], 'readwrite', async stores => {
+            const [source, catalog] = await Promise.all([
+                this.requestToPromise(stores.scores.get(id)), this.requestToPromise(stores.catalog.getAll())
+            ]);
+            if (!source) throw Error('The saved song was deleted.');
+            const copy = {...source, id:makeLibraryId(), copyId:makeLibraryId(), title:this.copyTitle(source.title,catalog),
+                createdAt:Date.now(), updatedAt:Date.now(), lastOpenedAt:null};
+            delete copy.mergeIds;
+            this.writeScore(stores,copy,true);
+            return {source,copy};
+        });
+    },
+
+    async saveScore({ copy = false, title, folderId = null, fileName, fileType, rawData, lastOpenedAt = null, attachment, reuseMatching = false, expectedMatch }) {
         const now = Date.now();
         const score = {
             id: makeLibraryId(),
+            ...(copy && {copyId:makeLibraryId()}),
             title: String(title || getScoreDisplayTitle(fileName || '') || 'Untitled Score').trim() || 'Untitled Score',
             folderId: folderId || null,
             fileName: fileName || 'Untitled Score.xml',
@@ -453,7 +511,7 @@ const ScoreLibrary = {
         }
         const practice = await globalThis.PracticeTransfer?.collect(selected, !!scope, warn);
         return {
-            version: pdfs.length ? 2 : 1,
+            version: selected.some(score=>score.copyId) ? 3 : pdfs.length ? 2 : 1,
             ...(practice && {practice}),
             ...(pdfs.length ? {pdfs:pdfs.map(({hash, bytes}) => ({hash, data:LibraryPDF.encode(bytes)}))} : {}),
             exportedAt: new Date().toISOString(),
@@ -467,10 +525,10 @@ const ScoreLibrary = {
 
     validateBackup(payload) {
         const fail = message => { throw new Error(`Invalid library backup: ${message}`); };
-        if (!payload || ![1,2].includes(payload.version) || !Array.isArray(payload.folders) || !Array.isArray(payload.scores)) {
+        if (!payload || ![1,2,3].includes(payload.version) || !Array.isArray(payload.folders) || !Array.isArray(payload.scores)) {
             fail('choose a supported Piano Trainer library or folder backup.');
         }
-        const pdfs = payload.version === 2 ? LibraryPDF.decodeAssets(payload.pdfs) : new Map();
+        const pdfs = payload.version === 2 || (payload.version === 3 && payload.pdfs !== undefined) ? LibraryPDF.decodeAssets(payload.pdfs) : new Map();
         const ids = items => {
             const seen = new Set();
             for (const item of items) {
@@ -490,13 +548,19 @@ const ScoreLibrary = {
         };
         const folders = payload.folders.map(folder => ({ id: folder.id, name: text(folder.name, 'folder name'), mergeIds: aliases(folder),
             createdAt: Number(folder.createdAt) || Date.now(), updatedAt: Number(folder.updatedAt) || Date.now() }));
+        const copyIds = new Set();
         const scores = payload.scores.map(score => {
+            if (score.copyId !== undefined) {
+                if (payload.version !== 3 || typeof score.copyId !== 'string' || !/^[a-z0-9-]{8,100}$/i.test(score.copyId) || copyIds.has(score.copyId))
+                    fail('invalid or repeated copy identity.');
+                copyIds.add(score.copyId);
+            }
             if (score.folderId != null && !folderIds.has(score.folderId)) fail('a score refers to a missing folder.');
             const data = score.rawData;
             if (!data || !['text', 'arraybuffer'].includes(data.kind)) fail('unrecognized score data.');
             if (data.kind === 'text' && (typeof data.text !== 'string' || !data.text.length)) fail('empty or invalid score text.');
             if (data.kind === 'arraybuffer' && (!Array.isArray(data.bytes) || !data.bytes.length || data.bytes.some(byte => !Number.isInteger(byte) || byte < 0 || byte > 255))) fail('invalid binary score bytes.');
-            return { id: score.id, title: text(score.title, 'score title'), fileName: text(score.fileName, 'filename'),
+            return { id: score.id, ...(score.copyId && {copyId:score.copyId}), title: text(score.title, 'score title'), fileName: text(score.fileName, 'filename'),
                 ...(score.pdf != null ? {pdf:LibraryPDF.validateAttachment(score.pdf, pdfs)} : {}),
                 fileType: typeof score.fileType === 'string' && score.fileType ? score.fileType : getScoreFileTypeFromName(score.fileName),
                 folderId: score.folderId ?? null, rawData: deserializeScoreRawData(data), mergeIds: aliases(score),
@@ -549,6 +613,7 @@ const ScoreLibrary = {
         };
         const folderById = new Map(snapshot.folders.map(item => [item.id, item]));
         const scoreById = new Map(snapshot.scores.map(item => [item.id, item]));
+        const copies = new Map(snapshot.scores.filter(item=>item.copyId).map(item=>[item.copyId,item]));
         const folderAliases = indexBy(snapshot.folders, identities), scoreAliases = indexBy(snapshot.scores, identities);
         const folderNames = indexBy(snapshot.folders, item => [nameKey(item.name)]);
         const incomingNames = indexBy(incoming.folders, item => [nameKey(item.name)]);
@@ -572,8 +637,17 @@ const ScoreLibrary = {
             }
             for (const score of incoming.scores) {
                 if (knownScore.has(score.id)) continue;
+                if (score.copyId && copies.has(score.copyId)) {
+                    const existing = copies.get(score.copyId);
+                    if (!this.sameScoreData(existing.rawData,score.rawData)) throw Error('A copy identity points to different music. Check the backup.');
+                    knownScore.set(score.id,existing);
+                    reservedScores.add(existing.id);
+                    continue;
+                }
                 const candidates = direct ? [scoreById.get(score.id)].filter(Boolean) : relatedEntries(score, scoreAliases, scoreOrder);
-                const match = candidates.find(local => !reservedScores.has(local.id) && this.sameScoreData(local.rawData, score.rawData));
+                const match = candidates.find(local => !reservedScores.has(local.id) &&
+                    (local.copyId === score.copyId || (!score.copyId && local.copyId?.startsWith('legacy-'))) &&
+                    this.sameScoreData(local.rawData, score.rawData));
                 if (match) { knownScore.set(score.id, match); reservedScores.add(match.id); }
             }
         }
@@ -591,7 +665,7 @@ const ScoreLibrary = {
             const known = knownScore.get(score.id);
             const knownDifferent = !known && identities(score).some(id => scoreAliases.has(id));
             const candidates = known || knownDifferent ? [] : (scoreMetadata.get(metadataKey(score, folderMap.get(score.folderId) ?? null)) || [])
-                .filter(local => !reservedScores.has(local.id) && this.sameScoreData(local.rawData, score.rawData));
+                .filter(local => !reservedScores.has(local.id) && local.copyId === score.copyId && this.sameScoreData(local.rawData, score.rawData));
             const choice = Object.prototype.hasOwnProperty.call(choices.scores || {}, score.id) ? choices.scores[score.id] : null;
             const target = known || (choice ? candidates.find(local => local.id === choice) : null);
             if (choice && !known && !target) throw new Error('A selected existing entry is unavailable or used twice. Review the matches again.');

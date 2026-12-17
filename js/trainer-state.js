@@ -111,6 +111,7 @@ const AppState = {
     currentScoreFileType: '',
     currentScoreOriginalFileType: '',
     currentScoreLibraryId: null,
+    currentScoreCopyId: null,
     currentScoreTitle: '',
     fullscreenOnPlay: false,
     pseudoFullscreenActive: false,

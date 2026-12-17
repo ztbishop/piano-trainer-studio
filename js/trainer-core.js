@@ -1568,7 +1568,7 @@ function scoreNotationError(error, xml) {
 // all yield while the notation pane still looks empty.
 let activeScoreLoads = 0;
 
-async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
+async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryCopyId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
     window.HandPreview?.cancel();
     activeScoreLoads++;
     let sourceMusicXml;
@@ -1625,7 +1625,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         else renderScoreAndRefreshGeometry();
         HandAssignment.deactivate();
         initSongUI(sourceMusicXml);
-        await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData);
+        await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData, libraryCopyId);
         InstrumentVisibility.bind(osmd);
 
         osmd.cursor?.reset();
@@ -1648,6 +1648,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         AppState.currentScoreFileType = fileType || getScoreFileTypeFromName(fileName);
         AppState.currentScoreOriginalFileType = resolvedOriginalFileType;
         AppState.currentScoreLibraryId = libraryScoreId ?? null;
+        AppState.currentScoreCopyId = libraryCopyId;
         AppState.currentScoreTitle = title || getScoreDisplayTitle(fileName || '');
         setPlaybackReady(!!osmd.cursor?.Iterator && !osmd.cursor.Iterator.EndReached);
         window.CompanionPDF?.scoreReady();
@@ -4743,6 +4744,14 @@ function restoreScoreLoop() {
     renderLooper();
     enforceLooperBounds();
     syncLooperDependentUi();
+}
+
+// Save a copy keeps the live performance and loop range. Only future
+// preference writes switch to the new edition.
+function bindPracticeCopy(copyId) {
+    AppState.currentScoreCopyId = copyId;
+    HandAssignment.bindCopy(copyId);
+    scoreLoopStorageKey = scoreLoopKey(HandAssignment.scoreIdentity());
 }
 
 function rememberScoreLoop() {

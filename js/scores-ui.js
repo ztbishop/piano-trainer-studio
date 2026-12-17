@@ -900,6 +900,7 @@ function showScoreRowActionMenu(score) {
         items: [
             { value: 'rename', label: 'Rename' },
             { value: 'move', label: 'Move' },
+            { value: 'copy', label: 'Make a copy' },
             { value: 'download', label: score.fileType === 'mxl' ? 'Download saved MXL' : 'Download saved MusicXML' },
             { value: 'trainer', label: 'Download Trainer File' },
             { value: 'delete', label: 'Delete', danger: true }
@@ -988,6 +989,14 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
         e.stopPropagation();
 
         const action = await showScoreRowActionMenu(score);
+        if (action === 'copy') {
+            return runLibraryOperation(async () => {
+                const {source,copy} = await ScoreLibrary.duplicateScore(score.id);
+                const warning = await PracticeTransfer.copyPreferences(source,copy);
+                await refreshScoresDrawer();
+                setLibraryStatus('Created “'+copy.title+'”. Open it to edit independently.'+warning);
+            });
+        }
         if (action === 'trainer') {
             return exportLibrarySelection({kind:'scores', ids:[score.id]}, resolvedTitle.slice(0,120) + ' - Piano Trainer.json');
         }
@@ -1054,12 +1063,14 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
 function openLibraryScore(score) {
     return runScoreOpen(async () => {
         try {
-            const fullScore = score.isDemo ? score : await ScoreLibrary.getScoreById(score.id);
+            let fullScore = score.isDemo ? score : await ScoreLibrary.getScoreById(score.id);
+            if (fullScore && !score.isDemo) fullScore = await ScoreLibrary.separateLegacyCopies(fullScore);
             if (!fullScore) throw new Error('That score is no longer in the library.');
             await loadScoreIntoApp(fullScore.rawData, {
                 fileName: fullScore.fileName,
                 fileType: fullScore.fileType,
                 libraryScoreId: score.isDemo ? null : fullScore.id,
+                libraryCopyId:fullScore.copyId,
                 libraryPdf: fullScore.pdf,
                 title: fullScore.title,
                 notifyOnError: false
@@ -1348,7 +1359,7 @@ async function saveCurrentScoreToLibrary({ copy = false } = {}) {
     // Capture the source before awaiting dialogs; a later score load must not change what is saved.
     const source = { rawData: AppState.currentScoreData, fileName: AppState.currentScoreFileName,
         fileType: AppState.currentScoreFileType, title: AppState.currentScoreTitle,
-        preferredId:AppState.currentScoreLibraryId, attachment:window.CompanionPDF?.attachment() };
+        preferredId:AppState.currentScoreLibraryId, copyId:AppState.currentScoreCopyId, attachment:window.CompanionPDF?.attachment() };
     await runLibraryOperation(async () => {
         const scores = await ScoreLibrary.getAllScores();
         const matches = scores.filter(s => ScoreLibrary.sameScoreData(source.rawData, s.rawData));
@@ -1364,15 +1375,17 @@ async function saveCurrentScoreToLibrary({ copy = false } = {}) {
         }
         const defaultTitle = match?.title || source.title || getScoreDisplayTitle(source.fileName || 'Untitled Score');
         const updating = match && !copy;
-        const title = updating ? match.title : await requestLibraryTitle(copy ? `${defaultTitle} (copy)` : defaultTitle, copy);
+        const title = updating ? match.title : await requestLibraryTitle(copy ? ScoreLibrary.copyTitle(defaultTitle,scores) : defaultTitle, copy);
         if (title == null) return;
         const selectedFolderId = updating ? match.folderId : await promptForLibraryFolderChoice({ title: 'Save into which folder?', folders:await ScoreLibrary.getAllFolders() });
         if (selectedFolderId === '__cancel__') return;
-        const saved = await ScoreLibrary.saveScore({ title, folderId: selectedFolderId,
+        const saved = await ScoreLibrary.saveScore({ copy, title, folderId: selectedFolderId,
             fileName: source.fileName || `${title}.xml`,
             fileType: source.fileType || getScoreFileTypeFromName(source.fileName || ''),
             rawData: source.rawData, lastOpenedAt: Date.now(), attachment:source.attachment, reuseMatching:!copy, expectedMatch:match });
+        const warning = copy && saved.copyId ? await PracticeTransfer.copyPreferences(source,saved) : '';
         if (AppState.currentScoreData === source.rawData && AppState.currentScoreLibraryId === source.preferredId) {
+            if ((saved.copyId || null) !== (source.copyId || null)) bindPracticeCopy(saved.copyId);
             AppState.currentScoreLibraryId = saved.id;
             AppState.currentScoreTitle = saved.title;
             if (source.attachment) window.CompanionPDF?.bindSaved(saved.id, source.attachment);
@@ -1382,7 +1395,7 @@ async function saveCurrentScoreToLibrary({ copy = false } = {}) {
         AppState.scoreLibrarySelectedFolderId = selectedFolderId ?? '__unfiled__';
         AppState.scoreLibraryView = 'scores';
         await refreshScoresDrawer();
-        setLibraryStatus(source.attachment ? `Saved ${source.attachment.pdf.fileName} with ${saved.title}.` : `Saved ${saved.title}.`);
+        setLibraryStatus((source.attachment ? `Saved ${source.attachment.pdf.fileName} with ${saved.title}.` : `Saved ${saved.title}.`) + warning);
     });
 }
 
@@ -1453,7 +1466,7 @@ async function previewLibraryMerge(files, current) {
     }
     async function plan(groups,batches,options,choices = {folders:Object.create(null), scores:Object.create(null)}) {
         const folders = new Map(), scores = [], pdfs = new Map(), overlaps = [];
-        const byMusic = new Map(), ids = new Set();
+        const byMusic = new Map(), ids = new Set(), copies = new Map();
         const selections = new Map(batches.map(b=>[b,new Set()]));
         const same = (a,b) => ScoreLibrary.sameScoreData(a.rawData,b.rawData);
         const incoming = {folders:[],scores,pdfs};
@@ -1471,10 +1484,16 @@ async function previewLibraryMerge(files, current) {
             }
             for (const row of rows) {
                 selections.get(batch).add(row);
+                if (row.copyId) {
+                    if (copies.has(row.copyId) && !same(copies.get(row.copyId),row))
+                        throw Error('Two files use one copy identity for different music. Select just one version.');
+                    copies.set(row.copyId,row);
+                }
                 const music = key(row);
                 if (!byMusic.has(music)) byMusic.set(music,[]);
                 const versions = byMusic.get(music);
-                const related = versions.find(v=>same(row,v.score) && row.mergeIds.some(id=>v.score.mergeIds.includes(id)));
+                const related = versions.find(v=>same(row,v.score) && (row.copyId
+                    ? row.copyId===v.score.copyId : !v.score.copyId && row.mergeIds.some(id=>v.score.mergeIds.includes(id))));
                 const other = related || versions.find(v=>same(row,v.score));
                 const saved = local.get(music)?.find(item=>same(item,row));
                 if (other || saved) {
@@ -1509,16 +1528,17 @@ async function previewLibraryMerge(files, current) {
             if (!data) continue;
             const selected = selections.get(batch);
             const scope = new Set([...selected].map(s=>s.id));
-            // Identical copies share hands and loops even if the export
+            // Legacy entries can share hands and loops if the export
             // referenced a different copy in the same source backup.
             if (selected.size && selected.size < batch.data.scores.length) {
                 const sources = new Map();
                 for (const row of selected) {
+                    if (row.copyId) continue;
                     if (!sources.has(key(row))) sources.set(key(row),[]);
                     sources.get(key(row)).push(row);
                 }
                 for (const row of batch.data.scores) {
-                    if (sources.get(key(row))?.some(s=>same(row,s))) scope.add(row.id);
+                    if (!row.copyId && sources.get(key(row))?.some(s=>same(row,s))) scope.add(row.id);
                 }
             }
             const onlySelected = entries => Array.isArray(entries) ? entries.filter(e=>scope.has(e?.scoreId)) : entries;

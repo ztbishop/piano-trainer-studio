@@ -547,6 +547,8 @@ function initPdfCompanion() {
   function bindSaved(id, snapshot) {
     if (snapshot?.file !== attachedFile || !attachedFile) return;
     boundScoreId = id; needsRetry = false;
+    const identity = HandAssignment.scoreIdentity();
+    key = identity && 'pt_companionPDF_v1_' + identity + '_' + pdf.fingerprints[0];
     if (editRevision !== snapshot.revision) saveBoxes();
   }
   function boxElement(box, active, interactive=false) {
