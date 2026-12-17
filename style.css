@@ -5916,6 +5916,8 @@ details.menu-section > summary {
 #pdf-pages .pdf-boxes button.outside-loop { background: rgb(65 71 79 / 22%) !important; }
 #pdf-pages .pdf-boxes button.current { border: 2px solid #1474bb; background: rgb(61 164 226 / 14%) !important; }
 .pdf-boxes button:hover, .pdf-boxes button:focus-visible { outline: 2px solid #2563a8; outline-offset: -2px; }
+.pdf-row-picker { max-width:min(26rem,90vw); max-height:80vh; overflow:auto; }
+.pdf-row-picker button { display:block; width:100%; margin:.4rem 0; }
 #pdf-boxes .pdf-barline {
     position: absolute; pointer-events: auto; touch-action: none; cursor: ew-resize;
     transform: translate(-50%, -50%); width: 20px; height: 26px; padding: 0; min-width: 0; min-height: 0;

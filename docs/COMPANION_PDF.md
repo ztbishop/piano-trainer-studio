@@ -114,6 +114,10 @@ For the included study, the PDF shows four measures and the MIDI plays six. The 
 
 ## Correct the printed boxes
 
+In **Mark measures**, choose **Repair a row**, then select a saved row on the current page. Choose **Split at click** and click each missing divider inside its box. To remove a divider, choose **Join with next** and click the box to its left. Check **First measure** and the preview before **Save row repair**. Later consecutive boxes shift across page breaks. A gap can absorb the change and keep later numbers in place. **Cancel** discards the draft.
+
+Automatic beat strips use the corrected boxes when you return to practice. Saved note positions keep their original score measure and page coordinates. Affected saved positions are marked for review. Custom repeat assignments keep their existing score-to-print links.
+
 Choose **Mark measures → Find boxes in score** from any page. The scan starts at page one and previews numbered boxes across the entire PDF. Scroll freely or use **Page** to jump. When the boxes look right, choose **Use score boxes** once to save the whole score.
 
 For a soloist above a piano or another group of three or more five-line staves, the scanner looks for a common opening line and aligned barlines. A single measure box can span all the instruments, even when you practice just one. Printed instrument names are optional. If the opening line is missing or unclear, check the preview for stacked boxes. You can use **Select multiple areas** to scan just the piano rows.

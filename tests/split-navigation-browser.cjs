@@ -4,6 +4,46 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
+// Exercise row repair using the visible editor, including cancellation, a page
+// break and an existing gap before a correctly numbered later passage.
+async function checkRowRepair(page,readBoxes) {
+  const el=id=>page.locator('#pdf-'+id);
+  const row=async()=>{
+    await el('repair-row').click();
+    await page.getByRole('dialog').getByRole('button',{name:/^Row 1 ·/}).click();
+  };
+  const split=async()=>{
+    const box=page.locator('#pdf-boxes .pdf-box').first();
+    await box.scrollIntoViewIfNeeded();
+    const b=await box.boundingBox();
+    await page.mouse.click(b.x+b.width/2,b.y+b.height/2);
+  };
+  await el('page').selectOption('1');
+  const before=await readBoxes();
+  await row();await split();
+  assert.match(await el('status').textContent(),/2 later boxes move from 2–3 to 3–4/);
+  await el('cancel').click();
+  assert.deepEqual(await readBoxes(),before);
+  await row();await split();
+  await el('measure').selectOption('32');
+  assert(await el('use').isDisabled(),'block overflow before saving');
+  await el('measure').selectOption('1');
+  await el('use').click();
+  const forward=await readBoxes();
+  assert.deepEqual(forward[3],before[2]);
+  assert.deepEqual(forward[4],before[3]);
+  assert.deepEqual(forward[7],before[7]);
+  await row();
+  await el('action').selectOption('join');
+  await split();
+  assert.match(await el('status').textContent(),/2 later boxes move from 3–4 to 2–3/);
+  await el('use').click();
+  const joined=await readBoxes();
+  assert.deepEqual(Object.keys(joined),Object.keys(before));
+  for (const n of [2,3,7]) assert.deepEqual(joined[n],before[n]);
+  await el('map').click();
+}
+
 async function run() {
   const browser = await chromium.launch({channel:'chrome'});
   try {
@@ -22,7 +62,8 @@ async function run() {
       const xml='<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">'+bars.join('')+'</part></score-partwise>';
       await ScoreLibrary.importBackup({version:2,folders:[],pdfs:[{hash,data}],scores:[{id:'nav',title:'Split navigation',
         fileName:'nav.musicxml',rawData:{kind:'text',text:xml},pdf:{hash,fileName:'nav.pdf',pageCount:2,
-          mapping:bars.map((_,i)=>i+1),boxes:{1:box},noteAnchors:{24:anchor}}}]});
+          mapping:bars.map((_,i)=>i+1),boxes:{1:{...box,highlights:{source:1,points:[{t:0,x:.3}]}},
+            2:{...box,page:2,y:.45},3:{...box,page:2,y:.65},7:{...box,page:2,y:.85}},noteAnchors:{24:anchor}}}]});
     },data);
     await page.reload();
     await page.evaluate(()=>window.__PT_READY__);
@@ -67,6 +108,21 @@ async function run() {
         assert.equal(await page.locator('#check-autoscroll').isChecked(),follow);
       }
     }
+    await page.setViewportSize({width:390,height:844});
+    await require('./pdf-menu.cjs').openPdfMenu(page);
+    await page.locator('#pdf-start-marking').click();
+    await checkRowRepair(page,()=>page.evaluate(()=>CompanionPDF.attachment().pdf.boxes));
+    const saved=await page.evaluate(()=>CompanionPDF.attachment().pdf);
+    assert.equal(saved.noteAnchors[1].highlights.needsReview,true);
+    assert.deepEqual(saved.noteAnchors[1].highlights.points,[{t:0,x:.3}]);
+    assert.equal(saved.noteAnchors[24].highlights.needsReview,undefined);
+    await page.setViewportSize({width:1100,height:700});
+    await page.reload();
+    await page.evaluate(()=>window.__PT_READY__);
+    await page.locator('#btn-scores').click();
+    await page.locator('.scores-item-button').filter({hasText:'Split navigation'}).click();
+    await page.waitForFunction(()=>CompanionPDF.attachment());
+    assert.deepEqual(await page.evaluate(()=>CompanionPDF.attachment().pdf.boxes),saved.boxes);
     console.log('Both panes reveal measure boxes and note-only measures, including repeat clicks with Auto-scroll on and off.');
   } finally {await browser.close();}
 }

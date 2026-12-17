@@ -4,6 +4,10 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## PDF row repair
+
+Run `node --test tests/pdf-measure-detection.mjs` and `node tests/split-navigation-browser.cjs` with the local server. The browser checks cancellation, splits and joins across a page break, overflow, and reviewed positions through a library reopen. On the six-page Tall & Tan PDF the original detector returned 62 boxes. A fresh scan in both trainers found 80, and each box contained its corresponding printed measure number. On page 5 all four rows had four measures.
+
 ## Headless score collections
 
 Run `node tests/score-collection-browser.cjs "path/to/scores" "new-report.jsonl"` with Node 22+, Playwright and Chrome. The [runner](../tests/score-collection-browser.cjs) starts its own loopback server. It recursively opens MusicXML, XML, MXL and Guitar Pro inputs through the real file picker in isolated headless Chrome. Use a directory outside the app and public site. `PT_PREFIX` filters filenames, `PT_JOBS` defaults to 2 and `PT_TIMEOUT_MS` to 30000 per file. Omit the report path for standard output. A successful process exit indicates a completed scan. Inspect the individual rows for findings.

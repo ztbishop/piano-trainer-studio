@@ -28,7 +28,7 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.63';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'ed509e6-playback-order';
+            const ASSET_REVISION = 'split-navigation-row-repair';
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -55,7 +55,7 @@
             const imports = {};
             for (const name of [
                 'pdf-audiveris', 'pdf-barline-controls', 'pdf-beat-anchors', 'pdf-beat-placement',
-                'pdf-box-review', 'pdf-column-match', 'pdf-desktop-analysis', 'pdf-editor-layout',
+                'pdf-box-review', 'pdf-row-repair', 'pdf-column-match', 'pdf-desktop-analysis', 'pdf-editor-layout',
                 'pdf-generated-scan', 'pdf-highlight-review', 'pdf-measure-detection', 'pdf-omr-layout',
                 'pdf-pitch-match', 'pdf-reading-pages', 'pdf-reference-staff', 'pdf-scan-hints',
                 'pdf-scan-layout', 'pdf-scan-octaves', 'pdf-scan-review', 'pdf-score-positions',

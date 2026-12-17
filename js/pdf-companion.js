@@ -7,6 +7,7 @@ import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
+import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
 import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
@@ -65,6 +66,27 @@ function initPdfCompanion() {
   const find=byId('find'), action=byId('action'), replace=byId('replace');
   const findPage = byId('find-page'), useScore = byId('use-score');
   const showIssue = byId('show-issue');
+  let repairRow=null;
+  const repairButton=byId('repair-row');
+  repairButton.onclick=()=>{
+    if (find.disabled || !editing || proposals) return;
+    const version=generation, selectedPage=page, saved=boxes;
+    const label=n=>measure.options[n-1]?.text ?? String(n);
+    chooseRepairRow(savedRows(boxes,page),page,label,row=>{
+      if (version!==generation || page!==selectedPage || !editing || boxes!==saved || proposals) return;
+      repairRow=row;
+      proposals=row.map(entry=>entry.box);
+      measure.value=String(row[0].number);
+      action.value='split';
+      byId('replace-label').hidden=true;
+      describeReview();
+      action.focus({preventScroll:true});
+    });
+  };
+  function repairPlan() {
+    return planRowRepair(boxes,repairRow,proposals,Number(measure.value),measure.length,
+      n=>measure.options[n-1]?.text ?? String(n));
+  }
   const findArea = byId('find-area'), selectAreas = byId('select-areas');
   const scanAreas = byId('scan-areas'), undoArea = byId('undo-area');
   let selection = null;
@@ -578,6 +600,7 @@ function initPdfCompanion() {
       }
       previous={number,box,el,group};
     }
+    repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
     byId('remove').disabled = !boxes[measure.value];
   }
   function visitLabel(index) {
@@ -675,8 +698,18 @@ function initPdfCompanion() {
     sheet.hidden=!editing || overview;
     pagesRoot.classList.toggle('score-preview',overview);
     byId('number-label').textContent=selection || scoreReview?.groups ? 'Selection starts at' : proposals?'First measure':'Measure';
+    repairButton.hidden=find.hidden;
+    repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
+    if (repairRow) {
+      byId('use').textContent='Save row repair';
+      mark.hidden=true;
+      byId('order').hidden=true;
+    }
+    pageSelect.disabled=!!repairRow;
+    for (const option of action.options) option.disabled=!!repairRow && !['split','join'].includes(option.value);
   }
   function endReview() {
+    repairRow=null;
     analysis.cancel();
     if (scoreReview) {
       reader.preview([],boxElement);
@@ -697,6 +730,13 @@ function initPdfCompanion() {
     reviewControls();
     const instructions={draw:'Drag a blue divider to adjust two neighboring boxes. Drag in blank space to add a box or inside a box to redraw it.',
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
+    if (repairRow) {
+      const plan=repairPlan();
+      byId('use').disabled=!!plan.error || !plan.affected?.size;
+      message((plan.error || plan.summary)+' '+instructions[action.value]);
+      paintBoxes();
+      return;
+    }
     if (scoreReview) {
       const {pages, protectedBoxes, starts} = scoreReview;
       const plan = planScoreBoxes(pages, protectedBoxes, starts, osmd.Sheet.SourceMeasures.length, scoreReview.selectionStart, printedMeasure);
@@ -850,6 +890,19 @@ function initPdfCompanion() {
   action.onchange=replace.onchange=describeReview;
   byId('use').onclick=()=>{
     if(!proposals || byId('use').disabled)return;
+    if (repairRow) {
+      const plan=repairPlan();
+      if (plan.error) return;
+      for (const n of plan.affected) {
+        const anchor=noteAnchors[n] ?? boxes[n];
+        if (anchor?.highlights) noteAnchors[n]={...anchor,highlights:{...anchor.highlights,needsReview:true}};
+      }
+      boxes=plan.boxes;
+      const summary=plan.summary;
+      endReview();
+      message(summary);saveBoxes();paintBoxes();sync();
+      return;
+    }
     if (scoreReview) {
       proposals=null;
       describeReview();
