@@ -17,7 +17,7 @@ echo "Hosts the Piano Trainer app on your LAN for iPad/tablet use."
 echo "Node.js is required for this launcher."
 echo
 export PIANO_TRAINER_APP_HOST=0.0.0.0
-if ! node "$ROOT/local-web-server.js" --open; then
+if ! PIANO_TRAINER_LAUNCHER_TTY="$(tty)" node "$ROOT/local-web-server.js" --open; then
   read -r -p "Press Enter to exit..."
   exit 1
 fi

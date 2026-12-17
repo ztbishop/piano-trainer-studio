@@ -148,6 +148,8 @@ Choose **Open trainer on this computer** to practice on the host. You can return
 
 On the computer, keep using the launcher’s [http://127.0.0.1:5500/](http://127.0.0.1:5500/) address. It stays on this computer. Switching to `localhost` opens a separate browser library even on the same port. If your scores seem to be missing, go back to the exact address you used before.
 
+If you close the browser, restore the launcher window from the Windows taskbar or Mac Dock and press **Enter**. The desktop launcher reopens the trainer, and the Wi-Fi launcher reopens the tablet connection page. Windows starts the launcher minimized. On Mac, Terminal can minimize the launcher after the browser opens. Press **Ctrl+C** in the launcher to stop the server.
+
 Run one app server at a time. If the page fails to open, check the launcher window for errors and stop any other server using that port.
 
 If a Mac launcher lacks execute permission, open Terminal, type `bash` followed by a space, drag the downloaded `.command` file into Terminal and press Return. Keep the file in its original folder.
