@@ -3593,7 +3593,7 @@ function seekCompanionVisit(step) {
     syncStepTempo();
     osmd.cursor.update();
     clearVisuals();
-    handleAutoScroll(true);
+    handleAutoScroll(true, true, 'pdf');
 }
 
 
@@ -3731,7 +3731,7 @@ function doCountInAndStart(callback) {
 }
 
 document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
-    if (!osmd.GraphicSheet || AppState.isPlaying || window.HandPreview?.active) return;
+    if (!osmd.GraphicSheet || (AppState.isPlaying && !window.CompanionPDF?.splitReading) || window.HandPreview?.active) return;
     if (isAnyToolbarPanelOpen()) return;
 
     const svgPoint = GeometryEngine.clientPointToSvg(e.clientX, e.clientY);
@@ -3755,6 +3755,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
             return;
         }
 
+        if (AppState.isPlaying) pausePlaybackFromToolbar();
         Tone.Transport.stop();
         AppState.resumePending = false;
 
@@ -3766,7 +3767,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
         window.SpeedTrainer.seek();
         syncStepTempo();
         osmd.cursor.update();
-        handleAutoScroll(true);
+        handleAutoScroll(true, true, 'notation');
         clearVisuals();
     }
 });

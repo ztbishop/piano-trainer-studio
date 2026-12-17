@@ -22,6 +22,8 @@ Drag the divider and release it where you want the panes to resize. With the div
 
 In **Auto-fit**, the panes resize first. The previous notation stays visible while the app fits the music to the new width. Several quick divider keystrokes share one redraw once you stop pressing the keys. The redraw can still interrupt playback on a long score. For those scores, set the width before playing or use **Single line**, which keeps its existing notation when you resize the panes.
 
+In **Side by side**, click a digital measure to reveal its printed location, or click its marked region in the PDF to reveal the digital measure. A saved note-position region works when there is no measure box. Clicking works after manually scrolling away from the active measure and with playback Auto-scroll off. When a box and separate saved note positions disagree, clicking the digital measure reveals its box. Check the numbering and review the saved note positions after a correction.
+
 **Display → Zoom** sets notation size. The **PDF zoom** slider below the printed page runs from 50% to 200% in five-point steps. Its percentage previews as you drag. Release to redraw the pages. PDF-only and split views use the same setting. On the first run after updating, PDF zoom starts at the nearest step to your saved score zoom. The browser then remembers the two settings independently.
 
 With **Auto Scroll** on, notation follows the piano cursor and the PDF follows its mapped measure. A printed measure that fits stays steady across its beats. For a wider measure, the PDF pans when the next beat would leave the pane. Turn **Auto Scroll** off to scroll each pane yourself in either direction.

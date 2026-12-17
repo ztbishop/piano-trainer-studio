@@ -982,7 +982,7 @@ function initPdfCompanion() {
     }
     renderPage();
   }
-  function position(iterator, reveal = false) {
+  function position(iterator, reveal = false, notationClick = false) {
     if (!pdf || !iterator || !visits.length) return false;
     displayTime = iterator.CurrentEnrolledTimestamp.RealValue;
     const next = iterator.EndReached ? visits.length - 1 : visitIndex(visits, displayTime);
@@ -996,7 +996,8 @@ function initPdfCompanion() {
       const number = mapping[next];
       if (boxes[number] || noteAnchors[number]) {
         message('');
-        reader.update(number, loopMeasures, autoScroll.checked, scrollSpace.value);
+        if (notationClick) reader.revealMeasure(number, scrollSpace.value, false, true);
+        else reader.update(number, loopMeasures, autoScroll.checked, scrollSpace.value);
       } else {
         message(number == null ? 'Score measure ' + printedMeasure(visits[next].measure) + ' is unmapped. Choose its printed measure in Map repeats and endings.'
           : 'Printed measure ' + printedMeasure(number) + ' has no box. Choose Mark measures to draw it.');
@@ -1350,7 +1351,8 @@ function initPdfCompanion() {
   };
   bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
-  return {position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
+  return {get splitReading() { return !!pdf && mode==='split' && !editing && !pagesRoot.inert; },
+    position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
     refreshView,
     isScoreImage, offerImages: files => choosePages(files, offerPreparedPages),
     transposeSnapshot: () => attachedFile && {...attachment(), mode, id:needsRetry ? null : boundScoreId},

@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Before the next release
 
+- [x] Verify two-way measure navigation in split view, including same-measure clicks and saved note positions without boxes. [Browser check](../tests/split-navigation-browser.cjs)
+
 - [x] Add [Detach PDF or images](COMPANION_PDF.md) to the score menu. Chrome checked image and PDF detachment, cancellation, reattachment availability and retention of a shared PDF on a second score.
 
 See the [owner checklist](RELEASE_CHECKLIST.md) for remaining device tests and [release rehearsal](DEVELOPMENT.md#release-rehearsal) for automated coverage. The v1.63 baseline includes [OSMD 3 and indexed feedback](OSMD3_RESULTS.md#decisions-and-next-checks).

@@ -891,14 +891,15 @@ function enforceLooperBounds(followStart = false) {
 // ==========================================
 // VISUAL FEEDBACK & AUTO-SCROLL
 // ==========================================
-function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf) {
+function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf, clickedPane = null) {
     const iterator = osmd.cursor?.Iterator;
     // Seeks, resets and loop count-ins can move the cursor outside playback.
     if (!AppState.isPlaying || !AppState.currentExpectedContext || AppState.currentExpectedContext.loopBoundary) {
         GeometryEngine.renderMeasureHighlight(iterator?.CurrentMeasureIndex);
     }
-    if (window.CompanionPDF?.position(iterator, revealPdf)) return;
-    scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred);
+    const splitClick = clickedPane && window.CompanionPDF?.splitReading;
+    if (window.CompanionPDF?.position(iterator, revealPdf, splitClick && clickedPane === 'notation')) return;
+    scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred, splitClick && clickedPane === 'pdf');
 }
 
 let lastFullscreenSystem;
@@ -941,9 +942,9 @@ function revealNotationRow(area, paneRect, cursorRect, measureIndex, force) {
 // The cached box changes on a barline or re-engraving. Once positioned, even
 // an oversized measure stays put so the player can pan it manually.
 let lastSingleLineBox;
-function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex, force = false) {
+function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex, force = false, explicitSeek = false) {
     const autoScrollCheckbox = document.getElementById('check-autoscroll');
-    if (autoScrollCheckbox && !autoScrollCheckbox.checked) return;
+    if (!explicitSeek && autoScrollCheckbox && !autoScrollCheckbox.checked) return;
     if (!osmd.cursor || !osmd.cursor.cursorElement) return;
 
     const musicArea = document.getElementById('music-area');
