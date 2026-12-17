@@ -6,6 +6,8 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## PDF row repair
 
+In Mark measures, test the top and bottom handles with **Height** set to **Measure** and **Whole row**. The split navigation test checks a pending height change and cancellation, a bottom drag in each mode, repeated keyboard adjustment of the top, unchanged barlines and untouched boxes on the next page. Height edits on saved boxes keep embedded note positions and flag the geometry as manually edited.
+
 Run `node --test tests/pdf-measure-detection.mjs` and `node tests/split-navigation-browser.cjs` with the local server. The browser checks cancellation, splits and joins across a page break, overflow, and reviewed positions through a library reopen. On the six-page Tall & Tan PDF the original detector returned 62 boxes. A fresh scan in both trainers found 80, and each box contained its corresponding printed measure number. On page 5 all four rows had four measures.
 
 ## Headless score collections

@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Before the next release
 
+- [x] Adjust a PDF measure or row vertically while preserving barlines. The [editor check](../tests/split-navigation-browser.cjs) covers keyboard and mouse edits at phone width. Physical touchscreen use remains unverified.
+
 - [x] Repair a saved PDF row and preview later numbering across page breaks. Check interrupted TAB lines at both staff margins. The split navigation regression covers row edits, cancellation, numbering bounds and saved note positions.
 
 - [x] Verify two-way measure navigation in split view, including same-measure clicks and saved note positions without boxes. [Browser check](../tests/split-navigation-browser.cjs)

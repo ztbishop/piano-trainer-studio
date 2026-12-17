@@ -4,7 +4,7 @@ import {sourceMeasureLabels, scoreVisits, visitIndex, mapVisitRange} from './pdf
 import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './pdf-box-review.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
 import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
-import {barlineHandle} from './pdf-barline-controls.js';
+import {barlineHandle,heightHandles} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
@@ -67,6 +67,8 @@ function initPdfCompanion() {
   const findPage = byId('find-page'), useScore = byId('use-score');
   const showIssue = byId('show-issue');
   let repairRow=null;
+  const heightScope=byId('height-scope');
+  heightScope.onchange=()=>paintBoxes();
   const repairButton=byId('repair-row');
   repairButton.onclick=()=>{
     if (find.disabled || !editing || proposals) return;
@@ -563,12 +565,15 @@ function initPdfCompanion() {
       return;
     }
     overlay.replaceChildren();
+    heightScope.closest('label').hidden=true;
     if (scoreReview && !proposals) return;
     const groups = scoreReview?.groups?.[page-1];
     if (groups) for (const group of groups) overlay.append(areaOutline(group.area,group.index));
     const selected = Number(measure.value);
     const first = scoreReview ? scoreReview.plan.firsts[page-1] : selected;
     const entries = proposals ? proposals.map((box,i)=>[first+i,box]) : Object.entries(boxes);
+    const visible=[];
+    const adjustable=!selection && (!proposals || action.value==='draw');
     let previous=null;
     for (const [i,[number, box]] of entries.entries()) {
       if (box?.page !== page) continue;
@@ -578,7 +583,8 @@ function initPdfCompanion() {
       el.textContent = label;
       overlay.append(el);
       const group = groups?.find(g => g.boxes.includes(box));
-      if(previous && !selection && group === previous.group && (!proposals || action.value==='draw') &&
+      if (adjustable) visible.push({index:i,number,box,el,label,group});
+      if(adjustable && previous && group === previous.group &&
           (proposals || Number(number)===Number(previous.number)+1)) {
         const left=previous;
         const handle=barlineHandle(sheet,left.box,box,left.el,el,'Move barline before measure '+label,(a,b)=>{
@@ -599,6 +605,20 @@ function initPdfCompanion() {
         if(handle){handle.dataset.boundary=i;overlay.append(handle);}
       }
       previous={number,box,el,group};
+    }
+    if (visible.length) {
+      heightScope.closest('label').hidden=false;
+      heightHandles(sheet,overlay,visible,heightScope.value==='row',changes=>{
+        for (const {index,number,box,group} of changes) {
+          box.automatic=false;
+          if (proposals) {
+            if (group) group.boxes[group.boxes.indexOf(proposals[index])]=box;
+            proposals[index]=box;
+          } else boxes[number]=box;
+        }
+        if (proposals) describeReview();
+        else { saveBoxes(); paintBoxes(); }
+      });
     }
     repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
     byId('remove').disabled = !boxes[measure.value];
@@ -976,6 +996,7 @@ function initPdfCompanion() {
     clearBeats();
     if (setup.open) setup.close();
     if (dialog.open) dialog.close();
+    if (value && !editing) heightScope.value='measure';
     editing = value;
     endReview();byId('position').hidden=true;
     cancelDrag();
@@ -992,7 +1013,7 @@ function initPdfCompanion() {
       reader.populate(boxes,boxElement,noteAnchors);
     }
     sheet.classList.toggle('mapping', editing);
-    message(editing ? 'Drag a box around both staves for the selected measure, or choose Find boxes in score.' : '');
+    message(editing ? 'Find or draw boxes. Drag ↔ to move a barline or ↕ to resize a measure. Choose Whole row to adjust the entire row.' : '');
     paintBoxes();
   }
   function finishMarking() {

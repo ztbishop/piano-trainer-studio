@@ -20,7 +20,14 @@ async function checkRowRepair(page,readBoxes) {
   };
   await el('page').selectOption('1');
   const before=await readBoxes();
+  const handle=edge=>page.locator('#pdf-boxes [data-height-edge$="-'+edge+'"]').first();
   await row();await split();
+  await el('action').selectOption('draw');
+  const draft=page.locator('#pdf-boxes .pdf-box').first();
+  const originalHeight=(await draft.boundingBox()).height;
+  await handle('bottom').press('ArrowDown');
+  assert((await draft.boundingBox()).height>originalHeight);
+  assert.deepEqual(await readBoxes(),before,'a height preview must not change saved boxes');
   assert.match(await el('status').textContent(),/2 later boxes move from 2–3 to 3–4/);
   await el('cancel').click();
   assert.deepEqual(await readBoxes(),before);
@@ -33,6 +40,37 @@ async function checkRowRepair(page,readBoxes) {
   assert.deepEqual(forward[3],before[2]);
   assert.deepEqual(forward[4],before[3]);
   assert.deepEqual(forward[7],before[7]);
+  assert.equal(await el('height-scope').inputValue(),'measure');
+  async function dragBottom(pixels) {
+    await handle('bottom').scrollIntoViewIfNeeded();
+    const b=await handle('bottom').boundingBox();
+    await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+    await page.mouse.down();
+    await page.mouse.move(b.x+b.width/2,b.y+b.height/2+pixels,{steps:4});
+    await page.mouse.up();
+  }
+  await dragBottom(12);
+  const single=await readBoxes();
+  assert(single[1].h>forward[1].h);
+  assert.equal(single[1].y,forward[1].y);
+  assert.deepEqual(single[2],forward[2]);
+  await el('height-scope').selectOption('row');
+  await dragBottom(8);
+  const aligned=await readBoxes();
+  assert(aligned[1].h>single[1].h);
+  assert.equal(aligned[2].h,aligned[1].h);
+  await handle('top').press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  assert(await handle('top').evaluate(el=>el===document.activeElement));
+  const taller=await readBoxes();
+  for (const n of [1,2]) {
+    assert(taller[n].y<aligned[n].y);
+    assert(Math.abs(taller[n].y+taller[n].h-aligned[n].y-aligned[n].h)<1e-8);
+    assert.equal(taller[n].x,forward[n].x);
+    assert.equal(taller[n].w,forward[n].w);
+  }
+  for (const n of [3,4,7]) assert.deepEqual(taller[n],forward[n]);
+  await el('height-scope').selectOption('measure');
   await row();
   await el('action').selectOption('join');
   await split();

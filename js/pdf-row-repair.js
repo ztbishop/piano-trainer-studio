@@ -1,11 +1,17 @@
 // Start from saved page geometry. A repair never needs another recognition pass.
 export function savedRows(boxes,page) {
   const entries=Object.entries(boxes).filter(([,box])=>box.page===page)
-    .map(([key,box])=>({number:Number(key),box})).sort((a,b)=>a.box.y-b.box.y || a.box.x-b.box.x);
+    .map(([key,box])=>({number:Number(key),box}));
+  return measureRows(entries);
+}
+
+export function measureRows(entries) {
+  entries.sort((a,b)=>a.box.y-b.box.y || a.box.x-b.box.x);
   const rows=[];
   for (const entry of entries) {
     const b=entry.box;
     const row=rows.find(group=>{
+      if (group[0].group!==entry.group) return false;
       const a=group[0].box;
       return Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>Math.min(a.h,b.h)*.5;
     });
