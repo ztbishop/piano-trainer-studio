@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 18, 2026 — Player guide and contextual help
+
+The [Five White Keys exercise](../README.md#built-in-pdf-tools) now pairs the demo with a downloadable page and shows how to check the cursor, fix two whole notes and save the result. Scores and Settings open the PDF and LED guides directly. Both Help entry points use the same short README exercise. [Guide and menu checks](DEVELOPMENT.md#player-guides-and-quick-start)
+
 ## December 17, 2026 — Transpose spelling and grading
 
 Transposed scales keep their letter names relative to the new key. Written accidentals follow the pitch, including double sharps and flats. In Bach’s Musette up one semitone, the last right-hand note in measure 13 now displays, plays and grades as E♭5. Reapply the shift from the original if a previously saved copy contains wrong signs. [Behavior](RENDERING_AND_TRANSPOSE.md#transposition-data-flow) · [Checks for issue #11](DEVELOPMENT.md#transpose-spelling-checks)
@@ -210,7 +214,7 @@ After marking measures, [use MusicXML positions or place notes by hand](COMPANIO
 
 ## December 13, 2026 — PDF beat placement and fullscreen
 
-The [horizontal beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) can use printed MusicXML positions without Audiveris. The fullscreen button keeps its touch area with a transparent background and a dimmer icon while idle.
+The [horizontal beat guide](COMPANION_PDF_NOTES.md#beat-guide-trial-and-guitar-trainer-handoff) can use printed MusicXML positions without Audiveris. The fullscreen button keeps its touch area with a transparent background and a dimmer icon while idle.
 
 ## December 13, 2026 — Review automatic measure corrections
 
@@ -226,7 +230,7 @@ When the MusicXML includes matching print layout, [Show issue](COMPANION_PDF.md#
 
 ## December 12, 2026 — PDF beat line and note cursor
 
-The [horizontal beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) can adjust uneven spacing from the digital score and five-line notation. A separate optional note cursor dialog collects Audiveris setup, import, scan reuse, edits and clearing. Desktop Chrome checks cover the reader and cursor workflow. Physical piano and tablet testing remain open.
+The [horizontal beat guide](COMPANION_PDF_NOTES.md#beat-guide-trial-and-guitar-trainer-handoff) can adjust uneven spacing from the digital score and five-line notation. A separate optional note cursor dialog collects Audiveris setup, import, scan reuse, edits and clearing. Desktop Chrome checks cover the reader and cursor workflow. Physical piano and tablet testing remain open.
 
 ## December 12, 2026 — Review past attempts and transfer practice data
 

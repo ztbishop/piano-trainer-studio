@@ -1,41 +1,43 @@
 # Piano Trainer Studio
 
-[Open Piano Trainer Studio](https://www.pianotrainerstudio.com/) to practice a melody, work on one hand at a time or play along at tempo. Get instant feedback on the notes you play with the on-screen keys or a MIDI piano. It’s free and runs in your browser.
+[Open Piano Trainer Studio](https://www.pianotrainerstudio.com/) and play your first melody with the on-screen keys or a MIDI piano. Practice one hand at a time, slow down a passage and see which notes you got right. It’s free and runs in your browser.
 
-[Connect your tablet](#connect-your-tablet) · [Connect piano lights](docs/LED-Setup.md) · [Download a local copy](#run-a-local-copy)
+[Built-in PDF tools](#built-in-pdf-tools) · [Connect your tablet](#connect-your-tablet) · [Connect piano lights](docs/LED-Setup.md) · [Download a local copy](#run-a-local-copy)
+
+Open **?** on the toolbar to see these steps again or jump to the full guides.
 
 ## Quick start
 
-1. Choose **Try a demo** and open **Five White Keys**. If a score is already open, use **Scores → Demo Scores**.
-2. Open **Practice**, select **Wait for Me** and close the menu.
-3. Press **Play**. After the count-in, start on middle C and play **C D E G**. Follow the highlighted keys. Skip F to reach G.
-4. If you miss a note, try it again. The cursor waits for the right key. For a chord, play all the notes together.
-5. Have a MIDI piano? Connect it by USB, allow MIDI access and select it under **Settings → MIDI Setup → MIDI In**. Press a key to check the MIDI indicator.
+1. Choose **Try a demo → Five White Keys**. Already playing? Find it in **Scores → Demo Scores**.
+2. In **Practice**, choose **Wait for Me**. Check that **Right** is on under **You play**. Close the menu.
+3. Press **Play**. After the count-in, find **middle C** on the screen. It’s the highlighted white key just left of two black keys.
+4. Tap **C D E G**. Move right from C to D, then E. Skip F to reach G. If you miss, try again. The cursor waits.
+5. Look for **F** one white key left of G. Follow the highlights or press **Pause** and **Reset** to start over.
 
-For your own music, choose **Scores → Open File**. MusicXML and MXL work best. On small screens, look under **⋯ More** for extra controls.
+With a MIDI piano, connect by USB, allow MIDI access and choose **Settings → MIDI Setup → MIDI In**. On small screens, look under **⋯ More** for extra controls.
 
 ## Practice modes
 
-Choose a mode under **Practice** and select the hand or hands under **You play**.
+Open **Practice → You play** and select the hands you want the trainer to check.
 
-| Mode | When to use it | What happens |
+| Mode | Try it | What happens |
 | --- | --- | --- |
-| **Wait for Me** | Learn the notes | The score waits for every required note. Score playback stays silent. |
-| **Follow Me** | Learn one hand with accompaniment | Play one hand. The app plays the other and adjusts to your pace. |
-| **Realtime** | Practice steady rhythm | The cursor keeps moving at the set tempo. Choose what you hear under **App plays**. |
-
-![Five White Keys in Wait for Me, with the next key highlighted after the first four notes](docs/screenshots/Screenshot.png)
+| **Wait for Me** | Learn the opening of **Five White Keys**. | Score playback is off. The cursor waits for every required note, including all the notes of a chord. |
+| **Follow Me** | Play just the right hand of **C Major Scale**. | Choose one hand. The app plays the other and adjusts to your pace. |
+| **Realtime** | Keep a steady pulse through **C Major Chords**. | The cursor keeps moving at tempo. Choose the hands you want to hear under **App plays**. |
 
 ### Practice a scale and chords
 
-Open **Scores → Demo Scores**. In **Practice → You play**, try one hand at a time, then both together.
+Open **Scores → Demo Scores**. Try each hand separately, then play both together in Wait for Me or Realtime.
 
 - **C Major Scale** starts with your right thumb on middle C and your left little finger one octave lower. Play up one octave and back down. Finger numbers run from 1 (thumb) to 5 (little finger).
 - **C Major Chords** uses **I–IV–V–IV–I**. Play **C–E–G**, **F–A–C**, **G–B–D**, **F–A–C**, then **C–E–G**. Play the same shape in both hands an octave apart. In Realtime, hold each chord for four beats.
 
 ### Read the feedback
 
-Green marks show correct notes in the current group. Red marks show mistakes in the current and previous measures, in the order you played them. In PDF view, **Beat markers & feedback** shows a strip above each beat. **Pause** or finish to see all the mistakes from your attempt. Change staff and keyboard hints under **Practice → Visual feedback**.
+![Five White Keys in Wait for Me, with the next key highlighted after the first four notes](docs/screenshots/Screenshot.png)
+
+In the picture, the blue cursor has reached measure 2. The highlighted **F** is your next key. Green marks show correct notes in the current group. Red marks show mistakes in the current and previous measures. **Pause** or finish to review earlier mistakes. Change hints under **Practice → Visual feedback**.
 
 - When both hands share a piano key at the same instant, press it once.
 - Hold through a tie. Play only the new notes in the next chord.
@@ -43,21 +45,18 @@ Green marks show correct notes in the current group. Red marks show mistakes in 
 
 ### Work on a difficult passage
 
-1. Click a measure to start there. In **Tempo**, lower **Speed (%)** and turn on the metronome if it helps.
-2. Open **Loop**, check **Enable Loop** and choose the beginning and ending measures.
-3. To build speed in Realtime, open **Loop → Speed Trainer** and choose **Enable speed training**. The defaults give you two passes at 60%, then two at 65%, continuing to 100%.
-4. Press **Play**. Pause or finish, then select the mode and accuracy beside **Settings** to open **Practice results**.
-5. If you see **Loop to review**, choose a measure and press **Play**. In **Loop**, choose **Save this loop** or **Return to previous loop**.
+1. Click a measure to start there. Try **Tempo → Speed (%)** at 75% in Realtime. Turn on **Metronome** to hear the pulse.
+2. Open **Loop**, check **Enable Loop** and set **Beginning Measure** and **Ending Measure**. Try measures 1–2.
+3. To build speed in Realtime, choose **Loop → Speed Trainer → Enable speed training**. The defaults give you two passes at 60%, then two at 65%, continuing to 100%. Press **Play** when ready.
+4. Pause and select the status beside **Settings** for **Practice results**. If you see **Loop to review**, select a measure and press **Play**. In **Loop**, choose **Save this loop** or **Return to previous loop**.
 
-**Reset** clears the current attempt and cues the start of the score or loop. **Practice → Practice history** keeps the last 50 completed MIDI attempts, including individual loop passes. Playing only the on-screen keys gives live feedback without adding a history entry.
+**Reset** clears the current attempt and returns to the score or loop start. [Practice history](docs/UI_CONTROLS.md#practice-history) keeps up to 50 completed MIDI attempts, including loop passes. On-screen keys give live feedback without adding history.
 
-In **Tempo → Count-in**, choose **Play** for a fresh start and **Resume** after a pause. **Loop Count-in** in the Loop menu controls each repeat separately.
+In **Tempo → Count-in**, set **Play** and **Resume** separately. **Loop Count-in** controls each repeat. [Tempo and practice controls](docs/UI_CONTROLS.md#tempo-and-practice-controls)
 
 ### Choose hands and tracks
 
-Use **Practice → Hand assignment → Preview/Edit**. Left-hand notes appear blue and right-hand notes green. Tap a note to see its assignment. If a melody crosses staves, try **Use suggested voices** when offered, or switch from **Staff** to **Voice**.
-
-Choose **Entire voice**, **This measure** or **This note** before changing a hand in Voice mode. **Overrides** lists individual changes. **Reset hands** restores the original staff assignments. Choose **Done** to apply the edits or **Cancel** to discard them.
+Open **Practice → Hand assignment → Preview/Edit**. Blue notes belong to the left hand and green notes to the right. If a melody crosses staves, try **Use suggested voices** when offered. Tap a note to check its assignment. Choose **Done** to apply edits or **Cancel** to discard them.
 
 Use **Display → Visible tracks** to show other instruments alongside the parts you practice. [Hand preview walkthrough](docs/UI_CONTROLS.md#hand-preview)
 
@@ -67,31 +66,49 @@ Drop a score into the empty music area or choose **Scores → Open File**. To ke
 
 - **MusicXML** (`.musicxml`, `.xml`, `.mxl`) preserves the most notation detail.
 - **MIDI, MuseScore and Guitar Pro** files convert in your browser. Check pitches, rhythms, hand assignments and repeats. Some versions may fail to open. If that happens, export MusicXML from the original program.
-- **PDFs and images** let you read a printed edition alongside a playable score. For best results, start with a clean MusicXML or MXL file that matches your edition. [Creating a practice score from a PDF alone](#if-you-only-have-a-piano-pdf) is **highly experimental**.
+- **PDFs and images** let you follow a printed edition while playing. [Try the built-in PDF tools](#built-in-pdf-tools) with a matching score.
 
 Find music at [MuseTrainer](https://musetrainer.github.io/library/), [PianoML](https://www.pianoml.org/library), [OpenScore](https://fourscoreandmore.org/openscore/lieder/) or [MuseScore](https://musescore.com/). Look for a piano arrangement with a MusicXML or MXL download. [More MusicXML sources](https://www.musicxml.com/music-in-musicxml/)
 
-### Read from a PDF or photos
+## Built-in PDF tools
 
-1. Open a matching digital score. Choose **Scores → PDF → Attach PDF or images…** and select a PDF or one or more PNG, JPEG or WebP pages. You can also paste a screenshot.
-2. Under **Mark measures**, draw a box around both piano staves for each measure or try **Find boxes in score**. Check the numbers, then choose **Done marking**.
-3. Choose **View → PDF** or **Side by side**. Use **Scores → PDF → Practice markers** to show the measure, beat feedback or precise note cursor.
-4. To refine the cursor, choose **Add note positions…** or **Edit note positions…**, then **Find notes automatically** or **Place manually…**. Review the draft and choose **Save positions**.
-5. Choose **Scores → Save to Library** to keep the PDF with your score. Replacing a saved PDF replaces its markings and repeat assignments. Choose **Save a copy** to keep both editions.
+Mark measures and follow the beat on your printed music right in the browser. The **digital score** supplies the notes and timing. Moving a marker on the **PDF** changes where the cursor appears. You can complete this exercise without Audiveris. In **Scores**, use **?** beside **PDF** to return here.
 
-To remove the pages, choose **Scores → PDF → Detach PDF or images**. If the attachment is saved, confirm to remove it from this library entry.
+### Follow the first measure
 
-**The digital score determines the notes and timing.** Moving a PDF marker changes where the guide appears. For scan cleanup, missing measures and repeat endings, see the [companion PDF guide](docs/COMPANION_PDF.md).
+1. Open **Scores → Demo Scores → Five White Keys**. Download the [matching one-page PDF](docs/examples/five-white-keys.pdf). On GitHub, choose **Download raw file** if a preview opens.
+2. Choose **Scores → PDF → Attach PDF or images…** and select the download. In **Mark measures**, choose **Find boxes in score**. Check for boxes **1–4** on the first line and **5–8** on the second. Choose **Use score boxes** to accept them.
+   - To mark by hand instead, drag a box from barline to barline around each measure, check the numbers and choose **Done marking**. This demo has one staff. For a grand staff, include **both staves in one box** even if one hand rests.
+3. Choose **View → PDF** to read the page alone or **Side by side** to compare it with the score. Under **Scores → PDF → Practice markers**, turn on **Measure box**, **Beat markers & feedback** and **Precise note cursor**.
+4. Choose **Practice → Wait for Me**. Click the first printed measure, press **Play** and wait for the count-in. Play **middle C, D, E** on the screen.
+
+![Three green marks above C, D and E with the blue cursor on G, beat four of the first printed measure](docs/screenshots/five-white-keys-pdf.png)
+
+Look for three green marks above the notes you played. The blue line should be on **G**. Play G and check that the box moves to measure 2 and the line lands on **F**. A dashed marker shows an estimate.
+
+### Fix a missed note position
+
+Pause and open **Scores → PDF → Add note positions…**. Try **Find notes automatically**. To place everything yourself, choose **Place manually…** instead.
+
+Choose **Next missing**. If the scan skipped the whole note **D** in measure 4 or **C** in measure 8, click the middle of its hollow notehead. Repeat for the next gap. For a misplaced mark, select its **Measure** and **Attack** and click the right spot. Choose **Save positions**. To revisit them, use **Edit note positions… → Review saved positions**.
+
+Choose **Scores → Save to Library**, give the score a title, select **Save** and choose a folder. Reopen the saved song to use the page and its markings again. **Save a copy** keeps another edition separate.
+
+[Full PDF walkthrough](docs/COMPANION_PDF.md) · [Photos and scans](docs/COMPANION_PDF.md#photos-and-scans) · [Excerpts](docs/COMPANION_PDF.md#find-measures-in-excerpts) · [Repeats](docs/COMPANION_PDF.md#repeats-and-endings) · [Correct boxes](docs/COMPANION_PDF.md#correct-the-printed-boxes) · [Recovery](docs/COMPANION_PDF.md#recover-or-start-over)
 
 ### If you only have a piano PDF
 
-**Creating a practice score from a PDF alone is highly experimental.** Even a clear page can produce wrong notes, missing measures or incorrect rhythms. For the most reliable feedback, open a clean digital score (MusicXML or MXL) and attach the matching PDF.
+For graded practice, look for a matching MusicXML or MXL file first. If you open a PDF with **Scores → Open File**, choose **Attach to current score** when the right music is open. Otherwise choose **Open digital score…**, then attach your PDF.
 
-If the PDF is all you have, [set up desktop PDF analysis](#optional-desktop-pdf-analysis). Open the PDF and choose **Create practice score (experimental)**. Select a movement if prompted. Review the warnings, then choose **Open practice score** or **Open movement as score**.
+Creating a playable score from a PDF alone is **experimental**. [Desktop analysis](#optional-desktop-pdf-analysis) can miss measures or misread pitches, rhythms, ties and repeats. The trainer grades the transcription. Choose **View → Side by side** to check it against the page. Use **Save Audiveris MXL** to keep a copy for corrections in a notation editor.
 
-Choose **View → Notation** to see the digital score the trainer will grade. Use **View → Side by side** to compare both hands, rhythms, ties and repeats with the PDF. If the two versions differ, follow the digital score and keep the PDF beside it for reference. **Save Audiveris MXL** lets you correct the transcription in a notation editor.
+### Optional desktop PDF analysis
 
-The PDF dialog also links to [Pianomi](https://pianomi.app/tools/pdf-to-musicxml/), [MuseScore Studio](https://musescore.org/) and [TabOtter](https://tabotter.com/pdf-to-guitar-pro/). Some services upload your PDF. Check their terms before sending a file.
+1. [Set up the local launcher](#run-a-local-copy) and install [Audiveris](https://github.com/Audiveris/audiveris/releases) separately. On Windows, use the default installation folder. On Mac, move Audiveris to **Applications** and open it once. [Installation guide](https://audiveris.github.io/audiveris/_pages/tutorials/install/binaries/)
+2. Start **Piano Trainer - Desktop** on that computer and use the address it opens. For a custom installation, set `PIANO_TRAINER_AUDIVERIS` to the full executable path and restart the launcher.
+3. Choose **Scores → Open File**, open the PDF and select **Create practice score (experimental)**. Review the warnings, select a movement if prompted and choose **Open practice score** or **Open movement as score**.
+
+Already have the music? To try Audiveris for positioning, attach the PDF and open **Add note positions… → Audiveris options → Analyze PDF with Audiveris**. On the public site, Wi-Fi launcher or Live Server, you can [transcribe](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) and [export an MXL](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/) separately. Open it as a score or use **Import Audiveris MXL…** for [position review](docs/COMPANION_PDF.md#optional-audiveris-highlights).
 
 ## Library and backups
 
@@ -104,29 +121,19 @@ Your music and settings live in **this browser on this device**. They can disapp
 
 **Import Library (Merge)** previews possible duplicates. By default it keeps local loops and hand assignments and merges recent history. **Import Settings** replaces global preferences. Back up the current settings first. Reopen the score to check the restored hands. [Backup and restore details](docs/SCORES_AND_STORAGE.md#backups-and-restore-semantics)
 
-- **Active** marks the open score. Closing and reopening Scores returns to browsing and restores the ⋯ menu beside saved songs. **Manage folders** selects folders you created. If you only have the built-in views, start with **New Folder**.
-- **Import to library…** adds several files to the selected folder and skips exact duplicates. **Demo Scores** stays separate until you save your own copy.
-- Search by title or filename. **Select All** includes matches on every page.
-- Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Piano also copies hand assignments. **Save a copy** switches the open score to the new edition immediately. When you open older entries with identical music files, the oldest keeps the original settings and the others start with copies of those settings. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
-- Open a Piano Trainer JSON file with **Scores → Open File** or drop it into the empty notation area. For one song, choose **Import and open** to save it and start practicing, or **Import** to leave the current score open. If you choose **Add as a copy**, the new copy opens. Collections and multiple JSON files use the library preview. Choose JSON files separately from music, PDFs and images.
-- With **Import Library (Merge)**, select one or more Trainer Files or library backups. Use **Add files** or remove a file before importing. The preview checks each file and shows overlaps. Remove invalid files to continue. To restore a subset, choose **Choose songs and folders**, then **Deselect all** and search. A folder checkbox selects its entire folder. **Select matches** affects just the search results.
-- **Destination** applies to new songs. Keep the original folders, choose Unfiled or an existing folder, or create a folder. A one-song file without history defaults to the open folder. **Advanced options** lets you map individual folders and exclude attached PDFs and markings, saved loops, or hand assignments. History can include unrelated songs and defaults on only for one complete backup with Everything selected.
-- **Matching songs** sets a choice for all matches in the library and across selected files. Open **Review overlaps** to compare entries, preview names and change individual choices. Changing the batch choice resets individual choices. A title alone never identifies a match.
-  - **Merge missing information** is the default. Keep the saved song or first selected version and fill missing details.
-  - **Add as a copy** keeps both versions. The incoming song gets the first available name such as *Study (Copy 1)* or *Study (Copy 2)* in the import destination.
-  - **Replace existing** asks for confirmation. It keeps the song in its folder and updates its title and included details where supplied. This can replace PDF markings, loops and hand assignments. Reopen the song after importing.
-  - **Skip** ignores the matched song. Library history is a separate option. **Cancel** leaves the library unchanged.
-- Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and hand assignments. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Piano Trainer.
-- Use **⋯** beside a song to download its saved MusicXML or MXL. Keep the original file if you imported a different format. **Export folder** saves a portable library backup without practice history.
-- If storage is unavailable, restore browser storage access and choose **Retry library** or reload. **Do not clear site data.** That can erase your scores. You can still open files and demos during the session.
+- **Import to library…** adds several files to a folder and skips exact duplicates. Search by title or filename. Demo scores stay separate until saved.
+- Use **⋯ → Make a copy** beside a saved song to try different loops, hand assignments or markings. Open the copy before editing.
+- Choose **Download Trainer File** for one song or **Export** in **Manage scores** or **Manage folders** for a collection. Open Trainer JSON with **Scores → Open File**. Only a full library backup includes history.
+- If storage is unavailable, restore access and choose **Retry library**. **Do not clear site data.** You can still open files and demos.
+
+[Copy songs, choose what to import and resolve duplicates](docs/SCORES_AND_STORAGE.md#save-copy-and-transfer-music)
 
 ## Sound and display
 
-- **Audio / Routing** controls browser sound and MIDI output separately. To hear your keyboard through the browser, enable **App Audio → Routing → MIDI In**. Turn it off if you hear each key twice. For sound through an external instrument, select **Settings → MIDI Setup → MIDI Out** and check its routing.
-- **Audio / Routing → Playback sound → Expressive score playback** follows staccato, accents and changes in loudness. It starts on for new players. Turn it off for a more even practice track. Your keyboard still responds to how hard you play. Try the **Expressive Playback Demo** in Realtime. [Listening guide](docs/MIDI_AUDIO_LED.md#expression-comparison-demo)
-- Under **Audio / Routing → Playback sound → Piano quality**, choose the piano for score playback and live keys. **Standard** varies the volume. **Enhanced** (the default) uses four recordings per pitch so firmer strikes also sound brighter. On desktop, **Studio** and **Concert** offer eight and sixteen levels with longer sustain. Check the RAM estimate, then click **Apply**. Your browser remembers the piano once it loads successfully.
-- If the tab slows down or crashes, reopen the app and go straight to **Audio / Routing → Playback sound → Reset to Standard** before opening a score or playing a key. This changes only the piano sound. Your library and other settings stay intact.
-- To compare pianos, turn on **Expressive score playback** and replay measures 5–8 of the demo at the same volume. Listen to how the repeated note changes as it gets louder and softer. [Piano settings](docs/MIDI_AUDIO_LED.md#piano-quality)
+- **MIDI piano.** Connect it, allow MIDI access in desktop Chrome and select **Settings → MIDI Setup → MIDI In**. Press a key and look for **MIDI active**. Under **Settings → Connection check**, verify the note and velocity. [Troubleshooting](#troubleshooting)
+- **Audio / Routing** controls browser sound and MIDI output separately. To hear your keyboard through the browser, enable **App Audio → Routing → MIDI In**. Turn it off if you hear each key twice. For an external instrument, select **Settings → MIDI Setup → MIDI Out** and check [audio and MIDI routing](docs/MIDI_AUDIO_LED.md#audio-and-midi-routing).
+- Under **Audio / Routing → Playback sound**, try **Expressive score playback** with the [Expressive Playback Demo](docs/MIDI_AUDIO_LED.md#expression-comparison-demo) in Realtime. Compare [Piano quality](docs/MIDI_AUDIO_LED.md#piano-quality) settings using measures 5–8. Use **Reset to Standard** if a larger piano slows down the tab.
+
 - **Display → Layout & spacing** offers Auto-fit, Book mode and Single line. Use **Highlight current measure** to follow the cursor, or **Hide toolbar during playback** for more space. Tap the blue **Pause** beside fullscreen to restore the toolbar.
 - **Display → Key size** switches between **Fit all keys** and **Large keys**. Use the arrows to reach other octaves. Hide the keyboard with **×** and restore it with **Show keyboard**.
 - **Transpose** changes key or shifts by semitones. The original PDF is set aside until you choose **Reset transposition**. Save the shifted score separately.
@@ -169,20 +176,11 @@ If a Mac launcher lacks execute permission, open Terminal, type `bash` followed 
 
 **Updating a local copy?** Check the version in **Settings → About**. Back up your scores and settings from the old address first, especially if you used port 8080. Extract the new release, restart the launcher and restore both backups if the address changed. The hosted app updates when you reload.
 
-## Optional desktop PDF analysis
-
-1. [Set up the desktop launcher](#run-a-local-copy) and install the [Audiveris desktop app](https://github.com/Audiveris/audiveris/releases). On Windows, use the default installation folder. On Mac, move Audiveris to **Applications** and open it once. [Installation guide](https://audiveris.github.io/audiveris/_pages/tutorials/install/binaries/)
-2. Start **Piano Trainer - Desktop** on that computer. Use the address it opens. For a custom installation, set `PIANO_TRAINER_AUDIVERIS` to the full path of the Audiveris executable and restart the launcher.
-3. [Create a score from a PDF](#if-you-only-have-a-piano-pdf). If you already have a matching digital score, open it, attach your PDF and choose **Scores → PDF → Add note positions… → Audiveris options → Analyze PDF with Audiveris**.
-4. Check the proposed positions. Use **Next missing** to find gaps, click the corresponding note in the PDF and choose **Save positions** when ready.
-
-On the public site, Wi-Fi launcher or Live Server, you can [transcribe](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) and [export an MXL](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/) in standalone Audiveris. Open it as a score, or choose **Import Audiveris MXL…** under **Audiveris options** for a matching score.
-
 ## LED guidance
 
-Choose **Settings → LED Setup → LED Lights**. For WLED, enter the controller IP address and LED count. Start with **HTTP JSON**, choose **Test LED Strip** and run **Start LED Calibration**. For a MIDI lighting device, choose **MIDI Device** and select the LED output.
+Open **Settings → LED Setup → LED Lights**. Choose **WLED** for a Wi-Fi strip mounted above the keys. Choose **MIDI Device** for a keyboard or light bar that responds to MIDI note messages.
 
-The experimental DDP helper runs on the computer where you open the trainer. The Wi-Fi launcher shares the app with your tablet and keeps the helper on the computer. [LED setup guide](docs/LED-Setup.md)
+Use the **?** beside **LED Setup** to open the [LED setup guide](docs/LED-Setup.md) before connecting. It covers [strip setup](docs/LED-Setup.md#set-up-the-strip), [testing](docs/LED-Setup.md#test-key-positions), [calibration](docs/LED-Setup.md#calibrate-and-back-up), [MIDI lights](docs/LED-Setup.md#use-midi-lights) and [troubleshooting](docs/LED-Setup.md#troubleshooting).
 
 ## Troubleshooting
 
@@ -195,7 +193,7 @@ Open **Settings → Connection check** and press a piano key. Check the input, n
 | No piano sound | Check **Audio / Routing → App Audio** volume and expand **Routing**. Enable **Virtual Keyboard** for on-screen keys. For score playback, choose Realtime and check **App plays**. |
 | Metronome plays a piano note | Turn off **Tempo → Metronome options → MIDI Out click (Ch 10)** if your keyboard treats channel 10 as a piano. |
 | Missing controls | Hover over an icon for its name or open **⋯ More**. Use **Tab** to reach a menu, **Enter** to open it and **Escape** to close it. |
-| PDF analysis unavailable | Restart the updated **Desktop** launcher and refresh the tab. Verify Audiveris opens on that computer. |
+| No PDF analysis | With a matching score, use [built-in tools](#built-in-pdf-tools). To transcribe a PDF, check [desktop setup](#optional-desktop-pdf-analysis) and restart the launcher. |
 
 ## Project and credits
 

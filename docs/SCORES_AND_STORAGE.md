@@ -2,6 +2,35 @@
 
 Sources: [score-library.js](../js/score-library.js), [scores-ui.js](../js/scores-ui.js), [midi-import.js](../js/midi-import.js), [hand-assignment.js](../js/hand-assignment.js), [trainer-state.js](../js/trainer-state.js), and score-loading functions in [trainer-core.js](../js/trainer-core.js).
 
+## Save, copy and transfer music
+
+Use **Scores → Save to Library** to keep the open score. [Back up your library and settings](../README.md#library-and-backups) before changing browsers or devices.
+
+- **Active** marks the open score. Closing and reopening Scores returns to browsing and restores the ⋯ menu beside saved songs. **Manage folders** selects folders you created. If you only have the built-in views, start with **New Folder**.
+- **Import to library…** adds several files to the selected folder and skips exact duplicates. **Demo Scores** stays separate until you save your own copy.
+- Search by title or filename. **Select All** includes matches on every page.
+
+### Keep separate editions
+
+- Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Piano also copies hand assignments. **Save a copy** switches the open score to the new edition immediately. When you open older entries with identical music files, the oldest keeps the original settings and the others start with copies of those settings. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
+
+### Import songs and resolve duplicates
+
+- Open a Piano Trainer JSON file with **Scores → Open File** or drop it into the empty notation area. For one song, choose **Import and open** to save it and start practicing, or **Import** to leave the current score open. If you choose **Add as a copy**, the new copy opens. Collections and multiple JSON files use the library preview. Choose JSON files separately from music, PDFs and images.
+- With **Import Library (Merge)**, select one or more Trainer Files or library backups. Use **Add files** or remove a file before importing. The preview checks each file and shows overlaps. Remove invalid files to continue. To restore a subset, choose **Choose songs and folders**, then **Deselect all** and search. A folder checkbox selects its entire folder. **Select matches** affects just the search results.
+- **Destination** applies to new songs. Keep the original folders, choose Unfiled or an existing folder, or create a folder. A one-song file without history defaults to the open folder. **Advanced options** lets you map individual folders and exclude attached PDFs and markings, saved loops, or hand assignments. History can include unrelated songs and defaults on only for one complete backup with Everything selected.
+- **Matching songs** sets a choice for all matches in the library and across selected files. Open **Review overlaps** to compare entries, preview names and change individual choices. Changing the batch choice resets individual choices. A title alone never identifies a match.
+  - **Merge missing information** is the default. Keep the saved song or first selected version and fill missing details.
+  - **Add as a copy** keeps both versions. The incoming song gets the first available name such as *Study (Copy 1)* or *Study (Copy 2)* in the import destination.
+  - **Replace existing** asks for confirmation. It keeps the song in its folder and updates its title and included details where supplied. This can replace PDF markings, loops and hand assignments. Reopen the song after importing.
+  - **Skip** ignores the matched song. Library history is a separate option. **Cancel** leaves the library unchanged.
+
+### Export music
+
+- Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and hand assignments. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Piano Trainer.
+- Use **⋯** beside a song to download its saved MusicXML or MXL. Keep the original file if you imported a different format. **Export folder** saves a portable library backup without practice history.
+- If storage is unavailable, restore browser storage access and choose **Retry library** or reload. **Do not clear site data.** That can erase your scores. You can still open files and demos during the session.
+
 ## Import paths and source identity
 
 Desktop file drops into the empty notation pane use the same selection path as **Scores → Open File**. A digital score opens for practice with playback stopped. A PDF opens a choice of conversion or attachment. Only an explicit open can replace the current score. The open guard covers digital score reads, conversion, saved-score lookup and rendering. A rejected drop shows a brief hint and leaves practice and any companion PDF in place.

@@ -279,7 +279,8 @@
                         <button type="button" id="btn-scores-open-file">Open File</button>
                         <button type="button" id="btn-scores-save-current" disabled>Save to Library</button>
                         <button type="button" id="btn-scores-save-copy" disabled hidden>Save a copy</button>
-                        <details class="scores-tools" name="scores-tools">
+                        <div class="menu-with-guide">
+                          <details class="scores-tools" name="scores-tools">
                             <summary>PDF</summary>
                             <div class="scores-tools-list" id="pdf-menu">
                                 <div id="pdf-reading-controls" hidden>
@@ -316,7 +317,10 @@
                                     <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
                                 </div>
                             </div>
-                        </details>
+                          </details>
+                          <a class="guide-help" href="README.html#built-in-pdf-tools" target="_blank" rel="noopener"
+                             title="Open Built-in PDF tools in a new tab" aria-label="Open Built-in PDF tools in a new tab"><span aria-hidden="true">?</span></a>
+                        </div>
                         <details class="scores-tools" name="scores-tools">
                             <summary id="scores-library-tools">Library backup &amp; restore</summary>
                             <div class="scores-tools-list">
@@ -359,7 +363,8 @@
                 <nav class="help-links" aria-label="More help">
                     <a href="README.html#practice-modes" target="_blank" rel="noopener">Practice modes</a>
                     <a href="README.html#library-and-backups" target="_blank" rel="noopener">Library and backups</a>
-                    <a href="README.html#if-you-only-have-a-piano-pdf" target="_blank" rel="noopener">Practice from a PDF</a>
+                    <a href="README.html#built-in-pdf-tools" target="_blank" rel="noopener">Built-in PDF tools</a>
+                    <a href="README.html#if-you-only-have-a-piano-pdf" target="_blank" rel="noopener">PDF only</a>
                     <a href="README.html#connect-your-tablet" target="_blank" rel="noopener">Connect your tablet</a>
                     <a id="help-wifi-code" href="connection-info" target="_blank" rel="noopener" hidden>Show Wi-Fi QR codes ↗</a>
                 </nav>
@@ -425,7 +430,8 @@
                 <div id="midi-permission-help" class="setting-note permission-note hidden" role="status"></div>
             </fieldset>
 
-            <details id="settings-led" class="menu-section">
+            <div class="menu-with-guide">
+              <details id="settings-led" class="menu-section">
                 <summary>LED Setup <span id="led-setup-summary" class="menu-value">None</span></summary>
                 <fieldset id="fs-led-setup" aria-label="LED Setup">
 
@@ -538,7 +544,10 @@
                     <div class="setting-note">Opens a small live calibration bar so you can still see the keyboard and LEDs.</div>
                 </div>
                 </fieldset>
-            </details>
+              </details>
+              <a class="guide-help" href="docs/LED-Setup.html" target="_blank" rel="noopener"
+                 title="Open the LED setup guide in a new tab" aria-label="Open the LED setup guide in a new tab"><span aria-hidden="true">?</span></a>
+            </div>
 
             <details id="connection-check" class="menu-section">
                 <summary>Connection check</summary>

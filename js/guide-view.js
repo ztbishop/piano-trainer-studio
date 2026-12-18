@@ -1,10 +1,12 @@
-import {readGuide} from './quick-start-content.js';
+import {guideInfo, readGuide} from './quick-start-content.js';
 
 const article = document.querySelector('article');
 const contents = document.querySelector('#contents');
 const phone = matchMedia('(max-width: 840px)');
-const key = document.body.dataset.guide === 'led' ? 'led'
-    : new URLSearchParams(location.search).get('guide') || 'piano';
+const {key, source} = guideInfo(document.body.dataset.guide === 'led' ? 'led'
+    : new URLSearchParams(location.search).get('guide'));
+article.querySelector('a').href = source;
+document.querySelector(`header a[data-guide="${key}"]`)?.setAttribute('aria-current', 'page');
 
 const appearance = typeof appLocalStorage !== 'undefined' && appLocalStorage.getItem('pt_appearance');
 if (appearance) document.documentElement.dataset.theme = appearance === 'dark' ? 'dark' : 'light';
@@ -13,6 +15,7 @@ function addNavigation() {
     const nav = contents.querySelector('nav');
     const links = new Map();
     const ids = new Set();
+    let section;
     for (const heading of article.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
         const label = heading.textContent.trim();
         const base = label.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replaceAll(' ', '-');
@@ -20,8 +23,10 @@ function addNavigation() {
         while (ids.has(id)) id = base + '-' + (++count);
         heading.id = id;
         ids.add(id);
-        if (heading.tagName !== 'H2' && !(key === 'pdf' && heading.tagName === 'H3')) continue;
+        if (heading.tagName === 'H2') section = id;
+        else if (heading.tagName !== 'H3' || (key !== 'pdf' && section !== 'built-in-pdf-tools')) continue;
         const link = document.createElement('a');
+        if (heading.tagName === 'H3') link.className = 'subheading';
         link.href = '#' + id;
         link.textContent = label;
         nav.append(link);
@@ -51,6 +56,12 @@ function addNavigation() {
         current?.removeAttribute('aria-current');
         current = active;
         current?.setAttribute('aria-current', 'location');
+        if (current && !phone.matches) {
+            const row = current.getBoundingClientRect();
+            const panel = contents.getBoundingClientRect();
+            if (row.bottom > panel.bottom) contents.scrollTop += row.bottom - panel.bottom;
+            if (row.top < panel.top) contents.scrollTop += row.top - panel.top;
+        }
     }
     window.addEventListener('scroll', highlight, {passive:true});
     highlight();
@@ -93,7 +104,7 @@ async function displayGuide() {
     const fragment = await readGuide(key);
     const title = fragment.querySelector('h1');
     if (!title) throw Error('Missing guide title');
-    if (location.search && key !== 'piano' && key !== 'led') {
+    if (key !== document.body.dataset.guide) {
         document.title = title.textContent + ' · Piano Trainer Studio';
     }
     article.replaceChildren(fragment);
@@ -107,9 +118,9 @@ async function displayGuide() {
         table.replaceWith(wrap);
         wrap.append(table);
     }
-    // The original hash arrived before the Markdown headings existed.
+    // Also handle a contents click while screenshots above the target are loading.
+    await Promise.allSettled([...article.querySelectorAll('img')].map(img => img.decode()));
     if (location.hash) {
-        await Promise.allSettled([...article.querySelectorAll('img')].map(img => img.decode()));
         const id = decodeURIComponent(location.hash.slice(1));
         const target = key === 'piano' && id === 'ipad-and-iphone' ? 'connect-your-tablet' : id;
         document.getElementById(target)?.scrollIntoView();

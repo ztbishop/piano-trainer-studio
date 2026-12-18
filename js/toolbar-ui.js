@@ -135,7 +135,7 @@ function closeScoreTools() {
 }
 
 document.addEventListener('click', event => {
-    if (!event.target.closest('.scores-tools')) closeScoreTools();
+    if (!event.target.closest('.scores-tools, .guide-help')) closeScoreTools();
 });
 scoresPanel?.addEventListener('click', event => {
     // Clearing markings updates the open PDF menu, including on cancellation.

@@ -163,12 +163,14 @@ async function checkWifi(root, fileSystem) {
     let server;
     try {
         fs.mkdirSync(path.join(root, 'assets'), { recursive: true });
+        fs.mkdirSync(path.join(root, 'docs', 'examples'), { recursive: true });
         fs.mkdirSync(path.join(root, 'js')); fs.mkdirSync(path.join(root, 'helper')); fs.mkdirSync(sibling);
         for (const [relative, text] of [
             ['index.html', '<title>server regression</title>'], ['style.css', 'body {}'],
             ['version.json', '{"version":"test"}'], ['site.webmanifest', '{}'], ['js/app.js', '/* fixture */'],
             ['assets/space name.txt', 'space'], ['assets/é.txt', 'unicode'], ['assets/module.wasm', 'wasm'],
-            ['assets/score.musicxml', '<score-partwise/>'], ['helper/server.js', 'private fixture']
+            ['assets/score.musicxml', '<score-partwise/>'], ['docs/examples/study.pdf', '%PDF-1.7'],
+            ['helper/server.js', 'private fixture']
         ]) fs.writeFileSync(path.join(root, relative), text);
         fs.writeFileSync(path.join(sibling, 'secret.txt'), 'outside secret');
         fs.writeFileSync(path.join(sibling, 'index.html'), 'outside index');
@@ -212,6 +214,7 @@ async function checkWifi(root, fileSystem) {
             ['/version.json', 'application/json', 'test'], ['/site.webmanifest', 'application/manifest+json', '{}'],
             ['/assets/space%20name.txt', 'text/plain', 'space'], ['/assets/%C3%A9.txt', 'text/plain', 'unicode'],
             ['/assets/module.wasm', 'application/wasm', 'wasm'], ['/assets/score.musicxml', 'application/vnd.recordare.musicxml+xml', 'score-partwise'],
+            ['/docs/examples/study.pdf', 'application/pdf', '%PDF-1.7'],
             ['/assets/page/', 'text/html', 'inside index'], ['/connection-info', 'text/html', 'Connect your iPad over Wi-Fi']
         ]) {
             const response = await request(port, requestPath);

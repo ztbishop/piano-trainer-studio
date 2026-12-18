@@ -28,7 +28,9 @@ Follow [Development](https://github.com/ztbishop/piano-trainer-studio/blob/dev/d
 
 On a wide screen, the metronome, repeat arrows, speaker, monitor, sharps and flats, and question mark open Tempo, Loop, Audio / Routing, Display, Transpose and Help. Hover for names or use the keyboard. The Scores folder drops its label first. **⋯ More** appears when Help and Transpose move there together. As space decreases, Display, Audio / Routing, Tempo and finally Loop join them. The list contains only the hidden commands. At phone widths, a second row keeps Play, Reset and Practice accessible.
 
-The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. **Quick start** and **Help & Guide** open the same [first practice steps](../README.md#quick-start). Both Help and **Settings → About** link to the [player guide](../README.md) and [LED setup](LED-Setup.md). Play and Reset stay disabled until a playable score is ready.
+The empty notation pane offers **Open File**, **Try a demo**, **Set up a MIDI keyboard** and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. **Quick start** and **Help & Guide** open the same [first practice steps](../README.md#quick-start). Both Help and **Settings → About** link to the [player guide](../README.md) and [LED setup](LED-Setup.md). Play and Reset stay disabled until a playable score is ready.
+
+Use the circled **?** beside **PDF** in Scores for the [built-in PDF exercise](../README.md#built-in-pdf-tools) or beside **LED Setup** in Settings for the [LED walkthrough](LED-Setup.md). Each opens a new tab and leaves the menu and music in place. Both work before loading a score or connecting a device.
 
 **Settings → Connection check** shows the active MIDI input and output, last note and velocity, App Audio volume and input monitoring, lighting transport, and storage status. The panel reads existing state while open. Closing Settings stops updates. [Input and LED behavior](MIDI_AUDIO_LED.md#midi-input-and-device-lifecycle)
 

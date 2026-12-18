@@ -305,7 +305,7 @@ fieldset label {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
-.scores-tools summary {
+.scores-tools summary, .scores-tools + .guide-help {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -344,8 +344,37 @@ fieldset label {
     opacity: .55;
     cursor: default;
 }
-:root[data-appearance='dark'] .scores-tools summary { background: #344150; color: #e4ebf2; border-color: #718297; }
+:root[data-appearance='dark'] :is(.scores-tools summary, .scores-tools + .guide-help) { background: #344150; color: #e4ebf2; border-color: #718297; }
 .scores-tools summary:focus-visible { outline: 2px solid #2478ad; outline-offset: 1px; }
+/* Reserve a separate help target beside the summary. Expanded controls keep the full width. */
+.menu-with-guide { position: relative; min-width: 0; }
+.menu-with-guide > details > summary { margin-inline-end: 44px; }
+.guide-help {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 8px;
+}
+.guide-help span {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font: 700 13px/1 'Segoe UI', sans-serif;
+}
+.guide-help:hover { box-shadow: inset 0 0 0 44px #328bce22; }
+.guide-help:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.menu-with-guide .scores-tools, .menu-with-guide .scores-tools > summary, .scores-tools + .guide-help { height: 100%; }
+.menu-with-guide .scores-tools > summary { border-radius: 8px 0 0 8px; padding-inline: 2px; gap: 4px; }
+.scores-tools + .guide-help { border-inline-start: 0; border-radius: 0 8px 8px 0; }
 .scores-drawer button {
     background: rgba(255,255,255,0.82);
     border: 1px solid rgba(109, 129, 148, 0.40);
@@ -2351,7 +2380,7 @@ body.app-fullscreen-active .score-overlay-controls {
     .scores-action-toolbar:has(#btn-scores-save-current:not([hidden])) #btn-scores-save-copy:not([hidden]) {
         grid-column: 1 / -1;
     }
-    .scores-tools:first-of-type .scores-tools-list { inset-inline: 0 auto; }
+    #pdf-menu { inset-inline: 0 auto; }
 }
 
 .scores-library-toolbar {
@@ -2879,7 +2908,7 @@ body.app-fullscreen-active .score-overlay-controls {
     text-decoration: none;
 }
 .help-links a:hover { text-decoration: underline; }
-#help-wifi-code { grid-column: 1 / -1; text-align: center; }
+.help-links a:has(+ #help-wifi-code[hidden]) { grid-column: 1 / -1; text-align: center; }
 .info-panel-footer { flex-wrap: wrap; padding: 10px 22px 18px; }
 .info-panel-footer button { margin-left: auto; }
 .info-panel-footer a { padding: 8px 0; }
@@ -5627,7 +5656,7 @@ details.menu-section > summary {
     font-weight: 400;
     font-size: .82rem;
 }
-#options-overlay #settings-led { order: 1; }
+#options-overlay .menu-with-guide { order: 1; }
 #options-overlay #connection-check { order: 1; }
 #connection-check dl {
     display: grid;

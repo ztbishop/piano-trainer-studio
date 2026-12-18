@@ -36,6 +36,7 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".pdf": "application/pdf",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".xml": "application/xml; charset=utf-8",

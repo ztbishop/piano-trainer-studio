@@ -14,7 +14,7 @@ This inventory covers the local libraries, samples and starter scores shipped wi
 | Standard Salamander Grand Piano by Alexander Holm | [Piano sampler](../js/trainer-core.js) chooses OGG or MP3 | All 60 audio files and the [original README](../assets/audio/salamander/README) match [Tonejs/audio](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander). [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Both formats cover the same 30 pitches. The full instrument's 16 velocity layers described in that README are absent from this sample set. |
 | Enhanced, Studio and Concert Salamander Grand Piano V3 by Alexander Holm | [Shared layered piano](../js/salamander-piano.js) | 480 stereo MP3s adapted from the [SFZ Instruments edition](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404). Enhanced uses 120 recordings, Studio uses 240 and Concert uses all 480. [CC BY 3.0](../assets/audio/salamander-studio/LICENSE) · [Source, changes and rebuild instructions](../assets/audio/salamander-studio/SOURCE.md) |
 
-The [PDF implementation credits](COMPANION_PDF.md#implementation-and-credits) cover code adapted from Guitar Trainer Studio. Players install Node.js and Audiveris separately when needed. The hosted analytics scripts referenced by `index.html` are external.
+The [PDF implementation credits](COMPANION_PDF_NOTES.md#implementation-and-credits) cover code adapted from Guitar Trainer Studio. Players install Node.js and Audiveris separately when needed. The hosted analytics scripts referenced by `index.html` are external.
 
 ## Engraving notices
 
