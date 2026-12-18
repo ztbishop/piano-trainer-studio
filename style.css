@@ -416,7 +416,7 @@ fieldset label {
 
 .scores-split-shell {
     display: grid;
-    grid-template-columns: minmax(180px, 0.9fr) minmax(0, 1.7fr);
+    grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.7fr);
     gap: 12px;
     flex: 1 1 auto;
     min-height: 0;
@@ -5520,6 +5520,22 @@ input[type="range"] {
 .scores-pdf-destination footer { display:flex; flex-wrap:wrap; gap:8px; }
 .scores-pdf-destination footer button { margin:0; }
 .scores-split-folders .scores-library-toolbar-actions { flex-wrap:wrap !important; }
+#scores-panel .folder-management .scores-library-toolbar-actions {
+    width: 100% !important;
+    gap: 4px !important;
+    flex-wrap: wrap !important;
+}
+#scores-panel .folder-management .scores-toolbar-button {
+    flex: 1 0 auto !important;
+    padding-inline: 4px !important;
+    font-size: 13px;
+    white-space: nowrap;
+}
+#scores-panel .folder-management .scores-library-toolbar-info {
+    text-transform: none;
+    letter-spacing: normal;
+    text-align: left;
+}
 .practice-hand-assignment > summary, #practice-history > summary, #settings-advanced > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
 #practice-history { min-width:0; overflow-wrap:anywhere; }
 #practice-history p { margin:0 0 8px; font-size:.88rem; }

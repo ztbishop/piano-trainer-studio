@@ -272,7 +272,8 @@ function isAnyToolbarPanelOpen() {
 document.addEventListener('click', (e) => {
     if (
         e.target.matches('input[type=file]') ||
-        e.target.closest('#scores-panel') ||
+        // A folder action may replace its button before this click reaches document.
+        e.composedPath().includes(scoresPanel) ||
         e.target.closest('#options-overlay') ||
         e.target.closest('#tempo-popup') ||
         e.target.closest('#transpose-popup') ||

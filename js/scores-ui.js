@@ -448,11 +448,11 @@ function showFolderRowActionMenu(folder) {
     });
 }
 
-function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' } = {}) {
+function createFoldersLibraryToolbar({ folders = [], renderFolders } = {}) {
     const toolbar = document.createElement('div');
     const realFolders = (folders || []).filter(folder => folder && folder.id);
     const manageMode = isFolderLibraryManageMode();
-    toolbar.className = `scores-library-toolbar${manageMode ? ' is-manage-mode' : ''}`;
+    toolbar.className = `scores-library-toolbar${manageMode ? ' is-manage-mode folder-management' : ''}`;
 
     const info = document.createElement('div');
     info.className = 'scores-library-toolbar-info';
@@ -479,15 +479,13 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
         manageBtn.type = 'button';
         manageBtn.className = 'scores-toolbar-button';
         manageBtn.textContent = 'Manage folders';
-        manageBtn.addEventListener('click', async () => {
-            if (!realFolders.length) {
-                setLibraryStatus('No custom folders yet. Choose New Folder to create one. All Scores, Unfiled and Demo Scores are built-in views.');
-                newFolderBtn.focus();
-                return;
-            }
+        manageBtn.addEventListener('click', () => {
+            const wasManagingScores = isScoreLibraryManageMode();
             setScoreLibraryManageMode(false);
             setFolderLibraryManageMode(true);
-            await refreshScoresDrawer();
+            AppState.scoreLibraryView = 'folders';
+            renderFolders();
+            if (wasManagingScores) refreshScoresDrawer();
         });
         actions.appendChild(manageBtn);
         return toolbar;
@@ -495,21 +493,31 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
 
     info.textContent = selectedCount > 0
         ? `${selectedCount} selected`
-        : 'Select folders to export or delete';
+        : '0 selected';
 
     const selectAllBtn = document.createElement('button');
     selectAllBtn.type = 'button';
     selectAllBtn.className = 'scores-toolbar-button';
     selectAllBtn.dataset.selectAll = '';
+    selectAllBtn.disabled = !realFolders.length;
+    if (!realFolders.length) {
+        info.textContent = 'No custom folders yet. ';
+        const create = document.createElement('button');
+        create.type = 'button';
+        create.className = 'scores-toolbar-button';
+        create.textContent = 'New Folder';
+        create.addEventListener('click', createLibraryFolder);
+        info.appendChild(create);
+    }
     const allVisibleSelected = selection => realFolders.length > 0 && realFolders.every(folder => selection.has(folder.id));
     selectAllBtn.textContent = allVisibleSelected(selectedSet) ? 'Deselect All' : 'Select All';
-    selectAllBtn.addEventListener('click', async () => {
+    selectAllBtn.addEventListener('click', () => {
         if (allVisibleSelected(getFolderLibrarySelectionSet())) {
             clearFolderLibrarySelection();
         } else {
             setFolderLibrarySelection(realFolders.map(folder => folder.id));
         }
-        await refreshScoresDrawer();
+        renderFolders();
     });
     actions.append(selectAllBtn, libraryExportButton('folders', selectedCount));
 
@@ -552,12 +560,11 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
     cancelBtn.type = 'button';
     cancelBtn.className = 'scores-toolbar-button';
     cancelBtn.textContent = 'Cancel';
-    cancelBtn.addEventListener('click', async () => {
+    cancelBtn.addEventListener('click', () => {
         setFolderLibraryManageMode(false);
-        await refreshScoresDrawer();
+        renderFolders();
     });
     actions.appendChild(cancelBtn);
-
     return toolbar;
 }
 
@@ -585,7 +592,7 @@ function createFolderListRow(option, { activeFolderId = '__all__', folders = [],
 
         row.addEventListener('click', () => {
             const next = toggleFolderLibrarySelection(option.value);
-            updateManagedRow(row, next.has(option.value), next.size, 'Select folders to export or delete');
+            updateManagedRow(row, next.has(option.value), next.size, '0 selected');
         });
 
         return row;
@@ -1217,6 +1224,16 @@ async function refreshScoresDrawer() {
         libraryList.innerHTML = '';
         const getFilteredScores = () => getFilteredLibraryScores(displayedScores, activeFolderId);
 
+        // Switching folder tools only needs the data already visible in the drawer.
+        function mountFolders(header, list) {
+            function renderFolders() {
+                const toolbar = createFoldersLibraryToolbar({ folders, renderFolders });
+                header.replaceChildren(toolbar);
+                list.replaceChildren(...filterOptions.map(option => createFolderListRow(option, { activeFolderId, folders })));
+            }
+            renderFolders();
+        }
+
         if (isSplitView) {
             const shell = document.createElement('div');
             shell.className = 'scores-split-shell';
@@ -1228,20 +1245,13 @@ async function refreshScoresDrawer() {
 
             const foldersHeader = document.createElement('div');
             foldersHeader.className = 'scores-split-pane-header scores-split-pane-header-row';
-            foldersHeader.appendChild(createFoldersLibraryToolbar({ folders, activeFolderId }));
             foldersPane.appendChild(foldersHeader);
 
             const foldersList = document.createElement('div');
             foldersList.className = 'scores-split-list';
             foldersPane.appendChild(foldersList);
 
-            filterOptions.forEach(option => {
-                foldersList.appendChild(createFolderListRow(option, {
-                    activeFolderId,
-                    folders,
-                    showQuickAction: true
-                }));
-            });
+            mountFolders(foldersHeader, foldersList);
 
             const scoresPane = document.createElement('div');
             scoresPane.className = 'scores-split-pane scores-split-scores';
@@ -1276,22 +1286,14 @@ async function refreshScoresDrawer() {
             title.textContent = 'Folders';
             browserHeader.appendChild(title);
 
-            browserBody.appendChild(createFoldersLibraryToolbar({
-                folders,
-                activeFolderId
-            }));
+            const tools = document.createElement('div');
+            browserBody.appendChild(tools);
 
             const folderList = document.createElement('div');
             folderList.className = 'scores-browser-list';
             browserBody.appendChild(folderList);
 
-            filterOptions.forEach(option => {
-                folderList.appendChild(createFolderListRow(option, {
-                    activeFolderId,
-                    folders,
-                    showQuickAction: true
-                }));
-            });
+            mountFolders(tools, folderList);
             return;
         }
 

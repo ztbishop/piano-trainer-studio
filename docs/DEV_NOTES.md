@@ -2,6 +2,8 @@
 
 ## Scores drawer review · 2026-12-17
 
+Manage folders now opens the full toolbar on the first click even with only built-in views. New Folder and Cancel remain available. Verified the empty drawer and the populated toolbar with Select All and Deselect All in Chrome, including a 320px viewport. Owner confirmation on the usual device remains pending.
+
 Compared with Guitar Trainer in Chrome. Checked visible selection counts at desktop and phone widths. The drawer test covers empty views and cancelling folder deletion with two saved scores. Personal library acceptance remains pending.
 
 Reproduced hover masking the folder highlight, a disabled Manage folders control styled like an enabled button without custom folders, and bulk selection hiding row actions and the open-song badge after reopening. Long unbroken titles could also spill into the action button. The drawer now resets selection modes on entry, preserves an Active badge during selection, wraps long titles and explains how to start with New Folder. The exact cause in the owner’s browser remains unconfirmed.

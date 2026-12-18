@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Library transfers · 2026-12-17
 
+- [x] Open Manage folders even with no custom folders. Check that Cancel stays on the same line after Select All. Verified in Chrome.
 - [x] Show score and folder selection totals, explain empty score views and count affected scores before bulk folder deletion. See [drawer checks](DEV_NOTES.md).
 - [x] Keep folder highlights visible under the pointer and show the active song during selection. Restore saved-song actions on reopening. Explain Manage folders when only system views exist. Checked in isolated Chrome.
 - [ ] Confirm these controls in the owner’s normal Piano Trainer library, especially the saved-song menu across folders.

@@ -56,7 +56,10 @@ async function main() {
         };
         await review.click('#btn-scores');
         await control('Manage folders').click();
-        assert.match(await review.locator('#scores-status').textContent(),/No custom folders/);
+        await review.locator('.folder-management').getByText(/No custom folders/).waitFor();
+        for (const name of ['Select All','Export','Delete']) assert(await control(name).isDisabled());
+        await control('Cancel').click();
+        await control('Manage folders').click();
         review.once('dialog',d=>d.accept('Scales'));
         await control('New Folder').click();
         await control('Scales').waitFor();
@@ -69,10 +72,17 @@ async function main() {
         await control('Manage scores').click();
         assert.match(await review.locator('#scores-status').textContent(),/No scores in this view/);
         await control('Manage folders').click();
+        await control('Select All').waitFor();
+        assert(await review.locator('.folder-management button').evaluateAll(buttons=>buttons.length===4 && buttons.every(b=>
+            b.offsetWidth>0 && b.scrollWidth<=b.clientWidth+1 &&
+            b.offsetTop===buttons[0].offsetTop)));
         const folderRow=review.locator('.scores-split-folders .scores-manage-row-button');
         await folderRow.click();
         assert.equal(await folderRow.getAttribute('aria-pressed'),'true');
         await review.getByText('1 selected',{exact:true}).waitFor();
+        assert(await review.locator('.folder-management button').evaluateAll(buttons=>buttons.length===4 && buttons.every(b=>
+            b.offsetWidth>0 && b.scrollWidth<=b.clientWidth+1 &&
+            b.offsetTop===buttons[0].offsetTop)));
         await control('Cancel').click();
         const longTitle='Practice'.repeat(20);
         await review.evaluate(async ({music,longTitle})=>{
@@ -220,6 +230,9 @@ async function main() {
         await page.locator('.scores-manage-row-button').filter({hasText:'First'}).press('Space');
         await snap('library-folders-phone');
         await button('Second').click();
+        assert(await page.locator('.folder-management button').evaluateAll(buttons=>buttons.length===4 && buttons.every(b=>
+            b.offsetWidth>0 && b.scrollWidth<=b.clientWidth+1 &&
+            b.offsetTop===buttons[0].offsetTop)));
         const folders = await exportSelection(button('Export'));
         assert.equal(folders.folders.length,2);
         assert.equal(folders.scores.length,2);
