@@ -1,5 +1,19 @@
 # Historical development notes
 
+## Auto Beam · 2026-12-18
+
+[Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) starts enabled for notation without any written beams. Applying the rule before load kept Book mode widths stable on the first resize. OSMD 3 kept the previous beams after a simple off switch, and refreshing the graphic hid the cursor. The current switch refreshes the graphic only when the effective choice changes and restores the active iterator and visible cursor. No vendor files changed.
+
+In isolated Chrome the 50-measure Haydn example showed four groups of four sixteenths in the first left-hand measure. The original XML matched after toggling and resizing. The score retained all 922 attacks. Simulated MIDI in Wait for Me scored 922 correct and zero wrong. The [layout tests](DEVELOPMENT.md#notation-layout-checks) covered opt-out, partial written beams, a held chord and all three modes. The Musette kept the original MXL and matched 463 relative positions including 110 beams. Settings backup, resize, feedback, clefs, cross-staff assignments, split view and menu checks also passed. Physical MIDI and the owner’s usual display remain unverified.
+
+The renderer already enables fingering, ordinary slurs, pedal marks, lyrics, arpeggios, measure numbers and cross-staff beams. Keep the existing exception for cross-staff slurs. Comparing automatic rest alignment with the current default showed identical SVG path data and positions for Voice layers, Feedback noteheads, Wide measure and the sonata. Leave the rest setting unchanged until a musical example demonstrates a benefit.
+
+## Lesson Bridge · 2026-12-17
+
+The owner requested [automatic import](SCORES_AND_STORAGE.md#lesson-bridge) in place of the review workflow. Removed the dialog and its controls. The unpacked extension opened MusicXML, XML, MXL, MIDI, MSCZ, MSCX, GP and companion PDF files in disposable Chrome without another click, playback or an automatic library save. A failed replacement preserved the open score and its PDF. A PDF sent without an open or incoming score returns an error to Bridge.
+
+Added [file review](SCORES_AND_STORAGE.md#lesson-bridge) for the separate Lesson Bridge extension. Its `tests/run-piano-bridge-browser.cjs` exercised the unpacked extension with this checkout on loopback. Chrome opened MusicXML, XML, the original MXL, local MIDI, MSCX, MSCZ, GP and PDF files. Verified cancellation, rejection of recording and timing fields, no automatic library entry or playback, and layouts at 390 and 1280 pixels. The existing `tests/score-file-drop-browser.cjs` passed. No live provider, public deployment or physical MIDI check.
+
 ## Scores drawer review · 2026-12-17
 
 Manage folders now opens the full toolbar on the first click even with only built-in views. New Folder and Cancel remain available. Verified the empty drawer and the populated toolbar with Select All and Deselect All in Chrome, including a 320px viewport. Owner confirmation on the usual device remains pending.

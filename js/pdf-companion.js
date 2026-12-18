@@ -1186,6 +1186,7 @@ function initPdfCompanion() {
       sync();
       window.ScoresUI?.updateScoresActionButtonsState();
       if (offerScan) await reviewScan(scanXml);
+      return true;
     } catch (error) {
       if (version === generation) updateAttachStatus('Could not open this PDF. ' + error.message);
     } finally { if (task) await task.destroy(); }
@@ -1428,6 +1429,7 @@ function initPdfCompanion() {
   bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
   return {get splitReading() { return !!pdf && mode==='split' && !editing && !pagesRoot.inert; },
+    attachFile: selected => open(selected),
     position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
     refreshView,
     isScoreImage, offerImages: files => choosePages(files, offerPreparedPages),

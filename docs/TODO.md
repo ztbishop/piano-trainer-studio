@@ -2,6 +2,12 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Lesson Bridge · 2026-12-17
+
+- [x] [Open a digital score and optional PDF automatically](SCORES_AND_STORAGE.md#lesson-bridge) without a confirmation or setting. Verified in disposable Chrome with the unpacked extension.
+- [x] Check that Lesson Bridge loads after the trainer core on [all tested hosting paths](../tests/hosting-paths.cjs) and exactly once under a [nested URL in Chrome](../tests/startup-browser.cjs).
+- [ ] Confirm the saved URL and automatic import in the owner's regular Chrome profile. Hosted acceptance requires a separate deployment.
+
 ## Library transfers · 2026-12-17
 
 - [x] Open Manage folders even with no custom folders. Check that Cancel stays on the same line after Select All. Verified in Chrome.
@@ -21,6 +27,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 
 ## Before the next release
+
+- [x] Add [Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) for scores without written beams. Verified the switch, saved setting, grouping, cursor and simulated practice in Chrome. [Checks](DEVELOPMENT.md#notation-layout-checks)
+- [ ] Check reading comfort on the usual practice display with Auto Beam on and off, especially in irregular meters.
 
 - [x] Adjust a PDF measure or row vertically while preserving barlines. The [editor check](../tests/split-navigation-browser.cjs) covers keyboard and mouse edits at phone width. Physical touchscreen use remains unverified.
 
@@ -163,6 +172,7 @@ The following ideas are separate from the renderer upgrade.
 - [x] **Optional grace notes, trill alternations and digital measure shading.** [Chrome checks](DEVELOPMENT.md#optional-ornaments-and-measure-shading) cover all modes, the Wait transition and the separate notation and PDF controls.
 - [ ] Verify ornament timing with a physical MIDI keyboard, including fast trills and an adjacent chord sharing the upper pitch.
 - [ ] Review overlapping title credits above the first system in narrow digital views of *Clair de Lune*. Seen in Chrome at 390 px and in a split pane. The measure shading uses the existing measure bounds. No engraving changes were made.
+- [ ] Review title clipping in the [Wide measure study](../tests/fixtures/wide-measure.musicxml) at 320 px. Reproduced in Chrome on `fde0895` and with Auto Beam both on and off. The 326 px title exceeds the 285 px score width.
 
 - [x] **Separate adjacent PDF results and align both guides on ties.** [Chrome comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties) confirmed that the old saved markers covered tie continuations without adding misses. Checked red and green results and improved fullscreen icon visibility.
 - [x] **Follow automatic PDF matches and tied notes with the vertical cursor.** [Chrome checks](DEVELOPMENT.md#automatic-vertical-pdf-cursor) cover saved and automatic positions, ties without new attacks, pauses and rests.

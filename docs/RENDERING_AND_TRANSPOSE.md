@@ -40,6 +40,14 @@ In **Display → Layout & spacing → Notation layout**, **Auto-fit** wraps the 
 
 The app remembers both selections across scores and includes them in settings backups. New users and older backups start with Auto-fit and Standard. Changing either selection re-engraves the loaded notation through the same geometry refresh used for a pane reflow, preserving the current practice position and grading.
 
+### Auto Beam
+
+**Display → Layout & spacing → Auto Beam** starts on. For scores with no written beams, OSMD groups short notes by beat. Switching it off restores separate flags. A single written beam anywhere in the file preserves the entire score’s written grouping, including intentionally separate notes. This fallback follows the meter and may group an unusual rhythm differently from a printed edition. It leaves source files, downloads, hand assignments and practice targets intact.
+
+The browser stores explicit changes in `pt_autoBeam`. Reset and older settings backups without the key use the default. The core checks the current MusicXML before OSMD measures the first system. An MXL still loads from the original archive. If its XML is unavailable, automatic grouping stays off for that score.
+
+OSMD 3 caches generated beams and spacing. On an effective switch, `syncAutoBeam()` calls `updateGraphic()` once before the normal render, restores the live iterator and prepares the new calculator for hidden-track pedals. The render restores cursor visibility and refreshes the existing feedback anchors. Ordinary zoom and resize use the standard layout path. [Regression checks](DEVELOPMENT.md#notation-layout-checks)
+
 ## Coordinate and identity conventions
 
 Width-only pane changes reuse the current Single line SVG and anchors. The strip's engraving is independent of viewport width. The divider and window-resize paths record the new pane width and reveal the current measure through existing scrolling. Explicit zoom, spacing and score changes still re-engrave.

@@ -68,6 +68,8 @@ Drop a score into the empty music area or choose **Scores → Open File**. To ke
 - **MIDI, MuseScore and Guitar Pro** files convert in your browser. Check pitches, rhythms, hand assignments and repeats. Some versions may fail to open. If that happens, export MusicXML from the original program.
 - **PDFs and images** let you follow a printed edition while playing. [Try the built-in PDF tools](#built-in-pdf-tools) with a matching score.
 
+If you use the [Lesson Bridge extension](docs/SCORES_AND_STORAGE.md#lesson-bridge), save any changes before sending a new score. **Send selected lesson** replaces the open score immediately and attaches the PDF if you included one.
+
 Find music at [MuseTrainer](https://musetrainer.github.io/library/), [PianoML](https://www.pianoml.org/library), [OpenScore](https://fourscoreandmore.org/openscore/lieder/) or [MuseScore](https://musescore.com/). Look for a piano arrangement with a MusicXML or MXL download. [More MusicXML sources](https://www.musicxml.com/music-in-musicxml/)
 
 ## Built-in PDF tools
@@ -134,7 +136,8 @@ Your music and settings live in **this browser on this device**. They can disapp
 - **Audio / Routing** controls browser sound and MIDI output separately. To hear your keyboard through the browser, enable **App Audio → Routing → MIDI In**. Turn it off if you hear each key twice. For an external instrument, select **Settings → MIDI Setup → MIDI Out** and check [audio and MIDI routing](docs/MIDI_AUDIO_LED.md#audio-and-midi-routing).
 - Under **Audio / Routing → Playback sound**, try **Expressive score playback** with the [Expressive Playback Demo](docs/MIDI_AUDIO_LED.md#expression-comparison-demo) in Realtime. Compare [Piano quality](docs/MIDI_AUDIO_LED.md#piano-quality) settings using measures 5–8. Use **Reset to Standard** if a larger piano slows down the tab.
 
-- **Display → Layout & spacing** offers Auto-fit, Book mode and Single line. Use **Highlight current measure** to follow the cursor, or **Hide toolbar during playback** for more space. Tap the blue **Pause** beside fullscreen to restore the toolbar.
+- **Display → Layout & spacing** offers Auto-fit, Book mode and Single line. **Auto Beam** groups short notes by beat if the score has no beams. It starts on. Turn it off to see the individual flags. Your choice is saved in this browser.
+- Use **Highlight current measure** to follow the cursor, or **Hide toolbar during playback** for more space. Tap the blue **Pause** beside fullscreen to restore the toolbar.
 - **Display → Key size** switches between **Fit all keys** and **Large keys**. Use the arrows to reach other octaves. Hide the keyboard with **×** and restore it with **Show keyboard**.
 - **Transpose** changes key or shifts by semitones. The original PDF is set aside until you choose **Reset transposition**. Save the shifted score separately.
 

@@ -4,6 +4,14 @@
 
 The [Five White Keys exercise](../README.md#built-in-pdf-tools) now pairs the demo with a downloadable page and shows how to check the cursor, fix two whole notes and save the result. Scores and Settings open the PDF and LED guides directly. Both Help entry points use the same short README exercise. [Guide and menu checks](DEVELOPMENT.md#player-guides-and-quick-start)
 
+## December 18, 2026 — Auto Beam
+
+**Display → Layout & spacing** now groups short notes automatically for scores without written beams. Turn **Auto Beam** off to keep individual flags. The browser remembers your choice and includes it in settings backups. [Scope and behavior](RENDERING_AND_TRANSPOSE.md#auto-beam)
+
+## December 17, 2026 — Lesson Bridge
+
+Use [Lesson Bridge](SCORES_AND_STORAGE.md#lesson-bridge) to send a digital score and optional PDF to an open Piano Trainer tab. Sending a score replaces the current score immediately. A PDF sent alone attaches to the open score. Playback stays stopped until you press **Play**. Choose **Save to Library** to keep the lesson.
+
 ## December 17, 2026 — Transpose spelling and grading
 
 Transposed scales keep their letter names relative to the new key. Written accidentals follow the pitch, including double sharps and flats. In Bach’s Musette up one semitone, the last right-hand note in measure 13 now displays, plays and grades as E♭5. Reapply the shift from the original if a previously saved copy contains wrong signs. [Behavior](RENDERING_AND_TRANSPOSE.md#transposition-data-flow) · [Checks for issue #11](DEVELOPMENT.md#transpose-spelling-checks)

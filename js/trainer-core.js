@@ -208,6 +208,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     syncZoomControls(zoomPercent);
     setNotationLayout(appLocalStorage.getItem(NOTATION_LAYOUT_STORAGE_KEY));
     setNoteSpacing(appLocalStorage.getItem(NOTE_SPACING_STORAGE_KEY));
+    autoBeam.checked = getStoredBool(AUTO_BEAM_STORAGE_KEY, DEFAULT_PREFERENCES.autoBeam);
     applyZoom(zoomPercent, { save: false });
     globalThis.CompanionPDF?.loadZoom();
 
@@ -327,6 +328,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     updatePianoVolume(80);
     setNotationLayout('auto-fit');
     setNoteSpacing('standard');
+    autoBeam.checked = DEFAULT_PREFERENCES.autoBeam;
     applyZoom(100);
     globalThis.CompanionPDF?.loadZoom();
 
@@ -1604,6 +1606,10 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData, sourceInfo); }
             catch (_) { /* Parsed OSMD metadata remains the fallback. */ }
         }
+        // Leave intentional flags in partially beamed scores intact. Set the
+        // rule before load so OSMD measures the first system with its beams.
+        const canAutoBeam = typeof sourceMusicXml === 'string' && !/<beam[\s>]/.test(sourceMusicXml);
+        renderer.EngravingRules.AutoBeamNotes = canAutoBeam && autoBeam.checked;
         try {
             await renderer.load(osmdLoadPayload).catch(error => {
                 // Always try the original archive first. Recover only its declared
@@ -1616,6 +1622,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             // OSMD can interpret a short malformed XML file as a URL and report an unrelated HTTP error.
             throw new Error('The score could not be read. Try a fresh MusicXML or MXL export.', { cause });
         }
+        if (canAutoBeam) scoresWithoutBeams.add(renderer.Sheet);
         // Apply the saved display scale even on a fresh replacement renderer.
         renderer.zoom = AppState.zoom;
         ScoreTies.bindSource(renderer.Sheet, sourceMusicXml);
@@ -4161,6 +4168,8 @@ function resetPlaybackToLoopStart(fromToolbar) {
 
 const notationLayout = document.getElementById('notation-layout');
 const noteSpacing = document.getElementById('note-spacing');
+const autoBeam = document.getElementById('check-auto-beam');
+const scoresWithoutBeams = new WeakSet();
 const standardVoiceSpacing = osmd.EngravingRules.VoiceSpacingMultiplierVexflow;
 // The SVG backend sizes the final strip to its contents. Its default layout
 // ceiling of 32,767 px can wrap longer scores onto a second system.
@@ -4233,6 +4242,19 @@ function setNoteSpacing(value) {
     const scale = { compact: 0.8, standard: 1, spacious: 1.4 }[noteSpacing.value];
     osmd.EngravingRules.VoiceSpacingMultiplierVexflow = standardVoiceSpacing * scale;
 }
+function syncAutoBeam() {
+    const enabled = autoBeam.checked && scoresWithoutBeams.has(osmd.Sheet);
+    if (enabled === osmd.EngravingRules.AutoBeamNotes) return false;
+    osmd.EngravingRules.AutoBeamNotes = enabled;
+    // OSMD 3 retains generated beams and widths across redraws. Refresh its
+    // graphic once per toggle, keeping the live score and practice step.
+    const iterator = osmd.cursor.Iterator;
+    const showCursor = !osmd.cursor.Hidden;
+    osmd.updateGraphic();
+    osmd.cursor.iterator = iterator;
+    if (osmd.Sheet.Instruments.length > 1) InstrumentVisibility.preparePedals(osmd);
+    return showCursor;
+}
 function reflowNotation() {
     if (osmd.IsReadyToRender()) {
         const context = AppState.currentExpectedContext;
@@ -4244,6 +4266,10 @@ notationLayout.addEventListener('change', () => {
     setNotationLayout(notationLayout.value);
     appLocalStorage.setItem(NOTATION_LAYOUT_STORAGE_KEY, notationLayout.value);
     reflowNotation();
+});
+autoBeam.addEventListener('change', () => {
+    setStoredBool(AUTO_BEAM_STORAGE_KEY, autoBeam.checked);
+    if (scoresWithoutBeams.has(osmd.Sheet)) reflowNotation();
 });
 noteSpacing.addEventListener('change', () => {
     setNoteSpacing(noteSpacing.value);

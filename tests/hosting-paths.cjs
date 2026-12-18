@@ -22,7 +22,7 @@ const app = [
     'gpx-pickup', 'midi-import', 'score-ties', 'score-tempo', 'score-rests', 'score-ornaments',
     'feedback-engine', 'feedback-debug', 'trainer-timing',
     'hand-assignment', 'hand-preview-notes', 'hand-preview', 'instrument-visibility', 'score-expression-source', 'score-expression', 'speed-trainer',
-    'practice-history', 'practice-transfer', 'salamander-piano', 'trainer-core', 'numeric-controls', 'appearance', 'practice-ui'
+    'practice-history', 'practice-transfer', 'salamander-piano', 'trainer-core', 'lesson-bridge', 'numeric-controls', 'appearance', 'practice-ui'
 ].map(name => 'js/' + name + '.js');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 

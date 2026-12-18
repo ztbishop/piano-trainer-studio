@@ -28,7 +28,7 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.63';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'library-folders-20261217';
+            const ASSET_REVISION = 'auto-beam-20261218';
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -133,6 +133,7 @@
                 'js/practice-transfer.js',
                 'js/salamander-piano.js',
                 'js/trainer-core.js',
+                'js/lesson-bridge.js',
                 'js/numeric-controls.js',
                 'js/appearance.js',
                 'js/practice-ui.js',
@@ -776,6 +777,10 @@
                         <option value="spacious">Spacious</option>
                     </select>
                 </label>
+                <div class="auto-beam-row">
+                    <label><input type="checkbox" id="check-auto-beam" checked aria-describedby="auto-beam-hint"> Auto Beam</label>
+                    <small id="auto-beam-hint">Only for scores without beams</small>
+                </div>
             </details>
         </fieldset>
     </div>

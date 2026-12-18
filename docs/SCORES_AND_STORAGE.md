@@ -2,6 +2,12 @@
 
 Sources: [score-library.js](../js/score-library.js), [scores-ui.js](../js/scores-ui.js), [midi-import.js](../js/midi-import.js), [hand-assignment.js](../js/hand-assignment.js), [trainer-state.js](../js/trainer-state.js), and score-loading functions in [trainer-core.js](../js/trainer-core.js).
 
+## Lesson Bridge
+
+Open the updated Piano Trainer tab in the same Chrome profile as Lesson Bridge. In the extension, choose **Send to → + Add**, select **Piano Trainer** and save the exact tab address with its port. Check the destination and files in Bridge, then choose **Send selected lesson**. Piano opens the incoming score immediately, replacing the current score without a confirmation dialog or setting.
+
+Bridge uses the digital music formats below, with a limit of 12 MiB per file. MIDI supplies notes for practice. This transfer excludes recording links, video, audio, sync points, images, Trainer JSON and backups. Piano attaches a PDF after opening its score. A PDF sent on its own attaches to the open score. When no score is open, send a digital score with the PDF. Use **Save to Library** to keep the score and pages. Nothing plays automatically.
+
 ## Save, copy and transfer music
 
 Use **Scores → Save to Library** to keep the open score. [Back up your library and settings](../README.md#library-and-backups) before changing browsers or devices.

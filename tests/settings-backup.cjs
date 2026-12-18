@@ -44,10 +44,17 @@ for (const overrides of invalid) {
     assert.throws(() => api.import(backup({...assignment, overrides})), /hand override/);
     assert.equal(api.snapshot(), before, 'Invalid overrides must reject the entire import before any writes');
 }
+const beam = 'pt_autoBeam';
+assert(api.keys.includes(beam));
+api.import({version:1, settings:{[beam]:false}});
+assert.equal(api.export().settings[beam], 'false');
+assert.throws(() => api.import({version:1, settings:{[beam]:'on'}}));
+assert.equal(api.get(beam), 'false');
 const hideBar = 'pt_hideToolbarDuringPlayback';
 assert(api.keys.includes(hideBar));
 api.import({version:1, settings:{[hideBar]:true}});
 assert.equal(api.export().settings[hideBar], 'true');
+assert.equal(api.get(beam), null, 'Older backups use the default auto-beaming choice');
 assert.throws(() => api.import({version:1, settings:{[hideBar]:'sometimes'}}));
 api.set(legacy, 'invalid');
 assert.equal(readQualityOnReload(), 'standard');

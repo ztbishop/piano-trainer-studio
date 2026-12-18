@@ -4,6 +4,12 @@ Current project rules: [AGENTS.md](../AGENTS.md). Workflow and regression checks
 
 Use the [developer index](README.md) to route a task to focused subsystem docs. Verified against local revision `b40e412` during the October 20, 2026 review; findings are recorded separately in [the dated review](CODE_REVIEW_2026-10-20.md).
 
+## Lesson Bridge
+
+[lesson-bridge.js](../js/lesson-bridge.js) handles a same-origin, same-window capability request and a version 1 `pts-lesson` offer on the top-level page after startup. It accepts only the format, version and selected score or PDF file objects. Receipt means automatic import started. The app reports any later load failure through the normal score-file hint.
+
+Send calls `handleDirectScoreFileSelection` immediately. The existing score-open guard prevents overlapping imports. The companion controller exposes `attachFile` for the successful-open callback and for a PDF sent to the current score. No library write, playback or media synchronization is requested. See [the file workflow](SCORES_AND_STORAGE.md#lesson-bridge).
+
 ## Independent song copies
 
 A copy ID scopes the hand and loop keys to both the source fingerprint and the saved edition. PDF storage follows the same identity. A new copy gets fresh IDs and no inherited merge aliases. Normal open, recent open, live Save a copy, transpose and reset retain that binding. For old duplicate rows, the catalog narrows candidates, exact source equality verifies them and the oldest retains the legacy key. On first open the other rows get deterministic copy IDs and a snapshot of the shared preferences. The v3 backup preserves those IDs. Versions 1 and 2 remain supported.
@@ -138,7 +144,7 @@ The core intentionally still spans several responsibilities. Use function names 
 ## Data and event flow
 
 1. A direct file or library entry supplies score data; converter formats become MusicXML through `MidiImport`.
-2. `loadScoreIntoApp()` resets playback, keeps the original source, prepares current-source expression XML, loads OSMD, binds expression metadata synchronously to the new sheet, refreshes rendered geometry, and initializes hand assignment.
+2. `loadScoreIntoApp()` resets playback, keeps the original source, prepares current-source expression XML, selects the [Auto Beam fallback](RENDERING_AND_TRANSPOSE.md#auto-beam), loads OSMD, binds expression metadata synchronously to the new sheet, refreshes rendered geometry, and initializes hand assignment.
 3. Ordinary MXL rendering uses the original compressed source. Separate XML supports assignment/transposition and expression metadata. Expression boundaries use the current XML or direct extraction from the current MXL, never converter-normalized or pre-transpose original XML; see [source identities](SCORES_AND_STORAGE.md#import-paths-and-source-identity). No extracted XML replaces the ordinary MXL render payload.
 4. The OSMD 3.0.0 iterator supplies note events, measure visits and step tempos. Hand assignment resolves performance roles. The feedback engine builds expected-note groups and rendered-note anchors. The shared player range check accepts whole MIDI keys only. Fractional pitches stay engraved and have no grading, preview or LED target. Scheduled accompaniment can use any whole MIDI note from 0 through 127, independent of the selected keyboard size.
 5. MIDI and virtual-key input pass through `triggerVirtualKey()` into matching, scoring, audio routing, and visual/LED state. Each early reservation can credit one target. [Queued MIDI in Wait and Follow](PRACTICE_ENGINE.md#queued-midi-in-wait-and-follow) can trigger a due transition before matching the new attack.

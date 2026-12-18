@@ -66,7 +66,7 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 ### Display and practice controls
 
-**Display** groups the checkboxes for scrolling, measure highlighting, the keyboard and fullscreen playback. Expand **Layout & spacing** to change the notation layout or note spacing. Collapsed sections show their current choices.
+**Display** groups the checkboxes for scrolling, measure highlighting, the keyboard and fullscreen playback. Expand **Layout & spacing** to change the notation layout, note spacing or [Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam). The collapsed layout section summarizes the layout and spacing.
 
 Expand **Display → Visible tracks** for scores with multiple instruments. A two-staff piano stays together.
 

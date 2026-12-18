@@ -204,6 +204,7 @@ const TRAINER_MIDIIN_BOOST_STORAGE_KEY = 'pt_trainerMidiInBoost';
 const TRAINER_ZOOM_STORAGE_KEY = 'pt_trainerZoom';
 const NOTATION_LAYOUT_STORAGE_KEY = 'pt_notationLayout';
 const NOTE_SPACING_STORAGE_KEY = 'pt_noteSpacing';
+const AUTO_BEAM_STORAGE_KEY = 'pt_autoBeam';
 const PDF_ZOOM_STORAGE_KEY = 'pt_pdfZoom';
 const TRAINER_AUTOSCROLL_STORAGE_KEY = 'pt_autoScroll';
 const TRAINER_KEYBOARD_STORAGE_KEY = 'pt_virtualKeyboardVisible';
@@ -253,6 +254,7 @@ const DEFAULT_PREFERENCES = Object.freeze({
     playerPianoType: 88,
     pianoQuality: DEFAULT_PIANO_QUALITY,
     expressivePlaybackEnabled: true,
+    autoBeam: true,
     ledCount: 88,
     trainerPianoVolume: 80,
     trainerMidiOutVolume: 65,
@@ -349,6 +351,7 @@ const RESETTABLE_PREFERENCE_KEYS = [
     TRAINER_ZOOM_STORAGE_KEY,
     NOTATION_LAYOUT_STORAGE_KEY,
     NOTE_SPACING_STORAGE_KEY,
+    AUTO_BEAM_STORAGE_KEY,
     PDF_ZOOM_STORAGE_KEY,
     TRAINER_AUTOSCROLL_STORAGE_KEY,
     TRAINER_KEYBOARD_STORAGE_KEY,
@@ -532,7 +535,7 @@ function validateSettingsBackupPayload(payload) {
         'pt_midiOutHands', 'pt_midiOutOther', 'pt_midiOutInstrument', 'pt_midiOutVirtualKeyboard',
         'pt_inputVelocityEnabled', 'pt_liveLowLatencyMonitoringEnabled',
         'pt_expressivePlaybackEnabled',
-        'pt_autoScroll', 'pt_virtualKeyboardVisible', 'pt_fullscreenOnPlay', HIDE_TOOLBAR_STORAGE_KEY, 'pt_debugEnabled',
+        AUTO_BEAM_STORAGE_KEY, 'pt_autoScroll', 'pt_virtualKeyboardVisible', 'pt_fullscreenOnPlay', HIDE_TOOLBAR_STORAGE_KEY, 'pt_debugEnabled',
         PLAY_COUNT_IN_STORAGE_KEY, RESUME_COUNT_IN_STORAGE_KEY, LOOP_COUNT_IN_STORAGE_KEY,
         'pt_visualPulseEnabled', 'pt_metronomeMidiOutEnabled', 'pt_accentedDownbeatEnabled'
     ];

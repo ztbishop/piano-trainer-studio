@@ -86,6 +86,7 @@ function formatMusetteCredits(width) {
 }
 
 function engraveScore() {
+    const restoreCursor = syncAutoBeam();
     const width = document.getElementById('osmd-container')?.offsetWidth;
     formatMusetteCredits(width);
     // Keep playback-only jumps out of OSMD's barline and spacing calculations.
@@ -104,6 +105,7 @@ function engraveScore() {
     try {
         if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
         else osmd.render();
+        if (restoreCursor) osmd.cursor.show();
     } finally {
         for (const {back, marker} of jumps) if (!back.includes(marker)) back.unshift(marker);
         if (stop) osmd.cursor.iterator = live;
