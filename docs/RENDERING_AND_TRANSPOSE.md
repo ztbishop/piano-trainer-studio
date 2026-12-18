@@ -14,6 +14,10 @@ For the [PianoXML Musette](VENDOR_INVENTORY.md#starter-scores), OSMD 1.9.7 reads
 
 `clearFeedbackVisualStatePreserveScoring()` clears live beat marks on window resize and zoom, retaining the wrong-note review and accuracy. When the score reflows, source-backed review marks follow their original notes. Fallback marks use their recorded visit time and staff offset through the existing reflow path. Anchor refresh changes only `anchor`/`anchors` on existing targets, using their `sourceNotes`. `clearVisuals()` additionally discards the review, cancels tracked visual timers, clears holds/reservations, and updates hardware state.
 
+### Score titles
+
+After each engraving, `fitScoreTitle()` checks the rendered title against its SVG page. If either end would be clipped, it centers and uniformly scales the title within 95% of the page width. Titles that already fit keep their original size and position. The check uses the SVG viewBox so zoom and horizontally scrolling layouts retain their own page widths. The score data, staff positions and feedback anchors stay unchanged. [Browser checks](DEVELOPMENT.md#notation-layout-checks)
+
 ### Hidden rests in extended measures
 
 `createScoreRenderer` registers [preserveHiddenRestTiming](../js/score-rests.js) for initial loads, replacement scores and explicit transposition. OSMD receives the original MXL directly. Its `onXMLRead` hook sees XML after extraction and before the reader builds source columns. The adjustment stays in that copy. Source identity, the transposition source, companion PDF mappings, library data and backups retain the original score.

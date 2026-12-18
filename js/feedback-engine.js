@@ -85,6 +85,22 @@ function formatMusetteCredits(width) {
     rules.TitleBottomDistance = 1 + 2 * rules.SheetSubtitleHeight;
 }
 
+// OSMD centers long titles even when their ends fall outside the SVG.
+// Fit only the rendered title group, keeping its vertical center and the
+// original engraving. The viewBox already accounts for zoom and wide rows.
+function fitScoreTitle() {
+    const title = osmd.GraphicSheet?.Title?.SVGNode;
+    const page = title?.ownerSVGElement?.viewBox.baseVal;
+    if (!page?.width) return;
+    const box = title.getBBox();
+    if (!box.width || (box.x >= page.x && box.x + box.width <= page.x + page.width)) return;
+
+    const scale = Math.min(1, .95 * page.width / box.width);
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    title.setAttribute('transform',
+        `translate(${page.x + page.width / 2} ${y}) scale(${scale}) translate(${-x} ${-y})`);
+}
+
 function engraveScore() {
     const restoreCursor = syncAutoBeam();
     const width = document.getElementById('osmd-container')?.offsetWidth;
@@ -105,6 +121,7 @@ function engraveScore() {
     try {
         if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
         else osmd.render();
+        fitScoreTitle();
         if (restoreCursor) osmd.cursor.show();
     } finally {
         for (const {back, marker} of jumps) if (!back.includes(marker)) back.unshift(marker);

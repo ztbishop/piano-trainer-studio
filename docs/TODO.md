@@ -172,7 +172,8 @@ The following ideas are separate from the renderer upgrade.
 - [x] **Optional grace notes, trill alternations and digital measure shading.** [Chrome checks](DEVELOPMENT.md#optional-ornaments-and-measure-shading) cover all modes, the Wait transition and the separate notation and PDF controls.
 - [ ] Verify ornament timing with a physical MIDI keyboard, including fast trills and an adjacent chord sharing the upper pitch.
 - [ ] Review overlapping title credits above the first system in narrow digital views of *Clair de Lune*. Seen in Chrome at 390 px and in a split pane. The measure shading uses the existing measure bounds. No engraving changes were made.
-- [ ] Review title clipping in the [Wide measure study](../tests/fixtures/wide-measure.musicxml) at 320 px. Reproduced in Chrome on `fde0895` and with Auto Beam both on and off. The 326 px title exceeds the 285 px score width.
+- [x] Fit the [Wide measure study](../tests/fixtures/wide-measure.musicxml) title inside the 320 px phone layout. Verified [title fit and unchanged notation geometry](DEVELOPMENT.md#notation-layout-checks) in Chrome.
+- [ ] Review crowding in the first measure of [Wide measure study](../tests/fixtures/wide-measure.musicxml) at 320 px and 150% zoom in Auto-fit. The eighth notes overlap on `57dd791` and after the title fix.
 
 - [x] **Separate adjacent PDF results and align both guides on ties.** [Chrome comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties) confirmed that the old saved markers covered tie continuations without adding misses. Checked red and green results and improved fullscreen icon visibility.
 - [x] **Follow automatic PDF matches and tied notes with the vertical cursor.** [Chrome checks](DEVELOPMENT.md#automatic-vertical-pdf-cursor) cover saved and automatic positions, ties without new attacks, pauses and rests.

@@ -89,6 +89,32 @@ async function main() {
         await setZoom(100);
         assert.equal(await layout.inputValue(), 'auto-fit');
         assert.equal(await spacing.inputValue(), 'standard');
+
+        async function checkTitle() {
+            const title = await page.evaluate(() => {
+                const svg = GeometryEngine.getSvg();
+                const label = svg.querySelector('.osmd-title');
+                const box = label.getBoundingClientRect(), sheet = svg.getBoundingClientRect();
+                return {text:label.textContent, width:box.width, left:box.left - sheet.left, right:sheet.right - box.right};
+            });
+            assert.equal(title.text, 'Wide measure study');
+            assert(title.width > 0 && title.left >= 0 && title.right >= 0, JSON.stringify(title));
+            assert(Math.abs(title.left - title.right) < 2, 'Title stays centered');
+            return title.width;
+        }
+        const fullTitle = await checkTitle();
+        await page.setViewportSize({width:320, height:844});
+        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        const fitted = await checkTitle();
+        assert(fitted < fullTitle);
+        await page.evaluate(() => applyZoom(150));
+        assert(Math.abs(await checkTitle() - fitted) < 2, 'Zoomed title still fits the same page');
+        assert(Math.abs(await renderedScale() - 1.5) < .005, 'Fitting the title preserves notation zoom');
+        await page.evaluate(() => applyZoom(100));
+        await page.setViewportSize({width:1440, height:900});
+        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        assert.equal(await checkTitle(), fullTitle, 'Roomy layouts restore the original title size');
+
         const withBreaks = fixture.replace('<measure number="3">', '<measure number="3"><print new-system="yes"/>');
         await openScore(withBreaks, 'both-breaks.musicxml');
         if (!await layout.isVisible()) await openDisplay();
