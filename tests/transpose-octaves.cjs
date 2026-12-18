@@ -10,12 +10,19 @@ vm.runInContext(source.replace('window.TransposeEngine = {',
 function element(tagName, textContent = '') {
     return {
         tagName, textContent: String(textContent), children: [], ownerDocument: { createElement: element },
-        appendChild(child) { this.children.push(child); child.remove = () => { this.children.splice(this.children.indexOf(child), 1); }; },
+        hasAttributes() { return false; },
+        appendChild(child) { this.insertBefore(child, null); },
+        insertBefore(child, before) {
+            this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, child);
+            child.parentElement = this;
+            child.remove = () => { this.children.splice(this.children.indexOf(child), 1); };
+        },
         querySelector(selector) { return this.children.find(child => selector.split(',').map(s => s.trim()).includes(child.tagName)) || null; }
     };
 }
 function pitch(step, alter, octave) {
     const node = element('pitch');
+    element('note').appendChild(node);
     node.appendChild(element('step', step));
     if (alter !== null) node.appendChild(element('alter', alter));
     node.appendChild(element('octave', octave));
@@ -38,11 +45,31 @@ for (const bias of ['sharp', 'flat']) {
                     assert.equal(absolute(node), expected, `${step} alter ${alter}, octave ${octave}, shift ${delta}, ${bias}`);
                     assert.equal(node.children.filter(n => n.tagName === 'alter').length,
                         Number(node.querySelector('alter') !== null));
+                    assert.equal(node.children.at(-1).tagName, 'octave');
                     cases++;
                 }
             }
         }
     }
+}
+// Check written octaves on both sides of C, alternate signatures at the
+// same sounding pitch, and the fallback when a third sharp would be needed.
+for (const [step, alter, octave, delta, letters, result, mark] of [
+    ['B', 0, 4, 1, 0, ['B', 1, 4], 'sharp'],
+    ['C', 0, 4, -1, 0, ['C', -1, 4], 'flat'],
+    ['B', 1, 4, 0, 1, ['C', 0, 5], 'natural'],
+    ['C', -1, 4, 0, 6, ['B', 0, 3], 'natural'],
+    ['D', 1, 5, 4, 2, ['F', 2, 5], 'double-sharp'],
+    ['B', -2, 4, 12, 0, ['B', -2, 5], 'flat-flat'],
+    ['B', 2, 4, 1, 0, ['D', 0, 5], undefined]
+]) {
+    const node = pitch(step, alter, octave);
+    const accidental = element('accidental', ['flat-flat','flat','natural','sharp','double-sharp'][alter+2]);
+    node.parentElement.appendChild(accidental);
+    context.window.__test.rewritePitchNode(node, delta, 'sharp', letters);
+    assert.deepEqual([node.querySelector('step').textContent, Number(node.querySelector('alter')?.textContent || 0),
+        Number(node.querySelector('octave').textContent)], result);
+    assert.equal(node.parentElement.querySelector('accidental')?.textContent, mark);
 }
 for (const [step, alter, octave, delta, result] of [
     ['B', 1, 4, 1, ['C', 1, 5]], ['C', -1, 4, -1, ['A', 1, 3]],

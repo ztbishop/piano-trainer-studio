@@ -112,15 +112,16 @@ The engine:
 - Detects an initial key signature and offers grouped major/relative-minor signature presets.
 - For key mode, chooses the nearest semitone shift in the range -6 through +6; semitone mode uses the selected integer shift.
 - Iterates parts/measures and rewrites pitched note step/alter/octave and harmony root/bass.
-- Optionally rewrites key signatures and selects sharp/flat spelling tables. Notes are not re-engraved by custom code; OSMD renders the resulting XML.
+- Computes a letter shift from the source and destination signatures. Each step around the circle of fifths advances four letter names. This preserves the scale degree in major and minor, including a raised leading tone. **Update key signature** controls whether the new signature appears on the page.
+- Computes the sounding pitch from the original note, including its alteration. The destination letter determines the written octave and accidental, so B♯4 and C♭4 retain their correct pitches. Explicit MusicXML accidentals follow the new spelling. OSMD still handles implied signs and all engraving.
 
 Transforming pitch changes the score intentionally, but durations, ties, slurs, and beam layout are not intended transformation targets. Ordinary MXL rendering continues to use original compressed data; transposed output is explicit transformed MusicXML.
 
 ## Supported assumptions and open edges
 
 - The transformation implementation iterates part children that are measures. Recognizing a timewise root is not evidence of complete timewise transformation support.
-- Source detection and spelling use simplified key/pitch-class logic. Mid-score key changes, multiple staff-specific keys, explicit accidental elements, enharmonic spelling, instrument transposition, and microtonal alters need real-score fixtures before broad compatibility claims.
-- `rewritePitchNode()` calculates absolute pitch from octave, natural step and the unwrapped integer alter before deriving the new pitch class/octave. This preserves B-sharp/C-flat and double-accidental octave crossings. Harmony remains pitch-class-only; key/spelling selection is unchanged. The original octave-loss defect is fixed; see [validation](CHANGELOG.md#2026-10-20-enharmonic-transpose-octaves-no-application-release), `tests/transpose-octaves.cjs` and the [fixture instructions](../tests/fixtures/README.md). Integer parsing/microtonal limitations and the existing output-range behavior are unchanged.
+- An octave shift preserves spelling even without a written key. Other shifts without a readable signature, or intervals requiring more than a double accidental, use a simple sharp or flat equivalent. For those substitutions, OSMD infers changed plain accidentals. Styled or cautionary signs keep their attributes. Harmony roots and bass notes still use pitch-class spelling.
+- The engine uses the first key in each attributes block. Independent staff keys, complex key changes, transposing instruments and fractional alterations need separate coverage. Integer parsing and the existing output range are unchanged. See [spelling checks](DEVELOPMENT.md#transpose-spelling-checks) and [octave fixture](../tests/fixtures/README.md).
 - A transposed save stores the transformed score, not a persistent original/transform history. Reopening it establishes a new original source.
 - Assignment identity normally remains tied to the preserved canonical source during a transpose session. Verify hand roles when saving/reopening transformed scores.
 

@@ -415,6 +415,7 @@ Use a disposable Chrome profile with the local server, Chrome and Playwright. Se
 | [practice-history-browser.cjs](../tests/practice-history-browser.cjs) | Simulated Web MIDI, zero and partial grades, pause, single-measure and range selection from results, cursor and saved loop state, repeated loops in all modes, reload, clear confirmation, saved loop and results preservation, light and dark layouts from 320 to 1280 px. Set `PT_SCREENSHOTS` to an existing output directory for screenshots. |
 | [library-drawer-browser.cjs](../tests/library-drawer-browser.cjs) | Recent entries, hidden reads, responsive search and selection, choosing a PDF destination, cancellation, intervening edits and separate copies |
 | [transpose-reset-browser.cjs](../tests/transpose-reset-browser.cjs) | Bach Musette MXL with custom staff and voice roles and a test PDF, two shifts, save as a new score, reset and reopen with the same source bytes and mapping |
+| [transpose-spelling-browser.cjs](../tests/transpose-spelling-browser.cjs) | Written letters, VexFlow accidentals, sounding pitches and simulated Wait grading for [issue #11](#transpose-spelling-checks) |
 | [transport-recovery-browser.cjs](../tests/transport-recovery-browser.cjs) | Unloaded controls, draft loop edits, pausing on a partial final chord in each practice mode, wrapping once and replay after completion |
 | [live-input-browser.cjs](../tests/live-input-browser.cjs) | Delayed sound, overlapping contacts, simulated MIDI port and channel changes, monitoring and setup help |
 | [transport-guidance.cjs](../tests/transport-guidance.cjs) | In-memory timers, keyboard refreshes, MIDI lighting messages and WLED frame cleanup. Runs without a browser. |
@@ -1001,6 +1002,16 @@ Run `node tests/notation-layout-browser.cjs` with the app served locally, Chrome
 The same test measures the gap between rendered eighth notes for all three spacing presets at a fixed zoom and checks that the layout and spacing survive a reload. In Single line, eight events of an oversized bar keep the same horizontal position in Realtime, Wait for Me and Follow Me. The next clipped bar scrolls into view, the following visible bar holds still and a backward repeat returns to the opening bar. It also checks manual panning with Auto Scroll off, turning it back on and a one-bar transport loop after a manual pan.
 
 At 125% zoom, separate Chrome checks opened the bundled Prelude I MXL as a single system and displayed the last bar of a generated 96-measure, 41,725-pixel-wide score. The default-layout engraving diagnostic passed 173 checks. Physical MIDI input and iPad touch scrolling remain untested for these controls.
+
+## Transpose spelling checks
+
+Run `node tests/transpose-octaves.cjs` and, with the local server, Playwright and Chrome, `node tests/transpose-spelling-browser.cjs` and `node tests/transpose-reset-browser.cjs`. The spelling check compares the [demo scores](../assets/Starter_Scores.json) and [Accidentals and dots](diagnostics/fixtures/accidentals-and-dots.musicxml) with specific expected letters, printed signs and pitches. It also checks the raised seventh in G♯ minor with signature updates on and off.
+
+On December 17 the browser check reproduced E♮5 instead of E♭5 in Bach Musette measure 13 on `d141383`. After the [spelling fix](RENDERING_AND_TRANSPOSE.md#transposition-data-flow), Wait for Me and Follow Me accepted MIDI 75 and rejected 76 for that last right-hand note, both at +1 and with E♭ major selected. Muted Realtime scheduled 75 at +1. In F major the second right-hand note of measure 17 printed and graded as F♯5. A saved +1 copy retained the corrected pitches after reopening. With swapped hand assignments, two passes of a measure 13 loop each earned eight correct and zero wrong using simulated MIDI.
+
+The wider one-time Chrome 159 check applied all 14 other signatures and 24 nonzero slider values to each of the five demos, resetting after each score. Across 13,642 notes, mismatched spellings fell from 539 to zero, conflicting accidental elements from 204 to zero and pitch differences after OSMD import from 51 to zero. The final check also compared VexFlow letters and signs with the requested pitch. A separate engine sweep of eight-note major, natural minor and harmonic minor scales across 15 source signatures, 15 key choices and 25 semitone values found no spelling or pitch differences in 1,800 cases.
+
+In one local comparison at +1, alternating the previous and updated engines in Chrome, median Musette Apply time including reload was 89.8 and 89.2 ms respectively (20 runs each). Transforming only the XML for 20 copies of the measures, 4,860 notes, took 121.8 and 108.2 ms (20 runs each). These timings describe this computer. Physical MIDI and audible output still need device verification.
 
 ## Manual regression checklist
 

@@ -34,6 +34,8 @@
     ];
 
     const STEP_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    const STEPS = 'CDEFGAB';
+    const ACCIDENTALS = ['flat-flat', 'flat', 'natural', 'sharp', 'double-sharp'];
     const MAJOR_KEY_BY_FIFTHS = {
         '-7': { tonic: 11, label: 'Cb major', bias: 'flat' },
         '-6': { tonic: 6, label: 'Gb major', bias: 'flat' },
@@ -125,17 +127,14 @@
         return child;
     }
 
-    function setOrRemoveChildText(parent, name, value) {
-        const existing = Array.from(parent.children || []).find(node => node.tagName === name);
-        const numeric = Number(value || 0);
-        if (!Number.isFinite(numeric) || numeric === 0) {
+    function setAlter(parent, name, existing, value, before = null) {
+        if (value === 0) {
             if (existing) existing.remove();
-            return null;
+            return;
         }
         const child = existing || parent.ownerDocument.createElement(name);
-        child.textContent = String(numeric);
-        if (!existing) parent.appendChild(child);
-        return child;
+        if (child.textContent !== String(value)) child.textContent = String(value);
+        if (!existing) parent.insertBefore(child, before);
     }
 
     function pitchSemitone(step, alter) {
@@ -208,7 +207,7 @@
         return matches.slice().sort((a, b) => Math.abs(a.fifths) - Math.abs(b.fifths))[0];
     }
 
-    function rewritePitchNode(pitchNode, semitoneDelta, keyBias) {
+    function rewritePitchNode(pitchNode, semitoneDelta, keyBias, stepShift) {
         if (!pitchNode) return;
         const stepNode = pitchNode.querySelector('step');
         const octaveNode = pitchNode.querySelector('octave');
@@ -222,13 +221,34 @@
 
         // Keep B-sharp/C-flat octave crossings until absolute pitch is calculated.
         const absoluteSemitone = (octave * 12) + STEP_TO_SEMITONE[step] + Number(alter || 0) + Number(semitoneDelta || 0);
-        const nextPitchClass = mod(absoluteSemitone, 12);
-        const nextOctave = Math.floor(absoluteSemitone / 12);
-        const spelling = chooseSpellingForPitchClass(nextPitchClass, keyBias);
+        // Move the letter by the same interval as the tonic. The nearest octave
+        // of that letter handles B-sharp and C-flat on the written side too.
+        let nextStep, nextAlter;
+        if (stepShift != null) {
+            nextStep = STEPS[(STEPS.indexOf(step) + stepShift) % 7];
+            nextAlter = mod(absoluteSemitone - STEP_TO_SEMITONE[nextStep] + 6, 12) - 6;
+        }
+        // With no signature, or when the interval would need a triple
+        // accidental, prefer a simple equivalent of the exact same pitch.
+        const useFallback = nextStep == null || Math.abs(nextAlter) > 2;
+        if (useFallback) {
+            const spelling = chooseSpellingForPitchClass(absoluteSemitone, keyBias);
+            nextStep = spelling.step;
+            nextAlter = spelling.alter;
+        }
+        const nextOctave = (absoluteSemitone - STEP_TO_SEMITONE[nextStep] - nextAlter) / 12;
+        if (step !== nextStep) stepNode.textContent = nextStep;
+        setAlter(pitchNode, 'alter', alterNode, nextAlter, octaveNode);
+        if (octave !== nextOctave) octaveNode.textContent = String(nextOctave);
 
-        stepNode.textContent = spelling.step;
-        setOrRemoveChildText(pitchNode, 'alter', spelling.alter);
-        octaveNode.textContent = String(nextOctave);
+        // An explicit natural can override <alter> in OSMD. When falling
+        // back to another letter, let OSMD infer plain signs so a cancelled
+        // sharp doesn't force a redundant natural on an unrelated note.
+        if (nextAlter === alter) return;
+        const mark = pitchNode.parentElement.querySelector('accidental');
+        if (!mark) return;
+        if (useFallback && !mark.hasAttributes()) mark.remove();
+        else mark.textContent = ACCIDENTALS[nextAlter + 2];
     }
 
     function rewriteHarmonyNode(harmonyNode, semitoneDelta, keyBias) {
@@ -247,12 +267,11 @@
             const spelling = chooseSpellingForPitchClass(pitchClass, keyBias);
             stepNode.textContent = spelling.step;
             const alterTag = /root/i.test(stepNode.tagName) ? 'root-alter' : 'bass-alter';
-            setOrRemoveChildText(section, alterTag, spelling.alter);
+            setAlter(section, alterTag, alterNode, spelling.alter);
         });
     }
 
     function rewriteKeyNode(keyNode, semitoneDelta, options) {
-        if (!keyNode) return { bias: options.defaultBias || 'sharp', mode: 'major', fifths: 0 };
         const fifthsNode = keyNode.querySelector('fifths');
         const modeNode = keyNode.querySelector('mode');
         const fifths = Number.parseInt(fifthsNode?.textContent || '0', 10);
@@ -260,12 +279,14 @@
         const tonicInfo = tonicFromKeySignature(fifths, currentMode);
         const preferredBias = options.targetBias || tonicInfo?.bias || options.defaultBias || (fifths < 0 ? 'flat' : 'sharp');
         const transposed = chooseKeySignatureForTonic((tonicInfo?.tonic ?? 0) + Number(semitoneDelta || 0), currentMode, preferredBias);
-        if (transposed && fifthsNode) fifthsNode.textContent = String(transposed.fifths);
-        if (modeNode) modeNode.textContent = currentMode;
+        if (options.updateKeySignature && transposed && fifthsNode) {
+            fifthsNode.textContent = String(transposed.fifths);
+            if (modeNode) modeNode.textContent = currentMode;
+        }
         return {
             bias: transposed?.bias || preferredBias,
-            mode: currentMode,
-            fifths: transposed?.fifths ?? fifths
+            // One fifth advances four letter names, in major and minor alike.
+            stepShift: fifthsNode && tonicInfo && transposed ? mod(4 * (transposed.fifths - fifths), 7) : null
         };
     }
 
@@ -318,28 +339,26 @@
 
         parts.forEach(partNode => {
             let currentBias = defaultBias;
+            let stepShift = semitoneDelta % 12 === 0 ? 0 : null;
             Array.from(partNode.children || []).filter(node => node.tagName === 'measure').forEach(measureNode => {
                 Array.from(measureNode.children || []).forEach(child => {
                     if (child.tagName === 'attributes') {
                         const keyNode = child.querySelector('key');
                         if (keyNode) {
-                            if (updateKeySignature) {
-                                const rewritten = rewriteKeyNode(keyNode, semitoneDelta, {
-                                    targetBias: targetPreset?.bias || null,
-                                    targetMode: detectedKey.mode,
-                                    defaultBias
-                                });
-                                currentBias = rewritten.bias || currentBias;
-                            } else {
-                                const currentFifths = Number.parseInt(getFirstText(keyNode, 'fifths') || '0', 10);
-                                currentBias = currentFifths < 0 ? 'flat' : 'sharp';
-                            }
+                            const rewritten = rewriteKeyNode(keyNode, semitoneDelta, {
+                                targetBias: targetPreset?.bias || null,
+                                targetMode: detectedKey.mode,
+                                defaultBias,
+                                updateKeySignature
+                            });
+                            currentBias = rewritten.bias;
+                            stepShift = rewritten.stepShift;
                         }
                     }
 
                     if (child.tagName === 'note') {
-                        const pitchNode = Array.from(child.children || []).find(node => node.tagName === 'pitch');
-                        if (pitchNode) rewritePitchNode(pitchNode, semitoneDelta, currentBias);
+                        const pitchNode = child.querySelector('pitch');
+                        if (pitchNode) rewritePitchNode(pitchNode, semitoneDelta, currentBias, stepShift);
                     }
 
                     if (child.tagName === 'harmony') {

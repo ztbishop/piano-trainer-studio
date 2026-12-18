@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 17, 2026 — Transpose spelling and grading
+
+Transposed scales keep their letter names relative to the new key. Written accidentals follow the pitch, including double sharps and flats. In Bach’s Musette up one semitone, the last right-hand note in measure 13 now displays, plays and grades as E♭5. Reapply the shift from the original if a previously saved copy contains wrong signs. [Behavior](RENDERING_AND_TRANSPOSE.md#transposition-data-flow) · [Checks for issue #11](DEVELOPMENT.md#transpose-spelling-checks)
+
 ## December 16, 2026 — Settings backup range compatibility
 
 Older integer settings import at the nearest current limit. A 200% score zoom from v1.0.7 restores as 150% and the other preferences in the file still import. Malformed settings, including invalid loop bounds and MIDI note keys, still fail validation. [Import behavior](SCORES_AND_STORAGE.md#settings-backup-validation-and-compatibility) · [Regression checks](DEVELOPMENT.md#settings-backup-validation-checks)
