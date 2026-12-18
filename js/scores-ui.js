@@ -456,6 +456,7 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
 
     const info = document.createElement('div');
     info.className = 'scores-library-toolbar-info';
+    if (manageMode) info.setAttribute('role', 'status');
     toolbar.appendChild(info);
 
     const actions = document.createElement('div');
@@ -527,7 +528,7 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
             const selectedScores = (await ScoreLibrary.getScoreCatalog()).filter(score => selectedIds.includes(score.folderId));
             const confirmed = window.confirm(
                 `Delete ${selectedFolders.length} selected folder${selectedFolders.length === 1 ? '' : 's'}? ` +
-                `Any scores inside ${selectedFolders.length === 1 ? 'it will' : 'them will'} also be deleted.`
+                `This will also delete ${selectedScores.length} saved score${selectedScores.length === 1 ? '' : 's'} inside. This cannot be undone.`
             );
             if (!confirmed) return;
 
@@ -744,6 +745,7 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
 
     const info = document.createElement('div');
     info.className = 'scores-library-toolbar-info';
+    if (manageMode) info.setAttribute('role', 'status');
     toolbar.appendChild(info);
 
     const actions = document.createElement('div');
@@ -798,6 +800,10 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
         manageBtn.className = 'scores-toolbar-button';
         manageBtn.textContent = 'Manage scores';
         manageBtn.addEventListener('click', async () => {
+            if (!filteredScores.length) {
+                setLibraryStatus('No scores in this view. Check the search, choose another folder or import scores.');
+                return;
+            }
             setFolderLibraryManageMode(false);
             setScoreLibraryManageMode(true);
             await refreshScoresDrawer();

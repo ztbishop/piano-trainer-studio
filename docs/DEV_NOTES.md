@@ -2,6 +2,8 @@
 
 ## Scores drawer review · 2026-12-17
 
+Compared with Guitar Trainer in Chrome. Checked visible selection counts at desktop and phone widths. The drawer test covers empty views and cancelling folder deletion with two saved scores. Personal library acceptance remains pending.
+
 Reproduced hover masking the folder highlight, a disabled Manage folders control styled like an enabled button without custom folders, and bulk selection hiding row actions and the open-song badge after reopening. Long unbroken titles could also spill into the action button. The drawer now resets selection modes on entry, preserves an Active badge during selection, wraps long titles and explains how to start with New Folder. The exact cause in the owner’s browser remains unconfirmed.
 
 Chrome drawer tests covered desktop pointer selection, opening the saved edition, retaining its badge in management mode and recovering its action menu. The dark menu contrast check caught insufficient badge contrast and passed after the color adjustment. Paging, import, copy and direct Trainer File checks passed. Personal library verification is pending.

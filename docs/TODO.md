@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Library transfers · 2026-12-17
 
+- [x] Show score and folder selection totals, explain empty score views and count affected scores before bulk folder deletion. See [drawer checks](DEV_NOTES.md).
 - [x] Keep folder highlights visible under the pointer and show the active song during selection. Restore saved-song actions on reopening. Explain Manage folders when only system views exist. Checked in isolated Chrome.
 - [ ] Confirm these controls in the owner’s normal Piano Trainer library, especially the saved-song menu across folders.
 - [x] **Phase 1. Flexible exports.** Download Trainer File below the saved music download, Export beside score and folder selection actions, and one compatible JSON per selection. Include saved attachments, markings, loops and hand assignments. Keep personal history exclusive to full backups. Verify with the owner's own marked scores on another device.

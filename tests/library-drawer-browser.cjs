@@ -66,10 +66,13 @@ async function main() {
         const chosen = review.locator('.scores-folder-list-item.is-active',{hasText:'Scales'});
         await chosen.waitFor();
         assert(await chosen.evaluate(el=>el.matches(':hover') && getComputedStyle(el).backgroundImage!=='none'));
+        await control('Manage scores').click();
+        assert.match(await review.locator('#scores-status').textContent(),/No scores in this view/);
         await control('Manage folders').click();
         const folderRow=review.locator('.scores-split-folders .scores-manage-row-button');
         await folderRow.click();
         assert.equal(await folderRow.getAttribute('aria-pressed'),'true');
+        await review.getByText('1 selected',{exact:true}).waitFor();
         await control('Cancel').click();
         const longTitle='Practice'.repeat(20);
         await review.evaluate(async ({music,longTitle})=>{
@@ -88,7 +91,20 @@ async function main() {
         assert(await actions.evaluate(b=>b.parentElement.scrollWidth<=b.parentElement.clientWidth+1));
         await control('Manage scores').click();
         await control('Move').waitFor();
+        await control('Select All').click();
+        await review.getByText('2 selected',{exact:true}).waitFor();
         assert.equal(await badge.count(),1);
+        await control('Manage folders').click();
+        await control('Select All').click();
+        const warning = review.waitForEvent('dialog').then(async dialog=>{
+            const text = dialog.message();
+            await dialog.dismiss();
+            return text;
+        });
+        await control('Delete').click();
+        assert.match(await warning,/2 saved scores/);
+        await control('Cancel').click();
+        await control('Manage scores').click();
         await reopen();
         await actions.click();
         await control('Download Trainer File').waitFor();

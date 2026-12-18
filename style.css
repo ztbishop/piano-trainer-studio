@@ -4911,8 +4911,12 @@ input[type="range"] {
     gap: 8px !important;
 }
 
-.scores-split-scores .scores-library-toolbar-info {
-    display: none !important;
+.scores-library-toolbar.is-manage-mode .scores-library-toolbar-info {
+    display: block !important;
+    flex: 1 0 100%;
+    padding: 3px 6px;
+    box-sizing: border-box;
+    color: inherit;
 }
 
 .scores-split-scores .scores-toolbar-button {

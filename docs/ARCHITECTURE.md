@@ -10,6 +10,8 @@ A copy ID scopes the hand and loop keys to both the source fingerprint and the s
 
 ## Scores drawer state
 
+The management toolbar exposes the selection count as a live status. Bulk folder deletion counts affected scores from the full catalog before confirmation, independent of search or pagination.
+
 Opening Scores resets both bulk selection modes without changing the chosen folder. Folder and score selection are mutually exclusive. The active row uses the verified saved ID or an unambiguous original for directly opened music. Catalog candidates prioritize the requested edition before originals. The demo view compares the current filename and source data without modifying the cached demos.
 
 ## Direct Trainer File opening
