@@ -6074,3 +6074,27 @@ body.app-fullscreen-midiweb:has(#static-menu[hidden]) #score-stage {
 body.app-fullscreen-midiweb :is(#static-menu, #static-menu:has(#pdf-toggle:not([hidden]))) {
     padding-top: max(64px, env(safe-area-inset-top, 0px), env(fullscreen-inset-top, 0px));
 }
+
+/* Keep the selected library state visible while the pointer rests on it. */
+#scores-panel .scores-folder-list-item.is-active,
+#scores-panel .scores-manage-row-button.is-selected,
+#scores-panel .scores-item-button.is-loaded {
+    background: linear-gradient(180deg, #eef7ff, #e0effd);
+    border-color: #58aef6;
+}
+:root[data-appearance='dark'] #scores-panel button:is(.is-active,.is-selected,.is-loaded) {
+    background: #304e66 !important;
+    border-color: #8dccff !important;
+}
+#scores-panel .scores-item-content, #scores-panel .scores-folder-list-item {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+#scores-panel .scores-item-badge { display: inline-block; background: #d5eaff; color: #12446b; }
+:root[data-appearance='dark'] #scores-panel .scores-item-badge { background: #173650; color: #e4f4ff; }
+#scores-panel .scores-toolbar-button:disabled { opacity: .55; cursor: default; }
+#scores-panel .scores-toolbar-button:focus-visible,
+#scores-panel .scores-folder-list-item:focus-visible,
+#scores-panel .scores-item-button:focus-visible { outline: 2px solid #318ac9; outline-offset: 1px; }

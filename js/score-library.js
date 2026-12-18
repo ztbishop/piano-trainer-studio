@@ -75,7 +75,8 @@ const ScoreLibrary = {
     async matchCatalogEntry(rawData, entries, preferredId) {
         const key = this.sourceKey(rawData);
         const candidates = entries.filter(entry => entry.sourceKey === key);
-        if (preferredId) candidates.sort((a,b) => Number(b.id === preferredId) - Number(a.id === preferredId));
+        candidates.sort((a,b) => Number(b.id === preferredId) - Number(a.id === preferredId) ||
+            Number(!!a.copyId) - Number(!!b.copyId));
         for (const entry of candidates) {
             const saved = await this.getScoreById(entry.id);
             if (saved && this.sameScoreData(saved.rawData, rawData)) return saved;

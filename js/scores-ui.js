@@ -303,9 +303,12 @@ async function updateScoresActionButtonsState(scores = null, force = false) {
             rawData, scores || await ScoreLibrary.getScoreCatalog(), AppState.currentScoreLibraryId);
         const demo = rawData == null || match ? null : (await ScoreLibrary.getDemoScores().catch(() => [])).find(item => ScoreLibrary.sameScoreData(item.rawData, rawData));
         if (generation !== currentScoreStatusGeneration || rawData !== AppState.currentScoreData) return;
-        if (scores && match && match.id === AppState.currentScoreLibraryId) {
+        if (scores && match) {
             const row = scores.find(score => score.id === match.id);
-            if (row) row.isLoaded = true;
+            // A directly opened file has no saved ID. Only identify an unambiguous original.
+            if (row) row.isLoaded = match.id === AppState.currentScoreLibraryId ||
+                (!AppState.currentScoreLibraryId && !AppState.currentScoreCopyId && !match.copyId &&
+                 !scores.some(other=>other!==row && !other.copyId && other.sourceKey===row.sourceKey));
         }
         const updatePdf = match && window.CompanionPDF?.needsLibrarySave(match.id);
         if (copy) copy.hidden = !match;
@@ -475,8 +478,13 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
         manageBtn.type = 'button';
         manageBtn.className = 'scores-toolbar-button';
         manageBtn.textContent = 'Manage folders';
-        manageBtn.disabled = realFolders.length === 0;
         manageBtn.addEventListener('click', async () => {
+            if (!realFolders.length) {
+                setLibraryStatus('No custom folders yet. Choose New Folder to create one. All Scores, Unfiled and Demo Scores are built-in views.');
+                newFolderBtn.focus();
+                return;
+            }
+            setScoreLibraryManageMode(false);
             setFolderLibraryManageMode(true);
             await refreshScoresDrawer();
         });
@@ -790,6 +798,7 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
         manageBtn.className = 'scores-toolbar-button';
         manageBtn.textContent = 'Manage scores';
         manageBtn.addEventListener('click', async () => {
+            setFolderLibraryManageMode(false);
             setScoreLibraryManageMode(true);
             await refreshScoresDrawer();
         });
@@ -934,7 +943,7 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
         if (includeLoadedBadge) {
             const badge = document.createElement('div');
             badge.className = 'scores-item-badge';
-            badge.textContent = 'Loaded';
+            badge.textContent = 'Active';
             content.appendChild(badge);
         }
 
@@ -952,7 +961,7 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
         indicator.className = 'scores-select-indicator';
         indicator.textContent = selectedSet.has(score.id) ? '✓' : '';
         row.appendChild(indicator);
-        row.appendChild(buildRowContent());
+        row.appendChild(buildRowContent({includeLoadedBadge:score.isLoaded}));
 
         row.addEventListener('click', () => {
             const next = toggleScoreLibrarySelection(score.id);
@@ -968,7 +977,8 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = compact ? 'scores-item-button is-compact' : 'scores-item-button';
-    const isLoaded = !!score.isLoaded;
+    const isLoaded = score.isDemo ? !AppState.currentScoreLibraryId && !AppState.currentScoreCopyId &&
+        score.fileName===AppState.currentScoreFileName && ScoreLibrary.sameScoreData(score.rawData,AppState.currentScoreData) : !!score.isLoaded;
     if (isLoaded) {
         button.classList.add('is-loaded');
     }
@@ -1405,6 +1415,7 @@ async function createLibraryFolder() {
 
     try {
         const folder = await ScoreLibrary.createFolder(folderName);
+        setLibraryStatus('');
         setFolderLibraryManageMode(false);
         AppState.scoreLibrarySelectedFolderId = folder.id;
         AppState.scoreLibraryView = 'scores';

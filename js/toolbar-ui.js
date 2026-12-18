@@ -156,9 +156,10 @@ scoresPanel?.addEventListener('keydown', event => {
 });
 async function openScoresPanel(launcher, demos = false) {
     AppState.scoreLibraryView = demos ? 'scores' : 'folders';
+    // A fresh visit starts in browse mode, with individual actions available.
+    setFolderLibraryManageMode(false);
+    setScoreLibraryManageMode(false);
     if (demos) {
-        setFolderLibraryManageMode(false);
-        setScoreLibraryManageMode(false);
         AppState.scoreLibrarySelectedFolderId = '__demos__';
         AppState.scoreLibrarySearch = '';
     }

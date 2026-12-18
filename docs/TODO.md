@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Library transfers · 2026-12-17
 
+- [x] Keep folder highlights visible under the pointer and show the active song during selection. Restore saved-song actions on reopening. Explain Manage folders when only system views exist. Checked in isolated Chrome.
+- [ ] Confirm these controls in the owner’s normal Piano Trainer library, especially the saved-song menu across folders.
 - [x] **Phase 1. Flexible exports.** Download Trainer File below the saved music download, Export beside score and folder selection actions, and one compatible JSON per selection. Include saved attachments, markings, loops and hand assignments. Keep personal history exclusive to full backups. Verify with the owner's own marked scores on another device.
 - [x] **Phase 2. Import preview.** Accept multiple compatible JSON files together. Validate each, allow adding or removing files, explain invalid files and flag overlaps within and across files and the library before writing. Default to everything with optional searchable folder and song checkboxes. Preview totals, include dependencies and preserve locations of existing matches. Keep original folders by default, prefer the current folder for individual files and offer Unfiled, existing or new destinations. Allow advanced per-folder mapping and optional PDF/markings, loops, hands and history. Default history on only for a full personal restore.
 - [ ] Check Phase 2 with personal backups on a second device. Confirm selected PDF markings and hand assignments after reopening.

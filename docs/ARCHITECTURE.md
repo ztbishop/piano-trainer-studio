@@ -8,6 +8,10 @@ Use the [developer index](README.md) to route a task to focused subsystem docs. 
 
 A copy ID scopes the hand and loop keys to both the source fingerprint and the saved edition. PDF storage follows the same identity. A new copy gets fresh IDs and no inherited merge aliases. Normal open, recent open, live Save a copy, transpose and reset retain that binding. For old duplicate rows, the catalog narrows candidates, exact source equality verifies them and the oldest retains the legacy key. On first open the other rows get deterministic copy IDs and a snapshot of the shared preferences. The v3 backup preserves those IDs. Versions 1 and 2 remain supported.
 
+## Scores drawer state
+
+Opening Scores resets both bulk selection modes without changing the chosen folder. Folder and score selection are mutually exclusive. The active row uses the verified saved ID or an unambiguous original for directly opened music. Catalog candidates prioritize the requested edition before originals. The demo view compares the current filename and source data without modifying the cached demos.
+
 ## Direct Trainer File opening
 
 The Open File picker and empty-pane drops route JSON through openScoreSelection and the existing ScoresUI library preview. The merge transaction returns the actual allocated or matched ID for openLibraryScore, including when a source ID collides with different music. Only an explicit **Import and open** click on a validated single-song file requests opening. Skip, deselection, validation failures and collections suppress the action. The normal library restore entry point remains import-only.
