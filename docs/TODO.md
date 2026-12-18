@@ -276,7 +276,11 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 
 - [ ] **INV-005 — Physical smaller-keyboard acceptance.** All eight existing ranges now have isolated endpoint/input/LED tests; current-event expansion/shrink defects were reproduced and fixed. Compare a real smaller device's MIDI endpoints with the [documented ranges](MIDI_AUDIO_LED.md#virtual-input-and-playable-range). Physical smaller-keyboard/WLED acceptance remains unperformed; the owner's 88-key A–C instrument fits the full-range model. Endpoint learning/custom ranges remain optional pending a concrete mismatch, not a required new control.
 - [ ] **INV-006 — MIDI connection changes.** Simulated switches, disconnects, reconnects, overlapping pitches and release to the original output passed in [Chrome](../tests/live-input-browser.cjs). Repeat with hardware, including legitimate input near echoed output.
-- [ ] **INV-008 — Complex transposition.** Test timewise documents, multiple staff keys, explicit accidental elements and microtones. The enharmonic octave fix does not establish these cases.
+- [ ] **INV-008 — Complex transposition.** [Issue #11](https://github.com/ztbishop/piano-trainer-studio/issues/11) remains reproducible. Chrome checked all five [demos](../assets/Starter_Scores.json) with Update key signature on, 14 other signatures and 24 nonzero shifts per score.
+  - [ ] **Grading and playback.** In Bach Musette in D, choose E♭ major or +1. The last right-hand note of measure 13 retains a natural. Wait for Me and Follow Me rejected E♭5 (MIDI 75) and credited E♮5 (76) with simulated input. Realtime scheduled 76 at +1. Removing only that natural in a test copy restored 75. Recheck measures 13, 15 and 18.
+  - [ ] **Printed accidentals.** In the Musette, D → F major prints G♯5 for the second right-hand note of measure 17 while grading expects F♯5. In [Accidentals and dots](diagnostics/fixtures/accidentals-and-dots.musicxml), +12 prints D-double-sharp 6 and A-double-flat 5 in measure 2 instead of C-double-sharp 6 and B-double-flat 5.
+  - [ ] **Scale spelling.** In C Major Scale, +1 prints F♮ and C♮ on beat 3 of measures 1 and 2 instead of E♯ and B♯. Recheck both hands in C♯, F♯, G♭ and C♭ major.
+  - Timewise documents, multiple staff keys and microtones still need separate transposition tests.
 
 ### Acceptance of implemented changes
 
