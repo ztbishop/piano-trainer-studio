@@ -20,7 +20,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Implemented capabilities
 
-- [Lesson Bridge](SCORES_AND_STORAGE.md#lesson-bridge) opens a digital score and optional PDF automatically in the Piano Trainer tab when you click Send. Playback stays stopped and saving remains explicit. The separate extension remembers the destination.
+- [Lesson Bridge](SCORES_AND_STORAGE.md#lesson-bridge) opens a digital score and optional PDF automatically in the Piano Trainer tab when you click Send. Compatible senders can include [measure boxes and precise positions](LESSON_BRIDGE.md). Playback stays stopped and saving remains explicit. The separate extension remembers the destination.
 
 - **Scores → PDF → Add note positions…** becomes **Edit note positions…** after saving. All supported playable formats can try **Find notes automatically** in mapped measures. Review the draft before saving or choose **Place manually…**. **Beat markers & feedback** controls the visible performance history above the music. The precise cursor has its own switch. [Placement guide](COMPANION_PDF.md#place-notes-without-audiveris)
 

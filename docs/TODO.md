@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Lesson Bridge · 2026-12-17
 
+- [x] Receive optional [PDF positions](LESSON_BRIDGE.md) with both files. [Simulated Chrome sends](../tests/lesson-bridge-browser.cjs) covered fallback, manual edits and the 175-step Clair de Lune Wait run.
+- [ ] Once the separate sender supports the capability, check a real send to the updated tab and a legacy receiver with the [sender checklist](LESSON_BRIDGE.md#sender-handoff).
 - [x] [Open a digital score and optional PDF automatically](SCORES_AND_STORAGE.md#lesson-bridge) without a confirmation or setting. Verified in disposable Chrome with the unpacked extension.
 - [x] Check that Lesson Bridge loads after the trainer core on [all tested hosting paths](../tests/hosting-paths.cjs) and exactly once under a [nested URL in Chrome](../tests/startup-browser.cjs).
 - [ ] Confirm the saved URL and automatic import in the owner's regular Chrome profile. Hosted acceptance requires a separate deployment.

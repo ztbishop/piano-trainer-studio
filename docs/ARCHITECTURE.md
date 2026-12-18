@@ -6,7 +6,9 @@ Use the [developer index](README.md) to route a task to focused subsystem docs. 
 
 ## Lesson Bridge
 
-[lesson-bridge.js](../js/lesson-bridge.js) handles a same-origin, same-window capability request and a version 1 `pts-lesson` offer on the top-level page after startup. It accepts only the format, version and selected score or PDF file objects. Receipt means automatic import started. The app reports any later load failure through the normal score-file hint.
+[lesson-bridge.js](../js/lesson-bridge.js) handles a same-origin, same-window capability request and a version 1 `pts-lesson` offer on the top-level page after startup. The optional [PDF positions protocol](LESSON_BRIDGE.md) binds a map to both original files. Receipt means opening started. The app reports any later load failure through the normal score-file hint.
+
+After PDF.js opens the document, [pdf-lesson-positions.js](../js/pdf-lesson-positions.js) checks the entire map against the page count, written measures, attack keys, visit order and library geometry rules. It combines compatible positions with saved edits before the companion reader initializes. The existing PDF attachment owns the result. The receiver supplies no timing, hand, grading or playback data.
 
 Send calls `handleDirectScoreFileSelection` immediately. The existing score-open guard prevents overlapping imports. The companion controller exposes `attachFile` for the successful-open callback and for a PDF sent to the current score. No library write, playback or media synchronization is requested. See [the file workflow](SCORES_AND_STORAGE.md#lesson-bridge).
 

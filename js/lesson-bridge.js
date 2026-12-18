@@ -2,6 +2,7 @@
 // Guitar Trainer's media, timing and playback-specific lesson versions.
 (() => {
     if (window !== window.top || location.origin === 'null') return;
+    const capabilities = window.crypto?.subtle ? ['pdf-positions-v1'] : [];
     function onlyKeys(object, allowed) {
         return object && typeof object === 'object' && !Array.isArray(object) &&
             Object.keys(object).every(key => allowed.includes(key));
@@ -24,11 +25,25 @@
         return new File([bytes], fileName, pdf ? {type:'application/pdf'} : {});
     }
 
+    async function sha256(file) {
+        const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+        return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function matchingPositions(map, score, pdf) {
+        if (!score || !capabilities.length || map?.version !== 1 ||
+            !onlyKeys(map, ['version','scoreSha256','pdfSha256','measureCount','pageCount','boxes','mapping'])) return;
+        try {
+            // Bind to the original file bytes, before any score conversion or XML extraction.
+            if (map.scoreSha256 === await sha256(score) && map.pdfSha256 === await sha256(pdf)) return map;
+        } catch { /* Optional metadata cannot prevent an ordinary attachment. */ }
+    }
+
     function offer(payload) {
         if (activeScoreLoads || document.querySelector('dialog[open]')) {
             return 'Finish the current action in Piano Trainer and send again.';
         }
-        if (!onlyKeys(payload, ['format', 'version', 'score', 'pdf']) ||
+        if (!onlyKeys(payload, ['format', 'version', 'score', 'pdf', 'pdfPositions']) ||
             payload.format !== 'pts-lesson' || payload.version !== 1 || !(payload.score || payload.pdf)) throw Error();
         const score = 'score' in payload ? decodeFile(payload.score, false) : null;
         const pdf = 'pdf' in payload ? decodeFile(payload.pdf, true) : null;
@@ -39,7 +54,8 @@
         // Both paths acquire the existing score-open guard synchronously.
         // Acknowledge receipt without waiting for conversion or engraving.
         const attach = async () => {
-            if (!await CompanionPDF.attachFile(pdf)) {
+            const positions = await matchingPositions(payload.pdfPositions, score, pdf);
+            if (!await CompanionPDF.attachFile(pdf, positions)) {
                 showScoreFileHint('The score is open, but the PDF could not be attached. Check the file and try again.');
             }
         };
@@ -55,7 +71,7 @@
         const {type, id, payload} = event.data || {};
         if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(id)) return;
         if (type === 'pts-lesson-capabilities-request') {
-            window.postMessage({type:'pts-lesson-capabilities', id, version:1}, location.origin);
+            window.postMessage({type:'pts-lesson-capabilities', id, version:1, capabilities}, location.origin);
         } else if (type === 'pts-lesson-offer') {
             let message;
             try { message = offer(payload); }

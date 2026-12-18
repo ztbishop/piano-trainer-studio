@@ -696,6 +696,12 @@ Run `node tests/speed-trainer-browser.cjs` against the normal local app server w
 
 The test covers keyboard and pointer disclosure, desktop and phone layout, partial seeks, pause/resume, Reset, range edits, leaving Realtime, manual tempo, score load and the existing notation/PDF shading. Use `PT_TEST_ORIGIN` to select the local server and `PT_TEST_SCREENSHOTS` to save menu screenshots. The isolated Chrome run uses local Web Audio and no device permissions.
 
+## Lesson Bridge PDF positions
+
+See the [message contract and sender handoff](LESSON_BRIDGE.md). With the local server and Playwright, run `node tests/lesson-bridge-browser.cjs` and optionally pass the path to the private positioned Clair de Lune JSON as the first argument. Keep the export outside the repository. The test constructs offers from the original files and posts them to the running page. It checks legacy sends, invalid metadata, repeat visits, saved edits, stopped playback, an empty library until explicit save and reopening.
+
+On December 18, 2026, isolated Chrome received the two-page reference and reproduced all 26 measures in 9/8. Wait for Me showed 150 saved printed positions over 175 playable steps. Virtual input scored 545 correct and zero wrong. The simulated sender leaves real extension interoperability and physical device checks pending.
+
 ## Companion PDF checks
 
 ### Recovering generated practice scores

@@ -1,6 +1,7 @@
 // PDF reader and box editor adapted from Guitar Trainer Studio 1e68d3, 2026-11-24.
 // AGPL-3.0. See LICENSE and docs/COMPANION_PDF.md.
 import {sourceMeasureLabels, scoreVisits, visitIndex, mapVisitRange} from './pdf-visits.js';
+import {lessonPositions} from './pdf-lesson-positions.js';
 import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './pdf-box-review.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
 import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
@@ -144,7 +145,7 @@ function initPdfCompanion() {
   function createPracticeScore(original) {
     analysis.start(original, mxl => {
       hideToolbarPanels(true);
-      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', true));
+      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', {createdFromScan:true}));
     }, {createScore:true});
   }
   function offerPreparedPages(original) {
@@ -525,7 +526,7 @@ function initPdfCompanion() {
   function rememberBoxes() {
     editRevision++;
     updateMarkerControls();
-    if (key) appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource}));
+    if (key) appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource, hash:attachedHash}));
   }
   function saveBoxes() {
     rememberBoxes();
@@ -1077,7 +1078,7 @@ function initPdfCompanion() {
     attach.textContent = 'Attach PDF or images…';
     setEditing(false); updateAttachStatus(''); sync();
   }
-  async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf', createdFromScan = false) {
+  async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf', {createdFromScan, positions} = {}) {
     if (!osmd.Sheet || attach.disabled) return;
     const score = osmd.Sheet, version = ++generation;
     if (pdf) { endReview(); paintBoxes(); }
@@ -1111,6 +1112,9 @@ function initPdfCompanion() {
         try { saved = storageKey && JSON.parse(appLocalStorage.getItem(storageKey)); } catch { /* Open for manual marking. */ }
       }
       if (!LibraryPDF.validBoxes(saved?.boxes, loaded.numPages)) saved = null;
+      if (positions) {
+        saved = await lessonPositions(positions, score.SourceMeasures, traversal, loaded.numPages, source, hash, saved);
+      }
       const pages = [];
       for (let i = 1; i <= loaded.numPages; i++) {
         if (version !== generation) return;
@@ -1410,7 +1414,7 @@ function initPdfCompanion() {
   bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
   return {get splitReading() { return !!pdf && mode==='split' && !editing && !pagesRoot.inert; },
-    attachFile: selected => open(selected),
+    attachFile: (selected, positions) => open(selected, null, null, 'pdf', {positions}),
     position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
     refreshView,
     isScoreImage, offerImages: files => choosePages(files, offerPreparedPages),

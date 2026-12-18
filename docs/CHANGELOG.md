@@ -4,6 +4,10 @@
 
 In [Mark measures](COMPANION_PDF.md#after-saving-boxes), trim either end of a printed line or tap a shared divider to leave a gap between measures. Beat estimates follow the edited boxes. Score timing and measure numbers stay the same.
 
+## December 18, 2026 — Lesson Bridge PDF positions
+
+[Lesson Bridge](SCORES_AND_STORAGE.md#lesson-bridge) can now send measure boxes and precise note positions with a score and PDF. The receiver checks the files and positions, keeps manual corrections and falls back to normal PDF setup when needed. [Protocol and sender handoff](LESSON_BRIDGE.md)
+
 ## December 18, 2026 — Player guide and contextual help
 
 The [Five White Keys exercise](../README.md#built-in-pdf-tools) now pairs the demo with a downloadable page and shows how to check the cursor, fix two whole notes and save the result. Scores and Settings open the PDF and LED guides directly. Both Help entry points use the same short README exercise. [Guide and menu checks](DEVELOPMENT.md#player-guides-and-quick-start)
