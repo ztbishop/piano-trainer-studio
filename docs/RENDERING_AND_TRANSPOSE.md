@@ -16,7 +16,7 @@ For the [PianoXML Musette](VENDOR_INVENTORY.md#starter-scores), OSMD 1.9.7 reads
 
 ### Score titles
 
-After each engraving, `fitScoreTitle()` checks the rendered title against its SVG page. If either end would be clipped, it centers and uniformly scales the title within 95% of the page width. Titles that already fit keep their original size and position. The check uses the SVG viewBox so zoom and horizontally scrolling layouts retain their own page widths. The score data, staff positions and feedback anchors stay unchanged. [Browser checks](DEVELOPMENT.md#notation-layout-checks)
+After each engraving, `fitScoreTitle()` checks the rendered title against its SVG page. Auto-fit uses the original pane width even when a wide measure extends beyond it. If either end would be clipped, the title is centered and uniformly scaled within 95% of the available width. Titles that already fit keep their original size and position. The score data, staff positions and feedback anchors stay unchanged. [Browser checks](DEVELOPMENT.md#notation-layout-checks)
 
 ### Hidden rests in extended measures
 
@@ -56,7 +56,9 @@ OSMD 3 caches generated beams and spacing. On an effective switch, `syncAutoBeam
 
 Width-only pane changes reuse the current Single line SVG and anchors. The strip's engraving is independent of viewport width. The divider and window-resize paths record the new pane width and reveal the current measure through existing scrolling. Explicit zoom, spacing and score changes still re-engrave.
 
-For authored rows, `renderAuthoredSystems()` configures the bundled OSMD system builder during a single synchronous render. Each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. OSMD 3 caches `layoutContainerWidth` before the authored width is known. Update it together with the element width or the SVG clips long rows on narrow screens. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
+`renderWrappedScore()` configures the bundled OSMD system builder during a single synchronous render. For authored rows, each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. OSMD 3 caches `layoutContainerWidth` before the authored width is known. Update it together with the element width or the SVG clips long rows on narrow screens. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
+
+In Auto-fit, OSMD always admits the first measure on a row. When its instructions and notes need more room than the staff provides, `fitAutoSystems()` gives that single measure a minimum width using the builder’s fixed and variable widths. Compact spacing retains at least 90% of the Standard multiplier in this calculation. Side margins shrink first. If necessary, the SVG extends horizontally while other rows keep the original wrapping width. Auto Scroll follows the cursor across the measure and returns to the clefs on the next row. With Auto Scroll off, pan manually.
 
 - Geometry uses OSMD units converted at `unitsToPx: 10` and SVG coordinates, not raw screen pixels.
 - `clientPointToSvg()` converts through the SVG's viewBox and client rectangle. Click-to-measure and cursor comparisons must use that conversion.

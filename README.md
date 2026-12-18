@@ -136,7 +136,8 @@ Your music and settings live in **this browser on this device**. They can disapp
 - **Audio / Routing** controls browser sound and MIDI output separately. To hear your keyboard through the browser, enable **App Audio → Routing → MIDI In**. Turn it off if you hear each key twice. For an external instrument, select **Settings → MIDI Setup → MIDI Out** and check [audio and MIDI routing](docs/MIDI_AUDIO_LED.md#audio-and-midi-routing).
 - Under **Audio / Routing → Playback sound**, try **Expressive score playback** with the [Expressive Playback Demo](docs/MIDI_AUDIO_LED.md#expression-comparison-demo) in Realtime. Compare [Piano quality](docs/MIDI_AUDIO_LED.md#piano-quality) settings using measures 5–8. Use **Reset to Standard** if a larger piano slows down the tab.
 
-- **Display → Layout & spacing** offers Auto-fit, Book mode and Single line. **Auto Beam** groups short notes by beat if the score has no beams. It starts on. Turn it off to see the individual flags. Your choice is saved in this browser.
+- **Display → Layout & spacing** offers Auto-fit, Book mode and Single line. If a measure is wider than the Auto-fit pane, **Auto Scroll** follows the notes across it. Widen the notation pane or reduce zoom to see more of the measure at once.
+- **Auto Beam** groups short notes by beat if the score has no beams. It starts on. Turn it off to see the individual flags. Your choice is saved in this browser.
 - Use **Highlight current measure** to follow the cursor, or **Hide toolbar during playback** for more space. Tap the blue **Pause** beside fullscreen to restore the toolbar.
 - **Display → Key size** switches between **Fit all keys** and **Large keys**. Use the arrows to reach other octaves. Hide the keyboard with **×** and restore it with **Show keyboard**.
 - **Transpose** changes key or shifts by semitones. The original PDF is set aside until you choose **Reset transposition**. Save the shifted score separately.

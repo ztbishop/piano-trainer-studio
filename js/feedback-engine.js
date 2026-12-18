@@ -61,6 +61,11 @@ function refreshExpectedNoteAnchors() {
 function renderScoreAndRefreshGeometry(afterLayout) {
     if (!osmd || !osmd.IsReadyToRender || !osmd.IsReadyToRender()) return;
     refreshRenderedGeometry(engraveScore(), afterLayout);
+    // A zoom or resize can turn a visible note into an offscreen one.
+    // Practice reflow supplies its own cursor positioning via afterLayout.
+    if (!afterLayout && osmd.layoutContainerWidth > lastRenderedScoreWidth && !osmd.cursor?.Hidden) {
+        scrollNotationToCursor();
+    }
 }
 
 // In the PianoXML Musette, OSMD splits an italic phrase and its closing
@@ -88,17 +93,20 @@ function formatMusetteCredits(width) {
 // OSMD centers long titles even when their ends fall outside the SVG.
 // Fit only the rendered title group, keeping its vertical center and the
 // original engraving. The viewBox already accounts for zoom and wide rows.
-function fitScoreTitle() {
+function fitScoreTitle(width) {
     const title = osmd.GraphicSheet?.Title?.SVGNode;
     const page = title?.ownerSVGElement?.viewBox.baseVal;
     if (!page?.width) return;
+    // An oversized Auto-fit bar can extend beyond the original page.
+    const available = AppState.authoredSystemsActive || osmd.EngravingRules.RenderSingleHorizontalStaffline
+        ? page.width : Math.min(page.width, width / osmd.zoom);
     const box = title.getBBox();
-    if (!box.width || (box.x >= page.x && box.x + box.width <= page.x + page.width)) return;
+    if (!box.width || (box.x >= page.x && box.x + box.width <= page.x + available)) return;
 
-    const scale = Math.min(1, .95 * page.width / box.width);
+    const scale = Math.min(1, .95 * available / box.width);
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     title.setAttribute('transform',
-        `translate(${page.x + page.width / 2} ${y}) scale(${scale}) translate(${-x} ${-y})`);
+        `translate(${page.x + available / 2} ${y}) scale(${scale}) translate(${-x} ${-y})`);
 }
 
 function engraveScore() {
@@ -119,9 +127,9 @@ function engraveScore() {
     }
     for (const {back, marker} of jumps) if (back[0] === marker) back.shift();
     try {
-        if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
-        else osmd.render();
-        fitScoreTitle();
+        if (osmd.EngravingRules.RenderSingleHorizontalStaffline) osmd.render();
+        else renderWrappedScore(width);
+        fitScoreTitle(width);
         if (restoreCursor) osmd.cursor.show();
     } finally {
         for (const {back, marker} of jumps) if (!back.includes(marker)) back.unshift(marker);
@@ -958,9 +966,9 @@ function revealNotationRow(area, paneRect, cursorRect, measureIndex, force) {
     area.scrollTop += top - headroom;
 }
 
-// The cached box changes on a barline or re-engraving. Once positioned, even
-// an oversized measure stays put so the player can pan it manually.
-let lastSingleLineBox;
+// The cached box changes on a barline or re-engraving. Book mode and
+// Single line let the player pan within a measure once it is positioned.
+let lastScrollBox;
 function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex, force = false, explicitSeek = false) {
     const autoScrollCheckbox = document.getElementById('check-autoscroll');
     if (!explicitSeek && autoScrollCheckbox && !autoScrollCheckbox.checked) return;
@@ -970,13 +978,13 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
     if (musicArea.inert) return;
     if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) {
         const box = GeometryEngine.getMeasureBox(measureIndex);
-        if (!box || (!force && box === lastSingleLineBox)) return;
-        if (AppState.authoredSystemsActive && lastSingleLineBox && box.y !== lastSingleLineBox.y && !musicArea.inert) {
+        if (!box || (!force && box === lastScrollBox)) return;
+        if (AppState.authoredSystemsActive && lastScrollBox && box.y !== lastScrollBox.y && !musicArea.inert) {
             musicArea.scrollLeft = 0;
         }
         const frame = GeometryEngine.getSvg()?.getScreenCTM();
         if (!frame || !musicArea.clientWidth || musicArea.inert) return;
-        lastSingleLineBox = box;
+        lastScrollBox = box;
         const pane = musicArea.getBoundingClientRect();
         const left = frame.e + box.x * frame.a - pane.left - musicArea.clientLeft;
         const width = box.width * frame.a;
@@ -1000,6 +1008,13 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
             musicArea.scrollTop += top;
         }
         return;
+    }
+    // Auto-fit follows each note in a wide bar. Bring the clefs back into
+    // view at the next system even if its first note is already visible.
+    if (osmd.layoutContainerWidth > lastRenderedScoreWidth) {
+        const box = GeometryEngine.getMeasureBox(measureIndex);
+        if (box && (force || box.y !== lastScrollBox?.y)) musicArea.scrollLeft = 0;
+        lastScrollBox = box;
     }
     const cursorEl = osmd.cursor.cursorElement;
 

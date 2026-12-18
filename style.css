@@ -1407,7 +1407,8 @@ body.app-fullscreen-active .score-overlay-controls {
     pointer-events:none;
 }
 
-#music-area.measure-scroll #osmdCanvasPage1 {
+#music-area.measure-scroll #osmdCanvasPage1,
+#osmdCanvasPage1.wide-measure {
     width: max-content;
     min-width: 100%;
     background: var(--score-paper);

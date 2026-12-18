@@ -4185,12 +4185,54 @@ function setNotationLayout(value) {
     document.getElementById('music-area').classList.toggle('measure-scroll', singleLine);
 }
 
-function renderAuthoredSystems(width) {
+// OSMD admits the first bar on a line even if its clefs and signatures
+// alone exceed the available width. Keep the formatter's measured spacing
+// for a lone bar, allowing it to give up the optional per-measure padding.
+function fitAutoSystems(builder, width) {
+    const expanded = [];
+    const stretch = builder.stretchMusicSystem;
+    builder.stretchMusicSystem = function (last) {
+        const row = this.currentSystemParams;
+        if (row.systemMeasures.length !== 1) return stretch.call(this, last);
+        const system = row.currentSystem;
+        const staff = system.StaffLines[0].PositionAndShape;
+        const padding = this.rules.VoiceSpacingAddendVexflow;
+        const voices = Math.max(padding, row.currentSystemVarWidth - padding);
+        // Compact already reduces the measured voice width. Keep at least
+        // 90% of Standard here so flags and accidentals clear the last barline.
+        const minimum = row.currentSystemFixWidth + voices *
+            Math.max(1, .9 * standardVoiceSpacing / this.rules.VoiceSpacingMultiplierVexflow);
+        if (minimum <= staff.Size.width) return stretch.call(this, last);
+
+        // OSMD uses the first staff to scale all voices. Its last-line path
+        // finishes every staff at the new barline before VexFlow draws it.
+        staff.BorderRight = minimum;
+        stretch.call(this, true);
+        expanded.push(system);
+    };
+    const position = builder.calculateMusicSystemsRelativePositions;
+    builder.calculateMusicSystemsRelativePositions = function () {
+        position.call(this);
+        const unit = osmd.zoom * GeometryEngine.unitsToPx;
+        let pixels = width;
+        for (const system of expanded) {
+            const staff = system.StaffLines[0].PositionAndShape;
+            const end = staff.RelativePosition.x + staff.BorderRight;
+            // Use the side margins first, retaining room for the brace and
+            // closing barline. Only the SVG grows, so other rows still wrap.
+            const left = Math.max(2, (width / unit - end) / 2);
+            system.PositionAndShape.RelativePosition.x = left;
+            pixels = Math.max(pixels, Math.ceil((left + end + 1) * unit));
+        }
+        if (pixels > width) osmd.layoutContainerWidth = pixels;
+    };
+}
+
+function renderWrappedScore(width) {
     const rules = osmd.EngravingRules;
-    AppState.authoredSystemsActive = osmd.Sheet.SourceMeasures.some((bar, i) =>
+    AppState.authoredSystemsActive = rules.NewSystemAtXMLNewSystemAttribute && osmd.Sheet.SourceMeasures.some((bar, i) =>
         i > 0 && (bar.printNewSystemXml || bar.printNewPageXml));
     document.getElementById('music-area').classList.toggle('measure-scroll', AppState.authoredSystemsActive);
-    if (!AppState.authoredSystemsActive) return osmd.render();
 
     // OSMD creates a new builder inside each synchronous render. Configure only
     // this sheet's builder, before it formats notes and computes absolute positions.
@@ -4201,6 +4243,7 @@ function renderAuthoredSystems(width) {
     prototype.initialize = function (...args) {
         initialize.apply(this, args);
         if (this.rules !== rules) return;
+        if (!AppState.authoredSystemsActive) return fitAutoSystems(this, width);
         this.getFullPageSystemWidth = () => rules.SheetMaximumWidth / (osmd.zoom * GeometryEngine.unitsToPx);
         const stretch = this.stretchMusicSystem;
         this.stretchMusicSystem = function () {
@@ -4232,6 +4275,10 @@ function renderAuthoredSystems(width) {
     };
     try {
         osmd.render();
+        // Keep Auto-fit divider reflow and cursor following independent of
+        // the barline-based scrolling used by Book mode and Single line.
+        document.getElementById('osmdCanvasPage1')?.classList.toggle('wide-measure',
+            !AppState.authoredSystemsActive && osmd.layoutContainerWidth > width);
     } finally {
         container.style.width = originalWidth;
         prototype.initialize = initialize;
@@ -4288,7 +4335,8 @@ window.addEventListener('resize', () => {
                 if (osmd.EngravingRules.RenderSingleHorizontalStaffline) {
                     resizePracticeNotation(undefined, {widthOnly:true});
                     scrollNotationToCursor(undefined, true);
-                } else if (AppState.authoredSystemsActive || AppState.releasedIncorrectFeedback.length) reflowNotation();
+                } else if (AppState.authoredSystemsActive || AppState.currentExpectedContext ||
+                    AppState.releasedIncorrectFeedback.length) reflowNotation();
                 else renderScoreAndRefreshGeometry();
             }
         }
@@ -4324,7 +4372,8 @@ function applyZoom(val, { save = true } = {}) {
     if (osmd.IsReadyToRender()) {
         osmd.zoom = AppState.zoom;
         clearFeedbackVisualStatePreserveScoring();
-        if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive || AppState.releasedIncorrectFeedback.length) reflowNotation();
+        if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive ||
+            AppState.currentExpectedContext || AppState.releasedIncorrectFeedback.length) reflowNotation();
         else renderScoreAndRefreshGeometry();
     }
 }
