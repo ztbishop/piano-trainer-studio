@@ -1,8 +1,10 @@
 import {measureRows} from './pdf-row-repair.js';
 
-// A handle belongs to two touching boxes. Their outside edges stay pinned.
+const touching=.002;
+
+// A shared barline belongs to two touching boxes. Their outside edges stay pinned.
 export function sharedBarline(left,right) {
-  if(!right || left.page!==right.page || Math.abs(left.x+left.w-right.x)>.002) return null;
+  if(!right || left.page!==right.page || Math.abs(left.x+left.w-right.x)>touching) return null;
   const top=Math.max(left.y,right.y), bottom=Math.min(left.y+left.h,right.y+right.h);
   const end=Math.min(1,right.x+right.w);
   const min=Math.max(0,left.x)+.005, max=end-.005;
@@ -15,11 +17,12 @@ export function moveBarline(left,right,range,x) {
   return [{...left,w:edge-left.x},{...right,x:edge,w:range.end-edge}];
 }
 
-// Both kinds of handle preview while dragging and save once on release.
-function edgeHandle(sheet,label,vertical,range,value,preview,apply) {
+// Preview while dragging and save once on release.
+function edgeHandle(sheet,label,kind,range,value,preview,apply) {
+  const vertical=kind==='height';
   const handle=document.createElement('button');
   handle.type='button';
-  handle.className=vertical ? 'pdf-height-handle' : 'pdf-barline';
+  handle.className=kind==='barline' ? 'pdf-barline' : 'pdf-'+kind+'-handle';
   handle.setAttribute('role','slider');
   handle.setAttribute('aria-label',label);
   handle.setAttribute('aria-orientation',vertical ? 'vertical' : 'horizontal');
@@ -38,7 +41,7 @@ function edgeHandle(sheet,label,vertical,range,value,preview,apply) {
   function display(n) {
     const position=percent(n)+'%';
     // Leave enough of the grip inside the sheet even at the page boundary.
-    handle.style[axis]=vertical ? 'clamp(10px,'+position+',100% - 10px)' : position;
+    handle.style[axis]=kind==='barline' ? position : 'clamp(10px,'+position+',100% - 10px)';
     handle.setAttribute('aria-valuenow',percent(n));
     handle.setAttribute('aria-valuetext',percent(n)+'% '+(vertical?'from top':'from left'));
   }
@@ -80,23 +83,94 @@ function edgeHandle(sheet,label,vertical,range,value,preview,apply) {
   return handle;
 }
 
-export function barlineHandle(sheet,left,right,leftEl,rightEl,label,apply) {
-  const range=sharedBarline(left,right);
-  if(!range)return null;
-  const handle=edgeHandle(sheet,label,false,range,right.x,x=>{
-    const [a,b]=moveBarline(left,right,range,x);
-    leftEl.style.width=a.w*100+'%';
-    rightEl.style.left=b.x*100+'%';
-    rightEl.style.width=b.w*100+'%';
-  },x=>apply(...moveBarline(left,right,range,x)));
-  handle.style.top=range.y*100+'%';
+// An independent edge can face the page margin or its neighbor across a gap.
+function rowEdgeHandle(sheet,overlay,entry,edge,apply,gap) {
+  const {box,el,index,label,area}=entry;
+  const start=edge==='start';
+  const end=box.x+box.w;
+  const range=start
+    ? {min:Math.min(box.x,gap?.limit ?? area?.x ?? 0),max:Math.max(box.x,end-.005)}
+    : {min:Math.min(end,box.x+.005),max:Math.max(end,gap?.limit ?? (area ? area.x+area.w : 1))};
+  const resize=x=>start ? {...box,x,w:end-x} : {...box,w:x-box.x};
+  const handle=edgeHandle(sheet,'Move '+edge+' of measure '+label,edge,range,start ? box.x : end,x=>{
+    const next=resize(x);
+    el.style.left=next.x*100+'%';
+    el.style.width=next.w*100+'%';
+  },x=>{
+    // Snap closed inside the scanner's tolerance. The first arrow-key step
+    // away from a shared edge must clear that tolerance even at high zoom.
+    if (gap && Math.abs(x-gap.limit)<=touching) {
+      if (gap.open) x=gap.limit;
+      else x=start ? Math.min(range.max,gap.limit+touching+.00001)
+                   : Math.max(range.min,gap.limit-touching-.00001);
+    }
+    const focused=document.activeElement===handle;
+    apply([{...entry,box:resize(x)}]);
+    if (focused) {
+      const replacement=overlay.querySelector('[data-row-edge="'+handle.dataset.rowEdge+'"]') ??
+        (gap && overlay.querySelector('[data-boundary="'+gap.index+'"]'));
+      replacement?.focus({preventScroll:true});
+    }
+  });
+  handle.dataset.rowEdge=index+'-'+edge;
+  if (gap) handle.dataset.gapEdge=edge;
+  handle.style.top=(box.y+box.h/2)*100+'%';
   return handle;
 }
 
-// Only the dragged edge is aligned across a row. Each opposite edge stays
-// at its own printed position, even when neighboring boxes differ in height.
-export function heightHandles(sheet,overlay,entries,wholeRow,apply) {
-  const groups=wholeRow ? measureRows(entries) : entries.map(entry=>[entry]);
+function boundaryHandles(sheet,overlay,left,right,apply) {
+  const a=left.box,b=right.box;
+  const range=sharedBarline(a,b);
+  const open=b.x-(a.x+a.w)>touching;
+  function separate(shared) {
+    const end=rowEdgeHandle(sheet,overlay,left,'end',apply,{index:right.index,limit:b.x,open});
+    const start=rowEdgeHandle(sheet,overlay,right,'start',apply,{index:right.index,limit:a.x+a.w,open});
+    if (!shared) { overlay.append(end,start); return; }
+    // Separating the grips is a preview. Only moving an edge changes a box.
+    end.onclick=start.onclick=()=>{
+      end.replaceWith(shared);
+      start.remove();
+      shared.focus({preventScroll:true});
+    };
+    shared.replaceWith(end,start);
+    end.focus({preventScroll:true});
+  }
+  if (open) { separate(); return; }
+  if (!range) return;
+  const handle=edgeHandle(sheet,'Move barline before measure '+right.label,'barline',range,b.x,x=>{
+    const [first,second]=moveBarline(a,b,range,x);
+    left.el.style.width=first.w*100+'%';
+    right.el.style.left=second.x*100+'%';
+    right.el.style.width=second.w*100+'%';
+  },x=>{
+    const focused=document.activeElement===handle;
+    const [first,second]=moveBarline(a,b,range,x);
+    apply([{...left,box:first},{...right,box:second}]);
+    if (focused) overlay.querySelector('[data-boundary="'+right.index+'"]')?.focus({preventScroll:true});
+  });
+  handle.dataset.boundary=right.index;
+  handle.style.top=range.y*100+'%';
+  handle.title+=' · Tap or press Enter to open a gap';
+  handle.setAttribute('aria-description','Press Enter to adjust the two edges separately.');
+  handle.onclick=()=>separate(handle);
+  overlay.append(handle);
+}
+
+export function boxHandles(sheet,overlay,entries,{wholeRow,draft},apply) {
+  const rows=measureRows([...entries]);
+  for (const row of rows) {
+    overlay.append(rowEdgeHandle(sheet,overlay,row[0],'start',apply));
+    for (let i=1;i<row.length;i++) {
+      const left=row[i-1],right=row[i];
+      if (draft ? right.index===left.index+1 : Number(right.number)===Number(left.number)+1)
+        boundaryHandles(sheet,overlay,left,right,apply);
+    }
+    overlay.append(rowEdgeHandle(sheet,overlay,row.at(-1),'end',apply));
+  }
+
+  // Only the dragged edge is aligned across a row. Each opposite edge stays
+  // at its own printed position, even when neighboring boxes differ in height.
+  const groups=wholeRow ? rows : entries.map(entry=>[entry]);
   for (const group of groups) {
     const middle=group[Math.floor(group.length/2)];
     const name=wholeRow ? 'row starting at measure '+group[0].label : 'measure '+middle.label;
@@ -113,7 +187,7 @@ export function heightHandles(sheet,overlay,entries,wholeRow,apply) {
         return fromTop ? {...box,y,h:box.y+box.h-y} : {...box,h:y-box.y};
       };
       const label='Move '+edge+' of '+name;
-      const handle=edgeHandle(sheet,label,true,range,value,y=>{
+      const handle=edgeHandle(sheet,label,'height',range,value,y=>{
         for (const {box,el} of group) {
           const next=resized(box,y);
           el.style.top=next.y*100+'%';

@@ -66,6 +66,8 @@ Choose **Show issue** if offered to jump to a likely mismatch. In a whole-score 
 
 | What you see | What to do |
 | --- | --- |
+| Extra printing at either end of a line | Choose **Draw or redraw**. Drag the outer **↔** handle toward the music. Keep the first and last notes or rests inside. |
+| A key change or other marking between two measures | In **Draw or redraw**, tap their shared **↔** and drag the arrows apart to [leave a gap](#after-saving-boxes). |
 | Two boxes for one measure | Choose **Join with next** and click the box to the left of the extra divider. |
 | One box spanning two measures | Choose **Split at click** and click the missing barline. |
 | A missing or misplaced box | Choose **Draw or redraw**. Drag from blank space to add a box or start inside a box to replace it. |
@@ -75,7 +77,14 @@ For a whole score, choose **Review whole score**. Later pages renumber automatic
 
 ### After saving boxes
 
-Reopen **Mark measures**. Drag a blue **↔** divider between neighboring measures or focus it and use the arrow keys. Drag a **↕** handle to include a missing staff or use **↑** and **↓**. **Height → Whole row** adjusts all the boxes on that line. Choose **Measure** for one box. These changes save when you release the handle.
+Reopen **Mark measures**. You can correct the whole-score scan without selecting areas or scanning again.
+
+- **Trim a line.** Drag the first box’s left **↔** past the clef and signatures. Drag the last box’s right **↔** back to the final barline. Keep every note and rest inside the boxes.
+- **Move a barline.** Drag the **↔** between two measures. Both boxes follow it.
+- **Leave a gap.** Tap the shared **↔** once, then drag **←** or **→** away from the printed change. Move either edge back until the boxes touch to close the gap. Both measures keep their numbers. With a keyboard, focus **↔**, press **Enter**, then use **Tab** to switch edges and the arrow keys to move them.
+- **Adjust height.** Drag a **↕** handle to include a missing staff or use **↑** and **↓**. **Height → Whole row** adjusts all boxes on that line. Choose **Measure** for one box.
+
+Edits to saved boxes take effect on release. The digital score supplies the timing. If a change sits **inside** a single measure, [adjust the note positions](#correct-a-missing-or-misplaced-note) to guide the cursor around it.
 
 If you need to add or remove a divider, choose **Repair a row** and select the line. Use **Split at click** or **Join with next**. Check **First measure** and the preview before choosing **Save row repair**. Consecutive boxes can renumber across page breaks until a gap absorbs the change. Choose **Done marking**.
 

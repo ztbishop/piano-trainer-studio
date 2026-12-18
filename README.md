@@ -81,6 +81,7 @@ Mark measures and follow the beat on your printed music right in the browser. Th
 1. Open **Scores → Demo Scores → Five White Keys**. Download the [matching one-page PDF](docs/examples/five-white-keys.pdf). On GitHub, choose **Download raw file** if a preview opens.
 2. Choose **Scores → PDF → Attach PDF or images…** and select the download. In **Mark measures**, choose **Find boxes in score**. Check for boxes **1–4** on the first line and **5–8** on the second. Choose **Use score boxes** to accept them.
    - To mark by hand instead, drag a box from barline to barline around each measure, check the numbers and choose **Done marking**. This demo has one staff. For a grand staff, include **both staves in one box** even if one hand rests.
+   - In **Scores → PDF → Mark measures**, drag **↔** at either end of a line to leave out signatures or extra markings. To [leave a gap between measures](docs/COMPANION_PDF.md#after-saving-boxes), tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
 3. Choose **View → PDF** to read the page alone or **Side by side** to compare it with the score. Under **Scores → PDF → Practice markers**, turn on **Measure box**, **Beat markers & feedback** and **Precise note cursor**.
 4. Choose **Practice → Wait for Me**. Click the first printed measure, press **Play** and wait for the count-in. Play **middle C, D, E** on the screen.
 

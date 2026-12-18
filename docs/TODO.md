@@ -31,6 +31,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 - [x] Add [Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) for scores without written beams. Verified the switch, saved setting, grouping, cursor and simulated practice in Chrome. [Checks](DEVELOPMENT.md#notation-layout-checks)
 - [ ] Check reading comfort on the usual practice display with Auto Beam on and off, especially in irregular meters.
 
+- [x] [Trim either end of each PDF line and leave gaps between measures](COMPANION_PDF.md#after-saving-boxes). The [editor check](../tests/split-navigation-browser.cjs) verified draft cancellation, gap opening and closing, a reviewed note and library reopen in Chrome.
+
 - [x] Adjust a PDF measure or row vertically while preserving barlines. The [editor check](../tests/split-navigation-browser.cjs) covers keyboard and mouse edits at phone width. Physical touchscreen use remains unverified.
 
 - [x] Repair a saved PDF row and preview later numbering across page breaks. Check interrupted TAB lines at both staff margins. The split navigation regression covers row edits, cancellation, numbering bounds and saved note positions.

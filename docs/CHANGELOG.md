@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 18, 2026 — PDF line edges and gaps
+
+In [Mark measures](COMPANION_PDF.md#after-saving-boxes), trim either end of a printed line or tap a shared divider to leave a gap between measures. Beat estimates follow the edited boxes. Score timing and measure numbers stay the same.
+
 ## December 18, 2026 — Player guide and contextual help
 
 The [Five White Keys exercise](../README.md#built-in-pdf-tools) now pairs the demo with a downloadable page and shows how to check the cursor, fix two whole notes and save the result. Scores and Settings open the PDF and LED guides directly. Both Help entry points use the same short README exercise. [Guide and menu checks](DEVELOPMENT.md#player-guides-and-quick-start)

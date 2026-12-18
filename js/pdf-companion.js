@@ -4,7 +4,7 @@ import {sourceMeasureLabels, scoreVisits, visitIndex, mapVisitRange} from './pdf
 import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './pdf-box-review.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
 import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
-import {barlineHandle,heightHandles} from './pdf-barline-controls.js';
+import {boxHandles} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
@@ -576,7 +576,6 @@ function initPdfCompanion() {
     const entries = proposals ? proposals.map((box,i)=>[first+i,box]) : Object.entries(boxes);
     const visible=[];
     const adjustable=!selection && (!proposals || action.value==='draw');
-    let previous=null;
     for (const [i,[number, box]] of entries.entries()) {
       if (box?.page !== page) continue;
       const active = Number(number) === selected;
@@ -585,38 +584,20 @@ function initPdfCompanion() {
       el.textContent = label;
       overlay.append(el);
       const group = groups?.find(g => g.boxes.includes(box));
-      if (adjustable) visible.push({index:i,number,box,el,label,group});
-      if(adjustable && previous && group === previous.group &&
-          (proposals || Number(number)===Number(previous.number)+1)) {
-        const left=previous;
-        const handle=barlineHandle(sheet,left.box,box,left.el,el,'Move barline before measure '+label,(a,b)=>{
-          a.automatic = b.automatic = false;
-          if(proposals) {
-            proposals[i-1]=a;proposals[i]=b;
-            if (group) group.boxes.splice(group.boxes.indexOf(left.box),2,a,b);
-          } else {
-            boxes[left.number] = resizeHighlightBox(boxes[left.number],a);
-            boxes[number] = resizeHighlightBox(boxes[number],b);
-            saveBoxes();
-          }
-          // Refresh the limits of the handles on either side of this pair.
-          const refocus=document.activeElement===handle;
-          if (scoreReview) describeReview(); else paintBoxes();
-          if(refocus)overlay.querySelector('[data-boundary="'+i+'"]')?.focus({preventScroll:true});
-        });
-        if(handle){handle.dataset.boundary=i;overlay.append(handle);}
-      }
-      previous={number,box,el,group};
+      if (adjustable) visible.push({index:i,number,box,el,label,group,area:group?.area});
     }
     if (visible.length) {
       heightScope.closest('label').hidden=false;
-      heightHandles(sheet,overlay,visible,heightScope.value==='row',changes=>{
+      boxHandles(sheet,overlay,visible,{wholeRow:heightScope.value==='row',draft:!!proposals},changes=>{
         for (const {index,number,box,group} of changes) {
           box.automatic=false;
           if (proposals) {
             if (group) group.boxes[group.boxes.indexOf(proposals[index])]=box;
             proposals[index]=box;
-          } else boxes[number]=box;
+          } else {
+            const previous=boxes[number];
+            boxes[number]=box.x!==previous.x || box.w!==previous.w ? resizeHighlightBox(previous,box) : box;
+          }
         }
         if (proposals) describeReview();
         else { saveBoxes(); paintBoxes(); }
@@ -750,7 +731,7 @@ function initPdfCompanion() {
   }
   function describeReview() {
     reviewControls();
-    const instructions={draw:'Drag a blue divider to adjust two neighboring boxes. Drag in blank space to add a box or inside a box to redraw it.',
+    const instructions={draw:'Drag ↔ to move an edge. Tap a shared ↔ for a gap. Drag in blank space to add a box or inside one to redraw it.',
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
     if (repairRow) {
       const plan=repairPlan();
@@ -1015,7 +996,7 @@ function initPdfCompanion() {
       reader.populate(boxes,boxElement,noteAnchors);
     }
     sheet.classList.toggle('mapping', editing);
-    message(editing ? 'Find or draw boxes. Drag ↔ to move a barline or ↕ to resize a measure. Choose Whole row to adjust the entire row.' : '');
+    message(editing ? 'Drag ↔ to move an edge or ↕ for height. Tap a shared ↔, then drag the arrows apart for a gap or together to close it.' : '');
     paintBoxes();
   }
   function finishMarking() {
