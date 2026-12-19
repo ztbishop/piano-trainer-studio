@@ -31,9 +31,16 @@ async function checkCompactMenus(browser, errors) {
     await el('enable-staff-rh').uncheck();
     await el('mode-follow').check();
     await checkPlaybackRow();
+    assert.match(await el('practice-wait-note').innerText(), /Left hand/);
     await el('practice-lh').check();
+    assert.match(await el('practice-wait-note').innerText(), /Nothing/, 'Both hands leave nothing to play without an accompaniment role');
+    await el('practice-rh').uncheck();
     assert.match(await el('practice-wait-note').innerText(), /Right hand/);
+    await el('practice-lh').click();
+    assert(await el('practice-lh').isChecked(), 'Follow Me keeps at least one practiced hand');
     await el('practice-rh').check();
+    assert.match(await el('practice-wait-note').innerText(), /Nothing/);
+    await el('practice-lh').uncheck();
     assert.match(await el('practice-wait-note').innerText(), /Left hand/);
     await el('mode-wait').check();
     await checkPlaybackRow();

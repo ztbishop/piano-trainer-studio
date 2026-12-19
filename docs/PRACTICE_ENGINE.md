@@ -58,7 +58,7 @@ The transport counts a pass after grading the outgoing loop's final group. The n
 | --- | --- | --- |
 | Realtime | Advances continuously against an accumulated audio-clock anchor; no wait for correctness | Practice and score-playback hands independently selectable |
 | Wait for Me | Blocks on unsatisfied required notes; satisfied groups and groups with no required notes continue through a short callback | Practice hands selectable; score-playback hands disabled/default off |
-| Follow Me | Waits for correct input while adapting progression delays to player timing | Exactly one practice hand; playback automatically uses the opposite hand |
+| Follow Me | Waits for correct input while adapting progression delays to player timing | One or both hands practiced (at least one); playback automatically uses any hand that is not practiced, and with both practiced only an accompaniment role plays |
 
 `getCurrentModeSettings()` and `syncActiveHandStateFromMode()` separate per-mode hand choices from output-routing flags. Choices in `modeSettings` live in memory; they are not restored from the legacy `pt_practiceLeft/Right` and `pt_audioLeft/Right` keys. The mode itself and audio/MIDI routing flags are persisted. Do not promise that all hand toggles survive reload.
 

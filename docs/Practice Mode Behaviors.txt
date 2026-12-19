@@ -6,7 +6,7 @@ as historical context; "Current" refers to the time those notes were written.
 
 Follow Me Mode – Behavior (Current)
 Hybrid mode: waits for correct input but stays loosely aligned to tempo
-Designed primarily for one-hand practice with other-hand playback
+Designed primarily for one-hand practice with other-hand playback; both hands can also be practiced, and then only an accompaniment role plays
 Cursor advances when:
 current practiced-hand notes are satisfied, and
 remaining beat time (with small minimum delay) allows progression

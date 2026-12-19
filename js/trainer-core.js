@@ -55,15 +55,16 @@ function cloneModeRoutingState(state, fallback) {
 }
 
 function normalizeFollowModeSettings() {
+    // Practice the left hand, the right hand or both. Score playback covers the hand(s)
+    // that are not practiced, so with both practiced only the accompaniment role plays.
+    // At least one hand stays selected; the right hand is the fallback.
     const follow = AppState.modeSettings.follow;
     const left = !!follow.practice.left;
-    const right = !!follow.practice.right;
-    const useLeft = left && !right;
-    const useRight = !useLeft;
-    follow.practice.left = useLeft;
-    follow.practice.right = useRight;
-    follow.playback.left = !useLeft;
-    follow.playback.right = useLeft;
+    const right = !!follow.practice.right || !left;
+    follow.practice.left = left;
+    follow.practice.right = right;
+    follow.playback.left = !left;
+    follow.playback.right = !right;
 }
 
 function getCurrentModeSettings() {
@@ -90,13 +91,11 @@ function syncActiveHandStateFromMode() {
     window.InstrumentVisibility?.sync();
 }
 
-function setFollowPracticeHand(hand) {
+function setFollowPracticeHands(left, right) {
     const follow = AppState.modeSettings.follow;
-    const useLeft = hand === 'left';
-    follow.practice.left = useLeft;
-    follow.practice.right = !useLeft;
-    follow.playback.left = !useLeft;
-    follow.playback.right = useLeft;
+    follow.practice.left = !!left;
+    follow.practice.right = !!right;
+    normalizeFollowModeSettings();
     if (AppState.mode === 'follow') syncActiveHandStateFromMode();
 }
 
@@ -3522,7 +3521,18 @@ function applyModeSettings() {
 
     let modeNote = '';
     if (isWait) modeNote = 'Score playback off';
-    else if (isFollow) modeNote = AppState.playback.left ? 'Left hand automatically' : 'Right hand automatically';
+    else if (isFollow) {
+        if (AppState.playback.left) modeNote = 'Left hand automatically';
+        else if (AppState.playback.right) modeNote = 'Right hand automatically';
+        else {
+            // Both hands practiced: only an accompaniment role can still play.
+            const assignment = HandAssignment.snapshot()?.state;
+            const hasAccompaniment = !!assignment && HandAssignment.playAccompaniment() &&
+                (Object.values(assignment.staff || {}).includes('accompaniment') ||
+                (assignment.mode === 'voice' && Object.values(assignment.voice || {}).includes('accompaniment')));
+            modeNote = hasAccompaniment ? 'Accompaniment only' : 'Nothing';
+        }
+    }
     waitNoteRow?.classList.toggle('is-hidden', !modeNote);
     waitNoteRow?.classList.toggle('is-disabled-context', playbackDisabled && !!modeNote);
     if (waitNote) {
@@ -4718,11 +4728,13 @@ if (expressivePlaybackCheckbox) {
 
 document.getElementById('practice-lh').addEventListener('change', (e) => {
     if (AppState.mode === 'follow') {
-        if (!e.target.checked) {
+        const left = document.getElementById('practice-lh').checked;
+        const right = document.getElementById('practice-rh').checked;
+        if (!left && !right) {
             e.target.checked = true;
             return;
         }
-        setFollowPracticeHand('left');
+        setFollowPracticeHands(left, right);
         applyModeSettings();
         return;
     }
@@ -4732,11 +4744,13 @@ document.getElementById('practice-lh').addEventListener('change', (e) => {
 });
 document.getElementById('practice-rh').addEventListener('change', (e) => {
     if (AppState.mode === 'follow') {
-        if (!e.target.checked) {
+        const left = document.getElementById('practice-lh').checked;
+        const right = document.getElementById('practice-rh').checked;
+        if (!left && !right) {
             e.target.checked = true;
             return;
         }
-        setFollowPracticeHand('right');
+        setFollowPracticeHands(left, right);
         applyModeSettings();
         return;
     }

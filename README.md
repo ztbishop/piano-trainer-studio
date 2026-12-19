@@ -24,7 +24,7 @@ Open **Practice → You play** and select the hands you want the trainer to chec
 | Mode | Try it | What happens |
 | --- | --- | --- |
 | **Wait for Me** | Learn the opening of **Five White Keys**. | Score playback is off. The cursor waits for every required note, including all the notes of a chord. |
-| **Follow Me** | Play just the right hand of **C Major Scale**. | Choose one hand. The app plays the other and adjusts to your pace. |
+| **Follow Me** | Play just the right hand of **C Major Scale**. | Choose one or both hands. The app plays any hand you leave out and adjusts to your pace. |
 | **Realtime** | Keep a steady pulse through **C Major Chords**. | The cursor keeps moving at tempo. Choose the hands you want to hear under **App plays**. |
 
 ### Practice a scale and chords
