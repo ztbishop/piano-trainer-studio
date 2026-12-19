@@ -1,6 +1,11 @@
 # Change history and future update records
 
 ## Attach a PDF to open music
+## December 19, 2026 — Follow Me early input with both hands
+
+The early-input grace that already worked with one practiced hand now also applies in Follow Me when both hands are practiced, so a key pressed slightly before the next group is credited instead of waiting for the cursor. One-hand behavior, Realtime and Wait for Me are unchanged. [Early-input roles](../tests/follow-both-hands-early.cjs). Not tested on MIDI hardware.
+
+## December 19, 2026 — Follow Me practices one or both hands
 
 [Drop a PDF by itself](COMPANION_PDF.md#attach-your-own-pages) after opening a digital score. Piano Trainer asks before replacing an existing PDF.
 

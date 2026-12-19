@@ -2001,13 +2001,23 @@ function getSinglePracticedHandRole() {
     return left ? 'left' : 'right';
 }
 
+// Early input is credited for one practiced hand, or for both hands in Follow Me.
+function getEarlyNotePracticeRoles() {
+    const single = getSinglePracticedHandRole();
+    if (single) return [single];
+    if (AppState.mode === 'follow' && AppState.practice.left && AppState.practice.right) return ['left', 'right'];
+    return [];
+}
+
 function getRenderableNotesForHandFromTimelineEvent(event, handRole) {
     if (!event?.notes?.length || !handRole) return [];
-    return event.notes.filter(note => (note.handRole || getAssignedHandRoleForStaff(note.staffId)) === handRole);
+    const roles = Array.isArray(handRole) ? handRole : [handRole];
+    return event.notes.filter(note => roles.includes(note.handRole || getAssignedHandRoleForStaff(note.staffId)));
 }
 
 function findSingleHandPracticeTimelineWindow() {
-    const handRole = getSinglePracticedHandRole();
+    const earlyRoles = getEarlyNotePracticeRoles();
+    const handRole = earlyRoles.length ? earlyRoles : null;
     const ctx = AppState.currentExpectedContext;
     if (!handRole || !ctx) return null;
 
@@ -2109,7 +2119,7 @@ function reserveEarlyAttack(reservation) {
 function tryReserveSingleHandEarlyGrace(midi) {
     if (!AppState.isPlaying) return null;
     if (AppState.mode !== 'follow' && AppState.mode !== 'realtime') return null;
-    if (!getSinglePracticedHandRole()) return null;
+    if (getEarlyNotePracticeRoles().length === 0) return null;
     if (AppState.expectedNotes.length > 0 && !AppState.expectedNotes.every(n => n.hit)) return null;
 
     const practiceWindow = findSingleHandPracticeTimelineWindow();
@@ -5279,7 +5289,7 @@ function playbackLoop(startScoreClock = false) {
                             ? ScoreExpression.resolve(n, osmd.Sheet, AppState.staffDynamicsEnabled, combinedLength)
                             : { velocity: 100, gate: 0.9, staccato: false };
                         const durationMs = expression.pedalLength
-                            ? expression.pedalLength * 240000 / (AppState.baseBpm * AppState.speedPercent)
+                            ? expression.pedalLength * 240000 / getFollowPlaybackBpm()
                             : (noteDurationSeconds * 1000) * expression.gate;
                         
                         const deferred = (AppState.mode === 'wait' || AppState.mode === 'follow') && AppState.expectedNotes.length > 0 && !isPracticingThisHand;
