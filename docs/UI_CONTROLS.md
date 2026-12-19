@@ -22,13 +22,15 @@ Button targets are 40px square. Existing numeric box widths and range thumbs are
 
 Run `node tests/numeric-controls.cjs` for isolated adapter cases (off-grid steps, bounds, disabled state, blank entry and one numeric commit without changing range handlers). It also executes the actual zoom binding source with mocked rendering/storage: preview input must neither render nor save, and committed changes must render once. These mocked checks do not establish browser layout, actual engraving or hardware correctness.
 
-Follow [Development](DEVELOPMENT.md) for browser/hardware checks. Verify native typing and blur, both buttons, keyboard activation, slider one-unit movement, bounds, disabled controls, persistence and responsive fit. For Zoom, compare the SVG during a drag and after release; score rendering must wait until release. Exercise navigation/feedback after zoom on a built-in score. Actual validation and pending acceptance belong in [Change history](CHANGELOG.md).
+Follow [Development](https://github.com/ztbishop/piano-trainer-studio/blob/dev/docs/DEVELOPMENT.md) for browser/hardware checks. Verify native typing and blur, both buttons, keyboard activation, slider one-unit movement, bounds, disabled controls, persistence and responsive fit. For Zoom, compare the SVG during a drag and after release; score rendering must wait until release. Exercise navigation/feedback after zoom on a built-in score. Actual validation and pending acceptance belong in [Change history](CHANGELOG.md).
 
 ## Menu organization and status
 
 On a wide screen, the metronome, repeat arrows, speaker, monitor, sharps and flats, and question mark open Tempo, Loop, Audio / Routing, Display, Transpose and Help. Hover for names or use the keyboard. The Scores folder drops its label first. **⋯ More** appears when Help and Transpose move there together. As space decreases, Display, Audio / Routing, Tempo and finally Loop join them. The list contains only the hidden commands. At phone widths, a second row keeps Play, Reset and Practice accessible.
 
-The empty notation pane offers **Open score or PDF**, **Try a demo**, MIDI setup and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. **Quick start** and **Help & Guide** open the same [first practice steps](../README.md#quick-start). Both Help and **Settings → About** link to the [player guide](../README.md) and [LED setup](LED-Setup.md). Play and Reset stay disabled until a playable score is ready.
+The empty notation pane offers **Open File**, **Try a demo**, **Set up a MIDI keyboard** and **Quick start**. A **Guitar Trainer Studio** link opens in a new tab. **Quick start** and **Help & Guide** open the same [first practice steps](../README.md#quick-start). Both Help and **Settings → About** link to the [player guide](../README.md) and [LED setup](LED-Setup.md). Play and Reset stay disabled until a playable score is ready.
+
+Use the circled **?** beside **PDF** in Scores for the [built-in PDF exercise](../README.md#built-in-pdf-tools) or beside **LED Setup** in Settings for the [LED walkthrough](LED-Setup.md). Each opens a new tab and leaves the menu and music in place. Both work before loading a score or connecting a device.
 
 **Settings → Connection check** shows the active MIDI input and output, last note and velocity, App Audio volume and input monitoring, lighting transport, and storage status. The panel reads existing state while open. Closing Settings stops updates. [Input and LED behavior](MIDI_AUDIO_LED.md#midi-input-and-device-lifecycle)
 
@@ -64,7 +66,7 @@ Start at the score or loop entrance and finish with at least one graded MIDI att
 
 ### Display and practice controls
 
-**Display** groups the checkboxes for scrolling, measure highlighting, the keyboard and fullscreen playback. Expand **Layout & spacing** to change the notation layout or note spacing. Collapsed sections show their current choices.
+**Display** groups the checkboxes for scrolling, measure highlighting, the keyboard and fullscreen playback. Expand **Layout & spacing** to change the notation layout, note spacing or [Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam). The collapsed layout section summarizes the layout and spacing.
 
 Expand **Display → Visible tracks** for scores with multiple instruments. A two-staff piano stays together.
 

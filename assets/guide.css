@@ -114,6 +114,7 @@ summary {
     border-left: 3px solid transparent;
 }
 #contents a:hover { background: var(--subtle); }
+#contents a.subheading { padding-left: 1.55rem; font-size: .86rem; }
 #contents a[aria-current] {
     background: var(--active);
     color: var(--link);
@@ -251,9 +252,14 @@ body:has(dialog[open]) { overflow: hidden; }
     header nav > a { font-size: .85rem; }
     header .launch { padding-inline: .6rem; }
 }
+@media (max-width: 480px) {
+    header nav { justify-content: space-between; gap: 0 .5rem; padding-bottom: .2rem; }
+    header .brand { flex: 1 0 50%; font-size: .98rem; gap: .45rem; line-height: 1.2; }
+    header .brand, header .launch { order: -1; }
+    header a[data-guide] { padding-block: .7rem; }
+}
 @media (max-width: 380px) {
-    .launch span { display: none; }
-    header nav { gap: 0 .65rem; }
+    .brand img, .launch span { display: none; }
 }
 @media print {
     header, #contents, dialog { display: none; }

@@ -2,6 +2,28 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {detectMeasureBoxes} from '../js/pdf-measure-detection.js';
 
+test('interrupted TAB strings corroborate barlines below a dense chord staff',()=>{
+  const width=680,height=190,left=20,right=640;
+  const pixels=new Uint8Array(width*height).fill(255);
+  const line=(y,x,end)=>pixels.fill(0,y*width+x,y*width+end+1);
+  const stroke=(x,top,bottom)=>{for (let y=top;y<=bottom;y++) pixels[y*width+x]=0;};
+  // A run of ledger lines resembles a sixth staff line away from the margins.
+  line(32,67,601);
+  for(let y=40;y<=72;y+=8) line(y,left,right);
+  for(let y=108;y<=163;y+=11) {
+    line(y,left,80);line(y,590,right);
+    for(let x=100;x<574;x+=38) line(y,x,x+18);
+  }
+  for(const x of [left,210,425,right]) {stroke(x,40,72);stroke(x,108,163);}
+  stroke(333,32,79); // An unrelated chord stem.
+  const boxes=detectMeasureBoxes(pixels,width,height,5);
+  assert.deepEqual(boxes.map(b=>Math.round(b.x*width)),[left,210,425]);
+  assert.ok(boxes.every(b=>(b.y+b.h)*height>=163));
+  // With no closing TAB barline the fallback has insufficient evidence.
+  for(let y=108;y<=163;y++) pixels[y*width+right]=255;
+  assert.ok(detectMeasureBoxes(pixels,width,height,5).every(b=>(b.y+b.h)*height<108));
+});
+
 // Small grayscale systems exercise the scanner without a particular PDF or score length.
 function system(lowerLines=5,withBrace=true) {
   const width=480, height=180, gap=10, pixels=new Uint8Array(width*height).fill(255);

@@ -50,7 +50,7 @@ export function highlightReview(dialog) {
     const missing = draft.missing;
     const empty = draft.fromScore && missing===draft.total;
     get('save').disabled=empty;
-    const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
+    const notice = row.needsReview ? 'Check the saved note positions against this printed measure. ' : '';
     status.textContent = notice + (empty ? 'Place at least one note to save. You can fill the rest later.' : missing
       ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' in this measure). You can save now. The vertical cursor skips unplaced notes. The horizontal guide appears in boxed measures when “Measure box and beat line” is on.'
       : 'No missing positions. Check the marks before saving.');

@@ -303,9 +303,12 @@ async function updateScoresActionButtonsState(scores = null, force = false) {
             rawData, scores || await ScoreLibrary.getScoreCatalog(), AppState.currentScoreLibraryId);
         const demo = rawData == null || match ? null : (await ScoreLibrary.getDemoScores().catch(() => [])).find(item => ScoreLibrary.sameScoreData(item.rawData, rawData));
         if (generation !== currentScoreStatusGeneration || rawData !== AppState.currentScoreData) return;
-        if (scores && match && match.id === AppState.currentScoreLibraryId) {
+        if (scores && match) {
             const row = scores.find(score => score.id === match.id);
-            if (row) row.isLoaded = true;
+            // A directly opened file has no saved ID. Only identify an unambiguous original.
+            if (row) row.isLoaded = match.id === AppState.currentScoreLibraryId ||
+                (!AppState.currentScoreLibraryId && !AppState.currentScoreCopyId && !match.copyId &&
+                 !scores.some(other=>other!==row && !other.copyId && other.sourceKey===row.sourceKey));
         }
         const updatePdf = match && window.CompanionPDF?.needsLibrarySave(match.id);
         if (copy) copy.hidden = !match;
@@ -445,14 +448,15 @@ function showFolderRowActionMenu(folder) {
     });
 }
 
-function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' } = {}) {
+function createFoldersLibraryToolbar({ folders = [], renderFolders } = {}) {
     const toolbar = document.createElement('div');
     const realFolders = (folders || []).filter(folder => folder && folder.id);
     const manageMode = isFolderLibraryManageMode();
-    toolbar.className = `scores-library-toolbar${manageMode ? ' is-manage-mode' : ''}`;
+    toolbar.className = `scores-library-toolbar${manageMode ? ' is-manage-mode folder-management' : ''}`;
 
     const info = document.createElement('div');
     info.className = 'scores-library-toolbar-info';
+    if (manageMode) info.setAttribute('role', 'status');
     toolbar.appendChild(info);
 
     const actions = document.createElement('div');
@@ -475,10 +479,13 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
         manageBtn.type = 'button';
         manageBtn.className = 'scores-toolbar-button';
         manageBtn.textContent = 'Manage folders';
-        manageBtn.disabled = realFolders.length === 0;
-        manageBtn.addEventListener('click', async () => {
+        manageBtn.addEventListener('click', () => {
+            const wasManagingScores = isScoreLibraryManageMode();
+            setScoreLibraryManageMode(false);
             setFolderLibraryManageMode(true);
-            await refreshScoresDrawer();
+            AppState.scoreLibraryView = 'folders';
+            renderFolders();
+            if (wasManagingScores) refreshScoresDrawer();
         });
         actions.appendChild(manageBtn);
         return toolbar;
@@ -486,23 +493,33 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
 
     info.textContent = selectedCount > 0
         ? `${selectedCount} selected`
-        : 'Select folders to delete';
+        : '0 selected';
 
     const selectAllBtn = document.createElement('button');
     selectAllBtn.type = 'button';
     selectAllBtn.className = 'scores-toolbar-button';
     selectAllBtn.dataset.selectAll = '';
+    selectAllBtn.disabled = !realFolders.length;
+    if (!realFolders.length) {
+        info.textContent = 'No custom folders yet. ';
+        const create = document.createElement('button');
+        create.type = 'button';
+        create.className = 'scores-toolbar-button';
+        create.textContent = 'New Folder';
+        create.addEventListener('click', createLibraryFolder);
+        info.appendChild(create);
+    }
     const allVisibleSelected = selection => realFolders.length > 0 && realFolders.every(folder => selection.has(folder.id));
     selectAllBtn.textContent = allVisibleSelected(selectedSet) ? 'Deselect All' : 'Select All';
-    selectAllBtn.addEventListener('click', async () => {
+    selectAllBtn.addEventListener('click', () => {
         if (allVisibleSelected(getFolderLibrarySelectionSet())) {
             clearFolderLibrarySelection();
         } else {
             setFolderLibrarySelection(realFolders.map(folder => folder.id));
         }
-        await refreshScoresDrawer();
+        renderFolders();
     });
-    actions.appendChild(selectAllBtn);
+    actions.append(selectAllBtn, libraryExportButton('folders', selectedCount));
 
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
@@ -519,7 +536,7 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
             const selectedScores = (await ScoreLibrary.getScoreCatalog()).filter(score => selectedIds.includes(score.folderId));
             const confirmed = window.confirm(
                 `Delete ${selectedFolders.length} selected folder${selectedFolders.length === 1 ? '' : 's'}? ` +
-                `Any scores inside ${selectedFolders.length === 1 ? 'it will' : 'them will'} also be deleted.`
+                `This will also delete ${selectedScores.length} saved score${selectedScores.length === 1 ? '' : 's'} inside. This cannot be undone.`
             );
             if (!confirmed) return;
 
@@ -543,12 +560,11 @@ function createFoldersLibraryToolbar({ folders = [], activeFolderId = '__all__' 
     cancelBtn.type = 'button';
     cancelBtn.className = 'scores-toolbar-button';
     cancelBtn.textContent = 'Cancel';
-    cancelBtn.addEventListener('click', async () => {
+    cancelBtn.addEventListener('click', () => {
         setFolderLibraryManageMode(false);
-        await refreshScoresDrawer();
+        renderFolders();
     });
     actions.appendChild(cancelBtn);
-
     return toolbar;
 }
 
@@ -576,7 +592,7 @@ function createFolderListRow(option, { activeFolderId = '__all__', folders = [],
 
         row.addEventListener('click', () => {
             const next = toggleFolderLibrarySelection(option.value);
-            updateManagedRow(row, next.has(option.value), next.size, 'Select folders to delete');
+            updateManagedRow(row, next.has(option.value), next.size, '0 selected');
         });
 
         return row;
@@ -615,13 +631,7 @@ function createFolderListRow(option, { activeFolderId = '__all__', folders = [],
         e.stopPropagation();
 
         const action = await showFolderRowActionMenu(folder);
-        if (action === 'export') {
-            try {
-                const payload = await ScoreLibrary.exportBackup(folder.id, message => setLibraryStatus(message, 'error'));
-                downloadLibraryData(JSON.stringify(payload, null, 2), folder.name + '.json', 'application/json');
-            } catch (error) { window.alert(error.message || 'Could not export folder.'); }
-            return;
-        }
+        if (action === 'export') return exportLibrarySelection(folder.id, folder.name + '.json');
         if (action === 'rename') {
             const nextName = window.prompt('Rename folder:', folder.name || 'New Folder');
             if (nextName == null) return;
@@ -742,6 +752,7 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
 
     const info = document.createElement('div');
     info.className = 'scores-library-toolbar-info';
+    if (manageMode) info.setAttribute('role', 'status');
     toolbar.appendChild(info);
 
     const actions = document.createElement('div');
@@ -796,6 +807,11 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
         manageBtn.className = 'scores-toolbar-button';
         manageBtn.textContent = 'Manage scores';
         manageBtn.addEventListener('click', async () => {
+            if (!filteredScores.length) {
+                setLibraryStatus('No scores in this view. Check the search, choose another folder or import scores.');
+                return;
+            }
+            setFolderLibraryManageMode(false);
             setScoreLibraryManageMode(true);
             await refreshScoresDrawer();
         });
@@ -805,7 +821,7 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
 
     info.textContent = selectedCount > 0
         ? `${selectedCount} selected`
-        : 'Select scores to move or delete';
+        : 'Select scores to export, move or delete';
 
     const selectAllBtn = document.createElement('button');
     selectAllBtn.type = 'button';
@@ -825,9 +841,9 @@ function createScoresLibraryToolbar({ filteredScores = [], folders = [], activeF
         setScoreLibrarySelection(Array.from(next));
         const pane = toolbar.closest('.scores-split-pane, .scores-browser-body');
         pane.querySelectorAll('.scores-manage-row-button').forEach(row => paintManagedSelection(row, select));
-        updateSelectionActions(pane, next.size, 'Select scores to move or delete');
+        updateSelectionActions(pane, next.size, 'Select scores to export, move or delete');
     });
-    actions.appendChild(selectAllBtn);
+    actions.append(selectAllBtn, libraryExportButton('scores', selectedCount));
 
     const moveBtn = document.createElement('button');
     moveBtn.type = 'button';
@@ -906,7 +922,9 @@ function showScoreRowActionMenu(score) {
         items: [
             { value: 'rename', label: 'Rename' },
             { value: 'move', label: 'Move' },
+            { value: 'copy', label: 'Make a copy' },
             { value: 'download', label: score.fileType === 'mxl' ? 'Download saved MXL' : 'Download saved MusicXML' },
+            { value: 'trainer', label: 'Download Trainer File' },
             { value: 'delete', label: 'Delete', danger: true }
         ]
     });
@@ -938,7 +956,7 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
         if (includeLoadedBadge) {
             const badge = document.createElement('div');
             badge.className = 'scores-item-badge';
-            badge.textContent = 'Loaded';
+            badge.textContent = 'Active';
             content.appendChild(badge);
         }
 
@@ -956,11 +974,11 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
         indicator.className = 'scores-select-indicator';
         indicator.textContent = selectedSet.has(score.id) ? '✓' : '';
         row.appendChild(indicator);
-        row.appendChild(buildRowContent());
+        row.appendChild(buildRowContent({includeLoadedBadge:score.isLoaded}));
 
         row.addEventListener('click', () => {
             const next = toggleScoreLibrarySelection(score.id);
-            updateManagedRow(row, next.has(score.id), next.size, 'Select scores to move or delete');
+            updateManagedRow(row, next.has(score.id), next.size, 'Select scores to export, move or delete');
         });
 
         return row;
@@ -972,7 +990,8 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = compact ? 'scores-item-button is-compact' : 'scores-item-button';
-    const isLoaded = !!score.isLoaded;
+    const isLoaded = score.isDemo ? !AppState.currentScoreLibraryId && !AppState.currentScoreCopyId &&
+        score.fileName===AppState.currentScoreFileName && ScoreLibrary.sameScoreData(score.rawData,AppState.currentScoreData) : !!score.isLoaded;
     if (isLoaded) {
         button.classList.add('is-loaded');
     }
@@ -993,6 +1012,17 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
         e.stopPropagation();
 
         const action = await showScoreRowActionMenu(score);
+        if (action === 'copy') {
+            return runLibraryOperation(async () => {
+                const {source,copy} = await ScoreLibrary.duplicateScore(score.id);
+                const warning = await PracticeTransfer.copyPreferences(source,copy);
+                await refreshScoresDrawer();
+                setLibraryStatus('Created “'+copy.title+'”. Open it to edit independently.'+warning);
+            });
+        }
+        if (action === 'trainer') {
+            return exportLibrarySelection({kind:'scores', ids:[score.id]}, resolvedTitle.slice(0,120) + ' - Piano Trainer.json');
+        }
         if (action === 'download') {
             try {
                 const saved = await ScoreLibrary.getScoreById(score.id);
@@ -1056,12 +1086,14 @@ function createScoreRow(score, { compact = false, selectedSet = null } = {}) {
 function openLibraryScore(score) {
     return runScoreOpen(async () => {
         try {
-            const fullScore = score.isDemo ? score : await ScoreLibrary.getScoreById(score.id);
+            let fullScore = score.isDemo ? score : await ScoreLibrary.getScoreById(score.id);
+            if (fullScore && !score.isDemo) fullScore = await ScoreLibrary.separateLegacyCopies(fullScore);
             if (!fullScore) throw new Error('That score is no longer in the library.');
             await loadScoreIntoApp(fullScore.rawData, {
                 fileName: fullScore.fileName,
                 fileType: fullScore.fileType,
                 libraryScoreId: score.isDemo ? null : fullScore.id,
+                libraryCopyId:fullScore.copyId,
                 libraryPdf: fullScore.pdf,
                 title: fullScore.title,
                 notifyOnError: false
@@ -1192,6 +1224,16 @@ async function refreshScoresDrawer() {
         libraryList.innerHTML = '';
         const getFilteredScores = () => getFilteredLibraryScores(displayedScores, activeFolderId);
 
+        // Switching folder tools only needs the data already visible in the drawer.
+        function mountFolders(header, list) {
+            function renderFolders() {
+                const toolbar = createFoldersLibraryToolbar({ folders, renderFolders });
+                header.replaceChildren(toolbar);
+                list.replaceChildren(...filterOptions.map(option => createFolderListRow(option, { activeFolderId, folders })));
+            }
+            renderFolders();
+        }
+
         if (isSplitView) {
             const shell = document.createElement('div');
             shell.className = 'scores-split-shell';
@@ -1203,20 +1245,13 @@ async function refreshScoresDrawer() {
 
             const foldersHeader = document.createElement('div');
             foldersHeader.className = 'scores-split-pane-header scores-split-pane-header-row';
-            foldersHeader.appendChild(createFoldersLibraryToolbar({ folders, activeFolderId }));
             foldersPane.appendChild(foldersHeader);
 
             const foldersList = document.createElement('div');
             foldersList.className = 'scores-split-list';
             foldersPane.appendChild(foldersList);
 
-            filterOptions.forEach(option => {
-                foldersList.appendChild(createFolderListRow(option, {
-                    activeFolderId,
-                    folders,
-                    showQuickAction: true
-                }));
-            });
+            mountFolders(foldersHeader, foldersList);
 
             const scoresPane = document.createElement('div');
             scoresPane.className = 'scores-split-pane scores-split-scores';
@@ -1251,22 +1286,14 @@ async function refreshScoresDrawer() {
             title.textContent = 'Folders';
             browserHeader.appendChild(title);
 
-            browserBody.appendChild(createFoldersLibraryToolbar({
-                folders,
-                activeFolderId
-            }));
+            const tools = document.createElement('div');
+            browserBody.appendChild(tools);
 
             const folderList = document.createElement('div');
             folderList.className = 'scores-browser-list';
             browserBody.appendChild(folderList);
 
-            filterOptions.forEach(option => {
-                folderList.appendChild(createFolderListRow(option, {
-                    activeFolderId,
-                    folders,
-                    showQuickAction: true
-                }));
-            });
+            mountFolders(tools, folderList);
             return;
         }
 
@@ -1350,7 +1377,7 @@ async function saveCurrentScoreToLibrary({ copy = false } = {}) {
     // Capture the source before awaiting dialogs; a later score load must not change what is saved.
     const source = { rawData: AppState.currentScoreData, fileName: AppState.currentScoreFileName,
         fileType: AppState.currentScoreFileType, title: AppState.currentScoreTitle,
-        preferredId:AppState.currentScoreLibraryId, attachment:window.CompanionPDF?.attachment() };
+        preferredId:AppState.currentScoreLibraryId, copyId:AppState.currentScoreCopyId, attachment:window.CompanionPDF?.attachment() };
     await runLibraryOperation(async () => {
         const scores = await ScoreLibrary.getAllScores();
         const matches = scores.filter(s => ScoreLibrary.sameScoreData(source.rawData, s.rawData));
@@ -1366,15 +1393,17 @@ async function saveCurrentScoreToLibrary({ copy = false } = {}) {
         }
         const defaultTitle = match?.title || source.title || getScoreDisplayTitle(source.fileName || 'Untitled Score');
         const updating = match && !copy;
-        const title = updating ? match.title : await requestLibraryTitle(copy ? `${defaultTitle} (copy)` : defaultTitle, copy);
+        const title = updating ? match.title : await requestLibraryTitle(copy ? ScoreLibrary.copyTitle(defaultTitle,scores) : defaultTitle, copy);
         if (title == null) return;
         const selectedFolderId = updating ? match.folderId : await promptForLibraryFolderChoice({ title: 'Save into which folder?', folders:await ScoreLibrary.getAllFolders() });
         if (selectedFolderId === '__cancel__') return;
-        const saved = await ScoreLibrary.saveScore({ title, folderId: selectedFolderId,
+        const saved = await ScoreLibrary.saveScore({ copy, title, folderId: selectedFolderId,
             fileName: source.fileName || `${title}.xml`,
             fileType: source.fileType || getScoreFileTypeFromName(source.fileName || ''),
             rawData: source.rawData, lastOpenedAt: Date.now(), attachment:source.attachment, reuseMatching:!copy, expectedMatch:match });
+        const warning = copy && saved.copyId ? await PracticeTransfer.copyPreferences(source,saved) : '';
         if (AppState.currentScoreData === source.rawData && AppState.currentScoreLibraryId === source.preferredId) {
+            if ((saved.copyId || null) !== (source.copyId || null)) bindPracticeCopy(saved.copyId);
             AppState.currentScoreLibraryId = saved.id;
             AppState.currentScoreTitle = saved.title;
             if (source.attachment) window.CompanionPDF?.bindSaved(saved.id, source.attachment);
@@ -1384,7 +1413,7 @@ async function saveCurrentScoreToLibrary({ copy = false } = {}) {
         AppState.scoreLibrarySelectedFolderId = selectedFolderId ?? '__unfiled__';
         AppState.scoreLibraryView = 'scores';
         await refreshScoresDrawer();
-        setLibraryStatus(source.attachment ? `Saved ${source.attachment.pdf.fileName} with ${saved.title}.` : `Saved ${saved.title}.`);
+        setLibraryStatus((source.attachment ? `Saved ${source.attachment.pdf.fileName} with ${saved.title}.` : `Saved ${saved.title}.`) + warning);
     });
 }
 
@@ -1394,6 +1423,7 @@ async function createLibraryFolder() {
 
     try {
         const folder = await ScoreLibrary.createFolder(folderName);
+        setLibraryStatus('');
         setFolderLibraryManageMode(false);
         AppState.scoreLibrarySelectedFolderId = folder.id;
         AppState.scoreLibraryView = 'scores';
@@ -1404,99 +1434,246 @@ async function createLibraryFolder() {
     }
 }
 
-async function exportScoreLibraryBackup() {
-    try {
+function libraryExportButton(kind, count) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'scores-toolbar-button';
+    button.dataset.needsSelection = '';
+    button.disabled = !count;
+    button.textContent = 'Export';
+    button.onclick = () => {
+        const ids = Array.from(kind === 'folders' ? getFolderLibrarySelectionSet() : getScoreLibrarySelectionSet());
+        return exportLibrarySelection({kind, ids}, 'piano-trainer-selected-' + kind + '.json');
+    };
+    return button;
+}
+
+function exportScoreLibraryBackup() {
+    return exportLibrarySelection(null, 'Scores-Library-Backup.json');
+}
+
+function exportLibrarySelection(scope, fileName) {
+    return runLibraryOperation(async () => {
         if (await window.CompanionPDF?.hasUnsavedPdf() && !window.confirm(
             'This backup will omit unsaved PDF changes. Cancel and choose Save to Library to include them. Back up saved items only?'
         )) return;
-        const payload = await ScoreLibrary.exportBackup(null, message => setLibraryStatus(message, 'error'));
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'Scores-Library-Backup.json';
-        link.addEventListener('click', (event) => {
-            event.stopPropagation();
-        });
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-    } catch (err) {
-        console.error('Could not export score library', err);
-        window.alert('Could not export the library backup.');
-    }
-}
-
-function previewLibraryMerge(prepared) {
-    return new Promise(resolve => {
-        const choices = { folders: Object.create(null), scores: Object.create(null) };
-        const dialog = document.createElement('dialog');
-        dialog.className = 'scores-save-dialog scores-merge-dialog';
-        dialog.setAttribute('aria-labelledby', 'scores-merge-heading');
-        const heading = document.createElement('h3'); heading.id = 'scores-merge-heading'; heading.textContent = 'Import library backup';
-        const note = document.createElement('p');
-        note.textContent = 'Matched scores can receive a missing PDF. Existing attachments are kept. Possible duplicates stay separate unless you choose an existing entry.';
-        const summary = document.createElement('p'); summary.setAttribute('role', 'status');
-        const rows = document.createElement('div'); rows.className = 'scores-merge-rows';
-        const footer = document.createElement('div'); footer.className = 'scores-merge-footer';
-        const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.type = 'button';
-        const confirm = document.createElement('button'); confirm.textContent = 'Import'; confirm.type = 'button';
-        const finish = value => { dialog.close(); dialog.remove(); resolve(value); };
-        cancel.onclick = () => finish(null);
-        dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
-        confirm.onclick = () => finish(choices);
-        const addChoice = (key, labelText, options, value, change) => {
-            const label = document.createElement('label'); label.textContent = labelText;
-            const select = document.createElement('select'); select.id = key;
-            for (const [value, text] of options) { const option = document.createElement('option'); option.value = value; option.textContent = text; select.appendChild(option); }
-            select.value = value;
-            select.onchange = () => { change(select.value); render(); document.getElementById(key)?.focus(); };
-            label.appendChild(select); rows.appendChild(label);
-        };
-        const render = () => {
-            let plan;
-            try { plan = ScoreLibrary.planBackupMerge(prepared, choices); }
-            catch (error) { summary.textContent = error.message; confirm.disabled = true; return; }
-            confirm.disabled = false;
-            summary.textContent = `Scores to add: ${plan.added} · Already represented: ${plan.skipped} · Possible duplicates: ${plan.uncertain}. Folders reused: ${plan.foldersReused} · New folders: ${plan.foldersAdded}.`;
-            if (plan.pdfsAdded) summary.textContent += ` PDF attachments to restore: ${plan.pdfsAdded}.`;
-            if (prepared.practice) summary.textContent += ' ' + PracticeTransfer.merge(prepared.practice);
-            rows.replaceChildren();
-            for (const row of plan.folderRows) {
-                if (row.suggestion) addChoice(`merge-folder-${row.incoming.id}`, `Folder: ${row.incoming.name}`, [['reuse', `Use existing folder: ${row.suggestion.name}`], ['separate', 'Keep as a separate folder']], choices.folders[row.incoming.id] || 'reuse', value => { choices.folders[row.incoming.id] = value; choices.scores = Object.create(null); });
-                else if (!row.target) {
-                    const description = document.createElement('p'); description.textContent = `New folder: ${row.incoming.name}`; rows.appendChild(description);
-                }
-            }
-            for (const row of plan.scoreRows) {
-                if (row.candidates.length) {
-                    const folder = prepared.incoming.folders.find(folder => folder.id === row.incoming.folderId)?.name || 'Unfiled';
-                    addChoice(`merge-score-${row.incoming.id}`, `${row.incoming.title} (${folder}) — possible duplicate`, [['', 'Keep separate (recommended)'], ...row.candidates.map(candidate => [candidate.id, `Use existing entry: ${candidate.title} (${candidate.id.slice(-8)})`])], choices.scores[row.incoming.id] || '', value => { choices.scores[row.incoming.id] = value; });
-                } else if (row.changed) {
-                    const description = document.createElement('p'); description.textContent = `${row.incoming.title}: different content; add a separate version.`; rows.appendChild(description);
-                }
-            }
-        };
-        footer.append(cancel, confirm); dialog.append(heading, note, summary, rows, footer);
-        render(); document.body.appendChild(dialog); dialog.showModal(); cancel.focus();
+        const warnings = [];
+        const payload = await ScoreLibrary.exportBackup(scope, message => warnings.push(message));
+        downloadLibraryData(JSON.stringify(payload, null, 2), fileName, 'application/json');
+        setLibraryStatus('Exported ' + payload.scores.length + ' scores. ' + warnings.join(' '));
     });
 }
 
-async function importScoreLibraryBackupFile(file) {
-    if (!file) return;
+// Keep original identities for repeat restores. An explicit destination never
+// gives an existing folder the incoming folder's aliases.
+async function previewLibraryMerge(files, current, direct = false) {
+    const snapshot = await ScoreLibrary.readMergeSnapshot();
+    const snapshotKey = ScoreLibrary.mergeSnapshotKey(snapshot);
+    const keys = new WeakMap();
+    function key(row) {
+        if (!keys.has(row)) keys.set(row,ScoreLibrary.sourceKey(row.rawData));
+        return keys.get(row);
+    }
+    const local = new Map(), knownIds = new Set();
+    for (const score of snapshot.scores) {
+        knownIds.add(score.id);
+        for (const id of score.mergeIds || []) knownIds.add(id);
+        if (!local.has(key(score))) local.set(key(score),[]);
+        local.get(key(score)).push(score);
+    }
+    function read(payload) {
+        if (payload?.format === 'guitar-trainer-library') throw Error('Choose a Piano Trainer backup.');
+        return ScoreLibrary.validateBackup(payload);
+    }
+    const identities = new WeakMap();
+    function identity(row) {
+        if (!identities.has(row)) identities.set(row,HandAssignment.sourceIdentity(row).catch(()=>null));
+        return identities.get(row);
+    }
+    function indexBatch(batch) {
+        if (batch.multiple) return;
+        const sources = new Map();
+        batch.multiple = new Set();
+        for (const row of batch.data.scores) {
+            if (row.copyId) continue;
+            const first = sources.get(key(row));
+            if (first) { batch.multiple.add(first); batch.multiple.add(row); }
+            else sources.set(key(row),row);
+        }
+        const ids = entries=>new Set(Array.isArray(entries)?entries.map(e=>e?.scoreId):[]);
+        batch.loopIds = ids(batch.practice?.loops);
+        batch.handIds = ids(batch.practice?.handAssignments);
+    }
+    async function plan(groups,batches,options,choices = {folders:Object.create(null), scores:Object.create(null)}) {
+        const folders = new Map(), scores = [], pdfs = new Map(), replacements = new Map(), empty = new Set();
+        const titles = [...snapshot.scores,...groups.flatMap(g=>g.rows)];
+        for (const batch of batches) indexBatch(batch);
+        const byMusic = new Map(), ids = new Set(), copies = new Map();
+        const selections = new Map(batches.map(b=>[b,new Map()]));
+        const same = (a,b) => ScoreLibrary.sameScoreData(a.rawData,b.rawData);
+        const incoming = {folders:[],scores,pdfs};
+        for (const {destination,original,batch,rows} of groups) {
+            let folderId = null;
+            if (destination) {
+                const folderKey = destination.id ? 'id:'+destination.id : 'new:'+destination.name.toLowerCase();
+                if (!folders.has(folderKey)) {
+                    const id = destination.id || makeLibraryId();
+                    const folder = original ? destination : {id, name:destination.name, mergeIds:[id], createdAt:Date.now(), updatedAt:Date.now()};
+                    folders.set(folderKey,folder);
+                    incoming.folders.push(folder);
+                }
+                folderId = folders.get(folderKey).id;
+            }
+            if (!rows.length) empty.add(folderId);
+            for (const row of rows) {
+                if (row.copyId) {
+                    if (copies.has(row.copyId) && !same(copies.get(row.copyId),row))
+                        throw Error('Two files use one copy identity for different music. Select just one version.');
+                    copies.set(row.copyId,row);
+                }
+                const music = key(row);
+                if (!byMusic.has(music)) byMusic.set(music,[]);
+                const versions = byMusic.get(music);
+                const relatedId = item => row.mergeIds.some(id=>id===item.id || item.mergeIds?.includes(id));
+                const candidates = (local.get(music) || []).filter(item=>same(item,row));
+                const compatible = item => row.copyId ? row.copyId===item.copyId :
+                    (!item.copyId || item.copyId.startsWith('legacy-')) && relatedId(item);
+                let saved = candidates.find(item=>item.id===row.id && compatible(item)) || candidates.find(compatible);
+                // A distinct copy is never a fallback match for its original.
+                const originals = candidates.filter(item=>!item.copyId);
+                const unique = !row.copyId && !batch.multiple.has(row) && !row.mergeIds.some(id=>knownIds.has(id));
+                if (!saved && unique && originals.length===1) saved = originals[0];
+                const related = versions.find(v=>same(row,v.row) && (saved ? v.saved===saved :
+                    compatible(v.row) || (unique && !v.row.copyId && !v.batch.multiple.has(v.row))));
+                const target = saved || related?.row;
+                const details = [];
+                if (options.loops && batch.loopIds.has(row.id)) details.push('Incoming saved loop');
+                if (options.hands && batch.handIds.has(row.id)) details.push('Incoming hand assignments');
+                const match = target && options.resolve(row,target,batch,saved?null:related.batch,details);
+                if (match?.action==='skip') continue;
+                const copy = match?.action==='copy', replace = match?.action==='replace';
+                const pdf = options.pdf && row.pdf;
+                if (pdf) {
+                    const asset = batch.data.pdfs.get(pdf.hash);
+                    if (pdfs.has(pdf.hash) && !ScoreLibrary.sameScoreData(pdfs.get(pdf.hash),asset))
+                        throw Error('Different PDFs share a fingerprint. Select only one of the conflicting files.');
+                    pdfs.set(pdf.hash,asset);
+                }
+                let score;
+                if (related && !copy) {
+                    score = related.score;
+                    if (replace) score.title = row.title;
+                    if (pdf && (replace || !score.pdf)) score.pdf = pdf;
+                } else {
+                    score = {...row,folderId};
+                    if (!options.pdf) delete score.pdf;
+                    if (copy) {
+                        score.id = makeLibraryId();
+                        score.copyId = makeLibraryId();
+                        score.mergeIds = [score.id];
+                        score.title = match.copyTitle = ScoreLibrary.copyTitle(row.title,titles);
+                        titles.push(score);
+                    } else {
+                        if (saved) {
+                            score.id = saved.id;
+                            if (saved.copyId) score.copyId = saved.copyId;
+                        }
+                        versions.push({row,score,batch,saved});
+                    }
+                    if (ids.has(score.id)) score.id = makeLibraryId();
+                    ids.add(score.id);
+                    scores.push(score);
+                }
+                if (replace && saved) {
+                    replacements.set(score.id,{target:saved.id,pdf:!!pdf || !!replacements.get(score.id)?.pdf});
+                }
+                selections.get(batch).set(row,{score,replace,saved:!copy && saved});
+            }
+        }
+        const used = new Set([...selections.values()].flatMap(routes=>[...routes.values()].filter(r=>!r.saved).map(r=>r.score.folderId)));
+        incoming.folders = incoming.folders.filter(folder=>used.has(folder.id) || empty.has(folder.id));
+        const practice = {loops:new Map(),handAssignments:new Map(),replaceKeys:new Set(),skipped:0};
+        for (const batch of batches) {
+            const data = batch.practice;
+            if (!data) continue;
+            const routes = selections.get(batch), selected = new Set(routes.keys());
+            const scope = new Set([...selected].map(s=>s.id));
+            // Legacy entries can share hands and loops if the export
+            // referenced a different copy in the same source backup.
+            if (selected.size && selected.size < batch.data.scores.length) {
+                const sources = new Map();
+                for (const row of selected) {
+                    if (row.copyId) continue;
+                    if (!sources.has(key(row))) sources.set(key(row),[]);
+                    sources.get(key(row)).push(row);
+                }
+                for (const row of batch.data.scores) {
+                    if (!row.copyId && sources.get(key(row))?.some(s=>same(row,s))) scope.add(row.id);
+                }
+            }
+            const onlySelected = entries => Array.isArray(entries) ? entries.filter(e=>scope.has(e?.scoreId)) : entries;
+            const filtered = {...data,loops:options.loops ? onlySelected(data.loops) : [],
+                handAssignments:options.hands ? onlySelected(data.handAssignments) : []};
+            if (!options.history) delete filtered.history;
+            const partial = await PracticeTransfer.prepare(filtered,batch.data.scores,identity);
+            for (const field of ['loops','handAssignments']) {
+                const values = partial[field];
+                if (!values.size) continue;
+                const storageKey = identity => field==='loops' ? scoreLoopKey(identity) : identity;
+                for (const [row,{score,replace}] of routes) {
+                    const from = storageKey(await identity(row));
+                    if (!values.has(from)) continue;
+                    const to = row.copyId===score.copyId ? from : storageKey(await identity(score));
+                    if (!to) { practice.skipped++; continue; }
+                    if (replace || !practice[field].has(to)) practice[field].set(to,values.get(from));
+                    if (replace) practice.replaceKeys.add(to);
+                }
+            }
+            if (Array.isArray(partial.history)) practice.history = (practice.history || []).concat(partial.history);
+            practice.skipped += partial.skipped;
+        }
+        const prepared = {incoming,practice,snapshot,snapshotKey,replacements};
+        const merge = ScoreLibrary.planBackupMerge(prepared,choices);
+        const summary = 'Scores to add: '+merge.added+' · Already represented: '+merge.skipped+
+            ' · Possible duplicates: '+merge.uncertain+' · New folders: '+merge.foldersAdded+
+            ' · Reused folders: '+merge.foldersReused+' · PDFs to add: '+merge.pdfsAdded+'. '+PracticeTransfer.merge(practice);
+        function review(parent,select,update) {
+            for (const {incoming:folder,suggestion} of merge.folderRows) {
+                if (suggestion) select(parent,'Folder · '+folder.name,[['reuse','Use existing folder · '+suggestion.name],
+                    ['separate','Keep as a separate folder']],choices.folders[folder.id] || 'reuse',value=>{
+                    choices.folders[folder.id] = value;
+                    choices.scores = Object.create(null);
+                    update(choices);
+                });
+            }
+            for (const {incoming:row,candidates,changed} of merge.scoreRows) {
+                if (changed) parent.append(document.createTextNode(row.title+' has different music. Add a separate version. '));
+                if (candidates.length) select(parent,row.title+' · possible duplicate',
+                    [['','Keep separate'],...candidates.map(c=>[c.id,'Use existing entry · '+c.title+' ('+c.id.slice(-8)+')'])],
+                    choices.scores[row.id] || '',value=>{choices.scores[row.id]=value;update(choices);});
+            }
+        }
+        return {prepared,choices,summary,review};
+    }
+    return window.previewTrainerImport(files,{folders:snapshot.folders,current,read,plan,direct,extras:[['hands','Hand assignments']]});
+}
+
+async function importScoreLibraryBackupFile(input, direct = false) {
+    const files = Array.isArray(input) ? input : [input];
+    if (!files[0]) return;
     await runLibraryOperation(async () => {
         ensureScoresDrawerOpen();
-        setLibraryStatus(`Checking backup: ${file.name}`);
-        const prepared = await ScoreLibrary.prepareBackupMerge(JSON.parse(await file.text()));
-        const choices = await previewLibraryMerge(prepared);
-        if (!choices) { setLibraryStatus('Import cancelled. No library changes.'); return; }
-        const result = await ScoreLibrary.applyBackupMerge(prepared, choices);
+        setLibraryStatus('Checking library backups…');
+        const preview = await previewLibraryMerge(files, AppState.scoreLibrarySelectedFolderId, direct);
+        if (!preview) { setLibraryStatus('Import cancelled. No library changes.'); return; }
+        const {prepared,choices} = preview;
+        const result = await ScoreLibrary.applyBackupMerge(prepared, choices, preview.openAfterImport);
         setScoreLibraryManageMode(false);
         setFolderLibraryManageMode(false);
         AppState.scoreLibraryView = 'folders';
         await refreshScoresDrawer();
-        setLibraryStatus(`Backup merged: ${result.added} scores added, ${result.skipped} already represented. ${result.foldersAdded} new folders, ${result.foldersReused} reused. Existing scores kept. ${result.practice || ''}`);
+        setLibraryStatus(`Backup merged: ${result.added} scores added, ${result.skipped} already represented. ${result.foldersAdded} new folders, ${result.foldersReused} reused. Matches replaced: ${preview.overlaps?.filter(m=>m.action==='replace').length || 0}. ${result.practice || ''}`);
+        if (result.openId) await openLibraryScore({id:result.openId});
     });
     if (document.activeElement === document.body) document.getElementById('scores-library-tools')?.focus();
 }
@@ -1560,8 +1737,7 @@ function initScoresDrawerShell() {
         backupInput.dataset.boundScoresBackupInput = 'true';
         backupInput.addEventListener('change', async () => {
             try {
-                const [file] = backupInput.files || [];
-                await importScoreLibraryBackupFile(file);
+                await importScoreLibraryBackupFile(Array.from(backupInput.files || []));
             } finally {
                 backupInput.value = '';
             }

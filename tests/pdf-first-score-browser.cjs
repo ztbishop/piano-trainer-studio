@@ -1,4 +1,5 @@
-// Pass the photographed Träumerei study PDF. Requires the desktop server and installed Audiveris.
+// Requires the desktop server and installed Audiveris. Pass the photographed
+// Träumerei study for the two-movement case or use the bundled guide example.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +8,7 @@ const {openPdfMenu} = require('./pdf-menu.cjs');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 
 async function main() {
-  const pdf = process.argv[2];
+  const pdf = process.argv[2] || path.join(__dirname,'../docs/examples/five-white-keys.pdf');
   const browser = await chromium.launch({channel:'chrome',args:['--mute-audio']});
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}});
@@ -20,12 +21,11 @@ async function main() {
     await page.evaluate(() => window.__PT_READY__);
     await page.locator('#btn-scores').click();
     assert(await page.locator('#pdf-attach').isDisabled());
-    const button = page.getByRole('button',{name:'Open File',exact:true});
+    const button = page.locator('#scores-panel').getByRole('button',{name:'Open File',exact:true});
     let scans = 0;
     page.on('request',req=>{ if (req.url()===origin+'/desktop/audiveris' && req.method()==='POST') scans++; });
-    const chooser = page.waitForEvent('filechooser');
-    await button.click();
-    await (await chooser).setFiles(pdf);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),button.click()]);
+    await chooser.setFiles(pdf);
     const dialog = page.locator('#pdf-analysis');
     const confirm = dialog.getByRole('button',{name:'Create practice score (experimental)',exact:true});
     await confirm.waitFor();
@@ -33,6 +33,23 @@ async function main() {
     const prompt = await dialog.boundingBox();
     assert(prompt.x>=0 && prompt.x+prompt.width<=391);
     await confirm.click();
+    if (!process.argv[2]) {
+      const open = dialog.getByRole('button',{name:'Open practice score',exact:true});
+      await open.waitFor({timeout:300000});
+      assert.equal(scans,1);
+      assert(await dialog.getByRole('link',{name:'Save Audiveris MXL'}).isVisible());
+      await open.click();
+      await page.locator('#pdf-highlight-review').waitFor();
+      assert.deepEqual(await page.evaluate(() => [
+        AppState.currentScoreFileType, osmd.Sheet.SourceMeasures.length, CompanionPDF.attachment().pdf.fileName
+      ]),['mxl',8,path.basename(pdf)]);
+      await page.locator('#pdf-highlight-review [data-field="cancel"]').click();
+      await page.locator('#pdf-toggle').click();
+      await page.locator('[data-view="split"]').click();
+      await page.locator('#score-stage.pdf-split').waitFor();
+      console.log('Audiveris opened Five White Keys as an eight-measure score beside the original page.');
+      return;
+    }
     await dialog.getByRole('button',{name:'Open movement as score'}).waitFor({timeout:300000});
     assert.equal(scans,1);
     const bounds = await dialog.boundingBox();

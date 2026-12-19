@@ -20,6 +20,11 @@ async function main() {
         });
         const layout = page.getByLabel('Notation layout');
         const spacing = page.getByLabel('Note spacing');
+        const autoBeam = page.getByRole('checkbox', {name:'Auto Beam', exact:true});
+        const ink = () => page.evaluate(() => {
+            const svg = GeometryEngine.getSvg();
+            return [svg.querySelectorAll('path.vf-beam').length, svg.querySelectorAll('.vf-flag').length];
+        });
         const summary = page.locator('details#display-layout > summary');
         async function openDisplay(expectedSummary) {
             if (await page.locator('#btn-display').isVisible()) await page.locator('#btn-display').click();
@@ -46,6 +51,8 @@ async function main() {
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
         await openDisplay(/Layout & spacing.*Auto-fit.*Standard/is);
+        assert(await autoBeam.isChecked());
+        await autoBeam.uncheck();
         const zoom = page.locator('#val-zoom');
         const setZoom = async value => {
             await zoom.fill(String(value));
@@ -58,6 +65,23 @@ async function main() {
         await openScore(fixture, 'saved-zoom.musicxml');
         assert(Math.abs(await renderedScale() - 1.25) < 0.005, 'First score uses saved 125% zoom');
         await openDisplay();
+        assert(!await autoBeam.isChecked());
+        assert.deepEqual(await ink(), [0, 8], 'Saved opt-out survives a reload');
+        await autoBeam.check();
+        assert.deepEqual(await ink(), [4, 0]);
+        assert.equal(await page.evaluate(() => localStorage.getItem('pt_autoBeam')), 'true');
+        // A single marked pair protects the deliberately separate flags in the rest of the score.
+        let index = 0;
+        const partial = fixture.replace(/<staff>1<\/staff>/g, staff => {
+            const edge = ['begin', 'end'][index++];
+            return edge ? staff + '<beam number="1">' + edge + '</beam>' : staff;
+        });
+        await openScore(partial, 'partial.musicxml');
+        assert.deepEqual(await ink(), [1, 6]);
+        if (!await layout.isVisible()) await openDisplay();
+        await autoBeam.uncheck();
+        await autoBeam.check();
+        assert.deepEqual(await ink(), [1, 6]);
         await setZoom(75);
         await openScore(fixture, 'next-score.musicxml');
         assert(Math.abs(await renderedScale() - 0.75) < 0.005, 'Next score keeps 75% zoom');
@@ -65,6 +89,77 @@ async function main() {
         await setZoom(100);
         assert.equal(await layout.inputValue(), 'auto-fit');
         assert.equal(await spacing.inputValue(), 'standard');
+
+        async function checkTitle() {
+            const title = await page.evaluate(() => {
+                const svg = GeometryEngine.getSvg();
+                const label = svg.querySelector('.osmd-title');
+                const box = label.getBoundingClientRect(), sheet = document.getElementById('osmd-container').getBoundingClientRect();
+                return {text:label.textContent, width:box.width, left:box.left - sheet.left, right:sheet.right - box.right};
+            });
+            assert.equal(title.text, 'Wide measure study');
+            assert(title.width > 0 && title.left >= 0 && title.right >= 0, JSON.stringify(title));
+            assert(Math.abs(title.left - title.right) < 2, 'Title stays centered');
+            return title.width;
+        }
+        const fullTitle = await checkTitle();
+        await page.setViewportSize({width:320, height:844});
+        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        const fitted = await checkTitle();
+        assert(fitted < fullTitle);
+        await page.evaluate(() => applyZoom(150));
+        assert(Math.abs(await checkTitle() - fitted) < 2, 'Zoomed title still fits the same page');
+        assert(Math.abs(await renderedScale() - 1.5) < .005, 'Fitting the title preserves notation zoom');
+
+        async function checkOpeningBar() {
+            const bar = await page.evaluate(() => {
+                const svg = GeometryEngine.getSvg(), first = svg.querySelector('#osmd-m0-0');
+                const staff = first.querySelector('.vf-stave').getBoundingClientRect();
+                const heads = Array.from(first.querySelectorAll('.vf-notehead'), node => node.getBoundingClientRect());
+                return {
+                    count: heads.length,
+                    gaps: heads.slice(1).map((head, i) => head.left - heads[i].right),
+                    clearance: staff.right - heads.at(-1).right,
+                    fits: staff.right <= svg.getBoundingClientRect().right,
+                    beams: Array.from(first.querySelectorAll('path.vf-beam'), beam => beam.getAttribute('d'))
+                };
+            });
+            assert.equal(bar.count, 8);
+            assert(bar.gaps.every(gap => gap > 0), 'Opening eighth notes overlap: ' + bar.gaps);
+            assert(bar.clearance > 0 && bar.fits, 'The final note and closing barline fit inside the page');
+            return bar.beams;
+        }
+        const narrowBeams = await checkOpeningBar();
+        assert.equal(narrowBeams.length, 4);
+        await autoBeam.evaluate(input => input.click());
+        assert.deepEqual(await checkOpeningBar(), []);
+        await autoBeam.evaluate(input => input.click());
+        assert.deepEqual(await checkOpeningBar(), narrowBeams);
+        await page.evaluate(() => applyZoom(100));
+        await checkOpeningBar();
+        const turn = await page.evaluate(() => {
+            const area = document.getElementById('music-area');
+            for (let i = 0; i < 7; i++) osmd.cursor.next();
+            applyZoom(150);
+            const last = [...document.querySelectorAll('#osmd-m0-0 .vf-notehead')].at(-1).getBoundingClientRect();
+            const left = area.getBoundingClientRect().left + area.clientLeft;
+            const visible = last.left >= left && last.right <= left + area.clientWidth;
+            osmd.cursor.next();
+            handleAutoScroll();
+            const nextRow = area.scrollLeft;
+            osmd.cursor.reset();
+            osmd.cursor.update();
+            handleAutoScroll();
+            return {visible, nextRow};
+        });
+        assert(turn.visible, 'Zooming in keeps the active note in view');
+        assert.equal(turn.nextRow, 0, 'Auto Scroll returns to the clefs on the next row');
+        assert.deepEqual(await checkOpeningBar(), narrowBeams, 'Returning to 150% preserves beam geometry');
+        await page.evaluate(() => applyZoom(100));
+        await page.setViewportSize({width:1440, height:900});
+        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        assert.equal(await checkTitle(), fullTitle, 'Roomy layouts restore the original title size');
+
         const withBreaks = fixture.replace('<measure number="3">', '<measure number="3"><print new-system="yes"/>');
         await openScore(withBreaks, 'both-breaks.musicxml');
         if (!await layout.isVisible()) await openDisplay();
@@ -124,6 +219,14 @@ async function main() {
         await page.waitForFunction(() => AppState.expectedNotes.length === 2);
         await page.evaluate(() => triggerVirtualKey(60, true, 'ui'));
         await openDisplay();
+        const live = await page.evaluateHandle(() => osmd.cursor.Iterator);
+        for (const enabled of [false, true]) {
+            await autoBeam.setChecked(enabled);
+            assert.deepEqual(await ink(), enabled ? [4, 0] : [0, 8]);
+            assert(await page.evaluate(it => it === osmd.cursor.Iterator && !osmd.cursor.Hidden &&
+                osmd.cursor.cursorElement.getBoundingClientRect().width > 0, live), 'Cursor stays visible at the same step');
+        }
+        await live.dispose();
         await layout.selectOption('single-line');
         await spacing.selectOption('compact');
         await layout.selectOption('auto-fit');
@@ -155,6 +258,9 @@ async function main() {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForFunction(() => !scoreRenderWidthChanged());
         if (!await layout.isVisible()) await openDisplay();
+        await autoBeam.scrollIntoViewIfNeeded();
+        const box = await autoBeam.boundingBox();
+        assert(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844);
         const bounds = await layout.boundingBox();
         assert(bounds.x >= 0 && bounds.x + bounds.width <= 390 && bounds.y >= 0 && bounds.y + bounds.height <= 844);
         const narrow = await staffRows();

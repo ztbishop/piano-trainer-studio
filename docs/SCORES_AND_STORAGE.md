@@ -2,17 +2,57 @@
 
 Sources: [score-library.js](../js/score-library.js), [scores-ui.js](../js/scores-ui.js), [midi-import.js](../js/midi-import.js), [hand-assignment.js](../js/hand-assignment.js), [trainer-state.js](../js/trainer-state.js), and score-loading functions in [trainer-core.js](../js/trainer-core.js).
 
+## Lesson Bridge
+
+Open the updated Piano Trainer tab in the same Chrome profile as Lesson Bridge. In the extension, choose **Send to → + Add**, select **Piano Trainer** and save the exact tab address with its port. Check the destination and files in Bridge, then choose **Send selected lesson**. Piano opens the incoming score immediately, replacing the current score without a confirmation dialog or setting.
+
+Bridge uses the digital music formats below, with a limit of 12 MiB per file. MIDI supplies notes for practice. This transfer excludes recording links, video, audio, sync points, images, Trainer JSON and backups. Piano attaches a PDF after opening its score. A PDF sent on its own attaches to the open score. When no score is open, send a digital score with the PDF. Use **Save to Library** to keep the score and pages. Nothing plays automatically.
+
+When a sender includes matching measure boxes and note positions with both files, the PDF opens ready to practice. You can check the cursor under **Scores → PDF → Edit note positions…**. Your saved corrections take priority. If the sender has no positions or the map doesn't match, use the usual [PDF setup](COMPANION_PDF.md).
+
+## Save, copy and transfer music
+
+Use **Scores → Save to Library** to keep the open score. [Back up your library and settings](../README.md#library-and-backups) before changing browsers or devices.
+
+- **Active** marks the open score. Closing and reopening Scores returns to browsing and restores the ⋯ menu beside saved songs. **Manage folders** selects folders you created. If you only have the built-in views, start with **New Folder**.
+- **Import to library…** adds several files to the selected folder and skips exact duplicates. **Demo Scores** stays separate until you save your own copy.
+- Search by title or filename. **Select All** includes matches on every page.
+
+### Keep separate editions
+
+- Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Piano also copies hand assignments. **Save a copy** switches the open score to the new edition immediately. When you open older entries with identical music files, the oldest keeps the original settings and the others start with copies of those settings. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
+
+### Import songs and resolve duplicates
+
+- Open a Piano Trainer JSON file with **Scores → Open File** or drop it into the empty notation area. For one song, choose **Import and open** to save it and start practicing, or **Import** to leave the current score open. If you choose **Add as a copy**, the new copy opens. Collections and multiple JSON files use the library preview. Choose JSON files separately from music, PDFs and images.
+- With **Import Library (Merge)**, select one or more Trainer Files or library backups. Use **Add files** or remove a file before importing. The preview checks each file and shows overlaps. Remove invalid files to continue. To restore a subset, choose **Choose songs and folders**, then **Deselect all** and search. A folder checkbox selects its entire folder. **Select matches** affects just the search results.
+- **Destination** applies to new songs. Keep the original folders, choose Unfiled or an existing folder, or create a folder. A one-song file without history defaults to the open folder. **Advanced options** lets you map individual folders and exclude attached PDFs and markings, saved loops, or hand assignments. History can include unrelated songs and defaults on only for one complete backup with Everything selected.
+- **Matching songs** sets a choice for all matches in the library and across selected files. Open **Review overlaps** to compare entries, preview names and change individual choices. Changing the batch choice resets individual choices. A title alone never identifies a match.
+  - **Merge missing information** is the default. Keep the saved song or first selected version and fill missing details.
+  - **Add as a copy** keeps both versions. The incoming song gets the first available name such as *Study (Copy 1)* or *Study (Copy 2)* in the import destination.
+  - **Replace existing** asks for confirmation. It keeps the song in its folder and updates its title and included details where supplied. This can replace PDF markings, loops and hand assignments. Reopen the song after importing.
+  - **Skip** ignores the matched song. Library history is a separate option. **Cancel** leaves the library unchanged.
+
+### Export music
+
+- Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and hand assignments. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Piano Trainer.
+- Use **⋯** beside a song to download its saved MusicXML or MXL. Keep the original file if you imported a different format. **Export folder** saves a portable library backup without practice history.
+- If storage is unavailable, restore browser storage access and choose **Retry library** or reload. **Do not clear site data.** That can erase your scores. You can still open files and demos during the session.
+
 ## Import paths and source identity
 
 Desktop file drops into the empty notation pane use the same selection path as **Scores → Open File**. A digital score opens for practice with playback stopped. A PDF opens a choice of conversion or attachment. Only an explicit open can replace the current score. The open guard covers digital score reads, conversion, saved-score lookup and rendering. A rejected drop shows a brief hint and leaves practice and any companion PDF in place.
 
 | Input | Path and stored data |
 | --- | --- |
+| `.json` | Piano Trainer Files and library backups open an import preview. A single song offers **Import and open**. Selecting a copy opens its independent library entry. |
 | `.png`, `.jpg`, `.jpeg`, `.webp` | Open, attach, drop or paste images. [Prepare sheet music](COMPANION_PDF.md#photos-and-scans) makes one local PDF. Only that PDF goes through the normal attachment and backup flow. |
 | `.pdf` | Open File or a drop into empty notation offers confirmed desktop Audiveris conversion to MXL. A PDF can also be attached to the current digital score. The ordinary digital-score picker and attachment instructions are available when conversion is unavailable. |
-| `.xml`, `.musicxml` | Text MusicXML; normal OSMD load |
+| `.xml`, `.musicxml` | Text MusicXML. Detect UTF-16 from the byte order mark or the opening XML declaration bytes before reading text. |
 | `.mxl` | Original compressed `ArrayBuffer`/binary payload for OSMD; separate XML extraction for assignment/transpose and current-source expression metadata |
 | `.mid`, `.midi`, `.mscz`, `.mscx`, `.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gtp`, `.ptb` | `MidiImport.convertFileToScore()` lazily loads bundled webmscore and returns `.musicxml` text |
+
+OSMD always receives the original MXL first. If OSMD rejects it as unreadable MusicXML and the archive's declared root is big-endian UTF-16, the importer retries with that exact root decoded directly. This recovery leaves the original archive in storage. An older plain XML entry saved with damaged text needs a fresh import from the original file.
 
 Conversion runs locally with [webmscore 1.2.1](../assets/vendor/webmscore/SOURCE.md). Even a supported file can fail to convert. Check rhythms, hands and repeats against the original. MIDI files can lack the composer's engraving or hand assignments.
 
@@ -55,7 +95,7 @@ The library checks byte equality when reusing a hash. Replacing a PDF or deletin
 
 `ScoreLibrary.transaction()` owns IndexedDB transaction completion/errors. It preserves the original request failure and waits for abort/rollback before reporting failure; failed database opens may be retried. Keep asynchronous work such as conversion outside an active write transaction; queue IDB requests through the existing transaction pattern.
 
-Recent scores use a descending cursor over the catalog's `by_lastOpenedAt` index. Opening a recent entry reads the current record by ID through the same guarded loader used in Scores. The drawer sorts folders and catalog entries. The source key narrows saved-status candidates for exact comparison. Searching reads uncached sources in batches of 50 within the selected folder to include embedded titles. Keep catalog writes and deletes in the same transaction as their scores. Backups omit the derived catalog and rebuild its entries on import.
+Recent scores use a descending cursor over the catalog's `by_lastOpenedAt` index. Opening a recent entry reads the current record by ID through the same guarded loader used in Scores. Legacy entries check catalog metadata for duplicates and compare only matching sources. The drawer sorts folders and catalog entries. The source key narrows saved-status candidates for exact comparison. Searching reads uncached sources in batches of 50 within the selected folder to include embedded titles. Keep catalog writes and deletes in the same transaction as their scores. Backups omit the derived catalog and rebuild its entries on import.
 
 Resizing rebuilds the lists only when the open drawer crosses the 900-pixel layout breakpoint. UI folder IDs `__all__` and `__unfiled__` represent views. Real unfiled records have `folderId: null`.
 
@@ -67,7 +107,7 @@ Each bundled score has a stable numeric `demoId`. Its runtime ID is `__demo_` fo
 
 Search filters the active folder by saved title, filename, and embedded MusicXML work/movement titles, case-insensitively. `scores-ui.js` extracts embedded titles for the active folder on demand when you enter a search and caches them for the session. Failed metadata extraction falls back to title/filename search and never prevents opening the original MXL. No stored title or raw data is rewritten.
 
-Song menus download saved MusicXML or MXL. Folder exports include the selected folder, its scores and their referenced PDFs. Both full and folder backups use the same merge preview.
+Song menus download saved MusicXML or MXL. Folder exports include the selected folder, its scores and their referenced PDFs. Download Trainer File and both selection toolbars use the folder export rules for related PDFs and practice data. All exports use the same merge preview.
 
 ## Practice history
 
@@ -79,7 +119,7 @@ Malformed entries are ignored. If access is denied or a write fails, new results
 
 | Backup | Format | Restore behavior |
 | --- | --- | --- |
-| Score library | Version 1 for score-only exports. Version 2 adds per-score PDF descriptors and a `pdfs` array with one base64 payload per referenced hash. | Both versions use the identity-aware merge preview. Matched scores receive missing PDFs and preserve existing attachments. |
+| Score library | Version 1 for score-only exports. Version 2 adds per-score PDF descriptors and a `pdfs` array with one base64 payload per referenced hash. | Version 3 adds independent copies. All versions use the identity-aware merge preview. Matched scores receive missing PDFs and preserve existing attachments. |
 | Settings | `{version: 1, exportedAt, appVersion, settings}`; supported localStorage values, hand assignments and saved score loops | Snapshots affected keys, writes supported entries and removes omitted resettable preferences, sets the first-run marker, and reloads only on success. Attempts rollback on failure. Web Storage cannot guarantee atomicity if access is revoked during rollback. Existing score-specific entries absent from the backup remain. |
 | LED calibration | Dedicated calibration JSON export/import in `led.js` | Applies calibration separately from songs; inspect calibration validation when changing its format. |
 
@@ -87,23 +127,23 @@ Both a library backup and settings backup are needed for a fuller move to a new 
 
 ### Practice data in library transfers
 
-Both library versions support an optional `practice` section. Full backups and folder exports include saved loops and hand assignments for the exported music. Each `handAssignments` entry contains a score ID, its source identity and the saved assignment object, including staff and voice roles, mode, accompaniment and any [note or measure overrides](#handvoice-roles). Settings backups independently include all saved loops and assignments, even for scores outside the library.
+All three library versions support an optional `practice` section. Full backups and folder exports include saved loops and hand assignments for the exported music. Each `handAssignments` entry contains a score ID, its source identity and the saved assignment object, including staff and voice roles, mode, accompaniment and any [note or measure overrides](#handvoice-roles). Settings backups independently include all saved loops and assignments, even for scores outside the library.
 
 Only a full backup includes up to 50 personal practice summaries across all scores, including completed attempts pending a deferred write. These can include titles from outside the library.
 
-On import, Piano recomputes each referenced score's identity from its original source, including extracted MXL XML when available. It checks the supplied identity, validates loop bounds and applies the settings backup rules to assignments. Identical copies share one loop and one assignment. A local assignment wins as a whole, including its overrides. A local loop wins even when disabled. Reopen the score to use restored preferences.
+On import, Piano recomputes each referenced score's identity from its original source, including extracted MXL XML when available. It checks the supplied identity, validates loop bounds and applies the settings backup rules to assignments. Version 3 preserves copy identities for separate loops and assignments. Older identical entries separate on first open. With Merge, a local assignment wins as a whole, including its overrides. A local loop wins even when disabled. Reopen the score to use restored preferences.
 
-To restore hands from an earlier backup, choose **Practice → Hand assignment → Preview/Edit → Reset hands → Done**, then **Scores → Library backup & restore → Import Library (Merge)** and reopen the score. Reset removes the shared assignment for that score, even if the saved choices already matched the defaults. Loops, history and other scores' assignments stay intact. Making new hand choices before importing saves a new local assignment that takes priority again.
+To restore the entire song including hands, choose **Replace existing** in **Review overlaps** and confirm. To restore only missing hands through Merge, choose **Practice → Hand assignment → Preview/Edit → Reset hands → Done**, then **Scores → Library backup & restore → Import Library (Merge)** and reopen the score. Reset removes the assignment for that edition, even if the saved choices already matched the defaults. Loops, history and other scores' assignments stay intact. Making new hand choices before importing saves a new local assignment that takes priority again.
 
-The merge preview counts additions, local preferences kept and skipped records. After the score transaction succeeds, the importer checks local data again, adds missing preferences and merges validated summaries by exact equality, keeping the newest 50. Different attempt IDs or timestamps preserve identical performances. History refreshes immediately. Malformed optional records are skipped. If storage fails, the report identifies skipped loops or assignments and session-only history. A successful library import stands. Older backups without assignments leave local assignments alone.
+The merge preview counts additions, local preferences kept and skipped records. After the score transaction succeeds, the importer checks local data again, adds missing preferences, applies confirmed replacements and merges validated summaries by exact equality, keeping the newest 50. Different attempt IDs or timestamps preserve identical performances. History refreshes immediately. Malformed optional records are skipped. If storage fails, the report identifies skipped loops or assignments and session-only history. A successful library import stands. Older backups without assignments leave local assignments alone.
 
 ### Settings backup validation and compatibility
 
 `validateSettingsBackupPayload()` is pure: it validates the entire payload before the importer touches either preference store. Supported inputs are the exported numeric `version: 1` wrapper, an older unversioned `{settings: {...}}` wrapper, and an older flat settings map. An explicit unsupported/non-numeric version, malformed wrapper, empty/unknown-only payload or malformed supported value rejects the whole import. Informational export/app-version metadata does not control compatibility. A library backup is not a settings backup.
 
-Global values are checked against the supported enums, integer control ranges and boolean/text types. Older string values and numeric/boolean primitives are accepted for their appropriate settings; they normalize to storage strings. Legacy null entries count as absent. Unknown/obsolete keys are ignored and never written. LED calibration must be JSON object text mapping MIDI notes 0–127 to integer offsets -40–40. Fingerprinted hand assignments must be JSON object text with supported staff/voice modes, roles, positive staff IDs, paired part/voice identities and a boolean accompaniment flag when present. Optional assignment fields remain supported for older data. Invalid known content is not silently clamped or partially imported.
+Global values are checked against the supported enums and integer, boolean and text types. Older numeric strings and typed primitives normalize to storage strings. Legacy null entries count as absent. Unknown/obsolete keys are ignored and never written. Valid integers outside a setting’s current range are saved at the nearest limit without a warning. For example, a score zoom of 200% from v1.0.7 imports as 150%. LED calibration must be JSON object text mapping MIDI notes 0–127 to integer offsets, which clamp to −40 through 40. Out-of-range MIDI note identities and malformed values reject the whole backup. Fingerprinted hand assignments must be JSON object text with supported staff/voice modes, roles, positive staff IDs, paired part/voice identities and a boolean accompaniment flag when present. Optional assignment fields remain supported for older data.
 
-Successful import retains the established replacement policy: resettable global preferences missing from the backup are removed, while unrelated keys, starter markers and hand assignments absent from the backup remain. Scores/folders are never accessed by settings import. Validation errors cause zero writes; storage failures during commit use the existing snapshot/rollback path, with an explicit warning if rollback itself fails. File read/parse failures do not import or reload. Export keeps version 1 and preserves stored values; it is not a repair operation for malformed saved preferences. See [isolated validation checks](DEVELOPMENT.md#settings-backup-validation-checks).
+Successful import retains the established replacement policy: resettable global preferences missing from the backup are removed, while unrelated keys, starter markers and hand assignments absent from the backup remain. Scores/folders are never accessed by settings import. Validation errors cause zero writes; storage failures during commit use the existing snapshot/rollback path, with an explicit warning if rollback itself fails. File read/parse failures do not import or reload. Export keeps version 1 and preserves stored values; it is not a repair operation for malformed saved preferences. See [isolated validation checks](https://github.com/ztbishop/piano-trainer-studio/blob/dev/docs/DEVELOPMENT.md#settings-backup-validation-checks).
 
 ### Saved score loops
 
@@ -111,15 +151,15 @@ The app remembers the Loop switch and measure range for each original score. Tur
 
 While trying a [review loop](UI_CONTROLS.md#menu-organization-and-status), range edits and switch changes remain temporary until **Save this loop**. Both backup types read the persisted preference. The range recorded in a completed attempt describes that performance and never sets a saved loop on restore.
 
-Saved loops use the same content fingerprint as hand assignments, so renames and temporary transposition keep the same loop. Identical copies also share a loop. Settings backups include the enabled flag and ordered positive bounds. An older backup or Reset Settings leaves existing score-local loops in place.
+Saved loops use the same content fingerprint as hand assignments, so renames and temporary transposition keep the same loop. Independent copies have separate loop keys. Settings backups include the enabled flag and ordered positive bounds. An older backup or Reset Settings leaves existing score-local loops in place.
 
 ### Library merge identity and preview
 
 Version-1 library and folder backups remain supported. Imported entries retain their incoming ID when available. Collisions allocate a fresh local ID. Optional `mergeIds` arrays record source identities on folders and scores, including explicit associations with older imports. Export carries these arrays forward. Save a copy creates a new independent identity.
 
-Matching reserves exact IDs first, then remembered identities, one-to-one. A score is already represented only when the identity and exact stored content match. A match can gain import identities and a missing PDF attachment. It keeps its local title, folder placement, timestamps, music and any existing PDF edits. Known identities with different music become separate versions. Their source identity is remembered for subsequent imports.
+Matching reserves exact IDs first, then remembered identities, one-to-one. Import matches exact stored music and prefers known identities. A unique original with identical music can also match across files. Explicit copy identities stay separate. With Merge, a match can gain import identities and a missing PDF attachment. It keeps its local title, folder placement, timestamps, music and any existing PDF edits. Known identities with different music become separate versions. Their source identity is remembered for subsequent imports.
 
-Older imports that regenerated IDs cannot be linked with certainty. Exact content, title, filename, file type and resolved folder identify possible matches. The preview defaults to Keep separate, with an explicit Use existing entry option; that choice is remembered. A reused folder is matched by identity first, otherwise a unique case-insensitive trimmed name can be suggested. Users can keep a suggested folder separate instead. Ambiguous names and multiple distinct same-name incoming folders are not collapsed; empty folders are retained.
+Ambiguous older imports that regenerated IDs cannot be linked with certainty. Exact content, title, filename, file type and resolved folder identify possible matches. The preview defaults to Keep separate, with an explicit Use existing entry option; that choice is remembered. A reused folder is matched by identity first, otherwise a unique case-insensitive trimmed name can be suggested. Users can keep a suggested folder separate instead. Ambiguous names and multiple distinct same-name incoming folders are not collapsed; empty folders are retained.
 
 Identity, folder-name and score-metadata indexes narrow candidate searches. Exact content comparison and one-to-one reservation still decide matches. Preview totals update as choices change. Cancel/Escape writes nothing. Score comparison preserves the original MXL bytes and XML text. Commit rechecks both stores against the preview snapshot inside a single read/write transaction. Intervening edits require a fresh preview. Failed writes abort all folder, score and association changes. Library import leaves global settings and demos alone. See [practice data in library transfers](#practice-data-in-library-transfers) for score-specific preferences.
 
@@ -148,7 +188,7 @@ Voice keys combine part ID and XML voice ID. Only voices unambiguously matched t
 
 [Preview/Edit](UI_CONTROLS.md#hand-preview) stores optional left or right hand exceptions under `overrides` in the existing score-specific assignment. A note choice wins over a measure choice, followed by the active voice assignment and then the staff. Local overrides apply in both modes. A measure key is a JSON array of part ID, voice ID and zero-based written measure index. A note key appends the zero-based attack index within that voice and measure. These indices use written source order so a repeated passage, zoom or temporary transposition keeps the same identifiers. Tied continuations use the attack's identifier. Local editing requires a matched voice and playable source attack.
 
-[OSMD 3.0.0](OSMD3_RESULTS.md#compatibility-and-coverage) can split a cross-staff chord into separate entries in staff order. For indexing saved choices, `writtenVoiceOrder()` reconstructs the XML staff sequence on a temporary list when part, measure count, voice, attack count, chord boundaries and staff membership agree. Otherwise it retains the renderer order. The score, iterator, storage keys and backup format are unchanged. Check ambiguous split chords against a saved 1.9.7 assignment before relying on their indices.
+[OSMD 3.0.0](https://github.com/ztbishop/piano-trainer-studio/blob/dev/docs/OSMD3_RESULTS.md#compatibility-and-coverage) can split a cross-staff chord into separate entries in staff order. For indexing saved choices, `writtenVoiceOrder()` reconstructs the XML staff sequence on a temporary list when part, measure count, voice, attack count, chord boundaries and staff membership agree. Otherwise it retains the renderer order. The score, iterator, storage keys and backup format are unchanged. Check ambiguous split chords against a saved 1.9.7 assignment before relying on their indices.
 
 The settings backup validator accepts these optional keys and rejects malformed identities or hands before writing. Older settings without overrides still work. The music file and score library entry stay unchanged.
 
@@ -164,8 +204,8 @@ When canonical XML is missing, blank or malformed, identity falls back to the or
 
 Fallback permits staff assignments, with a notice that voice metadata is unavailable. If no usable source exists or it cannot be read, assignments are temporary for that load and do not read/write a shared identity. The historical empty-XML entry is neither read, migrated nor deleted because its owner cannot be determined. Fallback and canonical-XML assignments remain separate: when extraction succeeds again, the normal XML identity takes precedence rather than guessing a staff/voice migration. Repacking an MXL can change its raw-byte identity even if the music is unchanged.
 
-Fallback keys retain the `pt_handAssignment_v1_<32 hex characters>` format, so current settings export/import includes them without a schema/version change. See [identity regression checks](DEVELOPMENT.md#hand-assignment-identity-checks).
+Fallback keys retain the `pt_handAssignment_v1_<32 hex characters>` format, so current settings export/import includes them without a schema/version change. See [identity regression checks](https://github.com/ztbishop/piano-trainer-studio/blob/dev/docs/DEVELOPMENT.md#hand-assignment-identity-checks).
 
 ## Before changing this subsystem
 
-Check existing backup compatibility, repeat imports and intentional copies, starter markers, source/original identity, transpose reset, and score-local assignments. For migrations, define behavior for old payloads and storage failure before changing schema versions. See [Development](DEVELOPMENT.md) and [the review](CODE_REVIEW_2026-10-20.md).
+Check existing backup compatibility, repeat imports and intentional copies, starter markers, source/original identity, transpose reset, and score-local assignments. For migrations, define behavior for old payloads and storage failure before changing schema versions. See [Development](https://github.com/ztbishop/piano-trainer-studio/blob/dev/docs/DEVELOPMENT.md) and [the GitHub review](https://github.com/ztbishop/piano-trainer-studio/blob/dev/docs/CODE_REVIEW_2026-10-20.md).

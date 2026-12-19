@@ -147,10 +147,28 @@ async function main() {
         await profile();
         await click('btn-scores');
         await click('scores-library-tools');
+        const input = el('library-backup-input');
+        await input.setInputFiles([full,folder].map((data,i)=>({
+            name:'practice'+i+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))
+        })));
+        const selection = page.locator('dialog.trainer-import');
+        await selection.locator('[data-import]:enabled').waitFor();
+        assert(!await selection.getByLabel(/Personal history/).isChecked());
+        await selection.getByLabel('Choose songs and folders').check();
+        await selection.getByText('Deselect all',{exact:true}).click();
+        await selection.locator('[data-tree] strong input').first().check();
+        await selection.getByText('Advanced options').click();
+        await selection.getByLabel('Hand assignments').uncheck();
+        await selection.locator('[data-import]').click();
+        await page.waitForFunction(()=>document.querySelector('#scores-status').textContent.startsWith('Backup merged:'));
+        assert.deepEqual(await snapshot(),{history:[],hands:{},loops:scoped.loops});
+        await profile();
+        await click('btn-scores');
+        await click('scores-library-tools');
         await shot('transfer-menu');
         await el('library-backup-input').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(full))});
         const dialog = page.locator('dialog.scores-merge-dialog');
-        await dialog.waitFor();
+        await dialog.locator('[data-import]:enabled').waitFor();
         assert.match(await dialog.innerText(),/Saved loops to add: 2.*Practice attempts to add: 1/s);
         assert.match(await dialog.innerText(),/Hand assignments to add: 2\. Local assignments kept: 0/);
         assert.deepEqual(await snapshot(),{loops:{},hands:{},history:[]});

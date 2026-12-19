@@ -146,6 +146,25 @@ async function main() {
                 }
             }
         }
+        if (!demo) {
+            // At 25% the desktop notation pane is narrower than this bar.
+            await page.setViewportSize({width:1280, height:900});
+            await page.evaluate(() => {
+                notationLayout.value = 'auto-fit';
+                notationLayout.dispatchEvent(new Event('change'));
+                applyZoom(150);
+            });
+            await page.locator('#pdf-divider').press('Home');
+            await page.locator('#pdf-divider').press('ArrowRight');
+            await page.waitForFunction(() => !scoreRenderWidthChanged());
+            assert(await page.evaluate(() => {
+                const heads = Array.from(document.querySelectorAll('#osmd-m0-0 .vf-notehead'),
+                    node => node.getBoundingClientRect());
+                const svg = GeometryEngine.getSvg().getBoundingClientRect();
+                return heads.length === 8 && heads.every((head, i) => !i || head.left > heads[i-1].right)
+                    && heads.at(-1).right < svg.right && svg.width > document.getElementById('music-area').clientWidth;
+            }), 'A narrow split pane preserves the full measure and note spacing');
+        }
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({title, measures, report}, null, 2));
     } finally {

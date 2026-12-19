@@ -68,6 +68,10 @@ Wait's UI says score playback is unavailable and disables accompaniment routing 
 
 `buildExpectedNotesFromEntries()` uses hand roles and enabled practice hands. It excludes rests, tie continuations, hidden notes, cues, written grace notes, and notes outside the configured player range. Out-of-range targets are tracked separately rather than blocking a smaller keyboard.
 
+At the current step, a pitch hidden by `print-object="no"` or an explicit `none` notehead in a practiced hand can sound without affecting accuracy, feedback or future credit. The ordinary matcher gets first choice if a visible attack needs the same key. Written graces also retain their grace allowance when hidden. This concerns the source notes, independently of which instruments the player displays.
+
+Wait crosses each hidden-only step in 10 ms. It accepts the pitches of consecutive hidden steps until the player begins the next required group. A hidden member of the preceding chord can also arrive within 120 ms of advancing, before the next group starts. A jump, loop restart, pause or seek clears this carryover. Follow and Realtime keep their existing score clock.
+
 Playable notes first group by `staffId|handRole|midi`. At each iterator stop, `HandAssignment.mergePracticeUnisons` combines a pitch assigned to both active hands within the same part. This gives one credit or one missed-note penalty. Either hand can practice the pitch independently. Successive attacks, separate parts and same-hand unisons across ordinary staves stay independent. The first group supplies the single key and preview color, with the longer visual duration.
 
 Each shared target keeps all original `sourceNotes` and cached `anchors`. For sources on another staff, `sourceStaffIds` preserves their staff for geometry refresh, diagnostics and trills. The primary `anchor` controls matching proximity. Correct, early-carried and missed feedback use the [indexed notehead center](RENDERING_AND_TRANSPOSE.md#coordinate-and-identity-conventions) for each source where available, falling back to its matching position. Each distinct position is painted once, including side-shifted unisons. [Both Clair de Lune editions](DEVELOPMENT.md#clair-de-lune-voice-comparison)
@@ -90,6 +94,8 @@ Realtime keeps the most recently closed group during continuous play. A MIDI not
 
 ## Early input and Follow Me waits
 
+- In Realtime, `tryReserveRealtimeEarlyAttack()` accepts a fresh key press for the immediately following played column up to 50 ms early, capped at 40% of the scheduled interval leading to that column. At 100 ms between steps the allowance is 40 ms. This works after long notes and rests, and includes taps released before the target opens. The current required pitch and optional ornaments still take priority. Holding a key through a repeat earns no second hit. The reservation uses the iterator's next performed step and stops at a practice-loop boundary or the end of playback. [Timing checks](DEVELOPMENT.md#realtime-early-attacks)
+- The allowance supplements the existing held-note and one-hand rules below. It does not change late scoring or the playback clock.
 - `tryReserveRealtimeUpcomingHeldNote()` searches future timeline events within 1.1 quarter-note beats and requires the note to remain held for carry.
 - `tryReserveSingleHandEarlyGrace()` applies only with one practice hand and no unsatisfied current group. Follow Me permits tap carry: the note may be released before its target. In Realtime this path allows tap carry within 1.05 beats.
 - Building the target group consumes eligible reservations and adds credit. If all required notes are already satisfied, a callback enters `checkWaitModeAdvance()` to avoid waiting for a redundant keydown.
@@ -105,6 +111,10 @@ The trainer checks MIDI receipt times before grading an attack on a completed gr
 Follow compares the attack timestamp with the target's opening on the same browser clock. A fully reserved chord counts as satisfied when it opens, even if its callback runs late. A late visual cleanup cannot suppress an attack received after that Follow sustain expired. Tone still schedules the accompaniment, clicks and any full interval for a late player. Missing, stale and future timestamps keep the delivery-time behavior. [Regression checks](DEVELOPMENT.md#queued-midi-in-wait-and-follow)
 
 ## Repeats, meter, ties, and metronome
+
+The OSMD reader hook preserves a completely blank middle measure as an invisible full-bar rest between two full measures in a simple, steady single-staff part. For a complete D.S. al Coda with matched IDs, a Segno after a full bar belongs to the next bar and To Coda before beat one ends the preceding bar. The hook only aligns the paired boundary case. It leaves offset, complex and partial measures alone. MXL still goes directly to OSMD. Saved bytes and hand assignment use the original source.
+
+For an explicit three-pass repeat with adjacent single-bar endings 1 and 2,3 and a single closing repeat, the trainer uses the first ending's own marker to return immediately on pass one. `engraveScore()` removes the extra jump during layout to avoid printing a new repeat sign. The live iterator must remain stopped if Fine precedes the physical end of the score. OSMD's end-barline drawing can otherwise step backward and resume in a skipped ending. [Regression evidence](DEVELOPMENT.md#playback-order-review)
 
 The trainer reads the OSMD 3 iterator's `CurrentBpm` in quarter notes per minute **before** advancing. During the measure scan, `ScoreTempo` checks it against [numeric instructions in the order played](OSMD3_RESULTS.md#tempo-on-the-played-route). Backward jumps restore the tempo at the original entrance. Forward jumps bypass markings in the skipped passage. The cache uses enrolled time so a seek to a later pass gets the appropriate correction regardless of the previous cursor position.
 

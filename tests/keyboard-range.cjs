@@ -20,6 +20,7 @@ for(const [size,lo,hi] of [[88,21,108],[76,27,102],[73,28,100],[61,34,94],[49,40
  ctx.setPlayerPianoType(size,{rerender:false});
  assert.equal(state.playerRange.minMidi,lo);assert.equal(state.playerRange.maxMidi,hi);
  assert.equal(hi-lo+1,size);assert(ctx.isMidiInPlayerRange(lo));assert(ctx.isMidiInPlayerRange(hi));assert(!ctx.isMidiInPlayerRange(lo-1));assert(!ctx.isMidiInPlayerRange(hi+1));
+ assert(!ctx.isMidiInPlayerRange(lo+.5));assert(!ctx.isMidiInPlayerRange(hi-.5));
  for(const reverse of [false,true]){state.ledReverse=reverse;ctx.updateLedKeyMapping();assert.equal(ctx.LedEngine.keyToLed.size,size);assert.equal(ctx.LedEngine.keyToLed.get(lo),reverse?143:0);assert.equal(ctx.LedEngine.keyToLed.get(hi),reverse?0:143);assert(!ctx.LedEngine.keyToLed.has(lo-1));assert(!ctx.LedEngine.keyToLed.has(hi+1));}
  ctx.getLedCalibrationOffsetForMidi=midi=>midi===lo?-999:999;state.ledReverse=false;ctx.updateLedKeyMapping();assert.equal(ctx.LedEngine.keyToLed.get(lo),0);assert.equal(ctx.LedEngine.keyToLed.get(hi),143);ctx.getLedCalibrationOffsetForMidi=()=>0;
 }

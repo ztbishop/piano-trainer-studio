@@ -150,5 +150,5 @@ window.InstrumentVisibility = (() => {
         };
     }
 
-    return {bind, sync, prepareCursor};
+    return {bind, sync, prepareCursor, preparePedals};
 })();

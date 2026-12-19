@@ -4,6 +4,39 @@ Current project rules: [AGENTS.md](../AGENTS.md). Workflow and regression checks
 
 Use the [developer index](README.md) to route a task to focused subsystem docs. Verified against local revision `b40e412` during the October 20, 2026 review; findings are recorded separately in [the dated review](CODE_REVIEW_2026-10-20.md).
 
+## Lesson Bridge
+
+[lesson-bridge.js](../js/lesson-bridge.js) handles a same-origin, same-window capability request and a version 1 `pts-lesson` offer on the top-level page after startup. The optional [PDF positions protocol](LESSON_BRIDGE.md) binds a map to both original files. Receipt means opening started. The app reports any later load failure through the normal score-file hint.
+
+After PDF.js opens the document, [pdf-lesson-positions.js](../js/pdf-lesson-positions.js) checks the entire map against the page count, written measures, attack keys, visit order and library geometry rules. It combines compatible positions with saved edits before the companion reader initializes. The existing PDF attachment owns the result. The receiver supplies no timing, hand, grading or playback data.
+
+Send calls `handleDirectScoreFileSelection` immediately. The existing score-open guard prevents overlapping imports. The companion controller exposes `attachFile` for the successful-open callback and for a PDF sent to the current score. No library write, playback or media synchronization is requested. See [the file workflow](SCORES_AND_STORAGE.md#lesson-bridge).
+
+## Independent song copies
+
+A copy ID scopes the hand and loop keys to both the source fingerprint and the saved edition. PDF storage follows the same identity. A new copy gets fresh IDs and no inherited merge aliases. Normal open, recent open, live Save a copy, transpose and reset retain that binding. For old duplicate rows, the catalog narrows candidates, exact source equality verifies them and the oldest retains the legacy key. On first open the other rows get deterministic copy IDs and a snapshot of the shared preferences. The v3 backup preserves those IDs. Versions 1 and 2 remain supported.
+
+## Scores drawer state
+
+The folder toolbar and list redraw directly from the displayed catalog. Outside-click detection uses the original event path because toolbar buttons may be replaced during a click. The management toolbar exposes the selection count as a live status. Bulk folder deletion counts affected scores from the full catalog before confirmation, independent of search or pagination.
+
+Opening Scores resets both bulk selection modes without changing the chosen folder. Folder and score selection are mutually exclusive. The active row uses the verified saved ID or an unambiguous original for directly opened music. Catalog candidates prioritize the requested edition before originals. The demo view compares the current filename and source data without modifying the cached demos.
+
+## Direct Trainer File opening
+
+The Open File picker and empty-pane drops route JSON through openScoreSelection and the existing ScoresUI library preview. The merge transaction returns the actual allocated or matched ID for openLibraryScore, including when a source ID collides with different music. Only an explicit **Import and open** click on a validated single-song file requests opening. Skip, deselection, validation failures and collections suppress the action. The normal library restore entry point remains import-only.
+
+## Library import preview
+
+The dialog keeps decisions outside the JSON and asks for confirmation before submitting replacements. Each override binds to the incoming row and its match. The adapter compares exact music, prefers saved identities and keeps explicit copies separate. It validates hands and loops against the source before mapping them to the destination identity. The write transaction rechecks the snapshot, updates the catalog and releases obsolete PDFs after score writes. Practice data is written after the library transaction. No new backup version is needed.
+
+The native dialog in `js/library-import.js` owns the file list, search, selection, destinations and inclusion options. Text from backups uses DOM text nodes. New choices invalidate pending previews. The adapter in `js/scores-ui.js` combines validated rows, compares the original music before matching identities, and checks practice identities within each source file. The existing merge planner handles ambiguous copies, snapshot checks and the atomic library write. Practice storage follows the commit. No backup format or database version change.
+
+## Selected library exports
+
+ScoreLibrary.exportBackup applies the same score filter to PDF reads and practice collection. The existing folder practice scope excludes history and retains hand assignments. A score selection carries its referenced folders. A folder selection retains explicitly selected empty folders. Missing selections fail before download. The complete backup and existing single-folder calls retain their formats.
+
+
 ## Application model and dependencies
 
 The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shared globals, principally `AppState`. There is no frontend build step, framework, account service, or required application backend. OSMD uses VexFlow for engraving; Tone.js provides audio and metronome scheduling. Core libraries, Salamander piano samples, and webmscore/WASM conversion assets are bundled locally.
@@ -22,7 +55,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 
 ## Current modules
 
-- `js/score-ornaments.js` binds marked trill pitches to OSMD source notes without changing the rendered file. It reads grace notes from the current voice entries and supplies a limited exception for otherwise unmatched input. See [ornament grading](PRACTICE_ENGINE.md#matching-and-scoring).
+- `js/score-ornaments.js` binds marked trill pitches to OSMD source notes without changing the rendered file. It reads hidden pitches and grace notes from the current voice entries and supplies a limited exception for otherwise unmatched input. See [optional note grading](PRACTICE_ENGINE.md#matching-and-scoring).
 - `GeometryEngine.renderMeasureHighlight` in `js/feedback-engine.js` reuses the measure geometry for one noninteractive SVG rectangle behind the engraving. It follows the visible measure during practice and navigation, independently of note feedback and PDF boxes. The saved preference `pt_measureHighlightEnabled` defaults off.
 
 - `js/pdf-xml-beats.js` groups visible written notes by onset and retains staff, pitch, alteration, transposition, clef and spacing. `js/pdf-pitch-match.js` projects from the right barline, checks onset against the player and looks for noteheads at the written staff height. A printed clef can override the source clef. The matcher checks individual PDF glyphs or the grayscale pixels around the expected head. At least 70% of columns need independent support. A lone attack requires direct evidence. For single parts, estimates require two confirmed attacks in the same measure, and the previous rhythm and spacing checks still apply if staff geometry is unavailable. The horizontal strips remain temporary. They use the outer measure rectangle at every zoom. The guide skips extra playback times explicitly hidden in the MusicXML when there is no printed attack at that time.
@@ -73,7 +106,7 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 - `js/score-rests.js` supplies `createScoreRenderer` with an `onXMLRead` hook. It preserves elapsed time for [verified hidden rests in extended bars](RENDERING_AND_TRANSPOSE.md#hidden-rests-in-extended-measures) in the renderer's input. It owns no score storage, timing or cursor state.
 - `js/feedback-debug.js` = developer-only feedback diagnostics and sticky debug labels
 - `js/trainer-core.js` = remaining trainer core and orchestration
-- `README.md` and `docs/LED-Setup.md` own the player guides. `README.html` and `docs/LED-Setup.html` share `js/guide-view.js` and `assets/guide.css` for navigation, theme, tables, and enlarged images. `js/quick-start-content.js` loads only known project Markdown files, renders them with bundled Marked, and resolves relative links. `js/toolbar-ui.js` loads this module on demand for the README’s Quick start section in Help. `quick-start.html` redirects old links to that section. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
+- `README.html` serves the player guide and its PDF, controls, storage and audio chapters via `?guide=`. The separate `docs/LED-Setup.html` always opens LED setup. Both readers share `js/guide-view.js` and `assets/guide.css` for navigation, theme, tables and enlarged images. `js/quick-start-content.js` restricts rendering to six known Markdown files, uses bundled Marked and resolves links, images and downloads against each source. `js/toolbar-ui.js` loads the same module for both Quick start buttons. `quick-start.html` redirects to the README section. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
 - `local-web-server.js` serves the optional local copy. After binding, `--open` opens the trainer on desktop or `/connection-info` on the Wi-Fi host. Both use the existing loopback origin. The Wi-Fi server sets `X-Piano-Trainer-WiFi` on the version response so Help can offer a link on the host. [Local QR generation](../connection-qr.js) encodes each LAN address with the bound port. Direct Node startup leaves the browser alone.
 - `helper/server.js` = optional transport-only localhost WLED HTTP/DDP bridge
 - `desktop-audiveris.js` runs a separately installed Audiveris for the loopback app server. Each conversion uses a temporary directory. **Create practice score (experimental)** previews the chosen movement, opens the confirmed working copy, attaches the source PDF and offers highlight review using its existing XML. The PDF attachment records a score fingerprint so the same scan can be reused after library reopen. The **Precise note cursor** dialog groups local analysis, MXL import, scan reuse and editing for an attached PDF.
@@ -105,7 +138,7 @@ The core intentionally still spans several responsibilities. Use function names 
 | Audio/context/metronome | `applyToneLatencyProfileForMode`, `ensurePianoSamplerLoaded`, `scheduleMetronomeForPlaybackWindow`, `startWaitModeMetronome` | [MIDI/audio/LED](MIDI_AUDIO_LED.md) |
 | Score/MXL lifecycle | `readScoreFile`, `extractMusicXmlFromMxl`, `getCanonicalMusicXmlForTranspose`, `getOsmdLoadPayload`, `loadScoreIntoApp`, `initSongUI` | [Scores](SCORES_AND_STORAGE.md) |
 | Staff and hand resolution | `rebuildGlobalStaffIdentityMap`, `getResolvedStaffAssignmentIdFromNote`, `HandAssignment.roleForNote` | [Scores](SCORES_AND_STORAGE.md) |
-| Preview/early input | `ensureLedPreviewTimelineBuilt`, `findSingleHandPracticeTimelineWindow`, `tryReserveSingleHandEarlyGrace`, `tryReserveRealtimeUpcomingHeldNote` | [Practice](PRACTICE_ENGINE.md) |
+| Preview/early input | `ensureLedPreviewTimelineBuilt`, `findSingleHandPracticeTimelineWindow`, `tryReserveSingleHandEarlyGrace`, `tryReserveRealtimeEarlyAttack`, `tryReserveRealtimeUpcomingHeldNote` | [Early input](PRACTICE_ENGINE.md#early-input-and-follow-me-waits) |
 | Key/audio/output state | `triggerVirtualKey`, `renderVirtualKeyboard`, `schedulePlaybackForDestinations`, `startVisualSustains`, `clearVisuals` | [MIDI/audio/LED](MIDI_AUDIO_LED.md) |
 | Transport/navigation | `startPlaybackFromToolbar`, `doCountInAndStart`, `stopPlaybackState`, `checkWaitModeAdvance`, `playbackLoop` | [Practice](PRACTICE_ENGINE.md) |
 | Render/zoom/seek integration | `renderScoreAndRefreshGeometry`, resize handler, `applyZoom`, canvas click handler | [Rendering](RENDERING_AND_TRANSPOSE.md) |
@@ -113,17 +146,19 @@ The core intentionally still spans several responsibilities. Use function names 
 ## Data and event flow
 
 1. A direct file or library entry supplies score data; converter formats become MusicXML through `MidiImport`.
-2. `loadScoreIntoApp()` resets playback, keeps the original source, prepares current-source expression XML, loads OSMD, binds expression metadata synchronously to the new sheet, refreshes rendered geometry, and initializes hand assignment.
+2. `loadScoreIntoApp()` resets playback, keeps the original source, prepares current-source expression XML, selects the [Auto Beam fallback](RENDERING_AND_TRANSPOSE.md#auto-beam), loads OSMD, binds expression metadata synchronously to the new sheet, refreshes rendered geometry, and initializes hand assignment.
 3. Ordinary MXL rendering uses the original compressed source. Separate XML supports assignment/transposition and expression metadata. Expression boundaries use the current XML or direct extraction from the current MXL, never converter-normalized or pre-transpose original XML; see [source identities](SCORES_AND_STORAGE.md#import-paths-and-source-identity). No extracted XML replaces the ordinary MXL render payload.
-4. The OSMD 3.0.0 iterator supplies note events, measure visits and step tempos. Hand assignment resolves performance roles. The feedback engine builds expected-note groups and rendered-note anchors.
+4. The OSMD 3.0.0 iterator supplies note events, measure visits and step tempos. Hand assignment resolves performance roles. The feedback engine builds expected-note groups and rendered-note anchors. The shared player range check accepts whole MIDI keys only. Fractional pitches stay engraved and have no grading, preview or LED target. Scheduled accompaniment can use any whole MIDI note from 0 through 127, independent of the selected keyboard size.
 5. MIDI and virtual-key input pass through `triggerVirtualKey()` into matching, scoring, audio routing, and visual/LED state. Each early reservation can credit one target. [Queued MIDI in Wait and Follow](PRACTICE_ENGINE.md#queued-midi-in-wait-and-follow) can trigger a due transition before matching the new attack.
-6. The trainer core advances the cursor according to practice mode, uses `PTTiming` for waits, and schedules audio/metronome/output cleanup.
+6. The trainer core advances the cursor according to practice mode, uses `PTTiming` for waits, and schedules audio/metronome/output cleanup. The [barline and ending corrections](PRACTICE_ENGINE.md#repeats-meter-ties-and-metronome) operate on OSMD's reader copy and playback metadata. They preserve the original source, score identity and scheduler.
 
 ## Hand assignment boundary
 
 Display staff and clef remain owned by OSMD. `HandAssignment` resolves left/right/accompaniment/ignore roles by staff or part-scoped voice identity, with staff fallback. Assignment changes pause playback and rebuild transient matching/preview state. Do not infer performance hand solely from a note's current display staff or clef. See `PROJECT_CONTEXT.md` for defaults and persistence behavior.
 
 ## Persistence and external services
+
+The companion PDF controller resets its reader when detaching pages and keeps the current score available for another attachment. For a saved companion, `ScoreLibrary.detachPdf` checks the entry and PDF fingerprint, updates the score and catalog, and releases the PDF only after its last reference in the same transaction.
 
 - IndexedDB `pianoTrainerLibrary` stores scores, folders and shared PDF bytes. Each score owns its attachment name, boxes, note positions, marker visibility and visit mapping. When a measure box is removed, retained note positions carry their original PDF coordinates in `noteAnchors`. Older entries keep their positions inside the measure boxes. [Storage and backup formats](SCORES_AND_STORAGE.md)
 - localStorage stores preferences, calibration, and content-fingerprinted hand assignments (legacy updater/starter keys remain unused). Settings backups and [library transfers](SCORES_AND_STORAGE.md#practice-data-in-library-transfers) share the same assignment validation rules.

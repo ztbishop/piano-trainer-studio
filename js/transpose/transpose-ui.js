@@ -162,6 +162,7 @@
             const source = original || {
                 rawData: AppState.currentScoreData,
                 libraryId: AppState.currentScoreLibraryId,
+                copyId: AppState.currentScoreCopyId,
                 title: AppState.currentScoreTitle,
                 companion: window.CompanionPDF?.transposeSnapshot()
             };
@@ -170,6 +171,7 @@
                 fileName: originalName.replace(/\.(mxl)$/i, '.musicxml'),
                 fileType: 'musicxml',
                 title: source.title,
+                libraryCopyId: source.copyId,
                 originalRawData: source.rawData,
                 originalFileName: AppState.currentScoreOriginalFileName || AppState.currentScoreFileName,
                 originalFileType: AppState.currentScoreOriginalFileType || AppState.currentScoreFileType,
@@ -198,6 +200,7 @@
                 fileName: AppState.currentScoreOriginalFileName || AppState.currentScoreFileName || 'Untitled Score.musicxml',
                 fileType: AppState.currentScoreOriginalFileType || AppState.currentScoreFileType || 'musicxml',
                 libraryScoreId: original.libraryId,
+                libraryCopyId: original.copyId,
                 title: original.title,
                 skipTransposeReset: true
             });

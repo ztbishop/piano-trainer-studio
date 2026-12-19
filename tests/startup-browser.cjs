@@ -51,7 +51,7 @@ async function main() {
         assert.equal(await page.locator('#app-version-display').textContent(), 'Version: test-42');
         assert.match(await page.locator('#practice-summary').textContent(), /Wait/);
         assert(await page.locator('#virtual-keyboard').evaluate(el => el.scrollLeft > 0));
-        for (const file of ['js/trainer-core.js','js/pdf-companion.js','style.css','assets/toolbar.css']) {
+        for (const file of ['js/trainer-core.js','js/lesson-bridge.js','js/pdf-companion.js','style.css','assets/toolbar.css']) {
             assert.equal(requests.filter(name => name === file).length, 1, file);
         }
         assert(!requests.some(name => name.includes('/audio/')));

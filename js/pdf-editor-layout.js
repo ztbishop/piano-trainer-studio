@@ -6,7 +6,9 @@ export function mountPdfEditor(view) {
             <label>Page <select id="pdf-page"></select></label>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
               <button id="pdf-remove" type="button">Remove box</button>
+              <label hidden>Height <select id="pdf-height-scope"><option value="measure">Measure</option><option value="row">Whole row</option></select></label>
               <button id="pdf-find" type="button">Find boxes in score</button>
+              <button id="pdf-repair-row" type="button">Repair a row</button>
               <button id="pdf-find-page" type="button">Find on this page</button>
               <button id="pdf-find-area" type="button">Find in selected area</button>
               <button id="pdf-select-areas" type="button">Select multiple areas</button>

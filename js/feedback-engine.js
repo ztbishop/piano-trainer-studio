@@ -61,6 +61,11 @@ function refreshExpectedNoteAnchors() {
 function renderScoreAndRefreshGeometry(afterLayout) {
     if (!osmd || !osmd.IsReadyToRender || !osmd.IsReadyToRender()) return;
     refreshRenderedGeometry(engraveScore(), afterLayout);
+    // A zoom or resize can turn a visible note into an offscreen one.
+    // Practice reflow supplies its own cursor positioning via afterLayout.
+    if (!afterLayout && osmd.layoutContainerWidth > lastRenderedScoreWidth && !osmd.cursor?.Hidden) {
+        scrollNotationToCursor();
+    }
 }
 
 // In the PianoXML Musette, OSMD splits an italic phrase and its closing
@@ -85,11 +90,51 @@ function formatMusetteCredits(width) {
     rules.TitleBottomDistance = 1 + 2 * rules.SheetSubtitleHeight;
 }
 
+// OSMD centers long titles even when their ends fall outside the SVG.
+// Fit only the rendered title group, keeping its vertical center and the
+// original engraving. The viewBox already accounts for zoom and wide rows.
+function fitScoreTitle(width) {
+    const title = osmd.GraphicSheet?.Title?.SVGNode;
+    const page = title?.ownerSVGElement?.viewBox.baseVal;
+    if (!page?.width) return;
+    // An oversized Auto-fit bar can extend beyond the original page.
+    const available = AppState.authoredSystemsActive || osmd.EngravingRules.RenderSingleHorizontalStaffline
+        ? page.width : Math.min(page.width, width / osmd.zoom);
+    const box = title.getBBox();
+    if (!box.width || (box.x >= page.x && box.x + box.width <= page.x + available)) return;
+
+    const scale = Math.min(1, .95 * available / box.width);
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    title.setAttribute('transform',
+        `translate(${page.x + available / 2} ${y}) scale(${scale}) translate(${-x} ${-y})`);
+}
+
 function engraveScore() {
+    const restoreCursor = syncAutoBeam();
     const width = document.getElementById('osmd-container')?.offsetWidth;
     formatMusetteCredits(width);
-    if (osmd.EngravingRules.NewSystemAtXMLNewSystemAttribute) renderAuthoredSystems(width);
-    else osmd.render();
+    // Keep playback-only jumps out of OSMD's barline and spacing calculations.
+    const jumps = osmd.Sheet?.Repetitions?.length ? getPlaybackEndingJumps(osmd.Sheet) : [];
+    // A redraw asks OSMD to update the cursor too. Keep the live Fine stop
+    // intact while OSMD walks backwards to find a barline for the display.
+    const live = osmd.cursor?.Iterator;
+    const stop = live?.EndReached && fineStops.get(live);
+    if (stop) {
+        const visual = osmd.Sheet.MusicPartManager.getIterator();
+        visual.SkipInvisibleNotes = live.SkipInvisibleNotes;
+        while (!visual.EndReached && visual.CurrentEnrolledTimestamp.RealValue < stop.enrolledTime) visual.moveToNext();
+        osmd.cursor.iterator = visual;
+    }
+    for (const {back, marker} of jumps) if (back[0] === marker) back.shift();
+    try {
+        if (osmd.EngravingRules.RenderSingleHorizontalStaffline) osmd.render();
+        else renderWrappedScore(width);
+        fitScoreTitle(width);
+        if (restoreCursor) osmd.cursor.show();
+    } finally {
+        for (const {back, marker} of jumps) if (!back.includes(marker)) back.unshift(marker);
+        if (stop) osmd.cursor.iterator = live;
+    }
     return width;
 }
 
@@ -103,7 +148,9 @@ function refreshRenderedGeometry(width, afterLayout) {
     window.HandPreview?.refresh();
     afterLayout?.();
     renderFeedbackOverlay();
-    GeometryEngine.renderMeasureHighlight(AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex);
+    const live = osmd.cursor?.Iterator;
+    const stop = live?.EndReached && fineStops.get(live);
+    GeometryEngine.renderMeasureHighlight(AppState.currentExpectedContext?.measureIndex ?? stop?.measureIndex ?? live?.CurrentMeasureIndex);
     GeometryEngine.renderLooper();
     if (window.FeedbackDebug?.renderStickyDebug) {
         window.FeedbackDebug.renderStickyDebug();
@@ -149,7 +196,8 @@ function resizePracticeNotation(displayTime, { widthOnly = false } = {}) {
                 const x = getCursorSvgX(), y = staffY(marker) + offsetY;
                 marker.anchor = x != null && Number.isFinite(y) ? {x, y} : null;
             }
-            drawAt(displayTime);
+            const stop = live.EndReached && fineStops.get(live);
+            drawAt(stop?.enrolledTime ?? displayTime);
         } finally {
             cursor.iterator = live;
         }
@@ -870,14 +918,15 @@ function enforceLooperBounds(followStart = false) {
 // ==========================================
 // VISUAL FEEDBACK & AUTO-SCROLL
 // ==========================================
-function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf) {
+function handleAutoScroll(revealPdf = false, revealMeasure = revealPdf, clickedPane = null) {
     const iterator = osmd.cursor?.Iterator;
     // Seeks, resets and loop count-ins can move the cursor outside playback.
     if (!AppState.isPlaying || !AppState.currentExpectedContext || AppState.currentExpectedContext.loopBoundary) {
         GeometryEngine.renderMeasureHighlight(iterator?.CurrentMeasureIndex);
     }
-    if (window.CompanionPDF?.position(iterator, revealPdf)) return;
-    scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred);
+    const splitClick = clickedPane && window.CompanionPDF?.splitReading;
+    if (window.CompanionPDF?.position(iterator, revealPdf, splitClick && clickedPane === 'notation')) return;
+    scrollNotationToCursor(iterator?.CurrentMeasureIndex, revealMeasure || iterator?.JumpOccurred, splitClick && clickedPane === 'pdf');
 }
 
 let lastFullscreenSystem;
@@ -917,25 +966,25 @@ function revealNotationRow(area, paneRect, cursorRect, measureIndex, force) {
     area.scrollTop += top - headroom;
 }
 
-// The cached box changes on a barline or re-engraving. Once positioned, even
-// an oversized measure stays put so the player can pan it manually.
-let lastSingleLineBox;
-function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex, force = false) {
+// The cached box changes on a barline or re-engraving. Book mode and
+// Single line let the player pan within a measure once it is positioned.
+let lastScrollBox;
+function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.measureIndex ?? osmd.cursor?.Iterator?.CurrentMeasureIndex, force = false, explicitSeek = false) {
     const autoScrollCheckbox = document.getElementById('check-autoscroll');
-    if (autoScrollCheckbox && !autoScrollCheckbox.checked) return;
+    if (!explicitSeek && autoScrollCheckbox && !autoScrollCheckbox.checked) return;
     if (!osmd.cursor || !osmd.cursor.cursorElement) return;
 
     const musicArea = document.getElementById('music-area');
     if (musicArea.inert) return;
     if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive) {
         const box = GeometryEngine.getMeasureBox(measureIndex);
-        if (!box || (!force && box === lastSingleLineBox)) return;
-        if (AppState.authoredSystemsActive && lastSingleLineBox && box.y !== lastSingleLineBox.y && !musicArea.inert) {
+        if (!box || (!force && box === lastScrollBox)) return;
+        if (AppState.authoredSystemsActive && lastScrollBox && box.y !== lastScrollBox.y && !musicArea.inert) {
             musicArea.scrollLeft = 0;
         }
         const frame = GeometryEngine.getSvg()?.getScreenCTM();
         if (!frame || !musicArea.clientWidth || musicArea.inert) return;
-        lastSingleLineBox = box;
+        lastScrollBox = box;
         const pane = musicArea.getBoundingClientRect();
         const left = frame.e + box.x * frame.a - pane.left - musicArea.clientLeft;
         const width = box.width * frame.a;
@@ -959,6 +1008,13 @@ function scrollNotationToCursor(measureIndex = AppState.currentExpectedContext?.
             musicArea.scrollTop += top;
         }
         return;
+    }
+    // Auto-fit follows each note in a wide bar. Bring the clefs back into
+    // view at the next system even if its first note is already visible.
+    if (osmd.layoutContainerWidth > lastRenderedScoreWidth) {
+        const box = GeometryEngine.getMeasureBox(measureIndex);
+        if (box && (force || box.y !== lastScrollBox?.y)) musicArea.scrollLeft = 0;
+        lastScrollBox = box;
     }
     const cursorEl = osmd.cursor.cursorElement;
 

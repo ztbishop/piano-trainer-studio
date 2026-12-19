@@ -10,6 +10,8 @@ The October 20, 2026 review used local revision `b40e412` (application version 1
 | --- | --- |
 | Start a new chat or understand product scope | [Project context](PROJECT_CONTEXT.md) |
 | Find module ownership, initialization, or integration boundaries | [Architecture](ARCHITECTURE.md) |
+| Update the player guide, Quick start or help links | [Guide maintenance and checks](DEVELOPMENT.md#player-guides-and-quick-start) |
+| Work on printed music and practice markers | [Player walkthrough](COMPANION_PDF.md) · [Implementation, credits and beat guide history](COMPANION_PDF_NOTES.md) |
 | Assess which Audiveris workflows Guitar Trainer can reuse | [Audiveris handoff, menus, commits and regression cases](AUDIVERIS_GUITAR_HANDOFF.md) |
 | Change menu sliders, numeric buttons, layout, or their setting handlers | [Menu numeric controls](UI_CONTROLS.md) |
 | Run locally, test, prepare an update | [Development](DEVELOPMENT.md) |

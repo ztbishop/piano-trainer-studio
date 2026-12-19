@@ -25,7 +25,7 @@ window.PracticeTransfer = (() => {
                 let identity;
                 try { identity = await HandAssignment.sourceIdentity(score); }
                 catch { skipped++; continue; }
-                // Identical copies share each preference. Either may exist alone.
+                // Legacy entries can share a preference. New copies carry their own identity.
                 const key = scoreLoopKey(identity);
                 if (keys.delete(key)) {
                     try {
@@ -46,7 +46,7 @@ window.PracticeTransfer = (() => {
         return practice;
     }
 
-    async function prepare(data, scores) {
+    async function prepare(data, scores, identify = score=>HandAssignment.sourceIdentity(score)) {
         const prepared = {loops:new Map(), handAssignments:new Map(), skipped:0};
         if (!data || !['library','folder'].includes(data.scope)) {
             prepared.skipped++;
@@ -59,7 +59,7 @@ window.PracticeTransfer = (() => {
             const score = byId.get(entry?.scoreId);
             if (!score) return null;
             if (!verified.has(score)) {
-                try { verified.set(score, await HandAssignment.sourceIdentity(score)); }
+                try { verified.set(score, await identify(score)); }
                 catch { verified.set(score, null); }
             }
             const identity = verified.get(score);
@@ -99,7 +99,7 @@ window.PracticeTransfer = (() => {
                 const storage = appLocalStorage.requireStorage();
                 const entries = {};
                 for (const [key, value] of preferences) {
-                    if (storage.getItem(key) === null) entries[key] = JSON.stringify(value);
+                    if (prepared.replaceKeys?.has(key) || storage.getItem(key) === null) entries[key] = JSON.stringify(value);
                 }
                 const count = Object.keys(entries).length;
                 if (commit && count) appLocalStorage.replace(entries);
@@ -120,5 +120,22 @@ window.PracticeTransfer = (() => {
         return messages.join(' ');
     }
 
-    return {collect, prepare, merge};
+    async function copyPreferences(source, copy) {
+        try {
+            const from = await HandAssignment.sourceIdentity(source);
+            const to = await HandAssignment.sourceIdentity(copy);
+            if (!from || !to || from === to) throw Error('No independent copy identity.');
+            const entries = {};
+            const assignment = appLocalStorage.getItem(from);
+            const loop = appLocalStorage.getItem(scoreLoopKey(from));
+            if (assignment) entries[to] = JSON.stringify(assignmentFields(from, assignment));
+            if (loop && isValidScoreLoop(JSON.parse(loop))) entries[scoreLoopKey(to)] = loop;
+            appLocalStorage.replace(entries);
+            return '';
+        } catch {
+            return ' The copy was saved, but its loop or hand assignments could not be copied.';
+        }
+    }
+
+    return {collect, prepare, merge, copyPreferences};
 })();

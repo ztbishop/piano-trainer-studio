@@ -4,6 +4,77 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## PDF row repair
+
+In **Mark measures**, move both outside **↔** handles on each line. Drag a shared divider normally, then tap it and drag each edge independently. Close the gap by bringing the edges together. The split navigation test checks draft cancellation, arrow keys, dragging, both edges on a single measure, reopening a gap, a reviewed note’s page position and library reopen.
+
+On December 18, isolated Chrome showed both line starts on Five White Keys. At 390 px, canceling a simulated touch drag restored the box. After dragging past the time signature and choosing **Done marking**, the first Wait for Me marker lined up with middle C at 1366 px. A physical touchscreen remains unchecked.
+
+In Mark measures, test the top and bottom handles with **Height** set to **Measure** and **Whole row**. The split navigation test checks a pending height change and cancellation, a bottom drag in each mode, repeated keyboard adjustment of the top, unchanged barlines and untouched boxes on the next page. Height edits on saved boxes keep embedded note positions and flag the geometry as manually edited.
+
+Run `node --test tests/pdf-measure-detection.mjs` and `node tests/split-navigation-browser.cjs` with the local server. The browser checks cancellation, splits and joins across a page break, overflow, and reviewed positions through a library reopen. On the six-page Tall & Tan PDF the original detector returned 62 boxes. A fresh scan in both trainers found 80, and each box contained its corresponding printed measure number. On page 5 all four rows had four measures.
+
+## Headless score collections
+
+Run `node tests/score-collection-browser.cjs "path/to/scores" "new-report.jsonl"` with Node 22+, Playwright and Chrome. The [runner](../tests/score-collection-browser.cjs) starts its own loopback server. It recursively opens MusicXML, XML, MXL and Guitar Pro inputs through the real file picker in isolated headless Chrome. Use a directory outside the app and public site. `PT_PREFIX` filters filenames, `PT_JOBS` defaults to 2 and `PT_TIMEOUT_MS` to 30000 per file. Omit the report path for standard output. A successful process exit indicates a completed scan. Inspect the individual rows for findings.
+
+Each score uses the default practice selection. The runner walks the OSMD iterator, records the first 100 measure visits and checks tempo validity. It sends eligible optional pitches and every whole-number target through a simulated Web MIDI input in Realtime, advancing the score directly between steps. It checks the centers of actual green hits and separately painted red misses against individual VexFlow SVG paths within one CSS pixel, including repeat visits. It also looks for extra circles. TAB digits and unavailable paths are counted separately. The [written onset comparison](../tests/osmd-onset-audit-browser.cjs) uses the loaded XML, including the conversion output for GP. Its differences and unsupported inputs are independent of replay status. A clean replay cannot prove correct import, intended repeat order, physical latency or audible timing.
+
+### Playback order review
+
+All 40 files with different performed routes reopened in both apps. Eleven now agree with independently checked routes. Three changed in Piano and nine in Guitar, with one shared correction. Of the 29 remaining differences, 14 involve unclosed repeat signs, ten involve competing GP directions or endings, and five have unclear or unnumbered XML instructions. In LilyPond 45e, for example, all four ending numbers in the opening pair are empty. The first ending repeats in Piano. A general rule to relabel unnumbered endings could also change their engraving.
+
+The [measure boundary tests](../tests/measure-boundaries-browser.cjs) cover silence, matched jumps, negative controls, unchanged source and all three modes. The [empty measure reference](https://github.com/musescore/MuseScore/blob/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data/testEmptyMeasure_ref.xml) specifies three beats of hidden rest. Expect one extra rest against the blank input in the written XML audit. The [misplaced Coda reference](https://github.com/musescore/MuseScore/blob/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data/testDSalCodaMisplaced_ref.mscx) agrees with the normally placed example. Both now return from 10 to 2, play 3 and continue at 11.
+
+The [three-pass regression](../tests/three-pass-endings-browser.cjs) checks the first ending, an early Fine, MIDI input and unchanged engraving across redraw. Pass the alphaTab guitarpro8/timer.gp path as the optional argument to check the original conversion. Its timers and endings require 19 visits. Each live mode credited 76 attacks with zero wrong. The synthetic study retained the stopped iterator and cursor position after reflow in all three modes. A separate Wait probe also repeated the full study twice using a loop.
+
+The 40-file replay credited 3,946 attacks and checked 3,938 feedback positions. Eight visits on slash notation had no measurable head. The wider rerun opened 1,005 of 1,010 XML and MXL inputs with the same five known rejections. Only the two expected XML routes changed. All 42,607 attacks and 41,827 measured head positions passed. The simulated input checks do not evaluate audible timing, hardware MIDI or LEDs.
+
+### Score import and MIDI recheck
+
+The second December 16 run opened 1,540 of the same 1,548 files. The five unmarked UTF-16LE MuseScore exports and MozaChloSample.mxl now open. The [import regression](../tests/score-import-compat-browser.cjs) checks the bytes delivered to OSMD, recovery of the declared big-endian root, saved source identity and failed replacements. The initial run below remains the comparison baseline.
+
+LilyPond 01d previously waited for MIDI 58.5. All four scores with fractional pitches finished Wait in isolated Chrome after the fix. They kept 34 microtonal notes in the engraving and accepted the other 14 attacks with zero errors. The [mixed chord test](../tests/fractional-pitches-browser.cjs) exercises Wait, Follow and Realtime, including a deliberately wrong neighboring key. The collection report counts unsupported written pitches separately from impossible grading targets. This includes eight out-of-range visits in two converted high-pitch files.
+
+All 65,770 required inputs earned credit, 461 optional inputs added no errors and 152 files had no targets. All 64,990 measured notehead visits passed the green and red placement checks, including 6,326 repeat visits, 6,008 with accidentals and 2,018 with dots. The same 135 visits with measure-repeat signs lacked measurable heads. The scan also excluded 1,362 TAB digits.
+
+The 13 independent XML flags comprise five staff or voice identity differences, two backups before the bar start, two inconsistent rest lengths and four conflicts between duration and tuplet notation. These scores passed input replay. The flags do not establish a scheduler error. The comparison could not evaluate 64 other files.
+
+Eight inputs still fail. Three GP probes have unsupported headers. LilyPond 13a exceeds the supported key range, 33e uses invalid octave shifts and 33j connects dotted quarters with tremolo beams rejected by VexFlow. MuseScore testInvalidTimesig has an invalid meter and testOctaveShift requests a size 22 shift. These five notation errors now explain the relevant limit. The app preserves the prior score and does not rewrite the music to force rendering.
+
+### December 16, 2026 collection run
+
+| External collection | Files | Opened | Graded inputs | Head visits checked |
+|---|---:|---:|---:|---:|
+| [LilyPond 2.26](https://lilypond.org/doc/v2.26/input/regression/musicxml/collated-files.html) | 161 | 158 | 1,880 | 1,861 |
+| [alphaTab 1.9.0 GP3–8](https://github.com/CoderLine/alphaTab/tree/v1.9.0/packages/alphatab/test-data) | 220 | 220 | 19,870 | 19,822 |
+| [MuseScore GP and bends](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/guitarpro/tests) | 318 | 315 | 3,290 | 3,338 |
+| [MuseScore XML inputs](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data) | 310 | 303 | 3,944 | 3,891 |
+| [OSMD 3.0.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/tree/7194ae69ccaf2f333f6c1ea1940ac2ab21aefc06/test/data) | 503 | 503 | 28,274 | 27,862 |
+| [MusicXML.com XML and MXL pairs](https://www.musicxml.com/music-in-musicxml/example-set/) | 36 | 35 | 7,944 | 7,648 |
+
+At 1100 × 900, 65,202 required inputs earned credit and 461 optional pitches caused no errors. All 64,422 measured head visits had centered green and red feedback, including 6,326 repeat visits, 5,860 with accidentals and 2,017 with dots. Categories overlap. The scan excluded 1,362 TAB digits and could not measure 135 entries in eight scores with measure-repeat symbols. The [double-sharp control](../tests/osmd-marker-placement-browser.cjs) showed zero displacement with indexed placement. Forcing the indexed mapping off still puts the legacy fallback 14.03 pixels from the head. No live misplacement was reproduced.
+
+Of 1,548 paths, 150 produced no practice targets, four scores contained 34 fractional targets and eight had the unavailable heads above. Of the 1,534 opened scores, the independent XML audit flagged 13 for review and could not compare 64. Examples include missing voice identifiers, unusual staff assignments and tuplet durations in conflict with notation. No timing changes followed from these flags.
+
+The 14 rejections include LilyPond 13a (extreme keys), 33e (invalid octave shift) and 33j (beamed tremolos), three deliberately unsupported GP headers, five MuseScore UTF-16LE exports without a byte order mark, MuseScore testInvalidTimesig and testOctaveShift, and MozaChloSample.mxl. The last has the same XML bytes as the working uncompressed file. Keep the original MXL path for any investigation.
+
+The [live MIDI regression](../tests/hidden-notes-browser.cjs) runs separately against the local server. A two-note study went from two correct and one error when playing a hidden D to two correct and zero errors. The extended study checks a hidden chord member, skipped beats, a hidden grace, a visible unison and an unrelated wrong note. All three modes returned six correct and only the intentional error. The [ornament tests](../tests/ornaments-browser.cjs), repeat, cross-staff, unison, queued-input, marker placement, beam reflow and 23 bundled score onset checks also passed. Physical MIDI, listening, LEDs and real tablet checks remain open.
+
+## Qualifying OSMD updates
+
+Run the [maintainer tool](../tools/osmd/qualify-osmd.cjs) from the `dev` Git checkout with Node 22 or newer, Git, `tar`, Playwright, and Chrome. Use a version such as the currently bundled 3.0.0 to rehearse the workflow.
+
+```powershell
+node tools/osmd/qualify-osmd.cjs 3.0.0
+```
+
+If Playwright is installed outside the checkout, set `PT_PLAYWRIGHT_MODULE` to its module folder. The tool checks the exact npm archive against npm's SHA-512, stages the unmodified browser bundle in a temporary copy of tracked app files, and starts a private loopback server. It runs the existing feedback, beam reflow, clef, unison, cross-staff, repeat, alternate-ending, and rest checks. The [native and hooked rest comparison](#oversized-rest-investigation) blocks installation if upstream behavior changes, even if notes still land correctly with the hook. Read the reported temporary folder for `report.json`, per-check logs, and the upstream license. `--archive FILE` can reuse a downloaded archive. It still checks the exact version against npm.
+
+For a changed bundle, prepare a reviewed notice that includes the complete package license and the relevant bundled dependency notices. Supply it with `--notice FILE`. The notice for the already recorded bundle is reusable. After all required checks pass, the tool offers to install. In a noninteractive shell, use `--install` to request installation after a fresh run of the checks in that invocation. Close app tabs first. The tool verifies the checkout is still the one tested, backs up replaced files under `tools/osmd/.backups/`, and installs the tested bytes with an updated asset revision and [vendor record](../assets/js/osmd-vendor.json). The report identifies the backup. Review the resulting Git diff and source notes. To roll back an installation, restore the listed files together from the backup.
+
+Before publishing, check listening, physical MIDI/LEDs, tablet feedback, and owner scores such as Mozart K.397. The automated run reports these as manual checks. The updater is a Git-checkout tool and is excluded from player ZIPs.
+
 ## Updating webmscore
 
 Use `node tools/check-webmscore.cjs` from the project root with Node 18 or later. It compares the converter used by the importer with the npm latest tag and checks the local files are present. It runs only when requested, makes one registry request and writes nothing. On December 16, 2026 both versions were 1.2.1 and the ten source archive checksums matched.
@@ -28,6 +99,8 @@ Chrome reopened the score, hand edits, PDF and markings, routing and calibration
 All 26 Node suites passed, including the [startup order](../tests/hosting-paths.cjs) with `score-tempo.js` and `score-rests.js`. Isolated Chrome checks covered indexed placement and fallback, unisons and early credit, queued Wait and Follow input, both repeat timings, tempo steps and the independent Wait click.
 
 The [private Mozart replay](../tests/osmd-midi-score-browser.cjs) matched all 1,099 steps and 1,610 correct presses with no wrong notes. The [passage check](../tests/osmd-passage-browser.cjs) covered printed measures 30, 34, 44, 53–56, 60 and 69. It flagged zero of 199 sources in each layout and recovered all 447 beam paths after resize and zoom. [Backup, transposition, reset and reopen](../tests/osmd-rest-roundtrip-browser.cjs) passed for the MXL and a synthetic score. The [four known rest length differences](OSMD3_RESULTS.md#hidden-rest-timing-in-practice) remain documented. These checks used simulated input and muted sound. See the [device checklist](RELEASE_CHECKLIST.md).
+
+**Published v1.63.** The [stable release](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.63) and the Pages build both used `b4cdd78`. All 1,114 files in the GitHub ZIP matched their Git objects, including 480 layered samples and the three executable Mac launchers. The packaged app opened all five demos, played the Quick start keys, reopened a marked PDF and passed guide, startup, practice transfer and library PDF checks. Checksums of 85 hosted files matched the ZIP. Both the apex and www addresses served 1.63. The switch to `main` as the Pages source kept the same commit, custom domain and HTTPS.
 
 ### December 15 rehearsal for v1.62-rc.1
 
@@ -96,11 +169,17 @@ Follow-up to `730c08f`, December 15, 2026. Chrome 159 used disposable browser pr
 
 ## Player guides and Quick start
 
-Edit [the README](../README.md) and [LED setup](LED-Setup.md) directly. Help renders the README between the exact heading `## Quick start` and the next level-two heading. Keep the steps short. Heading text also supplies the reader's fragment links, including the desktop PDF setup link from the app. Check incoming links before renaming a section. The readers load only trusted, checked-in documents from the list in [quick-start-content.js](../js/quick-start-content.js).
+Edit [the README](../README.md), [LED setup](LED-Setup.md) and [companion PDF walkthrough](COMPANION_PDF.md) directly. Both welcome and toolbar Help render the README between the exact heading `## Quick start` and the next level-two heading. Keep those steps playable with the on-screen keys. Put pictures and longer instructions after that boundary. Keep PDF implementation and handoff material in [developer notes](COMPANION_PDF_NOTES.md).
+
+Check player-facing changes against the running app. Follow the steps from a fresh browser profile, compare the labels and results, and refresh affected screenshots without personal data. Download the linked sample from the reader and try that copy against the bundled demo. For [Five White Keys](examples/five-white-keys.pdf), check both rows of four boxes, C D E G, the move to F and any missing whole notes before saving and reopening.
+
+Use relative paths from each Markdown source. Check links, case, images and heading fragments on disk and in the readers, including a project subdirectory and the local launcher with external requests blocked. Check incoming links before renaming headings, especially the PDF exercise and desktop setup. [The six trusted routes](../js/quick-start-content.js) serve the player and LED guides plus `README.html?guide=pdf`, `?guide=controls`, `?guide=storage` and `?guide=audio`. Keep query navigation on the root reader and the separate LED address. Test a failed chapter load and Help retry.
 
 The existing Markdown renderer is bundled for local use. [Marked 17.0.5](https://www.npmjs.com/package/marked/v/17.0.5) supplies the unmodified `lib/marked.esm.js` and [license](../assets/vendor/marked/LICENSE.md) in `assets/vendor/marked/`. The module’s SHA-256 with LF endings is `0b4487359ce6b85108708e7a532e1242a27f4718241e7b2de109ac6cd307d2dc`.
 
-Run [`node tests/guides-browser.cjs`](../tests/guides-browser.cjs) with Playwright and Chrome against the [local server](#alternative-local-server-and-launchers). Set `PT_TEST_ORIGIN` for a different origin. Also run `node tests/menu-appearance-browser.cjs` and `node tests/icon-toolbar-browser.cjs` after changing Help or Settings.
+Run [`node tests/guides-browser.cjs`](../tests/guides-browser.cjs) with Playwright and Chrome against the [local server](#alternative-local-server-and-launchers). Set `PT_TEST_ORIGIN` for a different origin. Run `node tests/first-session-browser.cjs`, `node tests/menu-appearance-browser.cjs`, `node tests/icon-toolbar-browser.cjs` and `node tests/local-web-server.cjs`. Check keyboard and touch, saved appearance, image zoom, section jumps and layouts at 320 px, tablet and laptop widths. For PDF changes include the [marker checks](#pdf-placement-and-menu-checks).
+
+December 18, 2026. In isolated Chrome the downloaded study matched all eight measures and 22 of 24 notes without Audiveris. Placing the two whole notes in measures 4 and 8, saving and reopening restored all 24 positions. Playing the full study in Wait for Me on screen scored 24 correct and zero wrong. The shortcuts worked before setup and with a loop and split view active. Verified both readers at 320, 768 and 1366 px. A separate Windows desktop run with Audiveris opened an eight-measure transcription beside the page. Measure count alone cannot verify its musical accuracy.
 
 December 15, 2026. Isolated Chrome with external requests blocked loaded both guides and four linked chapters. Local links, the old Quick start address, the PDF setup jump, screenshots, phone navigation, image zoom, Help retry, and identical steps in Help and the reader passed. The updated Quick start uses *Five White Keys*. The first four on-screen notes earned four correct after the default count-in. Playing the full study through the on-screen keys in Wait for Me yielded 24 correct and zero wrong. Inspected light and dark layouts at phone, tablet and desktop widths. The LED settings and calibration captures use a simulated controller. Physical MIDI, WLED, iPad, Mac launchers and public hosting still need [release checks](TODO.md#before-the-next-release).
 
@@ -267,7 +346,13 @@ Default app URL: `http://127.0.0.1:5500/`. Node is needed for this server and th
 
 The shortcuts pass `--open`. The server launches the browser after listening and uses the assigned port. Direct Node startup leaves the browser closed. Run `node tests/launcher-addresses.cjs` and `node tests/local-web-server.cjs`. On December 15, 2026, both Windows launchers ran from an extracted ZIP in a folder with spaces. Missing Node and a busy port produced no browser request. A successful start served the app and requested one loopback tab. The opener and LAN interfaces were simulated. Chrome checked the connection page at 320, 390, 1024 and 1280 px. The active Mac scripts passed Bash syntax checks. Verify native Mac launch, default browser handoff and physical network access separately.
 
+Enter in the interactive launcher opens the original desktop or Wi-Fi URL using the same server. The address check covers both routes and assigned ports, browser errors and repeated opens. The Windows batch files start a minimized console. On Mac, a successful initial open can minimize the matching Terminal window if it has only one tab. Restore the window from the taskbar or Dock to use Enter.
+
+Both Windows batch files opened in real minimized consoles on temporary ports. Sending Enter to each console requested the same address twice, and isolated Chrome loaded the app and connection page. The default-browser opener was intercepted and the Wi-Fi server was limited to loopback for this check. Native Mac Terminal and physical tablet access remain separate checks.
+
 The optional server returns HTTP 400 for malformed URL encoding/parsing or decoded NUL paths, and 404 for disallowed/missing files or paths escaping the site root. It treats URL/Windows separators consistently, checks the normalized path against both the site boundary and existing root allowlist, and checks the actual file's canonical path before reading (including directory indexes and junction/symlink targets). Root names sharing the site's prefix do not count as contained. Normal asset query strings, MIME types and `/connection-info` remain supported. These checks belong to `local-web-server.js`; they do not change VS Code Live Server or the separate WLED helper.
+
+The server uses Node's WHATWG `URL` parser and retains path segments until the file resolver can check containment. Run `node --throw-deprecation tests/local-web-server.cjs` to check for parser warnings alongside the existing request and file access tests. On Node 24, isolated Chrome loaded the Windows Desktop app and the iPad/Tablet Wi-Fi connection page and app with `--throw-deprecation` enabled. The Wi-Fi listener was limited to loopback and the default browser opener was intercepted.
 
 ## Optional WLED helper
 
@@ -282,6 +367,8 @@ It binds to `127.0.0.1:4818`; `GET /api/health` checks availability. It forwards
 The low-latency launcher is `Windows Launchers/WLED Helper - Low Latency (DDP).bat` or its Mac equivalent. App hosting and helper hosting are separate processes. DDP selected without an available helper falls back to HTTP JSON.
 
 The iPad Wi-Fi launcher starts only the app server. It does not start a WLED helper or make the computer's localhost bridge accessible on the iPad. Test iPad HTTP JSON behavior on the actual device/browser/network. See `LED-Setup.md` for calibration and hardware setup.
+
+On Node 24, both Windows WLED scripts passed health, DDP color and clear packets, and HTTP JSON forwarding with a simulated loopback controller. The helper already uses the WHATWG parser. The **Future Use** tablet helper script starts the same loopback service, so its check covers local operation. Remote tablet DDP remains tracked in [TODO](TODO.md).
 
 ## Checks available today
 
@@ -338,6 +425,7 @@ Use a disposable Chrome profile with the local server, Chrome and Playwright. Se
 | [practice-history-browser.cjs](../tests/practice-history-browser.cjs) | Simulated Web MIDI, zero and partial grades, pause, single-measure and range selection from results, cursor and saved loop state, repeated loops in all modes, reload, clear confirmation, saved loop and results preservation, light and dark layouts from 320 to 1280 px. Set `PT_SCREENSHOTS` to an existing output directory for screenshots. |
 | [library-drawer-browser.cjs](../tests/library-drawer-browser.cjs) | Recent entries, hidden reads, responsive search and selection, choosing a PDF destination, cancellation, intervening edits and separate copies |
 | [transpose-reset-browser.cjs](../tests/transpose-reset-browser.cjs) | Bach Musette MXL with custom staff and voice roles and a test PDF, two shifts, save as a new score, reset and reopen with the same source bytes and mapping |
+| [transpose-spelling-browser.cjs](../tests/transpose-spelling-browser.cjs) | Written letters, VexFlow accidentals, sounding pitches and simulated Wait grading for [issue #11](#transpose-spelling-checks) |
 | [transport-recovery-browser.cjs](../tests/transport-recovery-browser.cjs) | Unloaded controls, draft loop edits, pausing on a partial final chord in each practice mode, wrapping once and replay after completion |
 | [live-input-browser.cjs](../tests/live-input-browser.cjs) | Delayed sound, overlapping contacts, simulated MIDI port and channel changes, monitoring and setup help |
 | [transport-guidance.cjs](../tests/transport-guidance.cjs) | In-memory timers, keyboard refreshes, MIDI lighting messages and WLED frame cleanup. Runs without a browser. |
@@ -531,6 +619,14 @@ These Chrome runs used simulated MIDI. In the first Realtime run the first affec
 
 In the second Realtime run all ten uncredited pitches came from four chords generated after their target windows closed. The source timestamps were late by 141.9, 144.0, 100.0 and 39.5 ms respectively. Review restores every recorded red mark. Realtime already suppresses extra missed-note marks when a wrong key has been marked in the same group, so the number of red marks can be lower than the wrong-note score.
 
+### Realtime early attacks
+
+Run `node tests/realtime-early-attack-browser.cjs` against the local server. The [test](../tests/realtime-early-attack-browser.cjs) uses real OSMD columns and a simulated MIDI port. It steps the clock directly to check 50 vs 51 ms, the 40% cap at fast tempos, playback speed, delayed delivery, released taps, rests, repeats, wrong keys, ties, grace and hidden notes, and the loop boundary. Keep the [stall test](#timestamped-midi-during-a-cpu-stall) for the opposite delivery order.
+
+On December 16, 2026 all 18 cases passed. A separate two-staff Chrome replay at 120 BPM moved four right-hand notes 35 ms early. It improved from 9/12 hits and five errors to 12/12 with zero errors. The same notes 35 ms late retained full credit. Across 16 simulated performances with up to 40 ms variation, repeated quarters improved from 390/512 hits to 512/512 and half notes from 265/512 to 512/512. These are synthetic inputs. Verify playing feel on a physical keyboard separately.
+
+The six [score collections](#headless-score-collections) replay on the target step, so they complement the early-input cases. All 1,548 per-file reports matched the baseline at `6b991c3` apart from elapsed time. All 65,763 required inputs earned credit, 461 optional inputs added no errors, and 64,983 measurable head visits passed both placement checks. Eight known import failures and eight files with unavailable noteheads remained unchanged.
+
 ### Timestamped MIDI during a CPU stall
 
 Run `node tests/realtime-midi-stall-browser.cjs` against the local server. An independent worker timestamps and posts the chord while a 150 ms busy loop spans the first Realtime deadline. The playback callback advances before Chrome dispatches the queued input. At revision `adb0c69` both first-bar misses remained and the repeated pitch earned credit in bar two. With the fix, both first-bar notes earned credit, the false red marks disappeared and the repeated pitch in bar two remained available. An attack timestamped after the boundary, missing timestamps and a delay exceeding 200 ms retained ordinary grading. The simulation uses the registered input callback. Confirm the timestamp and delay on the owner’s hardware separately. [Web MIDI receipt-time semantics](https://www.w3.org/TR/webmidi/#midiinput-interface)
@@ -600,6 +696,12 @@ Run `node tests/speed-trainer-browser.cjs` against the normal local app server w
 
 The test covers keyboard and pointer disclosure, desktop and phone layout, partial seeks, pause/resume, Reset, range edits, leaving Realtime, manual tempo, score load and the existing notation/PDF shading. Use `PT_TEST_ORIGIN` to select the local server and `PT_TEST_SCREENSHOTS` to save menu screenshots. The isolated Chrome run uses local Web Audio and no device permissions.
 
+## Lesson Bridge PDF positions
+
+See the [message contract and sender handoff](LESSON_BRIDGE.md). With the local server and Playwright, run `node tests/lesson-bridge-browser.cjs` and optionally pass the path to the private positioned Clair de Lune JSON as the first argument. Keep the export outside the repository. The test constructs offers from the original files and posts them to the running page. It checks legacy sends, invalid metadata, repeat visits, saved edits, stopped playback, an empty library until explicit save and reopening.
+
+On December 18, 2026, isolated Chrome received the two-page reference and reproduced all 26 measures in 9/8. Wait for Me showed 150 saved printed positions over 175 playable steps. Virtual input scored 545 correct and zero wrong. The simulated sender leaves real extension interoperability and physical device checks pending.
+
 ## Companion PDF checks
 
 ### Recovering generated practice scores
@@ -634,7 +736,7 @@ Run `node tests/oversized-pdf-browser.cjs <six-page-Arirang.pdf>` with the deskt
 
 Windows Chrome opened one movement spanning all six pages and credited the opening input. This export contained 142 measure elements, compared with 145 in the separate digital score. The converter flagged uncertain rhythms that still need musical review. A mixed-size PDF with a large second page also selected 160 DPI, and an older launcher showed restart guidance before submission.
 
-Run `node tests/pdf-first-score-browser.cjs <photograph.pdf>` with Chrome, the loopback launcher and installed Audiveris. The Träumerei page opens from an empty trainer. The check selects the first of two movements on a phone-sized viewport, saves 25 proposed boxes, grades the opening C in Wait for Me and reopens the MXL with its PDF. After **Reset all PDF markings**, the saved score supplies the scan even with the converter unavailable. The check also covers cancellation and the single-movement shortcut. Mac execution, physical MIDI and full musical proofreading remain separate checks.
+Run `node tests/pdf-first-score-browser.cjs` with Chrome, the loopback launcher and installed Audiveris to try the single-page Five White Keys download. Pass the [Träumerei photograph](diagnostics/TRAUMEREI_PHOTO_STUDY.md) as a PDF argument for the longer case. That check selects the first of two movements on a phone-sized viewport, saves 25 proposed boxes, grades the opening C in Wait for Me and reopens the MXL with its PDF. After **Reset all PDF markings**, the saved score supplies the scan even with the converter unavailable. The check also covers cancellation and the single-movement shortcut. Mac execution, physical MIDI and full musical proofreading remain separate checks.
 
 Run `node tests/audiveris-endings-browser.cjs <essentials.pdf> <raw.mxl> <corrected-endings.mxl>` for the two-page *Some Day My Prince Will Come* notation-plus-TAB edition. The first half replays the 5.11 export that misread endings and skipped written bars 5–28. The second half runs the installed converter against the score with corrected endings. It checks the two-page map, movement within a bar, the repeat order and library backup import. These score files are local fixtures.
 
@@ -893,6 +995,12 @@ In isolated Chrome, the violin and piano arrangement of *Clair de Lune* retained
 
 ### Notation layout checks
 
+At 150% zoom on `9a2ffb4`, the first eight notes of *Wide measure study* overlapped by up to 15.18 px at 320 px and 13.31 px in a 25% notation pane beside a PDF at 1280 px. With the [Auto-fit width guard](RENDERING_AND_TRANSPOSE.md#coordinate-and-identity-conventions), the smallest gap was about 14 px in both cases. Check [opening bar spacing and cursor movement](../tests/notation-layout-browser.cjs) and [divider reflow](../tests/divider-reflow-browser.cjs). In isolated Chrome, simulated practice at 120 BPM followed the notes and returned to the next row in all three modes. With Auto Scroll off, manual positioning held. In Wait for Me, resizing and zooming on the last C5 kept the cursor on the note until it was played.
+
+The [notation layout test](../tests/notation-layout-browser.cjs) checks that the [Wide measure study](../tests/fixtures/wide-measure.musicxml) title stays centered inside the page at 320 px, including 150% notation zoom, and returns to its original size at 1440 px. At 320 px and 100% zoom, Chrome previously clipped about 20 px at each edge. The fitted title leaves about 7 px on each side. Across 12 local width and zoom comparisons with `57dd791`, all 13 notehead bounds, their grading and feedback anchors and four beam paths and transforms matched.
+
+[Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) uses the bundled OSMD option. Run `node tests/notation-layout-browser.cjs` for saved opt-out, partial written beams, toggling within a held chord and responsive controls. Check the cursor and grading as well as the drawn flags. Run `node tests/settings-backup.cjs` and `node tests/resize-geometry.cjs` for import and reflow. The [beam study](../tests/osmd-beams-browser.cjs), [cross-staff check](../tests/osmd-cross-staff-browser.cjs) and [Musette](../tests/musette-credits-browser.cjs) cover pre-existing groups, assignments and original MXL rendering. At a renderer upgrade, retest whether switching off still leaves stale beams or widths before removing the graphic refresh.
+
 Run `node tests/wait-row-scroll-browser.cjs` against the local server with Chrome and Playwright. The test unrolls the four-bar grand-staff fixture into a multi-row score. A simulated Web MIDI port sends the printed pitches through the app's registered message handler. Before each row change the test positions the pane, plays the preceding bar, then leaves the new bar unplayed for 1.4 seconds. It checks the cursor and the outer VexFlow staff lines against the visible notation pane. Split runs map the repeated passage to its original two-page PDF and measure both panes independently.
 
 At 1366 × 768 and 3440 × 1440 with 100% zoom, the original Auto-fit view recovered clipped and fully offscreen rows, but moved an already visible row by 386–991 pixels. At 1280 × 600 and 150% zoom, the bottom 7.5 pixels of the bass staff stayed clipped in both notation-only and side-by-side views. In the split case the PDF moved 1,214 pixels while the notation stayed still. Book mode also shifted an already visible row by 404 pixels at laptop size. The [Wait row visibility fix](RENDERING_AND_TRANSPOSE.md#notation-layout) covers these cases.
@@ -916,6 +1024,16 @@ Run `node tests/notation-layout-browser.cjs` with the app served locally, Chrome
 The same test measures the gap between rendered eighth notes for all three spacing presets at a fixed zoom and checks that the layout and spacing survive a reload. In Single line, eight events of an oversized bar keep the same horizontal position in Realtime, Wait for Me and Follow Me. The next clipped bar scrolls into view, the following visible bar holds still and a backward repeat returns to the opening bar. It also checks manual panning with Auto Scroll off, turning it back on and a one-bar transport loop after a manual pan.
 
 At 125% zoom, separate Chrome checks opened the bundled Prelude I MXL as a single system and displayed the last bar of a generated 96-measure, 41,725-pixel-wide score. The default-layout engraving diagnostic passed 173 checks. Physical MIDI input and iPad touch scrolling remain untested for these controls.
+
+## Transpose spelling checks
+
+Run `node tests/transpose-octaves.cjs` and, with the local server, Playwright and Chrome, `node tests/transpose-spelling-browser.cjs` and `node tests/transpose-reset-browser.cjs`. The spelling check compares the [demo scores](../assets/Starter_Scores.json) and [Accidentals and dots](diagnostics/fixtures/accidentals-and-dots.musicxml) with specific expected letters, printed signs and pitches. It also checks the raised seventh in G♯ minor with signature updates on and off.
+
+On December 17 the browser check reproduced E♮5 instead of E♭5 in Bach Musette measure 13 on `d141383`. After the [spelling fix](RENDERING_AND_TRANSPOSE.md#transposition-data-flow), Wait for Me and Follow Me accepted MIDI 75 and rejected 76 for that last right-hand note, both at +1 and with E♭ major selected. Muted Realtime scheduled 75 at +1. In F major the second right-hand note of measure 17 printed and graded as F♯5. A saved +1 copy retained the corrected pitches after reopening. With swapped hand assignments, two passes of a measure 13 loop each earned eight correct and zero wrong using simulated MIDI.
+
+The wider one-time Chrome 159 check applied all 14 other signatures and 24 nonzero slider values to each of the five demos, resetting after each score. Across 13,642 notes, mismatched spellings fell from 539 to zero, conflicting accidental elements from 204 to zero and pitch differences after OSMD import from 51 to zero. The final check also compared VexFlow letters and signs with the requested pitch. A separate engine sweep of eight-note major, natural minor and harmonic minor scales across 15 source signatures, 15 key choices and 25 semitone values found no spelling or pitch differences in 1,800 cases.
+
+In one local comparison at +1, alternating the previous and updated engines in Chrome, median Musette Apply time including reload was 89.8 and 89.2 ms respectively (20 runs each). Transforming only the XML for 20 copies of the measures, 4,860 notes, took 121.8 and 108.2 ms (20 runs each). These timings describe this computer. Physical MIDI and audible output still need device verification.
 
 ## Manual regression checklist
 
@@ -962,12 +1080,15 @@ Historical score examples in `DEV_NOTES.md` include Mozart Fantasy in D minor K.
 
 ## Version and release policy
 
-- GitHub Pages serves the root of `codex/production` at [pianotrainerstudio.com](https://pianotrainerstudio.com/). Pushing `main`, creating a tag and choosing GitHub Latest are separate from updating that branch. For an authorized site deployment, verify the intended commit against the release tag, then verify the Pages build commit and the live app. Several builds have shared the same displayed version.
+- GitHub opens on `main`. **Code → Download ZIP** downloads the selected branch, so a visitor on the repository home page gets the current approved build. For a specific numbered version, download its tagged ZIP from [GitHub Releases](https://github.com/ztbishop/piano-trainer-studio/releases).
+- Keep regression tests, diagnostic fixtures and development findings in the repository. The [archive rules](../.gitattributes) omit them from GitHub's generated ZIPs. Before tagging, run `git archive --format=zip -o piano-trainer-check.zip HEAD` from the candidate checkout and extract it to a temporary directory. Check the archive exclusions, both launcher folders, the five demos, Quick start and the LED and companion guides, bundled licenses and corresponding source information. Start the local server from the extracted ZIP and open a demo and the guides. After publishing, repeat the ZIP check using the tagged GitHub download.
+- Use `dev` for routine development under the [standing instructions](../AGENTS.md#git-and-completion-handoff). A fresh clone starts on `main`. Run `git switch dev` in the clean clone and verify `git status -sb` shows `dev...origin/dev`. Push validated work to `origin/dev`.
+- GitHub Pages serves the root of `main` at [pianotrainerstudio.com](https://pianotrainerstudio.com/). The [main ruleset](https://github.com/ztbishop/piano-trainer-studio/rules/29744361) restricts updates to the owner account through pull requests and protects the branch from deletion. Codex uses the owner's account, so always obtain explicit approval for the proposed promotion before merging.
+- Fetch the remote branches and review `git log --oneline origin/main..origin/dev` and `git diff --stat origin/main...origin/dev` before promotion. Set the pull request base to `main` and head to `dev`. Verify the approved head before merging. Keep `dev` for subsequent work. Confirm the Pages build commit and the live site after the merge. A GitHub release and the Latest selection are separate actions.
 - Documentation-only changes do not change application versions.
 - For an explicitly requested version/release update, keep `version.json` and `index.html`'s `FALLBACK_ASSET_VERSION` consistent. Set `downloadUrl` to the matching tagged ZIP. Verify the tag, release notes, GitHub Latest and Pages build separately. Publish only to the destinations the owner requested.
 - `trainer-state.js` derives `APP_VERSION` from bootstrap/manifest data; it has no separate hardcoded release number to bump.
 - Scripts and styles share the manifest version (or fallback) and the `ASSET_REVISION` in `index.html`. When deploying changed assets on the same release number, update the revision to identify the new build. It does not change About or the version in backups. Legacy URL `appv` and stored overrides are ignored and not deleted.
-- GitHub commits, pushes, tags, and releases remain the user's responsibility unless explicitly delegated.
 - Historical version instructions in `DEV_NOTES.md` are superseded by this section.
 
 ## Black-key LED color checks
@@ -1094,9 +1215,11 @@ Open `docs/diagnostics/storage-unavailable.html` on the existing server, then **
 
 ### Settings backup validation checks
 
-Run `node tests/settings-backup.cjs` for 46 shared isolated cases: all supported keys, current/unversioned wrapper/flat formats, typed primitives, calibration/assignments, unknown/null keys, replacement semantics, round trip, rejection without writes and commit rollback. The harness uses memory-only stores and a throwing IndexedDB getter. Also run `node tests/storage-unavailable.cjs` for unavailable preference storage.
+Run `node tests/settings-backup.cjs` for shared isolated cases covering all supported keys, current and legacy formats, clamping at both ends of every integer preference range, calibration offsets, assignments, replacement, round trips, rejection without writes and commit rollback. The harness uses memory-only stores and a throwing IndexedDB getter. Also run `node tests/storage-unavailable.cjs` for unavailable preference storage. When changing a control’s range, update `INTEGER_PREFERENCE_RANGES` in [trainer-state.js](../js/trainer-state.js) and keep the HTML limits and regression cases in sync.
 
-Open `docs/diagnostics/settings-backup.html` through the existing server and choose **Run isolated checks**. It patches only the storage providers and alert/reload sinks before loading the current modules; native browser stores are never opened. The same 46 cases plus three actual FileReader cases (malformed JSON, unsupported version, valid legacy file) give 49 checks. Reload is counted rather than navigating the page; this does not establish real profile migration, disk quota exhaustion or hardware restoration. Shared test data lives in `docs/diagnostics/settings-backup-cases.js` so Node and browser run identical validation cases.
+Open `docs/diagnostics/settings-backup.html` through the existing server and choose **Run isolated checks**. It patches the storage providers and alert/reload sinks before loading the current modules. Native browser stores are never opened. It runs the shared cases and uses FileReader to check malformed JSON, an unsupported version and a legacy file with 200% score zoom. The diagnostic records reload requests. Use a disposable browser profile to verify the actual reload and restored controls.
+
+December 16, 2026. The Node suite passed 90 shared cases and 21 hand override checks. Chrome passed the 93 diagnostic checks and the full file input and reload at 1280 × 860 and 390 × 844. The full app restored the expected score zoom, PDF zoom and piano volume at both ends of their ranges. Physical MIDI and LED behavior were outside these checks.
 
 ### Hand-assignment identity checks
 

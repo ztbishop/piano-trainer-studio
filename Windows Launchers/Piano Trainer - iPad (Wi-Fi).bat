@@ -14,6 +14,11 @@ if %errorlevel% neq 0 (
   exit /b 1
 )
 
+if /I "%~1"=="--console" goto run
+start "Piano Trainer - iPad/Tablet (Wi-Fi)" /min "%ComSpec%" /d /c ""%~f0" --console"
+exit /b %errorlevel%
+
+:run
 echo Piano Trainer - iPad/Tablet (Wi-Fi)
 echo Hosts the Piano Trainer app on your LAN for iPad/tablet use.
 echo Node.js is required for this launcher.

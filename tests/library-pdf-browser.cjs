@@ -52,8 +52,13 @@ async function main() {
     async function attach(input = fixture('pdf')) {
         await drawer();
         await page.locator('.scores-tools summary', {hasText:/^PDF$/}).click();
-        const [picker] = await Promise.all([page.waitForEvent('filechooser'), el('pdf-attach').click()]);
-        await picker.setFiles(input);
+        if (await el('pdf-attach').textContent() === 'Detach PDF or images') {
+            // Exercise replacement through the file handler without first unlinking the saved PDF.
+            await el('pdf-file').setInputFiles(input);
+        } else {
+            const [picker] = await Promise.all([page.waitForEvent('filechooser'), el('pdf-attach').click()]);
+            await picker.setFiles(input);
+        }
         await el('scores-panel').waitFor({state:'hidden'});
         await el('pdf-view').waitFor({state:'visible'});
     }
@@ -341,6 +346,20 @@ async function main() {
         await attach({name:'B edition.pdf',mimeType:'application/pdf',buffer:await fs.readFile(fixture('pdf'))});
         await save(null,'grand-staff-repeat.pdf');
         assert.equal((await scores()).find(s=>s.id===second.id).pdf.fileName,'B edition.pdf');
+        assert.equal(await assetCount(),1);
+        await openPdfMenu(page);
+        assert.equal(await el('pdf-attach').textContent(),'Detach PDF or images');
+        page.once('dialog',dialog=>dialog.dismiss());
+        await el('pdf-attach').click();
+        assert(await el('pdf-view').isVisible());
+        await openPdfMenu(page);
+        page.once('dialog',dialog=>dialog.accept());
+        await el('pdf-attach').click();
+        await el('pdf-view').waitFor({state:'hidden'});
+        assert.equal(await el('pdf-attach').textContent(),'Attach PDF or images…');
+        assert(await el('pdf-attach').isEnabled());
+        assert.equal((await scores()).find(s=>s.id===second.id).pdf,undefined);
+        assert.deepEqual((await scores()).find(s=>s.id===first.id).pdf,corrected);
         assert.equal(await assetCount(),1);
         await page.context().close();
 

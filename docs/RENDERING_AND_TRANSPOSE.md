@@ -14,6 +14,10 @@ For the [PianoXML Musette](VENDOR_INVENTORY.md#starter-scores), OSMD 1.9.7 reads
 
 `clearFeedbackVisualStatePreserveScoring()` clears live beat marks on window resize and zoom, retaining the wrong-note review and accuracy. When the score reflows, source-backed review marks follow their original notes. Fallback marks use their recorded visit time and staff offset through the existing reflow path. Anchor refresh changes only `anchor`/`anchors` on existing targets, using their `sourceNotes`. `clearVisuals()` additionally discards the review, cancels tracked visual timers, clears holds/reservations, and updates hardware state.
 
+### Score titles
+
+After each engraving, `fitScoreTitle()` checks the rendered title against its SVG page. Auto-fit uses the original pane width even when a wide measure extends beyond it. If either end would be clipped, the title is centered and uniformly scaled within 95% of the available width. Titles that already fit keep their original size and position. The score data, staff positions and feedback anchors stay unchanged. [Browser checks](DEVELOPMENT.md#notation-layout-checks)
+
 ### Hidden rests in extended measures
 
 `createScoreRenderer` registers [preserveHiddenRestTiming](../js/score-rests.js) for initial loads, replacement scores and explicit transposition. OSMD receives the original MXL directly. Its `onXMLRead` hook sees XML after extraction and before the reader builds source columns. The adjustment stays in that copy. Source identity, the transposition source, companion PDF mappings, library data and backups retain the original score.
@@ -40,11 +44,21 @@ In **Display → Layout & spacing → Notation layout**, **Auto-fit** wraps the 
 
 The app remembers both selections across scores and includes them in settings backups. New users and older backups start with Auto-fit and Standard. Changing either selection re-engraves the loaded notation through the same geometry refresh used for a pane reflow, preserving the current practice position and grading.
 
+### Auto Beam
+
+**Display → Layout & spacing → Auto Beam** starts on. For scores with no written beams, OSMD groups short notes by beat. Switching it off restores separate flags. A single written beam anywhere in the file preserves the entire score’s written grouping, including intentionally separate notes. This fallback follows the meter and may group an unusual rhythm differently from a printed edition. It leaves source files, downloads, hand assignments and practice targets intact.
+
+The browser stores explicit changes in `pt_autoBeam`. Reset and older settings backups without the key use the default. The core checks the current MusicXML before OSMD measures the first system. An MXL still loads from the original archive. If its XML is unavailable, automatic grouping stays off for that score.
+
+OSMD 3 caches generated beams and spacing. On an effective switch, `syncAutoBeam()` calls `updateGraphic()` once before the normal render, restores the live iterator and prepares the new calculator for hidden-track pedals. The render restores cursor visibility and refreshes the existing feedback anchors. Ordinary zoom and resize use the standard layout path. [Regression checks](DEVELOPMENT.md#notation-layout-checks)
+
 ## Coordinate and identity conventions
 
 Width-only pane changes reuse the current Single line SVG and anchors. The strip's engraving is independent of viewport width. The divider and window-resize paths record the new pane width and reveal the current measure through existing scrolling. Explicit zoom, spacing and score changes still re-engrave.
 
-For authored rows, `renderAuthoredSystems()` configures the bundled OSMD system builder during a single synchronous render. Each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. OSMD 3 caches `layoutContainerWidth` before the authored width is known. Update it together with the element width or the SVG clips long rows on narrow screens. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
+`renderWrappedScore()` configures the bundled OSMD system builder during a single synchronous render. For authored rows, each row uses OSMD’s last-system spacing and receives its horizontal position before the renderer computes absolute coordinates. OSMD 3 caches `layoutContainerWidth` before the authored width is known. Update it together with the element width or the SVG clips long rows on narrow screens. The builder integration depends on OSMD internals. Run the [notation layout regression](DEVELOPMENT.md#notation-layout-checks) when upgrading OSMD.
+
+In Auto-fit, OSMD always admits the first measure on a row. When its instructions and notes need more room than the staff provides, `fitAutoSystems()` gives that single measure a minimum width using the builder’s fixed and variable widths. Compact spacing retains at least 90% of the Standard multiplier in this calculation. Side margins shrink first. If necessary, the SVG extends horizontally while other rows keep the original wrapping width. Auto Scroll follows the cursor across the measure and returns to the clefs on the next row. With Auto Scroll off, pan manually.
 
 - Geometry uses OSMD units converted at `unitsToPx: 10` and SVG coordinates, not raw screen pixels.
 - `clientPointToSvg()` converts through the SVG's viewBox and client rectangle. Click-to-measure and cursor comparisons must use that conversion.
@@ -112,15 +126,16 @@ The engine:
 - Detects an initial key signature and offers grouped major/relative-minor signature presets.
 - For key mode, chooses the nearest semitone shift in the range -6 through +6; semitone mode uses the selected integer shift.
 - Iterates parts/measures and rewrites pitched note step/alter/octave and harmony root/bass.
-- Optionally rewrites key signatures and selects sharp/flat spelling tables. Notes are not re-engraved by custom code; OSMD renders the resulting XML.
+- Computes a letter shift from the source and destination signatures. Each step around the circle of fifths advances four letter names. This preserves the scale degree in major and minor, including a raised leading tone. **Update key signature** controls whether the new signature appears on the page.
+- Computes the sounding pitch from the original note, including its alteration. The destination letter determines the written octave and accidental, so B♯4 and C♭4 retain their correct pitches. Explicit MusicXML accidentals follow the new spelling. OSMD still handles implied signs and all engraving.
 
 Transforming pitch changes the score intentionally, but durations, ties, slurs, and beam layout are not intended transformation targets. Ordinary MXL rendering continues to use original compressed data; transposed output is explicit transformed MusicXML.
 
 ## Supported assumptions and open edges
 
 - The transformation implementation iterates part children that are measures. Recognizing a timewise root is not evidence of complete timewise transformation support.
-- Source detection and spelling use simplified key/pitch-class logic. Mid-score key changes, multiple staff-specific keys, explicit accidental elements, enharmonic spelling, instrument transposition, and microtonal alters need real-score fixtures before broad compatibility claims.
-- `rewritePitchNode()` calculates absolute pitch from octave, natural step and the unwrapped integer alter before deriving the new pitch class/octave. This preserves B-sharp/C-flat and double-accidental octave crossings. Harmony remains pitch-class-only; key/spelling selection is unchanged. The original octave-loss defect is fixed; see [validation](CHANGELOG.md#2026-10-20-enharmonic-transpose-octaves-no-application-release), `tests/transpose-octaves.cjs` and the [fixture instructions](../tests/fixtures/README.md). Integer parsing/microtonal limitations and the existing output-range behavior are unchanged.
+- An octave shift preserves spelling even without a written key. Other shifts without a readable signature, or intervals requiring more than a double accidental, use a simple sharp or flat equivalent. For those substitutions, OSMD infers changed plain accidentals. Styled or cautionary signs keep their attributes. Harmony roots and bass notes still use pitch-class spelling.
+- The engine uses the first key in each attributes block. Independent staff keys, complex key changes, transposing instruments and fractional alterations need separate coverage. Integer parsing and the existing output range are unchanged. See [spelling checks](DEVELOPMENT.md#transpose-spelling-checks) and [octave fixture](../tests/fixtures/README.md).
 - A transposed save stores the transformed score, not a persistent original/transform history. Reopening it establishes a new original source.
 - Assignment identity normally remains tied to the preserved canonical source during a transpose session. Verify hand roles when saving/reopening transformed scores.
 

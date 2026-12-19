@@ -1,12 +1,14 @@
 // PDF reader and box editor adapted from Guitar Trainer Studio 1e68d3, 2026-11-24.
 // AGPL-3.0. See LICENSE and docs/COMPANION_PDF.md.
 import {sourceMeasureLabels, scoreVisits, visitIndex, mapVisitRange} from './pdf-visits.js';
+import {lessonPositions} from './pdf-lesson-positions.js';
 import {editPageBoxes, replacePageBoxes, addScoreBoxes, planScoreBoxes} from './pdf-box-review.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
 import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
-import {barlineHandle} from './pdf-barline-controls.js';
+import {boxHandles} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
+import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
 import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
@@ -65,6 +67,29 @@ function initPdfCompanion() {
   const find=byId('find'), action=byId('action'), replace=byId('replace');
   const findPage = byId('find-page'), useScore = byId('use-score');
   const showIssue = byId('show-issue');
+  let repairRow=null;
+  const heightScope=byId('height-scope');
+  heightScope.onchange=()=>paintBoxes();
+  const repairButton=byId('repair-row');
+  repairButton.onclick=()=>{
+    if (find.disabled || !editing || proposals) return;
+    const version=generation, selectedPage=page, saved=boxes;
+    const label=n=>measure.options[n-1]?.text ?? String(n);
+    chooseRepairRow(savedRows(boxes,page),page,label,row=>{
+      if (version!==generation || page!==selectedPage || !editing || boxes!==saved || proposals) return;
+      repairRow=row;
+      proposals=row.map(entry=>entry.box);
+      measure.value=String(row[0].number);
+      action.value='split';
+      byId('replace-label').hidden=true;
+      describeReview();
+      action.focus({preventScroll:true});
+    });
+  };
+  function repairPlan() {
+    return planRowRepair(boxes,repairRow,proposals,Number(measure.value),measure.length,
+      n=>measure.options[n-1]?.text ?? String(n));
+  }
   const findArea = byId('find-area'), selectAreas = byId('select-areas');
   const scanAreas = byId('scan-areas'), undoArea = byId('undo-area');
   let selection = null;
@@ -120,7 +145,7 @@ function initPdfCompanion() {
   function createPracticeScore(original) {
     analysis.start(original, mxl => {
       hideToolbarPanels(true);
-      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', true));
+      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', {createdFromScan:true}));
     }, {createScore:true});
   }
   function offerPreparedPages(original) {
@@ -501,7 +526,7 @@ function initPdfCompanion() {
   function rememberBoxes() {
     editRevision++;
     updateMarkerControls();
-    if (key) appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource}));
+    if (key) appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource, hash:attachedHash}));
   }
   function saveBoxes() {
     rememberBoxes();
@@ -523,6 +548,8 @@ function initPdfCompanion() {
   function bindSaved(id, snapshot) {
     if (snapshot?.file !== attachedFile || !attachedFile) return;
     boundScoreId = id; needsRetry = false;
+    const identity = HandAssignment.scoreIdentity();
+    key = identity && 'pt_companionPDF_v1_' + identity + '_' + pdf.fingerprints[0];
     if (editRevision !== snapshot.revision) saveBoxes();
   }
   function boxElement(box, active, interactive=false) {
@@ -541,13 +568,15 @@ function initPdfCompanion() {
       return;
     }
     overlay.replaceChildren();
+    heightScope.closest('label').hidden=true;
     if (scoreReview && !proposals) return;
     const groups = scoreReview?.groups?.[page-1];
     if (groups) for (const group of groups) overlay.append(areaOutline(group.area,group.index));
     const selected = Number(measure.value);
     const first = scoreReview ? scoreReview.plan.firsts[page-1] : selected;
     const entries = proposals ? proposals.map((box,i)=>[first+i,box]) : Object.entries(boxes);
-    let previous=null;
+    const visible=[];
+    const adjustable=!selection && (!proposals || action.value==='draw');
     for (const [i,[number, box]] of entries.entries()) {
       if (box?.page !== page) continue;
       const active = Number(number) === selected;
@@ -556,28 +585,26 @@ function initPdfCompanion() {
       el.textContent = label;
       overlay.append(el);
       const group = groups?.find(g => g.boxes.includes(box));
-      if(previous && !selection && group === previous.group && (!proposals || action.value==='draw') &&
-          (proposals || Number(number)===Number(previous.number)+1)) {
-        const left=previous;
-        const handle=barlineHandle(sheet,left.box,box,left.el,el,'Move barline before measure '+label,(a,b)=>{
-          a.automatic = b.automatic = false;
-          if(proposals) {
-            proposals[i-1]=a;proposals[i]=b;
-            if (group) group.boxes.splice(group.boxes.indexOf(left.box),2,a,b);
-          } else {
-            boxes[left.number] = resizeHighlightBox(boxes[left.number],a);
-            boxes[number] = resizeHighlightBox(boxes[number],b);
-            saveBoxes();
-          }
-          // Refresh the limits of the handles on either side of this pair.
-          const refocus=document.activeElement===handle;
-          if (scoreReview) describeReview(); else paintBoxes();
-          if(refocus)overlay.querySelector('[data-boundary="'+i+'"]')?.focus({preventScroll:true});
-        });
-        if(handle){handle.dataset.boundary=i;overlay.append(handle);}
-      }
-      previous={number,box,el,group};
+      if (adjustable) visible.push({index:i,number,box,el,label,group,area:group?.area});
     }
+    if (visible.length) {
+      heightScope.closest('label').hidden=false;
+      boxHandles(sheet,overlay,visible,{wholeRow:heightScope.value==='row',draft:!!proposals},changes=>{
+        for (const {index,number,box,group} of changes) {
+          box.automatic=false;
+          if (proposals) {
+            if (group) group.boxes[group.boxes.indexOf(proposals[index])]=box;
+            proposals[index]=box;
+          } else {
+            const previous=boxes[number];
+            boxes[number]=box.x!==previous.x || box.w!==previous.w ? resizeHighlightBox(previous,box) : box;
+          }
+        }
+        if (proposals) describeReview();
+        else { saveBoxes(); paintBoxes(); }
+      });
+    }
+    repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
     byId('remove').disabled = !boxes[measure.value];
   }
   function visitLabel(index) {
@@ -675,8 +702,18 @@ function initPdfCompanion() {
     sheet.hidden=!editing || overview;
     pagesRoot.classList.toggle('score-preview',overview);
     byId('number-label').textContent=selection || scoreReview?.groups ? 'Selection starts at' : proposals?'First measure':'Measure';
+    repairButton.hidden=find.hidden;
+    repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
+    if (repairRow) {
+      byId('use').textContent='Save row repair';
+      mark.hidden=true;
+      byId('order').hidden=true;
+    }
+    pageSelect.disabled=!!repairRow;
+    for (const option of action.options) option.disabled=!!repairRow && !['split','join'].includes(option.value);
   }
   function endReview() {
+    repairRow=null;
     analysis.cancel();
     if (scoreReview) {
       reader.preview([],boxElement);
@@ -695,8 +732,15 @@ function initPdfCompanion() {
   }
   function describeReview() {
     reviewControls();
-    const instructions={draw:'Drag a blue divider to adjust two neighboring boxes. Drag in blank space to add a box or inside a box to redraw it.',
+    const instructions={draw:'Drag ↔ to move an edge. Tap a shared ↔ for a gap. Drag in blank space to add a box or inside one to redraw it.',
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
+    if (repairRow) {
+      const plan=repairPlan();
+      byId('use').disabled=!!plan.error || !plan.affected?.size;
+      message((plan.error || plan.summary)+' '+instructions[action.value]);
+      paintBoxes();
+      return;
+    }
     if (scoreReview) {
       const {pages, protectedBoxes, starts} = scoreReview;
       const plan = planScoreBoxes(pages, protectedBoxes, starts, osmd.Sheet.SourceMeasures.length, scoreReview.selectionStart, printedMeasure);
@@ -850,6 +894,19 @@ function initPdfCompanion() {
   action.onchange=replace.onchange=describeReview;
   byId('use').onclick=()=>{
     if(!proposals || byId('use').disabled)return;
+    if (repairRow) {
+      const plan=repairPlan();
+      if (plan.error) return;
+      for (const n of plan.affected) {
+        const anchor=noteAnchors[n] ?? boxes[n];
+        if (anchor?.highlights) noteAnchors[n]={...anchor,highlights:{...anchor.highlights,needsReview:true}};
+      }
+      boxes=plan.boxes;
+      const summary=plan.summary;
+      endReview();
+      message(summary);saveBoxes();paintBoxes();sync();
+      return;
+    }
     if (scoreReview) {
       proposals=null;
       describeReview();
@@ -923,6 +980,7 @@ function initPdfCompanion() {
     clearBeats();
     if (setup.open) setup.close();
     if (dialog.open) dialog.close();
+    if (value && !editing) heightScope.value='measure';
     editing = value;
     endReview();byId('position').hidden=true;
     cancelDrag();
@@ -939,7 +997,7 @@ function initPdfCompanion() {
       reader.populate(boxes,boxElement,noteAnchors);
     }
     sheet.classList.toggle('mapping', editing);
-    message(editing ? 'Drag a box around both staves for the selected measure, or choose Find boxes in score.' : '');
+    message(editing ? 'Drag ↔ to move an edge or ↕ for height. Tap a shared ↔, then drag the arrows apart for a gap or together to close it.' : '');
     paintBoxes();
   }
   function finishMarking() {
@@ -982,7 +1040,7 @@ function initPdfCompanion() {
     }
     renderPage();
   }
-  function position(iterator, reveal = false) {
+  function position(iterator, reveal = false, notationClick = false) {
     if (!pdf || !iterator || !visits.length) return false;
     displayTime = iterator.CurrentEnrolledTimestamp.RealValue;
     const next = iterator.EndReached ? visits.length - 1 : visitIndex(visits, displayTime);
@@ -996,7 +1054,8 @@ function initPdfCompanion() {
       const number = mapping[next];
       if (boxes[number] || noteAnchors[number]) {
         message('');
-        reader.update(number, loopMeasures, autoScroll.checked, scrollSpace.value);
+        if (notationClick) reader.revealMeasure(number, scrollSpace.value, false, true);
+        else reader.update(number, loopMeasures, autoScroll.checked, scrollSpace.value);
       } else {
         message(number == null ? 'Score measure ' + printedMeasure(visits[next].measure) + ' is unmapped. Choose its printed measure in Map repeats and endings.'
           : 'Printed measure ' + printedMeasure(number) + ' has no box. Choose Mark measures to draw it.');
@@ -1016,9 +1075,10 @@ function initPdfCompanion() {
     updateMarkerControls();
     current = undefined; loopKey = undefined; currentVisit = 0;
     file.value = ''; attach.disabled = true;
+    attach.textContent = 'Attach PDF or images…';
     setEditing(false); updateAttachStatus(''); sync();
   }
-  async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf', createdFromScan = false) {
+  async function open(selected, libraryPdf = null, libraryId = null, initialView = 'pdf', {createdFromScan, positions} = {}) {
     if (!osmd.Sheet || attach.disabled) return;
     const score = osmd.Sheet, version = ++generation;
     if (pdf) { endReview(); paintBoxes(); }
@@ -1052,6 +1112,9 @@ function initPdfCompanion() {
         try { saved = storageKey && JSON.parse(appLocalStorage.getItem(storageKey)); } catch { /* Open for manual marking. */ }
       }
       if (!LibraryPDF.validBoxes(saved?.boxes, loaded.numPages)) saved = null;
+      if (positions) {
+        saved = await lessonPositions(positions, score.SourceMeasures, traversal, loaded.numPages, source, hash, saved);
+      }
       const pages = [];
       for (let i = 1; i <= loaded.numPages; i++) {
         if (version !== generation) return;
@@ -1072,6 +1135,7 @@ function initPdfCompanion() {
       const sourceHash = xml && (createdFromScan || saved?.scanSource) && scoreContentFingerprint(xml,'audiveris-layout');
       scanSource = sourceHash && (createdFromScan || saved?.scanSource===sourceHash) ? sourceHash : undefined;
       scanXml = scanSource ? xml : undefined;
+      attach.textContent = 'Detach PDF or images';
       attachedFile = libraryFile; attachedHash = hash; boundScoreId = libraryId; needsRetry = false;
       const space = appLocalStorage.getItem('pt_pdfScrollSpace_' + hash);
       scrollSpace.value = space === 'compact' || space === 'extra' ? space : 'standard';
@@ -1107,6 +1171,7 @@ function initPdfCompanion() {
       sync();
       window.ScoresUI?.updateScoresActionButtonsState();
       if (offerScan) await reviewScan(scanXml);
+      return true;
     } catch (error) {
       if (version === generation) updateAttachStatus('Could not open this PDF. ' + error.message);
     } finally { if (task) await task.destroy(); }
@@ -1305,15 +1370,16 @@ function initPdfCompanion() {
     byId('from').focus({preventScroll:true});
   };
   const zoom = byId('zoom'), percent = byId('zoom-percent');
+  [zoom.min, zoom.max] = INTEGER_PREFERENCE_RANGES[PDF_ZOOM_STORAGE_KEY];
   let pdfZoom;
   function showZoom() {
     percent.value = zoom.value + '%';
     zoom.setAttribute('aria-valuetext', percent.value);
   }
   function loadZoom() {
-    const legacy = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 50, 150, 100);
-    pdfZoom = Math.round(getClampedNumber(PDF_ZOOM_STORAGE_KEY, 50, 200, legacy) / 5) * 5;
-    zoom.value = pdfZoom;
+    const legacy = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 100);
+    zoom.value = getClampedNumber(PDF_ZOOM_STORAGE_KEY, legacy);
+    pdfZoom = Number(zoom.value);
     showZoom();
     appLocalStorage.setItem(PDF_ZOOM_STORAGE_KEY, String(pdfZoom));
     renderPage();
@@ -1326,10 +1392,30 @@ function initPdfCompanion() {
     appLocalStorage.setItem(PDF_ZOOM_STORAGE_KEY, zoom.value);
     renderPage();
   };
-  attach.onclick = () => file.click();
+  attach.onclick = async () => {
+    if (!attachedFile) return file.click();
+    const version = generation;
+    if (boundScoreId) {
+      if (!window.confirm('Detach “'+attachedFile.name+'” from this score and its library entry?')) return;
+      try {
+        const removed = await ScoreLibrary.detachPdf(boundScoreId, attachedHash);
+        if (version !== generation) return;
+        if (!removed) return updateAttachStatus('The saved attachment changed. Reopen the score.');
+      } catch (error) {
+        if (version === generation) updateAttachStatus('Could not detach the saved PDF. '+error.message);
+        return;
+      }
+    }
+    reset();
+    attach.disabled = false;
+    window.ScoresUI?.updateScoresActionButtonsState();
+    attach.focus();
+  };
   bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
-  return {position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
+  return {get splitReading() { return !!pdf && mode==='split' && !editing && !pagesRoot.inert; },
+    attachFile: (selected, positions) => open(selected, null, null, 'pdf', {positions}),
+    position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
     refreshView,
     isScoreImage, offerImages: files => choosePages(files, offerPreparedPages),
     transposeSnapshot: () => attachedFile && {...attachment(), mode, id:needsRetry ? null : boundScoreId},

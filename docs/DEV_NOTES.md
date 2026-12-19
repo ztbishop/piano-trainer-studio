@@ -1,5 +1,62 @@
 # Historical development notes
 
+## Auto Beam · 2026-12-18
+
+[Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) starts enabled for notation without any written beams. Applying the rule before load kept Book mode widths stable on the first resize. OSMD 3 kept the previous beams after a simple off switch, and refreshing the graphic hid the cursor. The current switch refreshes the graphic only when the effective choice changes and restores the active iterator and visible cursor. No vendor files changed.
+
+In isolated Chrome the 50-measure Haydn example showed four groups of four sixteenths in the first left-hand measure. The original XML matched after toggling and resizing. The score retained all 922 attacks. Simulated MIDI in Wait for Me scored 922 correct and zero wrong. The [layout tests](DEVELOPMENT.md#notation-layout-checks) covered opt-out, partial written beams, a held chord and all three modes. The Musette kept the original MXL and matched 463 relative positions including 110 beams. Settings backup, resize, feedback, clefs, cross-staff assignments, split view and menu checks also passed. Physical MIDI and the owner’s usual display remain unverified.
+
+The renderer already enables fingering, ordinary slurs, pedal marks, lyrics, arpeggios, measure numbers and cross-staff beams. Keep the existing exception for cross-staff slurs. Comparing automatic rest alignment with the current default showed identical SVG path data and positions for Voice layers, Feedback noteheads, Wide measure and the sonata. Leave the rest setting unchanged until a musical example demonstrates a benefit.
+
+## Lesson Bridge · 2026-12-17
+
+The owner requested [automatic import](SCORES_AND_STORAGE.md#lesson-bridge) in place of the review workflow. Removed the dialog and its controls. The unpacked extension opened MusicXML, XML, MXL, MIDI, MSCZ, MSCX, GP and companion PDF files in disposable Chrome without another click, playback or an automatic library save. A failed replacement preserved the open score and its PDF. A PDF sent without an open or incoming score returns an error to Bridge.
+
+Added [file review](SCORES_AND_STORAGE.md#lesson-bridge) for the separate Lesson Bridge extension. Its `tests/run-piano-bridge-browser.cjs` exercised the unpacked extension with this checkout on loopback. Chrome opened MusicXML, XML, the original MXL, local MIDI, MSCX, MSCZ, GP and PDF files. Verified cancellation, rejection of recording and timing fields, no automatic library entry or playback, and layouts at 390 and 1280 pixels. The existing `tests/score-file-drop-browser.cjs` passed. No live provider, public deployment or physical MIDI check.
+
+## Scores drawer review · 2026-12-17
+
+Manage folders now opens the full toolbar on the first click even with only built-in views. New Folder and Cancel remain available. Verified the empty drawer and the populated toolbar with Select All and Deselect All in Chrome, including a 320px viewport. Owner confirmation on the usual device remains pending.
+
+Compared with Guitar Trainer in Chrome. Checked visible selection counts at desktop and phone widths. The drawer test covers empty views and cancelling folder deletion with two saved scores. Personal library acceptance remains pending.
+
+Reproduced hover masking the folder highlight, a disabled Manage folders control styled like an enabled button without custom folders, and bulk selection hiding row actions and the open-song badge after reopening. Long unbroken titles could also spill into the action button. The drawer now resets selection modes on entry, preserves an Active badge during selection, wraps long titles and explains how to start with New Folder. The exact cause in the owner’s browser remains unconfirmed.
+
+Chrome drawer tests covered desktop pointer selection, opening the saved edition, retaining its badge in management mode and recovering its action menu. The dark menu contrast check caught insufficient badge contrast and passed after the color adjustment. Paging, import, copy and direct Trainer File checks passed. Personal library verification is pending.
+
+## Direct Trainer Files · 2026-12-17
+
+Phase 6 adds a single-song open action to the import preview reached from Open File and empty-pane drops. Opening follows the library commit so the saved song remains available even if rendering fails.
+
+In isolated Chrome, `tests/trainer-file-browser.cjs` checks invalid JSON content, cancellation, multiple files, collections, narrow-screen controls, opening a dropped song, Skip, opening the numbered copy and importing without switching. It also checks opening different music that reused an existing source ID. Personal libraries and hardware remain untested.
+
+## Library import conflicts · 2026-12-17
+
+Phase 4 adds batch decisions and per-song overrides for matching music. Merge stays the default. Copies are numbered automatically. Replacement requires confirmation and keeps the existing folder. Skip excludes the song and its associated data. History remains an independent library option.
+
+Isolated Chrome checks in `tests/library-import-browser.cjs` cover mixed decisions, cancellation, confirmed replacement, numbered copies, unrelated music with the same title and narrow screens. `tests/library-copies-browser.cjs` checks PDF markings, loops and hand assignments on copied and replaced songs. Personal backups and hardware remain untested.
+
+## Independent copies · 2026-12-17
+
+Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Piano also copies hand assignments. **Save a copy** switches the open score to the new edition immediately. When you open older entries with identical music files, the oldest keeps the original settings and the others start with copies of those settings. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
+
+Disposable Chrome checks in tests/library-copies-browser.cjs cover immediate hand and loop edits, shared PDF bytes, independent markings, combined import and deletion. The drawer and transpose suites cover earlier editions and reset. Personal library and hardware checks remain open.
+
+## Library import preview · 2026-12-17
+
+Phase 2 adds a combined review before Import. The preview retains the current merge rules. Independent copies and replacement remain separate work. Chrome checks in `tests/library-import-browser.cjs` cover invalid files, adding and removing sources, cancellation, overlaps, filtered songs, folder mapping, mobile layout and keeping the local folder on repeat import. The practice transfer checks cover hand assignments and personal history. PDF checks cover saved markings and repeat restores. Personal libraries and hardware remain untested.
+
+## Selected library exports · 2026-12-17
+
+Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and hand assignments. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Piano Trainer.
+
+Disposable Chrome checks exercised all three downloads and restored each into a fresh library. The drawer test covers same-title entries with different PDFs, phone and desktop selections and omission of history. Owner verification with personal files remains open.
+
+
+## Detach companion pages, December 16, 2026
+
+The PDF menu switches between attach and detach for digital scores. The library browser regression checks cancellation and confirmation on a saved score sharing a PDF with another arrangement. The companion and library PDF suites passed in isolated Chrome. A separate PNG check exercised the control at 1200 and 390 pixels. Physical piano and LED testing remains separate.
+
 This file preserves prior investigations and release notes. Old filenames, stable-base labels, setup instructions, and version directives describe their historical context; they are not the current implementation baseline or working rules.
 
 Current rules: [AGENTS.md](../AGENTS.md). Current architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Run/test/release workflow: [DEVELOPMENT.md](DEVELOPMENT.md). Current context: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).

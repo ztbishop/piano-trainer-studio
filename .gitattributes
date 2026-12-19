@@ -1,4 +1,18 @@
 *.command text eol=lf
+# Keep regression tests, diagnostic fixtures and development findings in Git.
+/tests export-ignore
+/tools/osmd export-ignore
+/docs/diagnostics export-ignore
+/docs/CODE_REVIEW_*.md export-ignore
+/docs/DEV_NOTES.md export-ignore
+/docs/DEVELOPMENT.md export-ignore
+/docs/FEEDBACK_AND_OSMD_PLAN.md export-ignore
+/docs/OSMD3_RESULTS.md export-ignore
+/docs/TODO.md export-ignore
+"/docs/Practice Mode Behaviors.txt" export-ignore
+"/docs/Prompt Context.txt" export-ignore
+"/docs/Repeat marker delays - fixes.txt" export-ignore
+
 # Retain historical references in Git without shipping duplicate players.
 "assets/js/OSMD - old versions" export-ignore
 assets/js/opensheetmusicdisplay.min.js -text

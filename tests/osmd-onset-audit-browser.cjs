@@ -9,10 +9,12 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 const onsetsOnly = process.argv.includes('--onsets-only');
-const files = ['fixtures','../docs/diagnostics/fixtures'].flatMap(dir => {
-    const root = path.join(__dirname,dir);
-    return fs.readdirSync(root).filter(name => /\.(musicxml|mxl)$/i.test(name)).map(name => path.join(root,name));
-}).concat(process.argv.slice(2).filter(arg => arg !== '--onsets-only'));
+function inputs() {
+    return ['fixtures','../docs/diagnostics/fixtures'].flatMap(dir => {
+        const root = path.join(__dirname,dir);
+        return fs.readdirSync(root).filter(name => /\.(musicxml|mxl)$/i.test(name)).map(name => path.join(root,name));
+    }).concat(process.argv.slice(2).filter(arg => arg !== '--onsets-only'));
+}
 
 async function audit() {
     const sheet = osmd.Sheet;
@@ -109,6 +111,7 @@ async function audit() {
 }
 
 async function main() {
+    const files = inputs();
     assert(['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname),'Use a local PT_TEST_ORIGIN');
     const browser = await chromium.launch({channel:'chrome',args:['--mute-audio']});
     try {
@@ -148,4 +151,5 @@ async function main() {
     }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = audit;
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

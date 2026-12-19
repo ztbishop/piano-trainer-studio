@@ -9,19 +9,19 @@
 // alternate note state here unless the playback/render core is updated together.
 
 function getConfiguredLedMasterBrightness() {
-    return normalizeLedMasterBrightness(getClampedNumber(LED_MASTER_BRIGHTNESS_STORAGE_KEY, 1, 100, 25));
+    return normalizeLedMasterBrightness(getClampedNumber(LED_MASTER_BRIGHTNESS_STORAGE_KEY, 25));
 }
 
 function getConfiguredLedFuture1Pct() {
-    return normalizeLedFuturePct(getClampedNumber(LED_FUTURE1_PCT_STORAGE_KEY, 0, 100, 1), 1);
+    return normalizeLedFuturePct(getClampedNumber(LED_FUTURE1_PCT_STORAGE_KEY, 1), 1);
 }
 
 function getConfiguredLedFuture2Pct() {
-    return normalizeLedFuturePct(getClampedNumber(LED_FUTURE2_PCT_STORAGE_KEY, 0, 100, 1), 1);
+    return normalizeLedFuturePct(getClampedNumber(LED_FUTURE2_PCT_STORAGE_KEY, 1), 1);
 }
 
 function getConfiguredLedCount() {
-    return normalizeLedCount(getClampedNumber(LED_COUNT_STORAGE_KEY, 1, 500, 88));
+    return normalizeLedCount(getClampedNumber(LED_COUNT_STORAGE_KEY, 88));
 }
 
 (function migrateLegacyLedDefaults() {
@@ -109,7 +109,7 @@ function setLedCalibrationOffsetForMidi(midi, offset) {
     const normalizedMidi = Number(midi);
     if (!Number.isFinite(normalizedMidi)) return;
 
-    const normalizedOffset = Math.max(-40, Math.min(40, Math.round(Number(offset) || 0)));
+    const normalizedOffset = clampToRange(Math.round(Number(offset) || 0), LED_CALIBRATION_OFFSET_RANGE);
 
     if (normalizedOffset === 0) {
         delete ledCalibration[normalizedMidi];
@@ -269,7 +269,7 @@ function importLedCalibrationFromPayload(payload) {
         const midiNum = Number(midi);
         const offsetNum = Math.round(Number(offset));
         if (!Number.isFinite(midiNum) || !Number.isFinite(offsetNum)) return;
-        const clampedOffset = Math.max(-40, Math.min(40, offsetNum));
+        const clampedOffset = clampToRange(offsetNum, LED_CALIBRATION_OFFSET_RANGE);
         if (clampedOffset !== 0) normalized[midiNum] = clampedOffset;
     });
 
@@ -1158,7 +1158,9 @@ function getPlayerPlayableRange() {
 
 function isMidiInPlayerRange(midi) {
     const range = getPlayerPlayableRange();
-    return Number(midi) >= range.minMidi && Number(midi) <= range.maxMidi;
+    // Microtones remain in the engraving but have no matching piano key.
+    const value = Number(midi);
+    return Number.isInteger(value) && value >= range.minMidi && value <= range.maxMidi;
 }
 
 function isCurrentOutOfRangeScoreNote(midi) {

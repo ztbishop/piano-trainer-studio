@@ -54,6 +54,7 @@ function fixture(mode, enabled, staccato = true) {
         drawFeedbackNote(...args) { feedbackPaint.push(args); },
         getLiveMonitoringVelocity: (_source, velocity) => velocity,
         shouldRouteLiveSourceToLocalAudio: () => false, shouldRouteLiveSourceToMidiOut: () => false,
+        tryReserveRealtimeEarlyAttack: () => null,
         tryReserveSingleHandEarlyGrace: () => null, tryReserveRealtimeUpcomingHeldNote: () => null,
         registerHeldIncorrectFeedback() {}, releaseHeldIncorrectFeedback() {},
         describeLogicalNoteForDebug() {}, debugLogAnchorResolution() {}, debugLogEvent() {},

@@ -30,6 +30,20 @@ function runSettingsBackupValidationChecks(api) {
         api.import(payload);
         check(api.get('pt_appearance')==='soft-light','Supported legacy/current format imports');
     }
+    const numericRanges = {
+        pt_ledCount:[1,500],pt_ledMasterBrightness:[1,100],pt_ledFuture1Pct:[0,100],pt_ledFuture2Pct:[0,100],
+        pt_trainerPianoVolume:[0,100],pt_trainerMidiOutVolume:[0,100],pt_metronomeVolume:[0,100],pt_trainerMidiInBoost:[50,200],
+        pt_trainerZoom:[50,150],pt_pdfZoom:[50,200],pt_savedMidiInChannel:[0,16],pt_savedMidiOutChannel:[1,16],
+        pt_savedMidiLightsChannel:[1,16],pt_futurePreviewDepth:[0,Number.MAX_SAFE_INTEGER]
+    };
+    for (const [key, [min, max]] of Object.entries(numericRanges)) {
+        for (const [value, expected] of [[min - 10, min], [String(max + 50), max]]) {
+            api.import({version:1,settings:{[key]:value,pt_appearance:'dark'}});
+            check(api.get(key)===String(expected) && api.get('pt_appearance')==='dark',`${key} clamps ${value} to ${expected} on import`);
+        }
+    }
+    api.import({settings:{pt_ledCalibration:'{"0":"-50","60":1,"127":50}'}});
+    check(api.get('pt_ledCalibration')==='{"0":-40,"60":1,"127":40}','LED offsets clamp without changing MIDI note identities');
     api.set('unrelated','keep');api.set('pt_starterLibraryImported_v1','true');
     const otherAssignment='pt_handAssignment_v1_'+'b'.repeat(32);api.set(otherAssignment,JSON.stringify({staff:{1:'left'}}));
     api.import({settings:{pt_appearance:'dark',unknownOldKey:{ignored:true},pt_trainerZoom:null}});
@@ -49,15 +63,13 @@ function runSettingsBackupValidationChecks(api) {
         {settings:null},{settings:[]},{settings:'bad'},{settings:{unknown:'x'}},
         {settings:{pt_appearance:'night'}},{settings:{pt_trainerMode:'fast'}},
         {settings:{pt_feedbackEnabled:'yes'}},{settings:{pt_feedbackEnabled:1}},
-        {settings:{pt_trainerZoom:''}},{settings:{pt_trainerZoom:Infinity}},{settings:{pt_trainerZoom:49}},
-        {settings:{pt_pdfZoom:205}},
+        {settings:{pt_trainerZoom:''}},{settings:{pt_trainerZoom:Infinity}},
         {settings:{pt_notationLayout:'unsupported'}},
         {settings:{pt_noteSpacing:'unsupported'}},
         {settings:{pt_keyboardSize:'unsupported'}},
-        {settings:{pt_trainerPianoVolume:101}},{settings:{pt_trainerPianoVolume:2.5}},
-        {settings:{pt_savedMidiOutChannel:0}},{settings:{pt_savedMidiInChannel:17}},
+        {settings:{pt_trainerPianoVolume:2.5}},
         {settings:{pt_savedMidiIn:{id:'bad'}}},{settings:{pt_ledCount:[]}},
-        {settings:{pt_ledCalibration:'[]'}},{settings:{pt_ledCalibration:'{"21":41}'}},{settings:{pt_ledCalibration:'{"128":0}'}},
+        {settings:{pt_ledCalibration:'[]'}},{settings:{pt_ledCalibration:'{"21":2.5}'}},{settings:{pt_ledCalibration:'{"128":0}'}},
         {settings:{[assignmentKey]:'bad'}},{settings:{[assignmentKey]:'{}'}},
         {settings:{[assignmentKey]:JSON.stringify({mode:'invalid'})}},
         {settings:{[assignmentKey]:JSON.stringify({staff:{0:'right'}})}},

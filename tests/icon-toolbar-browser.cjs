@@ -4,6 +4,51 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 
+async function checkGuideLinks(page, touch) {
+    const state = () => page.evaluate(() => [
+        AppState.currentScoreFileName, hasPlayableScore && osmd.cursor.Iterator.CurrentMeasureIndex,
+        AppState.score, document.querySelector('#score-stage').className,
+        document.querySelector('#check-looper').checked, AppState.ledOutputMode
+    ]);
+    for (const [button, panel, name, path, heading] of [
+        ['#btn-scores', '#scores-panel', 'Open Built-in PDF tools in a new tab', '/README.html#built-in-pdf-tools', '#built-in-pdf-tools'],
+        ['#btn-options', '#options-overlay', 'Open the LED setup guide in a new tab', '/docs/LED-Setup.html', 'article h1']
+    ]) {
+        const before = await state();
+        const menu = page.locator(panel + ' .menu-with-guide > details');
+        const summary = menu.locator('> summary');
+        const link = page.getByRole('link', {name, exact:true});
+        if (touch) {
+            await page.locator(button).tap();
+            await summary.tap();
+        } else {
+            await page.locator(button).press('Enter');
+            await page.locator(panel + '.is-open').waitFor();
+            await summary.press('Tab');
+            assert(await link.evaluate(a => a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none'));
+        }
+        assert.equal(await link.getAttribute('title'), name);
+        assert.equal(await link.getAttribute('target'), '_blank');
+        assert.equal(await link.getAttribute('rel'), 'noopener');
+        // Measure after the drawer's entrance transform has settled.
+        await link.click({trial:true});
+        const rect = await link.boundingBox();
+        assert(rect.width >= 44 && rect.height >= 44, name + ' ' + JSON.stringify(rect));
+        assert((await summary.boundingBox()).width >= 44);
+        const [guide] = await Promise.all([page.waitForEvent('popup'), touch ? link.tap() : page.keyboard.press('Enter')]);
+        await guide.locator(heading).waitFor();
+        assert.equal(guide.url(), origin + path);
+        assert(await guide.evaluate(() => window.opener === null));
+        await guide.close();
+        assert(await page.locator(panel + '.is-open').isVisible());
+        assert.equal(await menu.evaluate(details => details.open), touch);
+        assert.deepEqual(await state(), before);
+        if (touch) await summary.tap();
+        await page.keyboard.press('Escape');
+        await page.locator(panel).waitFor({state:'hidden'});
+    }
+}
+
 async function main() {
     const browser = await chromium.launch({channel:'chrome', args:['--mute-audio']});
     try {
@@ -11,7 +56,7 @@ async function main() {
         page.setDefaultTimeout(15000);
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
-        await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+        await page.context().route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
         await page.addInitScript(() => {
             Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});
             Object.defineProperty(navigator,'platform',{value:'MacIntel'});
@@ -28,6 +73,8 @@ async function main() {
         const play = el('btn-play'), pause = el('btn-floating-pause'), bar = el('static-menu');
         const hide = el('check-hide-toolbar');
         await page.goto(origin);
+        await page.evaluate(() => window.__PT_READY__);
+        await checkGuideLinks(page, false); // Keyboard, before a score or LED device is present.
         await load();
         assert(!await hide.isChecked());
         assert(await page.evaluate(() => matchMedia('(pointer:coarse) and (hover:none)').matches));
@@ -80,6 +127,7 @@ async function main() {
                     document.elementFromPoint(r.x+r.width/2, r.y+r.height/2) === b;
             })), 'Touch target at ' + width);
         }
+        await checkGuideLinks(page, true); // 320px touch, with Split view and a loop still active.
         await el('btn-more').press('Enter');
         await page.locator('#more-popup.is-open').waitFor();
         assert(await page.locator('#more-popup button:visible').evaluateAll(buttons =>
@@ -184,7 +232,7 @@ async function main() {
         assert(await bar.isVisible() && await pause.isHidden());
         await play.tap();
         assert.deepEqual(errors, []);
-        console.log('Icon toolbar, breakpoint transitions, touch, focus, saved visibility, count-in, three modes and completion passed.');
+        console.log('Icon toolbar, contextual guides, breakpoint transitions, touch, focus, saved visibility, count-in, three modes and completion passed.');
     } finally { await browser.close(); }
 }
 

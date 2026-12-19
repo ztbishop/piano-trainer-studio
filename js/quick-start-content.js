@@ -10,6 +10,11 @@ const guides = new Map([
     ['audio', ['docs/MIDI_AUDIO_LED.md', 'README.html?guide=audio']]
 ]);
 
+export function guideInfo(key) {
+    if (!guides.has(key)) key = 'piano';
+    return {key, source: new URL(guides.get(key)[0], root)};
+}
+
 // Resolve links relative to the source file, including when a docs/ chapter
 // is being read in the root viewer. Developer references can open on GitHub.
 function resolveLinks(fragment, source) {
@@ -23,6 +28,7 @@ function resolveLinks(fragment, source) {
         link.href = url;
         if (!url.href.startsWith(root.href)) continue;
         const file = url.pathname.slice(root.pathname.length);
+        if (file.startsWith('docs/examples/')) link.download = '';
         // Source files and sample fixtures outside the launcher's public folders
         // are available in the repository. Keep the local server restricted.
         if (!/\.(md|js)$|^tests\/|^LICENSE$/.test(file)) continue;
@@ -33,13 +39,12 @@ function resolveLinks(fragment, source) {
 }
 
 export async function readGuide(key, quick = false) {
-    const [file] = guides.get(key) || guides.get('piano');
-    const source = new URL(file, root);
+    const {source} = guideInfo(key);
     const [response, {marked}] = await Promise.all([
         fetch(source, {cache:'no-cache'}),
         import('../assets/vendor/marked/marked.esm.js')
     ]);
-    if (!response.ok) throw Error('Guide unavailable: ' + file);
+    if (!response.ok) throw Error('Guide unavailable: ' + source.pathname);
     const text = await response.text();
     const template = document.createElement('template');
     // Parse just the Quick start section in the app. No screenshot requests,

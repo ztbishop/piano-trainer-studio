@@ -42,7 +42,7 @@ echo "Starts the Piano Trainer app on this computer only."
 echo "Node.js is required for this launcher."
 echo
 export PIANO_TRAINER_APP_HOST=127.0.0.1
-if ! node "$ROOT/local-web-server.js" --open; then
+if ! PIANO_TRAINER_LAUNCHER_TTY="$(tty)" node "$ROOT/local-web-server.js" --open; then
   read -r -p "Press Enter to exit..."
   exit 1
 fi

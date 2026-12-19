@@ -2,9 +2,9 @@
 
 `enharmonic-octaves.musicxml` is an original CC0 fixture. Open it through Scores → Open File on the existing Live Server; saving into the library is unnecessary.
 
-Measure 1 contains B-sharp 4, C-flat 4, B-double-sharp 4 and C-double-flat 4. In Wait for Me, the expected MIDI pitches are:
+Measure 1 contains B-sharp 4, C-flat 4, B-double-sharp 4 and C-double-flat 4. Compare the piano keys in Wait for Me with the equivalents below. The [transposer](../../docs/RENDERING_AND_TRANSPOSE.md#transposition-data-flow) keeps the written interval where possible, so a printed B-double-sharp 4 after +1 corresponds to C-sharp 5 on the keyboard.
 
-| Transform from original | First four MIDI pitches | Sharp spelling equivalents |
+| Transform from original | First four MIDI pitches | Piano key equivalents |
 | --- | --- | --- |
 | Original/reset | 72, 59, 73, 58 | C5, B3, C-sharp 5, A-sharp 3 |
 | Semitones +1 | 73, 60, 74, 59 | C-sharp 5, C4, D5, B3 |
@@ -15,7 +15,7 @@ The harmony root/bass start at B-sharp/C-flat. Expected text after +1 is C-sharp
 
 Measure 2 adds ordinary B4/C4 and endpoint A0/C8 notes. A shifted endpoint may lie outside the player's configured range; this fixture does not introduce a clipping policy. Unit tests check pitch arithmetic independently of player-range filtering.
 
-This fixture deliberately omits explicit accidental elements. Microtones, timewise documents, staff-specific/mid-score keys, explicit accidental rewriting, instrument transposition and long tie chains remain separate investigations. It does not establish original-MXL engraving or hardware correctness.
+This fixture deliberately omits explicit accidental elements. The [browser spelling regression](../transpose-spelling-browser.cjs) covers explicit accidentals and original MXL input. Microtones, timewise documents, staff-specific or mid-score keys, instrument transposition, long tie chains and physical hardware need separate tests.
 
 ## Companion PDF excerpts
 

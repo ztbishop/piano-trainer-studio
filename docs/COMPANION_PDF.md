@@ -1,181 +1,190 @@
 # Practice with a companion PDF
 
-For best results, start with clean MusicXML or MXL and attach the matching PDF. **Generating a practice score from a PDF alone is highly experimental.** The desktop launcher offers **Create practice score (experimental)** with Audiveris installed. Choose **View → Notation** to see what the trainer will grade. Keep the PDF in **Side by side** for comparison if the notes, rhythms or repeats differ. [Start from a PDF](../README.md#if-you-only-have-a-piano-pdf)
+Use the printed edition you like while Piano Trainer follows a playable score. The **digital score** supplies the pitches, timing, repeats and grading. Moving a marker on the **PDF** changes where the cursor appears. You can mark measures, follow beats and adjust individual note positions in the browser without installing anything.
 
-Open the digital score in **Scores**, then choose **PDF → Attach PDF or images…** and select the local printed edition. MusicXML, MXL and scores opened through the existing MIDI or Guitar Pro importer all supply the trainer's notes and timing. The PDF supplies the page you read. The virtual keyboard, hand assignments, grading and three practice modes still use the digital score.
+## Try Five White Keys
 
-Attaching a PDF manually to a new score/PDF pair opens **Mark measures** with a blank map. Drag a box around the first measure, covering both piano staves even when one hand rests. The measure selector advances after each box. Or choose **Find boxes in score** to review suggested boxes. Choose **Done marking** when you are ready to practice. Reattaching the same pair with saved boxes opens directly in reading view, even if you marked only part of the score.
+1. Download the [one-page Five White Keys PDF](examples/five-white-keys.pdf). If GitHub shows a preview, choose **Download raw file**.
+2. Choose **Try a demo → Five White Keys** or **Scores → Demo Scores → Five White Keys**. Go to **Scores → PDF → Attach PDF or images…** and select the download.
+3. In **Mark measures**, choose **Find boxes in score**. Check for eight boxes, numbered 1–4 on the first line and 5–8 on the second. Choose **Use score boxes** to save them and return to the music. If the numbers look wrong, [correct the boxes](#correct-the-printed-boxes) first.
+4. Choose **View → PDF** or **View → Side by side**. In **Scores → PDF → Practice markers**, keep **Measure box** and **Beat markers & feedback** on. Turn on **Precise note cursor**.
+5. Select **Practice → Wait for Me** and close the menu. Click the first printed measure, press **Play** and wait for the count-in. Use the on-screen keyboard to play **middle C, D, E**. Look for three green marks and a blue line at **G**. Skip F to play G. The cursor should move to **F** at the start of measure 2.
 
-The marker uses the digital score’s measure labels. If the score labels a pickup **0** and the first full bar **1**, mark them in that order. Scan previews, the reader and **First printed measure** show the same labels, including letters such as **7a**. For MIDI and Guitar Pro imports, the labels come from the converted score. When a label is missing, the marker shows **0** for a recognized opening pickup and otherwise uses the bar’s one-based position.
+![Five White Keys in Wait for Me with three correct notes and the cursor waiting for G](screenshots/five-white-keys-pdf.png)
 
-Labels can repeat. The measure choices stay in score order, and a mapped range advances one bar at a time. For a multipart score, labels come from the first part whose measure count matches the loaded score. Saved boxes and repeat assignments still refer to the same bar positions, so existing library scores need no edits. Visit numbers count playback order, and the Loop menu uses digital score positions starting at 1.
+Try the rest of the page. Watch for the whole notes in measures 4 and 8. If the blue line skips either one, [place the missing note](#correct-a-missing-or-misplaced-note). [Save the score and page together](#save-and-reopen-a-marked-pdf) to keep practicing from this edition.
 
-For a Guitar Pro 6 (`.gpx`) score with a marked pickup, Piano Trainer reads its written length on import. A sixteenth-note pickup at 60 BPM lasts a quarter of a second. Mark it as **0** and the first full bar as **1**. If you saved the score before this correction, open the original GPX again to get the corrected timing. Saving the corrected import creates a separate arrangement. The earlier library entry keeps its PDF and markings.
+## Attach your own pages
 
-The browser remembers boxes and repeat assignments even for files opened directly from disk. To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the score and PDF names. This removes boxes, saved note positions and custom repeat assignments. The attached PDF returns to page one in reading mode. The menu stays open with **Mark measures** at the top. Choose it when you want to draw or scan again. Reopening the cleared pair keeps it in reading mode. If you opened a library entry with its saved PDF, the reset also saves to that entry. Other arrangements using the same PDF keep their markings.
+Open your music with **Scores → Open File**. A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Choose **Scores → PDF → Attach PDF or images…**.
 
-With a companion PDF attached, open **View** beside **Scores** and choose **Notation**, **PDF**, or **Side by side**. In the split view, notation starts on the left and the PDF on the right with equal space. Both use the same play position, loop and grades. The piano keyboard stays below the music. You can switch views in the middle of a chord.
-
-Drag the divider and release it where you want the panes to resize. With the divider focused, Left and Right adjust the notation share by five percentage points. Home and End select 20% and 80%.
-
-In **Auto-fit**, the panes resize first. The previous notation stays visible while the app fits the music to the new width. Several quick divider keystrokes share one redraw once you stop pressing the keys. The redraw can still interrupt playback on a long score. For those scores, set the width before playing or use **Single line**, which keeps its existing notation when you resize the panes.
-
-**Display → Zoom** sets notation size. The **PDF zoom** slider below the printed page runs from 50% to 200% in five-point steps. Its percentage previews as you drag. Release to redraw the pages. PDF-only and split views use the same setting. On the first run after updating, PDF zoom starts at the nearest step to your saved score zoom. The browser then remembers the two settings independently.
-
-With **Auto Scroll** on, notation follows the piano cursor and the PDF follows its mapped measure. A printed measure that fits stays steady across its beats. For a wider measure, the PDF pans when the next beat would leave the pane. Turn **Auto Scroll** off to scroll each pane yourself in either direction.
-
-Click a box in reading view to pause and seek. Scroll to change pages. **Scores → PDF → Mark measures** opens on the page in view, with a **Page** selector for scans and corrections. When several score visits use the same box, the reader chooses the nearest visit allowed by the loop. **Score visit** in the same menu lets you choose another eligible pass.
+If you opened a PDF first, choose **Attach to current score** when the right music is already open. Otherwise choose **Open digital score…**, open the matching music and then attach the PDF. [Only have a PDF?](#if-you-only-have-a-piano-pdf)
 
 ### Photos and scans
 
-1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or use the desktop recognition option.
-2. For a tilted or faint PDF, choose **Clean up scanned PDF…**. This command is under **Scores → PDF**. Open a clean digital PDF normally to keep its embedded music and text.
-3. Compare **Original** and **PDF preview**. Drag the four corners onto the paper edges or use the arrow keys. Adjust rotation and **Boost contrast** as needed. **Reset to original** turns off corrections for that page. **Auto cleanup** tries them again. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup.
-4. Choose **Use PDF**. Canceling leaves the attachment alone. If nothing changed, the original PDF and its markings stay in use. Changes create an image-only copy. Confirm replacement, then mark measures, note positions and repeats on the new pages. Choose **Save a copy** to keep both editions in your library.
+1. For photos, select one or more PNG, JPEG or WebP pages when attaching. You can also paste a screenshot. For a tilted or faint PDF, use **Scores → PDF → Clean up scanned PDF…**. A clean digital PDF can go straight to marking.
+2. In **Prepare sheet music**, compare **Original** with **PDF preview**. Drag the corners to the paper edges or focus a corner and use the arrow keys. Check rotation and try **Boost contrast** if lines look faint. **Reset to original** removes corrections for that page. **Auto cleanup** tries again.
+3. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup. Choose **Use PDF** when ready.
 
-Processing stays in the browser. Automatic leveling looks for staff lines within 12° of horizontal. A dark background around all four edges helps the crop detector. Contrast correction converts to grayscale. Curved pages, glare and missing strokes may require a clearer photo. New copies have a 3,200-pixel limit on the long edge and a 100 MB file limit. Use smaller batches for long books.
+An unchanged PDF keeps its markings. Changes make an image-only copy, so check the preview before confirming replacement. You'll need to mark the new pages again. Use **Save a copy** to keep a second edition in your library.
 
-### Space above the staff
+Cleanup runs in your browser. For a better crop, photograph a flat page against a dark background with all four edges visible. New pages are limited to 3,200 pixels on the long side and the finished PDF to 100 MB. Try smaller batches for a long book.
 
-In **Scores → PDF → Space above staff**, choose **Compact** (6% of the rendered page width), **Standard** (15%, the default), or **Extra** (24%). Extra leaves more room for high notes, fingerings and instructions above the staff. The reader limits that space at the page top and in short viewports so the whole highlighted measure fits whenever possible. The browser remembers the choice for this PDF, including when another arrangement uses the same file.
+## Mark measures
 
-Playback and **Reset** use the selected spacing when **Auto Scroll** is on. Turn it off to keep reading where you scrolled while the highlight follows the digital score.
+A new pairing opens in **Mark measures**. If you already see the reading view, choose **Scores → PDF → Mark measures** to edit the page in view. A partial set of boxes is fine. You can start with the passage you're learning.
 
-### Place notes without Audiveris
+- **Find boxes in score** checks every page, starting at page 1. Use **Page** or scroll through the preview. Check the first and last number on each line, then choose **Use score boxes** once for the whole PDF.
+- **Find on this page** checks one page. Set **First measure** and choose **Use page boxes**, then **Done marking**. Existing boxes stay unless you check **Replace saved boxes on this page**.
 
-Under **Scores → PDF**, choose **Mark measures → Find boxes in score**, review the boxes and click **Use score boxes**. You can also draw the boxes yourself. **Practice markers** then offers three display choices. **Measure box** highlights the active measure. With this on, **Beat markers & feedback** shows the current note and results above the staff. **Precise note cursor** adds a vertical line at matched notes and works independently. These guides use automatic matches as you play, even before you save any positions.
+### Mark measures by hand
 
-For a duet with a single staff and a piano grand staff, use one box around all three staves for each measure. The matching MusicXML or MXL and PDF need the same printed order and spacing. Instrument names on the page are optional. Select either part or both in **Practice**. You can switch parts without rescanning. An accompaniment note can help locate a shared beat. An accompaniment-only attack adds no practice marker, and a tie advances the cursor without asking you to play again.
+1. Select the **Page** and **Measure**. Drag from one corner of the measure to the opposite corner, from barline to barline. For piano music with a treble and bass staff, include **both staves in one box**, even when one hand rests. Five White Keys has just one staff.
+2. Check the next number. **Measure** advances after each box. To redo one, select its measure again and redraw it. **Remove box** deletes the selected rectangle.
+3. Choose **Done marking**. Click a marked measure to check that it takes you to the same place in the digital score.
 
-For guitar music with notation above tablature, include both staves in each measure box. When the MusicXML writes the same part twice, the guide follows the upper notes. Readable fret numbers can fill gaps if the entire measure agrees in standard or Drop D tuning. This works automatically and in **Find notes automatically**. Leave both copies active to keep notes that are playable on just one staff. [Grading rules](PRACTICE_ENGINE.md#matching-and-scoring)
-
-To create or correct markers, open **Scores → PDF → Add note positions…**. After you save any positions, this becomes **Edit note positions…**. Choose **Review saved positions** to change only the positions you already saved.
-
-- **Find notes automatically** works with any supported digital score, including imported MIDI and Guitar Pro. The trainer compares the written notes and rhythms with visible noteheads in your marked measures. A matching MusicXML or MXL with printed spacing can give it more clues. Check the results, especially any marked **estimated**. If it cannot match a note, the editor leaves a gap for you. A scan can return no matches.
-- **Place manually…** skips the search. Select a measure and attack, then click the printed note or chord in the preview. **Next missing** finds a gap. The small reference staff shows the expected notes and may look different from your PDF.
-- **Save positions** accepts a partial draft. The vertical cursor skips saved gaps, while other marked measures still use automatic matches. **Cancel** leaves your previous save alone. **Find notes automatically** can fill gaps around saved marks, including those from Audiveris. To move a saved mark, select it and click the correct position.
-
-Neither option runs Audiveris. Without any boxes or saved positions, mark measures first or expand **Audiveris options** to propose boxes and positions together.
-
-### Optional Audiveris highlights
-
-When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Map repeats and endings**.
-
-If the PDF includes extra accompaniment or omits a staff, check the printed boxes against the measures you are practicing. Under **Scores → PDF → Practice markers**, leave **Measure box** checked and turn off **Beat markers & feedback** and **Precise note cursor** for just the active measure. Turning off beat feedback hides live, completed and paused results above the music. The cursor has its own switch. Grading, saved positions and the digital measure highlight setting stay unchanged.
-
-Turning a guide off keeps its saved data. Under **Scores → PDF**, choose **Clear measure boxes…** to remove the rectangles and their automatic beat markers. Saved positions can still display without boxes. **Clear note positions…** removes saved note positions and turns off the precise cursor. Automatic beats can still appear above marked measures. Check **Precise note cursor** again to follow automatic matches. Both commands ask for confirmation, keep repeat assignments and leave the menu open.
-
-**Save to Library** stores both sets of markers, including hidden markers and their display choices, with the score and PDF. Library backups carry them to another browser. Changes to an open library entry are also saved there.
-
-During practice, a narrow translucent vertical band crosses the staff at each matched note or chord. When only tied notes continue, the cursor follows the continuation if the printed notehead can be confirmed. Otherwise it stays at the last visible position during the tie. A new attack in either hand takes priority. The cursor stays on a held piano chord when the other hand rests or a violin set to Ignore plays several notes. During silence, the cursor follows the printed rest when possible. A dashed line estimates its location if the symbol is uncertain. In a fully silent measure, the line travels across the bar in time with playback. Wait for Me continues to skip rests. Rests, ties and holds need no extra marks or keystrokes. If the automatic positions look right, you can skip **Add note positions**. Save positions when you want to keep your corrections.
-
-**Create practice score (experimental)** lets you check the scan warnings and save the original Audiveris export before opening. This command is under **Scores → PDF**. Follow the digital score for Wait for Me and grading. Choose **View → Side by side** to compare it with the PDF. Opening the result attaches the original PDF and starts a highlight review from the same scan. **Save positions** accepts the measure boxes and positions together. **Cancel** discards the draft. Choose **Use existing scan** under **Add note positions…** or **Edit note positions…** to review it again, including after library reopen. During playback the PDF shows a measure box and a vertical strip at the current note or chord. Notes sounding together share the strip.
-
-If an octave marking has no end, the trainer can ignore it in the practice copy and flag the affected measures. Check the pitches there. If the scan layout fails, the trainer can use boxes detected on the original page when measure numbers, widths and page breaks agree. Skipped numbers can indicate missing music. The trainer keeps those gaps and asks you to mark boxes manually if the alignment is uncertain.
-
-When you create a practice score or choose **Use existing scan**, the trainer looks for printed noteheads to fill gaps in the review. It keeps existing positions and leaves uncertain matches open for you to check. Review the draft before saving. A filled gap does not correct the pitch or rhythm in the transcription.
-
-If the review says playback skips a measure, the digital score’s repeat order never visits that written bar. You can still save its position. Compare the recognized endings with the print and correct the digital score if playback jumps to the wrong place.
-
-1. Open **Scores → PDF → Add note positions…** (or **Edit note positions…** if saved). Expand **Audiveris options**. Choose **Import Audiveris MXL…** for an existing export, or use **Analyze PDF with Audiveris** in the desktop launcher to create the export locally. Select a movement if prompted. A full-score export starts at the first written measure. For a shorter passage, select its starting page and printed measure before importing. [Desktop setup](../README.md#optional-desktop-pdf-analysis)
-2. Check the measure shown in the preview. Existing boxes take priority. For an uncropped matching page, the import can also propose boxes from the export. If the preview shows the wrong part of the page, cancel and mark the boxes first.
-3. Use **← Previous** and **Next →** to step through measures, or pick a measure from the list to jump there. The left and right arrow keys also step through measures when you are outside a dropdown or input. Choose **Next missing** to go straight to an unplaced note or chord.
-4. Look at **Digital score** to see which pitches start together. The small grand staff places middle C halfway between treble and bass. Find the same note or chord in the PDF and click its horizontal position once. To work through several gaps, check **Auto-advance after filling a gap**. Filling a gap by clicking the PDF or choosing **Use suggestion** selects the next missing position, even in another measure. A confirmation above **Save positions** shows which attack changed and how many gaps remain. The final placement stays selected. Moving an existing mark or using the slider also keeps the selection.
-5. **Suggest a position** previews a dashed line when a printed note matches an expected pitch or falls near the expected position between neighboring marks. Check **Show suggestions automatically** to see the first candidate as soon as you reach a gap. It starts off by default and works independently of **Auto-advance after filling a gap**. If several positions qualify, **Next suggestion** cycles through them. Click the PDF to place the mark yourself, or choose **Use suggestion** to accept the dashed line. With both checkboxes on, the next gap immediately shows its first suggestion if one is available. You can also use the slider, or leave the spot open. Saving with only a dashed preview leaves that spot missing. To move an existing spot, select its attack first. The selected line is orange. Measures marked **check** have a pitch, rhythm or column-count disagreement worth inspecting.
-6. Place attacks in left-to-right order. A chord takes one position. If a new mark lands on or crosses another attack, the editor keeps your previous position and tells you which attack is in the way beside **Save positions**. You can move that other mark, use **Clear spot**, or leave a gap.
-7. Choose **Save positions** at any time. The missing count covers the whole review, with a separate count for the selected measure. If the library write fails, the review stays open so you can retry. **Cancel** discards the draft and keeps your last save.
-
-During practice the vertical cursor skips unplaced notes and appears again at the next saved position. For a horizontal guide through those gaps, enable **Measure box** and **Beat markers & feedback** and make sure the measure has a box. The original digital score supplies the notes, timing, repeats and grading.
-
-Repeat visits reuse the same positions. Save the score and PDF to the library to reopen them together. To touch up an accepted scan, open the saved song and choose **Scores → PDF → Edit note positions… → Review saved positions**. This opens the saved positions, even with Audiveris offline or the markers hidden. **Next missing** visits a gap. **Suggest a position** appears when a saved candidate fits. For an inaccurate position that was already filled, select its measure and attack, then click the correct printed note. **Save positions** keeps the edits and **Cancel** discards the draft.
-
-Suggestions are saved with their measure for later review. For highlights saved before suggestions were introduced, import the matching MXL again to add candidates. Your saved positions take priority for the same written measure and note start. If a new automatic mark would overlap or cross one of them, the editor leaves a gap for you to review.
-
-On a notation-plus-TAB page, the highlight importer can read the upper notation when Audiveris identifies the lower staff as TAB or exports it separately with only rests. For new boxes, the reader checks for a five-line staff above a six-line staff on the attached PDF. It proposes a box around the upper notation. If the rows cannot be aligned, use **Find boxes** or draw your boxes, then import the MXL again. Existing boxes keep the bounds you chose. Exports with two separately sounding parts and no clear TAB designation need a notation-only export or ordinary measure marking.
-
-The two marking tools can work in sequence. Use **Find boxes** when you want whole-measure highlights, when you want to mark just an excerpt, or when the imported boxes need help. Add Audiveris highlights when you want more precise positions inside those measures. If you like the boxes Audiveris proposes, you can save them in the review and skip **Find boxes**.
-
-## Repeats and endings
-
-While paused at the beginning of a loop, moving **Beginning Measure** earlier also moves the cursor and PDF highlight to the new start. With **Auto Scroll** on, **Reset** brings the mapped start back into view, even after browsing to another page. If you click a box with no assigned visit, the reader opens **Map repeats and endings**. Check the proposed visit and choose **Map range** to save the link. If a loop excludes an already mapped box, the message shows the active range.
-
-A **visit** is one measure in playback order. For a score with repeat signs, OSMD supplies the order and each pass initially points to the same printed measure. A MIDI export can instead contain separate digital measures for each pass. The reader starts with matching measure numbers. Check the mapping when the arrangement differs from the print.
-
-For the included study, the PDF shows four measures and the MIDI plays six. The intended printed sequence is **1, 2, 1, 2, 3, 4**.
-
-1. Open **Scores → PDF → Map repeats and endings**. Set **From visit** to 3, **Through visit** to 4 and **First printed measure** to 1. Click **Map range**. Both visits now point to the printed repeat.
-2. Map visits 5–6 to printed measures starting at 3. To correct an individual ending, choose the same first and last visit and enter its printed measure.
-3. Choose **Leave unmapped** for a digital introduction, interlude or other passage absent from the PDF. The trainer continues through it with the PDF highlight cleared. The visit selectors show the current assignments.
-4. Use **Loop** with digital score measure numbers. In the MIDI study, set beginning 3 and ending 4 to practice the second pass. Both printed boxes highlight again and boxes outside the loop are shaded. In Wait mode, the highlight holds until all required notes have been played. **Auto-scroll** controls whether the PDF follows a highlighted box onto another page.
-
-## Correct the printed boxes
-
-Choose **Mark measures → Find boxes in score** from any page. The scan starts at page one and previews numbered boxes across the entire PDF. Scroll freely or use **Page** to jump. When the boxes look right, choose **Use score boxes** once to save the whole score.
-
-For a soloist above a piano or another group of three or more five-line staves, the scanner looks for a common opening line and aligned barlines. A single measure box can span all the instruments, even when you practice just one. Printed instrument names are optional. If the opening line is missing or unclear, check the preview for stacked boxes. You can use **Select multiple areas** to scan just the piano rows.
-
-On a grand staff the scanner checks whether a barline joins the staves or appears as a separate straight line on each. This helps it ignore aligned note stems and time signatures. An opening repeat and a key change printed after the final double bar can stay inside the surrounding measure. Check the first number on each line, especially on faint or closely cropped pages. If numbering runs past the score, the warning identifies the page where the numbers run out. The extra box may be on an earlier page.
-
-When the PDF and MusicXML or MXL layout agree, the preview automatically joins boxes divided by a stray line and splits boxes at likely missing barlines. Green marks show the changes. Choose **Show change**, then **Next change** to visit each one. **Show original** and **Show corrections** switch between drafts and remember your place. Once you change a box or set a first measure, comparison closes to protect your edits. **Use score boxes** saves the displayed draft. **Cancel** discards it.
-
-For remaining mismatches, **Show issue** takes you to the first likely problem. Choose **Correct this page**. For an extra orange divider, select **Join with next** and click the box on its left. For a missing divider, select **Split at click** and click the printed barline near the orange guide. The hint updates after each edit. If only a row or page can be identified, check its boxes against the score.
-
-Automatic corrections use the digital score’s print breaks and measure widths. They apply only to whole-score scans and skip pages with hand edits or older protected markings. Different editions can disagree. Check each proposed change against the printed page. The usual numbering checks and partial maps still work without layout data. No Audiveris setup is needed.
-
-To fix a spot, navigate to it and choose **Correct this page**. Draw, split, join or remove a box, then choose **Review whole score** to see the result. Later pages renumber automatically unless you explicitly set their **First measure**. You can revisit pages in any order. **Cancel** discards the entire scan draft.
-
-A rescan keeps hand-drawn boxes, adjusted dividers and boxes from older saved mappings. The editor flags a number claimed by two pages or numbering past the last written digital measure and blocks saving until you resolve it. Repeat and ending assignments survive a rescan.
-
-To change a saved rectangle directly, select its measure and drag around the grand staff. A blue divider adjusts two neighbors together and supports the arrow keys. **Find on this page** limits detection to the current page. Select **Replace saved boxes on this page** when you want its proposals to replace existing marks. Choose **Done marking** to practice.
+Follow the labels in **Measure**, including pickups such as **0** before **1** and endings such as **7a**. If labels repeat, pick them in score order. Imported music can use different numbering from the print. **Loop** always counts digital measures from 1, including a pickup.
 
 ### Find measures in excerpts
 
-For one passage, choose **Mark measures → Find in selected area** and drag around the passage. Include both piano staves and their barlines, even when one hand rests. Only the pixels inside the rectangle are scanned. Check the suggested boxes and set **Selection starts at** to the first printed measure you want to assign.
+Use this when the page includes text or unrelated exercises between passages on two piano staves. Include both staves and their barlines. For a single staff, use whole-page detection or draw boxes by hand.
 
-For several passages, choose **Select multiple areas** and draw a separate rectangle around each excerpt. Leave the text or exercises between them outside the rectangles. You can change pages as you work and use **Undo last area** to redraw your most recent rectangle. Choose **Find measures** when the selection is complete. The preview numbers pages in printed order. On each page, it numbers the excerpts in the order you drew them.
+- For one passage, choose **Find in selected area** and drag around the passage.
+- For several passages, choose **Select multiple areas**. Draw separate rectangles without overlaps. You can switch pages or use **Undo last area**. Choose **Find measures in 2 areas** for two passages. The number on the button follows your selection.
 
-Use **Correct this page** to draw a missing box inside an excerpt, adjust a divider, split, join or remove a suggestion. **Review selected areas** shows how the corrections renumber the rest of the song. **Use area boxes** saves the entire selection together. **Cancel** discards the draft. A number already assigned to a saved box, or a range extending past the last written digital measure, blocks saving. Change the start or correct the proposals, then review again. Existing boxes and repeat assignments stay in place.
+The preview follows printed page order and, within a page, the order in which you drew the rectangles. Set **Selection starts at** to the first measure of the excerpt. To fix a box, choose **Correct this page**, make the change inside the selection and choose **Review selected areas**. Check the numbering, then choose **Use area boxes**. Existing boxes and repeat assignments stay in place. **Cancel** discards the draft.
+
+## Correct the printed boxes
+
+When numbering slips, start at the **first** wrong box. A warning at the end of the score can come from an extra divider several pages earlier.
+
+### Before accepting a scan
+
+With matching MusicXML or MXL page layouts, green marks show proposed joins or splits. Use **Show change** and **Next change** to check each one. Compare **Show original** and **Show corrections** before editing. The comparison closes once you change a box or set a first measure.
+
+Choose **Show issue** if offered to jump to a likely mismatch. In a whole-score or excerpt preview, choose **Correct this page** and use **Correction**.
+
+| What you see | What to do |
+| --- | --- |
+| Extra printing at either end of a line | Choose **Draw or redraw**. Drag the outer **↔** handle toward the music. Keep the first and last notes or rests inside. |
+| A key change or other marking between two measures | In **Draw or redraw**, tap their shared **↔** and drag the arrows apart to [leave a gap](#after-saving-boxes). |
+| Two boxes for one measure | Choose **Join with next** and click the box to the left of the extra divider. |
+| One box spanning two measures | Choose **Split at click** and click the missing barline. |
+| A missing or misplaced box | Choose **Draw or redraw**. Drag from blank space to add a box or start inside a box to replace it. |
+| An unrelated box | Choose **Remove extra** and click it. |
+
+For a whole score, choose **Review whole score**. Later pages renumber automatically unless you set their **First measure**. Resolve duplicate numbers or numbers beyond the last digital measure. **Use score boxes** saves the displayed draft. **Cancel** leaves earlier markings intact. Rescanning protects hand-drawn boxes and adjusted dividers.
+
+### After saving boxes
+
+Reopen **Mark measures**. You can correct the whole-score scan without selecting areas or scanning again.
+
+- **Trim a line.** Drag the first box’s left **↔** past the clef and signatures. Drag the last box’s right **↔** back to the final barline. Keep every note and rest inside the boxes.
+- **Move a barline.** Drag the **↔** between two measures. Both boxes follow it.
+- **Leave a gap.** Tap the shared **↔** once, then drag **←** or **→** away from the printed change. Move either edge back until the boxes touch to close the gap. Both measures keep their numbers. With a keyboard, focus **↔**, press **Enter**, then use **Tab** to switch edges and the arrow keys to move them.
+- **Adjust height.** Drag a **↕** handle to include a missing staff or use **↑** and **↓**. **Height → Whole row** adjusts all boxes on that line. Choose **Measure** for one box.
+
+Edits to saved boxes take effect on release. The digital score supplies the timing. If a change sits **inside** a single measure, [adjust the note positions](#correct-a-missing-or-misplaced-note) to guide the cursor around it.
+
+If you need to add or remove a divider, choose **Repair a row** and select the line. Use **Split at click** or **Join with next**. Check **First measure** and the preview before choosing **Save row repair**. Consecutive boxes can renumber across page breaks until a gap absorbs the change. Choose **Done marking**.
+
+Automatic beats follow the corrected boxes. Saved positions can still point to the old location. [Review the affected notes](#correct-a-missing-or-misplaced-note) and check any [custom repeat assignments](#repeats-and-endings).
+
+## Read and play
+
+Under **View**, choose **Notation** for the digital music, **PDF** for the printed page or **Side by side** to compare both. All three share your place, loop and grades. In split view, click a measure on either side to pause and reveal its partner, even with scrolling turned off. A saved note region also works when there's no box.
+
+- Drag the divider and release it to resize the panes. With keyboard focus on the divider, use **←** or **→** for 5% steps. **Home** and **End** give the notation 20% or 80% of the space. For a long score, adjust the panes before playing so **Auto-fit** can finish redrawing.
+- **Display → Zoom** changes the notation. **PDF zoom** below the page runs from 50% to 200%. Release the slider to redraw. The browser remembers both sizes separately.
+- **Display → Auto-scroll during playback** keeps the mapped measure in view. If the measure is wider than the pane, the PDF pans to follow the beat. Turn it off to scroll each pane yourself.
+
+### Space above the staff
+
+In **Scores → PDF → Space above staff**, try **Extra** for high notes, fingerings or text. **Standard** is the default. **Compact** leaves more room below. The trainer keeps the measure visible when space is tight. This preference follows the PDF across arrangements in this browser and applies during playback and **Reset** with auto-scroll on.
+
+### Beat markers and feedback
+
+Open **Scores → PDF → Practice markers**. You can use automatic matches as soon as you've marked the measures.
+
+- **Measure box** highlights the current bar. For a simple reading view, keep just this option on.
+- **Beat markers & feedback** needs **Measure box**. A short blue mark above the music follows the current note or chord. A dashed outline means the trainer estimated the position from the timing.
+- **Precise note cursor** works independently. A vertical line crosses the staff at each matched note or chord. During rests, a dashed line shows an estimate. A full bar of silence can have a moving line. **Wait for Me** skips rests.
+
+Hold a tied note while the guide follows the tie or stays at the previous note. Play any new notes in the other hand. A chord gets one marker, even when both hands start together.
+
+For colors, enable **Practice → Visual feedback → Correct and incorrect notes on the staff**. A correct note turns green. A wrong or missed note leaves red, even if you recover. While playing, you see results for the current and previous measure in playback order. **Pause** or finish to see the red marks from the whole attempt, including earlier passes through repeats. A loop restart clears the marks in that loop. **Reset** clears the attempt.
+
+## Place notes without Audiveris
+
+If the line follows the right notes, you can skip this step. To improve it, open **Scores → PDF → Add note positions…**. After your first save this becomes **Edit note positions…**.
+
+- **Find notes automatically** looks for the notes of your digital score inside the marked measures, including for MIDI and Guitar Pro imports. It keeps compatible saved marks and tries to fill gaps. Check any positions labeled **estimated**. A faint scan or a different arrangement may leave gaps or yield no matches.
+- **Place manually…** opens the same editor without searching the page. Mark measures first if both buttons are unavailable.
+- **Review saved positions** lets you adjust a previous save without searching again.
+
+### Correct a missing or misplaced note
+
+1. For Five White Keys, open **Scores → PDF → Add note positions… → Find notes automatically**. Look at the missing count. **Next missing** jumps to a gap. To move a mark that's already there, select its **Measure** and **Attack**. An attack is one note or a group of notes that start together.
+2. Compare **Digital score** with the printed measure. In Five White Keys, look for **D in measure 4** and **middle C in measure 8**. If either is missing, select it and click the center of the hollow notehead. The orange line shows the selected spot. Blue lines mark other attacks.
+3. Use **Selected position** to fine-tune the spot. Keep the marks in left-to-right order. If one would cross a neighbor, the editor keeps the old position. Adjust the neighboring mark or use **Clear spot** to leave a gap.
+4. Check **Show the precise note cursor during practice** and choose **Save positions**. Click the corrected measure and press **Play** to check the line. **Cancel** in the editor keeps your previous save.
+
+You can save after placing just one note. The vertical line skips unplaced notes in saved measures. The beat marker above the staff can still guide you.
+
+For longer passages, use **← Previous** or **Next →** to move a measure at a time. The left and right arrow keys also work outside a list or input. Check **Auto-advance after filling a gap** to jump ahead after a click.
+
+If suggestions are available, **Suggest a position** previews a dashed line and **Next suggestion** cycles through alternatives. Choose **Use suggestion** or click the note yourself. A dashed preview alone leaves the gap open. **Show suggestions automatically** previews each available suggestion as you go.
+
+### Duets and tablature
+
+For a soloist above a piano, draw one box around all three staves per measure. Check that the parts line up in both editions. You can [change the parts you practice](UI_CONTROLS.md#hand-preview) without rescanning. If the extra staff confuses the cursor, keep the measure highlight alone.
+
+If the printed edition shows notation above tablature, include both staves. For a part written twice, the guide follows the upper notes and can use readable fret numbers in standard or Drop D tuning. Leave both copies active if either contains unique notes.
+
+## Repeats and endings
+
+A **visit** is one measure in playback order. When the score uses repeat signs, each pass usually points to the same printed box. Click the box to jump to the nearest pass inside the loop. If several passes qualify, **Scores → PDF → Score visit** lets you pick another.
+
+A MIDI file may write out every pass. Suppose the PDF shows four measures and the digital score plays six, following **1, 2, 1, 2, 3, 4** on paper. Mark the four printed measures once.
+
+1. Open **Scores → PDF → Map repeats and endings**. Set **From visit** to 3, **Through visit** to 4 and **First printed measure** to 1. Choose **Map range**.
+2. Map visits 5–6 to printed measures starting at 3. To correct a single ending, select the same first and last visit and set its printed measure.
+3. To practice the second pass, choose **Loop → Enable Loop**. Set **Beginning Measure** to 3 and **Ending Measure** to 4. You should see the first two printed boxes highlight again. Measures outside the loop are shaded.
+
+For an introduction or interlude missing from the print, select the visits and choose **Leave unmapped**. Playback continues with the PDF highlight cleared. Clicking an unassigned box opens the mapping controls. Check the proposed visit before choosing **Map range**.
 
 ## Save and reopen a marked PDF
 
-With the PDF attached, choose **Scores → Save to Library**. Opening that library score restores the PDF, its measure boxes and its repeat assignments, even if the original file has moved. Later box and repeat edits save automatically. To change editions, attach the replacement PDF and choose **Save to Library** again. **Save a copy** creates a separate library score with its own markings.
+Choose **Scores → Save to Library** with the pages attached. For a new entry, enter a title, choose **Save** and select a folder or **Unfiled**. Open the saved entry in **All Scores** to check that the PDF, boxes, note positions, repeat assignments and marker choices return. Subsequent marking changes save to that entry automatically.
 
-Two arrangements can share the same PDF file while keeping different boxes and repeat assignments. **Library tools → Backup Library** and folder exports include the PDF once per backup. Importing into a matching score fills a missing attachment and keeps an existing attachment with its local edits. For a score opened directly from disk, you can still reattach the PDF to recover the browser's local markings.
+If several saved songs match, check the title, folder and current PDF. **Replace PDF** replaces the saved pages, markings and repeat assignments. Choose **Save a copy** to keep both editions.
 
-## Implementation and credits
+**Scores → Library backup & restore → Backup Library** includes saved PDFs and markings. Keep the download outside your browser. **Import Library (Merge)** can fill a missing attachment while keeping an existing one. [Library and backup options](../README.md#library-and-backups)
 
-The reading menu and the separate marking toolbar follow Guitar Trainer Studio’s companion PDF update. [Guitar Trainer commit b18beaf](https://github.com/ztbishop/guitar-trainer-studio/commit/b18beaf)
+### Recover or start over
 
-The view menu, split divider and independent PDF zoom follow Guitar Trainer Studio. Piano Trainer uses OSMD’s rendered note positions and its existing piano input and grading path. [Guitar Trainer commit d4de906](https://github.com/ztbishop/guitar-trainer-studio/commit/d4de906)
+- **The PDF didn't reopen.** Choose the saved library entry instead of the original demo or file. For a file opened from disk, reattach the same PDF to the same score in the same browser to recover remembered markings. **Reset transposition** brings back the original edition after transposing.
+- **The library couldn't save.** If the note editor stays open, retry **Save positions**. For an update warning while marking measures, use **Save to Library** before closing or backing up.
+- **Hide a guide.** Uncheck it under **Practice markers** to keep the underlying marks.
+- **Remove one set of marks.** Under **Scores → PDF**, **Clear measure boxes…** keeps saved note positions. **Clear note positions…** keeps boxes and turns off the precise cursor. You can turn it back on to follow automatic matches. Both commands keep repeat assignments.
+- **Start over.** **Reset all PDF markings…** clears boxes, positions and custom repeats for this pairing. Check the names before confirming. The PDF stays attached on page one. Choose **Mark measures** to begin again.
+- **Remove the pages.** **Detach PDF or images** returns to notation. For a saved attachment, confirm to remove it from the current library entry. Other arrangements keep their copies.
 
-PDF follow spacing and cropped excerpt scans were adapted under the same project license. [Spacing](https://github.com/ztbishop/guitar-trainer-studio/commit/c00db95) · [Single area](https://github.com/ztbishop/guitar-trainer-studio/commit/74b7121) · [Multiple areas](https://github.com/ztbishop/guitar-trainer-studio/commit/fde5af7)
+## If you only have a piano PDF
 
-The page reader, editable box and divider tools, raster detector and editor layout come from Guitar Trainer Studio at commit `1e68d3e` under the project AGPL. Piano Trainer adapts them to OSMD visit positions and the existing looper. The detector recognizes the opening repeat dots on a paired piano staff. The local Mozilla PDF.js 6.5.438 distribution supplies the renderer, worker, maps, fonts and codecs with their accompanying licenses. [Guitar Trainer source](https://github.com/ztbishop/guitar-trainer-studio/tree/1e68d3e) · [Project license](../LICENSE) · [PDF.js provenance](../assets/vendor/pdfjs/SOURCE.md) · [PDF.js license](../assets/vendor/pdfjs/LICENSE)
+Creating a playable score from the print is **experimental**. Recognition can skip measures or misread rhythms, pitches, ties and endings. [Set up the desktop launcher and Audiveris](../README.md#optional-desktop-pdf-analysis), then open your PDF with **Scores → Open File**.
 
-The original CC0 two-page study and its MuseScore Studio 4.7.6 PDF and MIDI exports are checked in with the regression fixtures. [MusicXML](../tests/fixtures/grand-staff-repeat.musicxml) · [PDF](../tests/fixtures/grand-staff-repeat.pdf) · [MIDI](../tests/fixtures/grand-staff-repeat.mid)
+1. Choose **Create practice score (experimental)**. Select a movement if asked. Read the warnings and use **Save Audiveris MXL** if you want the original export for a notation editor.
+2. Choose **Open practice score** or **Open movement as score**. The PDF attaches automatically. Review the proposed positions and choose **Save positions** to keep them with the boxes. **Cancel** discards the draft. **Use existing scan** under **Add note positions…** or **Edit note positions…** reopens the review.
+3. Choose **View → Side by side** and compare both hands against the print before practicing. A marker can land in the right place even if the transcription has the wrong pitch. Check warnings about octave signs, missing bars and skipped endings. Correct the digital score in a notation editor if needed, reopen it and attach the original PDF.
 
-The whole-score scan and numbering checks were ported from Guitar Trainer Studio under the same license. Piano Trainer uses OSMD's written measures for numbering and stages page corrections until the review is saved. [Guitar Trainer commit 85803aa](https://github.com/ztbishop/guitar-trainer-studio/commit/85803aa)
+The **Other PDF converters** menu also links to [Pianomi](https://pianomi.app/tools/pdf-to-musicxml/), [MuseScore Studio](https://musescore.org/) and [TabOtter](https://tabotter.com/pdf-to-guitar-pro/). Some services upload the page. Check their terms before sending a file.
 
-Library attachment storage, reference cleanup and portable backups were adapted from Guitar Trainer Studio under the project AGPL. [Guitar Trainer commit 3a7752b](https://github.com/ztbishop/guitar-trainer-studio/commit/3a7752b)
+## Optional Audiveris highlights
 
-With **Measure box** and **Beat markers & feedback** enabled, the PDF shows a short translucent blue marker above the current note or chord. Its center follows the same saved or matched position as the vertical cursor, even when that cursor is off. The marker is 14 pixels high and about one printed notehead wide. It narrows in tight passages. A dashed outline means the trainer estimated the position from the beat’s timing. Estimates never create saved positions. Only rests can show an estimated vertical line.
+If you already have a matching playable score, you can use an Audiveris export to suggest boxes and note positions while keeping that score for practice.
 
-When only tied notes continue, the blue marker follows the verified continuation or holds the previous position. There is no new note to play and no separate red or green result for the tie. A new attack in either hand at the same time still counts. **Practice → Visual feedback → Correct and incorrect notes on the staff** adds live green for held correct notes and live red for held wrong notes, with red taking priority. Completed graded events leave green for a clean event or red for a wrong or missed note.
-
-In PDF and Side by side, completed markers stay above the current and previous measure in playback order. Pause or finish to see only the red markers from the attempt. A mistake on an earlier repeat pass still appears if you later play the same beat cleanly. Multiple mistakes at the same printed interval share one marker. A wrong key you already played appears if you pause mid-chord. Pausing does not grade the notes you still had to play.
-
-Resume to return to the two-measure window. A loop restart clears the loop range for the next attempt. Reset or turning staff feedback off clears the feedback history.
-
-### Beat guide trial and Guitar Trainer handoff
-
-For a single part or a [three-staff duet](#place-notes-without-audiveris) with MusicXML or MXL print positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. Image-only scores can use the same centered strips when the reader recognizes printed noteheads.
-
-The [Audiveris handoff for Guitar Trainer](AUDIVERIS_GUITAR_HANDOFF.md) covers PDF-to-score conversion, optional printed-note highlights, the review editor, implementation commits and the existing guitar workflows to check before porting.
-
-At a system opening, the guide can start over the first sounding note in either hand. If both hands begin with a rest, a neutral guide shows where to wait. A simultaneous chord gets one strip. Click anywhere in the measure box, including the clefs or leading rest, to go to that measure.
-
-On a music-font PDF, the reader looks for a clef, a standalone notehead and later notes. A grouped run can confirm the later notes, as in Arirang measure 11. On an image-only page, it checks for filled noteheads on a pair of five-line staves and uses the digital score to determine which staff plays first. Indistinct photographs, ambiguous entrances and unsupported symbols use a compact dashed marker at the estimated onset.
-
-The digital score sets the timing. The reader checks written pitches and clefs on five-line staves and skips six-line tablature. Saved positions take priority. For uncertain matches and conflicting repeat visits, the horizontal guide estimates where each attack starts. When the reader finds an opening notehead, it distributes the remaining time between that notehead and the right barline. This works locally without Audiveris or additional setup. See the [four opening examples and photographed Bach comparison](diagnostics/PDF_BEAT_POSITION_STUDY.md).
-
-For an alphaTab trial after piano acceptance, use Guitar Trainer’s playback visit to resolve the printed box, then express the beat’s start, end and measure duration in the same tick coordinate system. Reuse Guitar Trainer’s live wrong-input state and finalize each segment from its grading outcome. Keep completed marks for review and clear the relevant marks on loop restart. Check pause, seek, repeats, wrong-key release and a correction in Wait mode.
+1. Attach the PDF and choose **Scores → PDF → Add note positions…** or **Edit note positions…**. Expand **Audiveris options**. A full-score export starts at the first written measure. For a shorter passage, select the starting **Page** and **Measure** in **Mark measures** before opening the dialog.
+2. Choose **Import Audiveris MXL…** for an existing export, including on the website. **Analyze PDF with Audiveris** runs a new analysis on the computer running [Piano Trainer – Desktop](../README.md#optional-desktop-pdf-analysis) with Audiveris installed. Select the matching movement if prompted.
+3. Check the preview, especially measures labeled **check**. Existing boxes take priority. If the preview shows the wrong area, cancel, mark the measures yourself and try again. If the review says playback skips a bar, compare the digital repeats and endings with the print.
+4. [Adjust the note positions](#correct-a-missing-or-misplaced-note) and choose **Save positions**. You can revisit them with **Review saved positions** even when Audiveris is unavailable.

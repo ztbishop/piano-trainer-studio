@@ -5,6 +5,16 @@ const target={midi:60,staffId:2,mIdx:4,hit:true,anchor:{x:99,y:99},anchors:[],so
 const state={expectedNotes:[target],releasedIncorrectFeedback:[],score:{correct:3,wrong:1},currentExpectedContext:{timestamp:2},earlyGraceReservations:new Map([[60,{allowTapCarry:true}]]),visualNotesToStart:[{durationMs:400}]};
 const context=vm.createContext({AppState:state,document:{getElementById:()=>({offsetWidth:width})},window:{addEventListener:(name,fn)=>handlers[name]=fn},osmd:{EngravingRules:{},IsReadyToRender:()=>true,render(){renders++;}},GeometryEngine:{invalidate(){},getNoteAnchor:(note,measure,staff)=>{assert.equal(measure,4);assert.equal(staff,1);return anchors.get(note)||null;},renderLooper(){}},renderFeedbackOverlay(){},clearFeedbackVisualStatePreserveScoring(){clears++;},positionLedCalibrationPanel(){panel++;},setTimeout(fn){callback=fn;return 1;},clearTimeout(){}});
 context.GeometryEngine.renderMeasureHighlight=()=>{};
+context.autoBeam={checked:true};
+context.scoresWithoutBeams=new WeakSet();
+context.osmd.EngravingRules.AutoBeamNotes=false;
+context.renderWrappedScore=()=>context.osmd.render();
+context.scrollNotationToCursor=()=>{};
+state.correctFeedbackHistory=[];
+state.activeHeldIncorrectFeedback=new Map();
+state.currentExpectedContext.enrolledTime=2;
+context.osmd.cursor={Iterator:{CurrentEnrolledTimestamp:{RealValue:2}}};
+vm.runInContext(core.slice(core.indexOf('function syncAutoBeam()'),core.indexOf('notationLayout.addEventListener(')),context);
 vm.runInContext(feedback.slice(feedback.indexOf('let lastRenderedScoreWidth'),feedback.indexOf('const GeometryEngine')),context);
 vm.runInContext(core.slice(core.indexOf('let resizeTimer;'),core.indexOf('const zoomSlider')),context);
 const expected=state.expectedNotes,reservations=state.earlyGraceReservations,visuals=state.visualNotesToStart;

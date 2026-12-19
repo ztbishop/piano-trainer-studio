@@ -35,6 +35,11 @@ if %errorlevel% neq 0 (
   exit /b 1
 )
 
+if /I "%~1"=="--console" goto run
+start "Piano Trainer - Desktop" /min "%ComSpec%" /d /c ""%~f0" --console"
+exit /b %errorlevel%
+
+:run
 echo Piano Trainer - This Computer
 echo Starts the Piano Trainer app on this computer only.
 echo Node.js is required for this launcher.

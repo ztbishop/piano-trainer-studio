@@ -154,13 +154,17 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
     targets.clear();
     noteTargets.clear();
     active = range = undefined;
+    function jumpButton(box,number) {
+      const el = makeBox(box, false, true);
+      el.dataset.measure = number;
+      el.setAttribute('aria-label', 'Go to measure '+printedMeasure(number));
+      el.onclick = () => onJump(number);
+      return el;
+    }
     for (const [key, box] of Object.entries(boxes)) {
       const number = Number(key), p = pages[box?.page-1];
       if (!p) continue;
-      const el = makeBox(box, false, true);
-      el.dataset.measure = key;
-      el.setAttribute('aria-label', 'Go to measure '+printedMeasure(number));
-      el.onclick = () => onJump(number);
+      const el = jumpButton(box,number);
       p.layer.append(el);
       p.beatBoxes.set(el, box);
       setBeatInset(el, box, p);
@@ -168,7 +172,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       targets.set(number, el);
     }
     for (const [key, box] of Object.entries(noteAnchors)) {
-      const number = Number(key), el = makeBox(box, false);
+      const number = Number(key), el = targets.has(number) ? makeBox(box,false) : jumpButton(box,number);
       el.classList.add('pdf-note-frame');
       el.dataset.measure = key;
       evidence.set(el,{headWidth:noteheadWidth(box)});
@@ -192,8 +196,8 @@ export function readingPages(scroll, root, onJump, onPage, onError, printedMeasu
       revealHorizontal(mark.getBoundingClientRect(), scroll.getBoundingClientRect());
     }
   }
-  function revealMeasure(number, space, align = false) {
-    const noteFrame = root.classList.contains('hide-measure-boxes') && cursorMode(number)==='saved' && noteTargets.get(number);
+  function revealMeasure(number, space, align = false, preferMeasure = false) {
+    const noteFrame = !preferMeasure && root.classList.contains('hide-measure-boxes') && cursorMode(number)==='saved' && noteTargets.get(number);
     const el = noteFrame || targets.get(number);
     if (!el) return;
     const frame = scroll.getBoundingClientRect(), rect = el.getBoundingClientRect();

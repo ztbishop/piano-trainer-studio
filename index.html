@@ -26,9 +26,9 @@
     </style>
     <script>
         window.__PT_READY__ = (async () => {
-            const FALLBACK_ASSET_VERSION = '1.63';
+            const FALLBACK_ASSET_VERSION = '1.64';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'aad0ea4-osmd3';
+            const ASSET_REVISION = 'auto-fit-20261218';
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -55,8 +55,8 @@
             const imports = {};
             for (const name of [
                 'pdf-audiveris', 'pdf-barline-controls', 'pdf-beat-anchors', 'pdf-beat-placement',
-                'pdf-box-review', 'pdf-column-match', 'pdf-desktop-analysis', 'pdf-editor-layout',
-                'pdf-generated-scan', 'pdf-highlight-review', 'pdf-measure-detection', 'pdf-omr-layout',
+                'pdf-box-review', 'pdf-row-repair', 'pdf-column-match', 'pdf-desktop-analysis', 'pdf-editor-layout',
+                'pdf-generated-scan', 'pdf-highlight-review', 'pdf-lesson-positions', 'pdf-measure-detection', 'pdf-omr-layout',
                 'pdf-pitch-match', 'pdf-reading-pages', 'pdf-reference-staff', 'pdf-scan-hints',
                 'pdf-scan-layout', 'pdf-scan-octaves', 'pdf-scan-review', 'pdf-score-positions',
                 'pdf-tab-beats', 'pdf-tab-digits', 'pdf-view-layout', 'pdf-visits', 'pdf-written-beats',
@@ -109,6 +109,7 @@
                 'js/content-fingerprint.js',
                 'js/library-pdf.js',
                 'js/score-library.js',
+                'js/library-import.js',
                 'js/scores-ui.js',
                 'js/led.js',
                 'js/midi.js',
@@ -132,6 +133,7 @@
                 'js/practice-transfer.js',
                 'js/salamander-piano.js',
                 'js/trainer-core.js',
+                'js/lesson-bridge.js',
                 'js/numeric-controls.js',
                 'js/appearance.js',
                 'js/practice-ui.js',
@@ -140,6 +142,7 @@
             await Promise.all([
                 markup,
                 loadStyle('style.css'),
+                loadStyle('assets/library-import.css'),
                 loadStyle('assets/toolbar.css'),
                 loadScript('assets/js/Tone.js'),
                 loadScript('assets/js/opensheetmusicdisplay.min.js')
@@ -177,8 +180,8 @@
                 <button type="button" data-view="split">Side by side</button>
             </div>
             <input type="file" id="score-import-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" multiple style="display:none;">
-            <input type="file" id="library-backup-input" accept=".json,application/json" style="display:none;">
-            <input type="file" id="file-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.pdf,.png,.jpg,.jpeg,.webp" multiple style="display:none;">
+            <input type="file" id="library-backup-input" multiple accept=".json,application/json" style="display:none;">
+            <input type="file" id="file-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb,.pdf,.png,.jpg,.jpeg,.webp,.json,application/json" multiple style="display:none;">
         </div>
 
         <div class="menu-center">
@@ -277,7 +280,8 @@
                         <button type="button" id="btn-scores-open-file">Open File</button>
                         <button type="button" id="btn-scores-save-current" disabled>Save to Library</button>
                         <button type="button" id="btn-scores-save-copy" disabled hidden>Save a copy</button>
-                        <details class="scores-tools" name="scores-tools">
+                        <div class="menu-with-guide">
+                          <details class="scores-tools" name="scores-tools">
                             <summary>PDF</summary>
                             <div class="scores-tools-list" id="pdf-menu">
                                 <div id="pdf-reading-controls" hidden>
@@ -314,7 +318,10 @@
                                     <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
                                 </div>
                             </div>
-                        </details>
+                          </details>
+                          <a class="guide-help" href="README.html#built-in-pdf-tools" target="_blank" rel="noopener"
+                             title="Open Built-in PDF tools in a new tab" aria-label="Open Built-in PDF tools in a new tab"><span aria-hidden="true">?</span></a>
+                        </div>
                         <details class="scores-tools" name="scores-tools">
                             <summary id="scores-library-tools">Library backup &amp; restore</summary>
                             <div class="scores-tools-list">
@@ -357,7 +364,8 @@
                 <nav class="help-links" aria-label="More help">
                     <a href="README.html#practice-modes" target="_blank" rel="noopener">Practice modes</a>
                     <a href="README.html#library-and-backups" target="_blank" rel="noopener">Library and backups</a>
-                    <a href="README.html#if-you-only-have-a-piano-pdf" target="_blank" rel="noopener">Practice from a PDF</a>
+                    <a href="README.html#built-in-pdf-tools" target="_blank" rel="noopener">Built-in PDF tools</a>
+                    <a href="README.html#if-you-only-have-a-piano-pdf" target="_blank" rel="noopener">PDF only</a>
                     <a href="README.html#connect-your-tablet" target="_blank" rel="noopener">Connect your tablet</a>
                     <a id="help-wifi-code" href="connection-info" target="_blank" rel="noopener" hidden>Show Wi-Fi QR codes ↗</a>
                 </nav>
@@ -423,7 +431,8 @@
                 <div id="midi-permission-help" class="setting-note permission-note hidden" role="status"></div>
             </fieldset>
 
-            <details id="settings-led" class="menu-section">
+            <div class="menu-with-guide">
+              <details id="settings-led" class="menu-section">
                 <summary>LED Setup <span id="led-setup-summary" class="menu-value">None</span></summary>
                 <fieldset id="fs-led-setup" aria-label="LED Setup">
 
@@ -536,7 +545,10 @@
                     <div class="setting-note">Opens a small live calibration bar so you can still see the keyboard and LEDs.</div>
                 </div>
                 </fieldset>
-            </details>
+              </details>
+              <a class="guide-help" href="docs/LED-Setup.html" target="_blank" rel="noopener"
+                 title="Open the LED setup guide in a new tab" aria-label="Open the LED setup guide in a new tab"><span aria-hidden="true">?</span></a>
+            </div>
 
             <details id="connection-check" class="menu-section">
                 <summary>Connection check</summary>
@@ -765,6 +777,10 @@
                         <option value="spacious">Spacious</option>
                     </select>
                 </label>
+                <div class="auto-beam-row">
+                    <label><input type="checkbox" id="check-auto-beam" checked aria-describedby="auto-beam-hint"> Auto Beam</label>
+                    <small id="auto-beam-hint">Only for scores without beams</small>
+                </div>
             </details>
         </fieldset>
     </div>
@@ -1030,7 +1046,7 @@
                 <button type="button" id="welcome-open" title="Open a score, PDF or image pages">Open File</button>
                 <button type="button" id="welcome-demo">Try a demo</button>
               </div>
-              <p class="score-empty-details">Drop a score here. MusicXML and MXL work best. You can also open MIDI, PDF or images.</p>
+              <p class="score-empty-details">Drop a score here. MusicXML and MXL work best. You can also open MIDI, PDFs, images or Trainer JSON files.</p>
               <p class="welcome-guitar">Play a stringed instrument or need multimedia sync? Try&nbsp;<a href="https://ztbishop.github.io/guitar-trainer-studio/" target="_blank" rel="noopener noreferrer">Guitar Trainer Studio</a>.</p>
               <section id="recent-scores" aria-labelledby="recent-title" hidden>
                 <h3 id="recent-title">Recently opened</h3>

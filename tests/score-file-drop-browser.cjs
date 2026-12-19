@@ -57,7 +57,7 @@ async function main() {
         await page.evaluate(() => window.__PT_READY__);
         const native = ['.musicxml', '.xml', '.mxl'];
         const converted = ['.mid', '.midi', '.mscz', '.mscx', '.gp', '.gp3', '.gp4', '.gp5', '.gpx', '.gtp', '.ptb'];
-        assert.deepEqual((await el('file-input').getAttribute('accept')).split(','), [...native, ...converted, '.pdf', '.png', '.jpg', '.jpeg', '.webp']);
+        assert.deepEqual((await el('file-input').getAttribute('accept')).split(','), [...native, ...converted, '.pdf', '.png', '.jpg', '.jpeg', '.webp', '.json', 'application/json']);
         assert(await page.evaluate(extensions => extensions.every(ext => {
             const file = new File([], 'study' + ext.toUpperCase());
             return !scoreFileTypeWarning(file) && MidiImport.isConverterImportFileName(file.name);

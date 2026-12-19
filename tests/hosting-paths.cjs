@@ -18,11 +18,11 @@ const roots = [
 const vendors = ['assets/js/Tone.js', 'assets/js/opensheetmusicdisplay.min.js'];
 const app = [
     'storage', 'trainer-state', 'transpose/transpose-engine', 'transpose/transpose-ui',
-    'toolbar-ui', 'content-fingerprint', 'library-pdf', 'score-library', 'scores-ui', 'led', 'midi',
+    'toolbar-ui', 'content-fingerprint', 'library-pdf', 'score-library', 'library-import', 'scores-ui', 'led', 'midi',
     'gpx-pickup', 'midi-import', 'score-ties', 'score-tempo', 'score-rests', 'score-ornaments',
     'feedback-engine', 'feedback-debug', 'trainer-timing',
     'hand-assignment', 'hand-preview-notes', 'hand-preview', 'instrument-visibility', 'score-expression-source', 'score-expression', 'speed-trainer',
-    'practice-history', 'practice-transfer', 'salamander-piano', 'trainer-core', 'numeric-controls', 'appearance', 'practice-ui'
+    'practice-history', 'practice-transfer', 'salamander-piano', 'trainer-core', 'lesson-bridge', 'numeric-controls', 'appearance', 'practice-ui'
 ].map(name => 'js/' + name + '.js');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 
@@ -87,7 +87,8 @@ async function checkBoot(href, options = {}) {
     const scripts = () => nodes.filter(el => el.tag === 'script');
     const sources = () => scripts().map(el => new URL(el.src, href).href);
     const styles = nodes.filter(el => el.rel === 'stylesheet');
-    assert.deepEqual(styles.map(el => new URL(el.href, href).href), [asset('style.css'), asset('assets/toolbar.css')]);
+    assert.deepEqual(styles.map(el => new URL(el.href, href).href),
+        ['style.css','assets/library-import.css','assets/toolbar.css'].map(asset));
     assert.deepEqual(sources(), vendors.map(asset));
     const [tone, osmd] = scripts();
     tone.onload();
@@ -95,7 +96,7 @@ async function checkBoot(href, options = {}) {
     else if (!vendorLast) osmd.onload();
     await turn();
     assert.equal(scripts().length, vendors.length, 'Wait for CSS before measuring controls');
-    styles[1].onload();
+    for (const style of styles.slice(1)) style.onload();
     if (failAsset === 'css') styles[0].onerror();
     else styles[0].onload();
     if (streaming) {
@@ -152,6 +153,9 @@ async function main() {
         await checkBoot(href);
         await checkBoot(href, {failure: 'offline'});
         const folder = new URL('./', href), manifestUrl = new URL('site.webmanifest', folder);
+        const shortcuts = [...html.matchAll(/<a class="guide-help" href="([^"]+)"/g)];
+        assert.deepEqual(shortcuts.map(([, link]) => new URL(link, href).href),
+            [folder.href + 'README.html#built-in-pdf-tools', folder.href + 'docs/LED-Setup.html']);
         assert.equal(new URL(manifest.start_url, manifestUrl).href, folder.href);
         assert.equal(new URL(manifest.scope, manifestUrl).href, folder.href);
         for (const icon of manifest.icons) {

@@ -17,7 +17,7 @@ function load(root, paths, httpModule, fileSystem = fs, networkInterfaces) {
             if (name === 'http') return httpModule;
             if (name === 'path') return paths;
             if (name === 'fs') return fileSystem;
-            if (name === 'url') return require('node:url');
+            if (name === 'node:url') return require(name);
             if (name === 'os') return networkInterfaces ? { networkInterfaces } : os;
             if (name === 'node:net') return require(name);
             if (name === './connection-qr') return { qrSvg };
@@ -56,12 +56,14 @@ for (const [paths, root] of [[path.win32, 'C:\\test\\PianoApp'], [path.posix, '/
         '/assets/../../PianoApp-other/secret.txt', '/assets/%2e%2e/%2e%2e/PianoApp-other/secret.txt',
         '/assets%5c..%5c..%5cPianoApp-other%5csecret.txt', '/assets/..\\..\\PianoApp-other/secret.txt',
         '/assets/../helper/server.js', '/assets%2f..%2fhelper/server.js', '/.git/config',
-        '/helper/server.js', '/C:/Windows/win.ini', '/assets/../../../Windows/win.ini'
+        '/helper/server.js', '/C:/Windows/win.ini', '/assets/../../../Windows/win.ini',
+        '/assets/../../index.html', '/assets/%2e%2e/%2e%2e/index.html'
     ]) assert.equal(context.safeResolve(request), null, request);
     for (const [request, relative] of [
         ['/', 'index.html'], ['/index.html?v=1.2.9', 'index.html'], ['/js/trainer-core.js', 'js/trainer-core.js'],
         ['/assets/space%20name.txt', 'assets/space name.txt'], ['/assets/%C3%A9.txt', 'assets/é.txt'],
-        ['/assets/../style.css', 'style.css'], ['/assets%5cscore.musicxml', 'assets/score.musicxml']
+        ['/assets/../style.css', 'style.css'], ['/assets%5cscore.musicxml', 'assets/score.musicxml'],
+        ['//index.html', 'index.html'], ['http://127.0.0.1/index.html?v=1', 'index.html']
     ]) assert.equal(context.safeResolve(request)?.fullPath, paths.resolve(root, relative), request);
     assert.equal(context.safeResolve('/connection-info?from=launcher')?.type, 'connection-info');
     if (paths === path.win32) {
@@ -161,12 +163,14 @@ async function checkWifi(root, fileSystem) {
     let server;
     try {
         fs.mkdirSync(path.join(root, 'assets'), { recursive: true });
+        fs.mkdirSync(path.join(root, 'docs', 'examples'), { recursive: true });
         fs.mkdirSync(path.join(root, 'js')); fs.mkdirSync(path.join(root, 'helper')); fs.mkdirSync(sibling);
         for (const [relative, text] of [
             ['index.html', '<title>server regression</title>'], ['style.css', 'body {}'],
             ['version.json', '{"version":"test"}'], ['site.webmanifest', '{}'], ['js/app.js', '/* fixture */'],
             ['assets/space name.txt', 'space'], ['assets/é.txt', 'unicode'], ['assets/module.wasm', 'wasm'],
-            ['assets/score.musicxml', '<score-partwise/>'], ['helper/server.js', 'private fixture']
+            ['assets/score.musicxml', '<score-partwise/>'], ['docs/examples/study.pdf', '%PDF-1.7'],
+            ['helper/server.js', 'private fixture']
         ]) fs.writeFileSync(path.join(root, relative), text);
         fs.writeFileSync(path.join(sibling, 'secret.txt'), 'outside secret');
         fs.writeFileSync(path.join(sibling, 'index.html'), 'outside index');
@@ -210,6 +214,7 @@ async function checkWifi(root, fileSystem) {
             ['/version.json', 'application/json', 'test'], ['/site.webmanifest', 'application/manifest+json', '{}'],
             ['/assets/space%20name.txt', 'text/plain', 'space'], ['/assets/%C3%A9.txt', 'text/plain', 'unicode'],
             ['/assets/module.wasm', 'application/wasm', 'wasm'], ['/assets/score.musicxml', 'application/vnd.recordare.musicxml+xml', 'score-partwise'],
+            ['/docs/examples/study.pdf', 'application/pdf', '%PDF-1.7'],
             ['/assets/page/', 'text/html', 'inside index'], ['/connection-info', 'text/html', 'Connect your iPad over Wi-Fi']
         ]) {
             const response = await request(port, requestPath);

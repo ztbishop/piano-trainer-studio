@@ -21,6 +21,15 @@ const xml = '<?xml version="1.0"?><score-partwise version="4.0">' +
     '</measure><measure number="2">' + note('E') + '<note><rest/><duration>3</duration><type>half</type><dot/></note>' +
     '</measure></part></score-partwise>';
 
+const optional = xml.slice(0,xml.indexOf('<note>')) +
+    note('C') + note('E',{chord:true,hidden:true}) + note('D',{hidden:true}) +
+    note('B',{none:true}) + note('F',{hidden:true}).replace('<pitch>', '<grace/><pitch>')
+        .replace('<duration>1</duration>', '').replace('quarter','eighth') +
+    note('G') + note('A',{chord:true,hidden:true}) +
+    '</measure><measure number="2">' + note('D') + note('D',{chord:true,hidden:true}) +
+    note('A') + note('F') + note('C') +
+    '</measure></part></score-partwise>';
+
 // Voice 2 is encoded first. Its C continues the C in voice 8, its E is new,
 // and the third beat is an ordinary reattack on C.
 const voice = (step, id, tie='', chord=false) => note(step,{chord})
@@ -40,7 +49,17 @@ const tied = xml.slice(0,xml.indexOf('<note>')) + rest(2) + voice('C',2,'stop') 
         await page.route(/^https?:/, r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
         await page.addInitScript(() => {
             localStorage.setItem('pt_firstRunIntroSeen','true');
-            Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});
+            localStorage.setItem('pt_playCountInEnabled','false');
+            localStorage.setItem('pt_savedMidiIn','bench');
+            const port = {id:'bench',name:'Test piano',state:'connected',type:'input'};
+            Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({
+                inputs:new Map([['bench',port]]),outputs:new Map()
+            })});
+            window.strike = midi => {
+                for (const status of [144,128]) port.onmidimessage({
+                    data:Uint8Array.of(status,midi,90),timeStamp:performance.now()
+                });
+            };
         });
         await page.goto(origin);
         await page.evaluate(() => window.__PT_READY__);
@@ -84,6 +103,43 @@ const tied = xml.slice(0,xml.indexOf('<note>')) + rest(2) + voice('C',2,'stop') 
             const result = await page.evaluate(()=>[AppState.score.correct,AppState.score.wrong]);
             assert.deepEqual(result,mode==='realtime' ? [0,3] : [3,0],mode);
             console.log(mode, result);
+        }
+        await page.locator('#file-input').setInputFiles({
+            name:'optional.musicxml',mimeType:'application/xml',buffer:Buffer.from(optional)
+        });
+        await page.waitForFunction(()=>AppState.currentScoreFileName==='optional.musicxml' && !activeScoreLoads);
+        for (const mode of ['wait','follow','realtime']) {
+            await page.locator('#btn-reset').click();
+            await page.locator('#mode-'+mode).evaluate(el=>el.click());
+            await play.click();
+            const result = await page.evaluate(async () => {
+                const seen = new Set(), steps = [];
+                const start = performance.now();
+                while (performance.now()-start < 6000) {
+                    const ctx = AppState.currentExpectedContext;
+                    if (AppState.isPlaying && !AppState.countInActive && ctx && !seen.has(ctx)) {
+                        seen.add(ctx);
+                        const beat = Math.round(ctx.timestamp*4);
+                        const hits = [[64,60],[62],[71],[65,69,67],[62],[66,69],[65],[60]][beat];
+                        if (beat===3 && AppState.mode==='wait') strike(62); // two automatic 10 ms steps
+                        if (beat===4 && AppState.mode==='wait') strike(69); // previous chord's hidden A
+                        for (const pitch of hits) strike(pitch);
+                        steps.push([beat,AppState.score.correct,AppState.score.wrong,
+                            AppState.correctFeedbackHistory.length,AppState.earlyGraceReservations.size]);
+                    }
+                    if (seen.size && !AppState.isPlaying) break;
+                    await new Promise(resolve=>setTimeout(resolve,2));
+                }
+                return {steps,playing:AppState.isPlaying,score:AppState.score};
+            });
+            assert(!result.playing,mode);
+            assert.deepEqual(result.steps.map(row=>row.slice(0,3)),[
+                [0,1,0],[1,1,0],[2,1,0],[3,2,0],[4,3,0],[5,4,1],[6,5,1],[7,6,1]
+            ],mode + ' hidden attacks, hidden grace, required reattack and unrelated wrong pitch');
+            // The green feedback history is cleared at each step.
+            assert(result.steps.every(([beat,,,marks,held])=>marks===Number(beat!==1 && beat!==2) && !held),mode);
+            assert.deepEqual(result.score,{correct:6,wrong:1});
+            console.log('Optional MIDI and wrong control',mode,result.score);
         }
         await page.locator('#file-input').setInputFiles({
             name:'voices.musicxml',mimeType:'application/xml',buffer:Buffer.from(tied)

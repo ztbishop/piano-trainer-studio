@@ -2,13 +2,60 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Lesson Bridge · 2026-12-17
+
+- [x] Receive optional [PDF positions](LESSON_BRIDGE.md) with both files. [Simulated Chrome sends](../tests/lesson-bridge-browser.cjs) covered fallback, manual edits and the 175-step Clair de Lune Wait run.
+- [ ] Once the separate sender supports the capability, check a real send to the updated tab and a legacy receiver with the [sender checklist](LESSON_BRIDGE.md#sender-handoff).
+- [x] [Open a digital score and optional PDF automatically](SCORES_AND_STORAGE.md#lesson-bridge) without a confirmation or setting. Verified in disposable Chrome with the unpacked extension.
+- [x] Check that Lesson Bridge loads after the trainer core on [all tested hosting paths](../tests/hosting-paths.cjs) and exactly once under a [nested URL in Chrome](../tests/startup-browser.cjs).
+- [ ] Confirm the saved URL and automatic import in the owner's regular Chrome profile. Hosted acceptance requires a separate deployment.
+
+## Library transfers · 2026-12-17
+
+- [x] Open Manage folders even with no custom folders. Check that Cancel stays on the same line after Select All. Verified in Chrome.
+- [x] Show score and folder selection totals, explain empty score views and count affected scores before bulk folder deletion. See [drawer checks](DEV_NOTES.md).
+- [x] Keep folder highlights visible under the pointer and show the active song during selection. Restore saved-song actions on reopening. Explain Manage folders when only system views exist. Checked in isolated Chrome.
+- [ ] Confirm these controls in the owner’s normal Piano Trainer library, especially the saved-song menu across folders.
+- [x] **Phase 1. Flexible exports.** Download Trainer File below the saved music download, Export beside score and folder selection actions, and one compatible JSON per selection. Include saved attachments, markings, loops and hand assignments. Keep personal history exclusive to full backups. Verify with the owner's own marked scores on another device.
+- [x] **Phase 2. Import preview.** Accept multiple compatible JSON files together. Validate each, allow adding or removing files, explain invalid files and flag overlaps within and across files and the library before writing. Default to everything with optional searchable folder and song checkboxes. Preview totals, include dependencies and preserve locations of existing matches. Keep original folders by default, prefer the current folder for individual files and offer Unfiled, existing or new destinations. Allow advanced per-folder mapping and optional PDF/markings, loops, hands and history. Default history on only for a full personal restore.
+- [ ] Check Phase 2 with personal backups on a second device. Confirm selected PDF markings and hand assignments after reopening.
+- [x] **Phase 3. Independent song copies.** Give each copy its own title, folder, PDF, markings, loop and hand assignments. Preserve old libraries and backups. Audit content-based lookups before allowing independent edits. Test editing and deleting one copy without affecting another.
+- [ ] Try an independent copy of a personal song. Change its loop and hands, reopen both entries and check the original.
+- [x] **Phase 4. Conflict management.** Explain differences and offer merge missing information by default, add as a copy (Copy 1, Copy 2…), confirmed replacement or skip. Allow a batch default and per-song overrides. Never replace on title alone.
+- [ ] Check Phase 4 using a spare library and a personal backup. Verify numbered copies and reopen a replaced song to check hands and PDF markings.
+- **Phase 5 applies only to Guitar Trainer.** Track profile management in the Guitar Trainer TODO.
+- [x] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
+- [ ] Check a personal Trainer File on another device with Import and open. Verify the saved markings, loop and hand assignments.
+
+
 ## Before the next release
+
+- [x] Add [Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) for scores without written beams. Verified the switch, saved setting, grouping, cursor and simulated practice in Chrome. [Checks](DEVELOPMENT.md#notation-layout-checks)
+- [ ] Check reading comfort on the usual practice display with Auto Beam on and off, especially in irregular meters.
+
+- [x] [Trim either end of each PDF line and leave gaps between measures](COMPANION_PDF.md#after-saving-boxes). The [editor check](../tests/split-navigation-browser.cjs) verified draft cancellation, gap opening and closing, a reviewed note and library reopen in Chrome.
+
+- [x] Adjust a PDF measure or row vertically while preserving barlines. The [editor check](../tests/split-navigation-browser.cjs) covers keyboard and mouse edits at phone width. Physical touchscreen use remains unverified.
+
+- [x] Repair a saved PDF row and preview later numbering across page breaks. Check interrupted TAB lines at both staff margins. The split navigation regression covers row edits, cancellation, numbering bounds and saved note positions.
+
+- [x] Verify two-way measure navigation in split view, including same-measure clicks and saved note positions without boxes. [Browser check](../tests/split-navigation-browser.cjs)
+
+- [x] Add [Detach PDF or images](COMPANION_PDF.md) to the score menu. Chrome checked image and PDF detachment, cancellation, reattachment availability and retention of a shared PDF on a second score.
 
 See the [owner checklist](RELEASE_CHECKLIST.md) for remaining device tests and [release rehearsal](DEVELOPMENT.md#release-rehearsal) for automated coverage. The v1.63 baseline includes [OSMD 3 and indexed feedback](OSMD3_RESULTS.md#decisions-and-next-checks).
 
+- [x] Rehearse the [player ZIP exclusions](DEVELOPMENT.md#version-and-release-policy). Checked archive paths, launcher and license bytes, Mac launcher syntax, all five demo entries, and the extracted local server. Chrome opened Five White Keys, Quick start, the player guide, LED setup and the companion PDF guide.
+- [ ] Verify the first published ZIP that uses the [archive rules](DEVELOPMENT.md#version-and-release-policy).
+- [x] Rehearse the [OSMD maintainer tool](DEVELOPMENT.md#qualifying-osmd-updates) with the official 3.0.0 package. All 11 required checks passed in a disposable checkout. The already installed build needed no replacement. The updater tests cover changed checkout refusal, backup contents and recovery from a failed file replacement.
+- [ ] Qualify the next OSMD candidate with the [maintainer tool](DEVELOPMENT.md#qualifying-osmd-updates). Check the first new version with physical MIDI, LEDs, listening, tablet feedback, and the owner's Mozart K.397 score before release.
 - [x] Refresh the [player guide](../README.md), [LED setup](LED-Setup.md), screenshots and in-app Quick start. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
+- [x] Add [built-in PDF help](../README.md#built-in-pdf-tools) and the two menu shortcuts. Verified the printed example, eight measures, two corrections and library reopen in [isolated Chrome](DEVELOPMENT.md#player-guides-and-quick-start).
+- [ ] After the next approved deployment, check the PDF and LED shortcuts, example download and saved markings on the live site and a physical tablet. Include a MIDI piano and lights in the [device checks](RELEASE_CHECKLIST.md#on-your-lights-and-tablet).
 - [x] Check the first session in isolated Chrome. Verify menu labels and Help, opening a local file, MIDI denial and reconnect, conversion errors, and HTTP JSON fallback after switching to DDP. Add **Settings → Connection check**. [First-session test](../tests/first-session-browser.cjs)
 - [x] Make the Windows and Mac launchers wait for the correct server. Check Windows paths with spaces, missing Node and occupied ports. Record executable permissions and LF for active Mac launchers. Keep the existing desktop origin and show MIDIWeb directions on the Wi-Fi page. [Launcher checks](DEVELOPMENT.md#alternative-local-server-and-launchers)
+- [ ] [Restore the launcher and press Enter to reopen](../README.md#run-a-local-copy). `node tests/launcher-addresses.cjs` covers desktop and Wi-Fi URL reuse and startup-only minimization requests. Verify native Mac Terminal minimization and browser handoff from Finder.
+- [x] Remove the Node 24 URL-parser warning from both app launchers. Request regressions and isolated Chrome passed with `--throw-deprecation`. Both Windows WLED scripts passed loopback checks. [Launcher and helper validation](DEVELOPMENT.md#alternative-local-server-and-launchers)
 - [x] Rehearse opening a cached v1.61 profile and importing its two backups into a fresh profile. Cover newer loops, hand overrides and history separately. [Upgrade test](../tests/release-upgrade-browser.cjs)
 - [x] Audit the bundled software and credits, exclude the redundant OSMD files and obsolete shortcut from Git archives, and draft [release notes](RELEASE_NOTES.md).
 - [x] Replace uncertain demo editions with [five documented scores](VENDOR_INVENTORY.md#starter-scores). Update Quick start and replace retired diagnostic scores with [original fixtures](DEVELOPMENT.md#demo-and-diagnostic-fixtures). Saved library entries remain unchanged.
@@ -23,8 +70,10 @@ See the [owner checklist](RELEASE_CHECKLIST.md) for remaining device tests and [
 - [x] **Remove the extra wait when looping the final bar.** Verified the [6/8 rest](../tests/metronome-browser.cjs), the Expressive Playback Demo, C Major Scale, written repeats and alternate endings. [Before and after timing](DEVELOPMENT.md#simulated-devices-and-final-measures)
 - [x] **[Historical listings](VENDOR_INVENTORY.md#release-review).** Removed 21 older GitHub release listings and verified that v1.61 remained Latest and unchanged. All 36 tags retained their original targets.
 - [x] **Prepare [v1.62-rc.1](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.62-rc.1) as a prerelease.** Matched the manifest and fallback, verified the cached upgrade and fresh restore from v1.61, and checked all ten converter source archives. The notes link to the tagged source instructions. GitHub Latest stayed at v1.61 during testing.
-- [x] **Separate the website from development.** Verified [production](DEVELOPMENT.md#version-and-release-policy) at the v1.62-rc.1 commit `211c74f`, with v1.61 still Latest. Tested [settings and library imports from all 35 earlier tags](DEVELOPMENT.md#restoring-older-backups-in-v162-rc1). The owner deferred handling zoom above 150% in v1.0.0–v1.0.7 settings files.
+- [x] **Separate the website from development.** The former production branch served v1.62-rc.1 at `211c74f`, with v1.61 still Latest. Tested [settings and library imports from all 35 earlier tags](DEVELOPMENT.md#restoring-older-backups-in-v162-rc1). The owner deferred handling zoom above 150% in v1.0.0–v1.0.7 settings files.
+- [x] Restore settings files with older numeric limits, including 200% score zoom. [Import regression checks](DEVELOPMENT.md#settings-backup-validation-checks)
 - [x] **Prepare [v1.63](RELEASE_NOTES.md) for GitHub Latest and the live site.** Pinned the ZIP and source links to the tag. Verified the converter version and all ten source checksums. Cached upgrades and fresh restores from both v1.61 and v1.62-rc.1 passed in isolated Chrome.
+- [x] **Publish v1.63 and simplify the [branch workflow](DEVELOPMENT.md#version-and-release-policy).** Verified [GitHub Latest, the ZIP and website](DEVELOPMENT.md#december-16-checks-for-v163) at `b4cdd78`. GitHub defaults to `main` for stable ZIP downloads and website deployment. Validated work goes to `dev` until the owner approves promotion. Retired the merged experiment and former deployment branches.
 - [ ] **Maintain [source access](VENDOR_INVENTORY.md#release-review).** Recheck downloads while builds remain available. The v1.61 ZIP and earlier tags still contain the previous converter and demo editions. Keep any review of those files separate from the 1.2.1 package.
 - [x] **Merge Salamander into main without a numbered release.** Verified the [cached upgrade and backup restore](DEVELOPMENT.md#release-rehearsal) with both builds reporting 1.61. The v1.61 release ZIP still contains the previous sounds.
 - [ ] **Complete the [Salamander listening and device checks](RELEASE_CHECKLIST.md#salamander-playback).** The owner chose to keep the +24 accent. [Concert comparison](DEVELOPMENT.md#basic-expression-checks)
@@ -116,10 +165,19 @@ The following ideas are separate from the renderer upgrade.
 
 - [x] **Move keyboard controls off the toolbar and measure shading to Display.** [Chrome checks](DEVELOPMENT.md#instrument-shortcuts-and-display) covered the saved choices, all 88 key targets, PDF marking and narrow split layouts with touch emulation.
 
+- [x] **Allow slight anticipation in Realtime.** Repeated pitches, short taps and entries after long notes or rests now pass the [early attack checks](DEVELOPMENT.md#realtime-early-attacks). All six score collections matched the baseline. Physical keyboard feel remains unverified.
+- [x] **Accept optional hidden pitches when played.** Verified hidden chord members, individual hidden attacks, null heads, a hidden grace, required reattacks and unrelated errors in all modes with [simulated MIDI](DEVELOPMENT.md#headless-score-collections). Physical input acceptance remains open.
+- [x] Recover five unmarked UTF-16LE scores and the UTF-16BE root of MozaChloSample.mxl. [Import checks and limits](DEVELOPMENT.md#score-import-and-midi-recheck)
+- [x] Reproduce and fix the Wait stall on fractional pitches. Verify all four examples, previews, live modes and scheduled output. Classify the 13 XML differences separately from grading. [Results](DEVELOPMENT.md#score-import-and-midi-recheck)
+- [x] Review 40 cross-app route differences. Recover a blank measure, a D.S. al Coda at bar boundaries and a three-pass ending. Preserve the stop at Fine during cursor updates. [Playback order review](DEVELOPMENT.md#playback-order-review)
+- [ ] Investigate unnumbered alternate endings with a safe way to preserve their printed labels. LilyPond 45e still visits bar 2 on the return despite the author's description. Keep the other [unresolved routes](DEVELOPMENT.md#playback-order-review) for comparison against complete editions or authoritative performances.
+- [ ] Recheck the [remaining engraving limitations](DEVELOPMENT.md#score-import-and-midi-recheck) on the next renderer evaluation. Keep the written keys, octave shifts and long-note tremolo beams intact.
 - [x] **Exclude hidden attacks and recognize explicit ties between voices.** [Chrome checks](DEVELOPMENT.md#hidden-notes-and-cross-voice-ties) covered mixed chords, *Clair de Lune* measures 26 and 61, Wait, Follow and Realtime. The [fullscreen check](../tests/fullscreen-practice-browser.cjs) covers the restored outline and translucent center.
 - [x] **Optional grace notes, trill alternations and digital measure shading.** [Chrome checks](DEVELOPMENT.md#optional-ornaments-and-measure-shading) cover all modes, the Wait transition and the separate notation and PDF controls.
 - [ ] Verify ornament timing with a physical MIDI keyboard, including fast trills and an adjacent chord sharing the upper pitch.
 - [ ] Review overlapping title credits above the first system in narrow digital views of *Clair de Lune*. Seen in Chrome at 390 px and in a split pane. The measure shading uses the existing measure bounds. No engraving changes were made.
+- [x] Fit the [Wide measure study](../tests/fixtures/wide-measure.musicxml) title inside the 320 px phone layout. Verified [title fit and unchanged notation geometry](DEVELOPMENT.md#notation-layout-checks) in Chrome.
+- [x] Keep the [Wide measure study](../tests/fixtures/wide-measure.musicxml) eighth notes separate in narrow Auto-fit panes. [Chrome checks](DEVELOPMENT.md#notation-layout-checks) cover 150% zoom at 320 px and beside a PDF on desktop, including cursor tracking and the return to the next row.
 
 - [x] **Separate adjacent PDF results and align both guides on ties.** [Chrome comparison](DEVELOPMENT.md#horizontal-pdf-feedback-and-ties) confirmed that the old saved markers covered tie continuations without adding misses. Checked red and green results and improved fullscreen icon visibility.
 - [x] **Follow automatic PDF matches and tied notes with the vertical cursor.** [Chrome checks](DEVELOPMENT.md#automatic-vertical-pdf-cursor) cover saved and automatic positions, ties without new attacks, pauses and rests.
@@ -170,7 +228,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 - [ ] Try automatic PDF placement on another matching MIDI arrangement and a scanned edition with uneven print. Check saved corrections, dashed gaps and paused mistakes on a tablet. Confirm the updated Practice and Settings menus with a physical keyboard and LEDs, then check a fresh Audiveris conversion. [December 14 checks](DEVELOPMENT.md#pdf-placement-and-menu-checks)
 
-- Check the [PDF beat guide](COMPANION_PDF.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
+- Check the [PDF beat guide](COMPANION_PDF_NOTES.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
   - Four scanned grand-staff openings now pass in Chrome, including bass first and a repeated leading rest. Check additional editions and physical playing feel. [Study and regression](diagnostics/PDF_BEAT_POSITION_STUDY.md)
   - [x] Import optional Audiveris MXL positions and save reviewed corrections with the PDF. Chrome verified the photographed Träumerei after library reopen, including repeats and original-score grading. Cropped phone photos and human review time remain open. [Acceptance check](DEVELOPMENT.md#audiveris-pdf-highlight-import)
   - [x] Offer reviewable suggestions and run installed Audiveris from the desktop launcher. Verified both Träumerei workflows on Windows. The Mac installer and launcher combination still needs a device check. [Setup](../README.md#optional-desktop-pdf-analysis) · [Results](DEVELOPMENT.md#audiveris-pdf-highlight-import)
@@ -235,7 +293,8 @@ Reproduce the relevant case before deciding on a fix. The [October 20 review](CO
 
 - [ ] **INV-005 — Physical smaller-keyboard acceptance.** All eight existing ranges now have isolated endpoint/input/LED tests; current-event expansion/shrink defects were reproduced and fixed. Compare a real smaller device's MIDI endpoints with the [documented ranges](MIDI_AUDIO_LED.md#virtual-input-and-playable-range). Physical smaller-keyboard/WLED acceptance remains unperformed; the owner's 88-key A–C instrument fits the full-range model. Endpoint learning/custom ranges remain optional pending a concrete mismatch, not a required new control.
 - [ ] **INV-006 — MIDI connection changes.** Simulated switches, disconnects, reconnects, overlapping pitches and release to the original output passed in [Chrome](../tests/live-input-browser.cjs). Repeat with hardware, including legitimate input near echoed output.
-- [ ] **INV-008 — Complex transposition.** Test timewise documents, multiple staff keys, explicit accidental elements and microtones. The enharmonic octave fix does not establish these cases.
+- [x] **Enharmonic spelling and grading ([issue #11](https://github.com/ztbishop/piano-trainer-studio/issues/11)).** Fixed on dev. [Chrome checks](DEVELOPMENT.md#transpose-spelling-checks) passed for the Musette, both hands of C Major Scale, octave-shifted double accidentals and the wider demo and scale sweeps.
+- [ ] **INV-008 — Complex transposition.** Timewise documents, multiple staff keys and microtones still need separate transposition tests. See [scope and limitations](RENDERING_AND_TRANSPOSE.md#supported-assumptions-and-open-edges).
 
 ### Acceptance of implemented changes
 
@@ -250,7 +309,7 @@ Each item consolidates checks previously repeated under several updates. Prior p
 - [ ] **Expressive playback acceptance.** [Automated checks](DEVELOPMENT.md#basic-expression-checks) cover staccato, accents, fixed dynamics and hairpins. Confirm the [demo ramps](MIDI_AUDIO_LED.md#expression-comparison-demo), note lengths and balance through your usual piano and MIDI or virtual instrument output. Complex scores may still have ambiguous staff or voice markings. Pedal, rubato and advanced articulations remain outside this feature.
 
 - [ ] **Playback and feedback (FIX-003/FIX-004 and later regression acceptance).** Real-score loop count-in, final-note sustain, early-input chords, rests/hidden notes, long ties, repeats/endings, and pause/restart/load during count-in; measured metronome synchronization and physical MIDI/audio/LED cleanup. Include original MXL and protected side-shifted chord, ornament, lead-in and complex clef-change geometry cases (including real C/octave/transposing-instrument clefs). Simple-score browser tests and mocked regressions have passed; use [practice](PRACTICE_ENGINE.md) and [rendering](RENDERING_AND_TRANSPOSE.md) guidance for the remaining cases.
-- [ ] **Transformed scores (FIX-005 acceptance).** Physical playback/listening and an end-to-end transpose → save → reopen → hand assignment → loop test. Existing pitch regressions and OSMD/virtual-input checks are recorded in the [transpose update](CHANGELOG.md#2026-10-20-enharmonic-transpose-octaves-no-application-release).
+- [ ] **Transformed scores (FIX-005 acceptance).** Physical MIDI and listening remain open. [Simulated input in Chrome](DEVELOPMENT.md#transpose-spelling-checks) passed transpose → save → reopen → hand assignment → loop.
 - [ ] **Device settings (FIX-007 and later preference changes).** Verify audible saved MIDI output volume on startup/reconnect, and current audio/MIDI/WLED preferences and routing on actual hardware. No-device tests do not establish audible/device behavior. See [MIDI/audio/LED guidance](MIDI_AUDIO_LED.md).
 - [ ] **Import and browser workflows.** Real converted-format imports and a disposable-data library/settings transfer between browser profiles/origins; verify the current app through VS Code Live Server. Isolated IndexedDB merge/rollback tests and Node-served browser checks already passed. Do not mutate or clear the user's library for testing. See [storage guidance](SCORES_AND_STORAGE.md).
 - [ ] **Hosting and devices (remaining FIX-001/FIX-002/FIX-006 acceptance).** Check Mac launchers, remote LAN/iPad access, deployed assets, and install/relaunch with existing shortcuts. The v1.4.0 local Chrome check verified the displayed version and asset URLs with the manifest available and with its request blocked. The Windows launcher was exercised on October 30. [Hosting guidance](DEVELOPMENT.md#hosting-and-version-display)

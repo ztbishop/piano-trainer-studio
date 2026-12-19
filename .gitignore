@@ -12,6 +12,7 @@ node_modules/
 *.zip
 *.bak
 *.tmp
+/tools/osmd/.backups/
 
 # IDE
 .vscode/

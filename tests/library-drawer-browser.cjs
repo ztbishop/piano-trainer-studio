@@ -39,6 +39,87 @@ async function main() {
         await page.evaluate(() => window.__PT_READY__);
         await page.waitForFunction(() => window.ScoresUI && window.CompanionPDF);
         const music = await fs.readFile(fixture('musicxml'), 'utf8');
+        // Desktop folder management and active score visibility across drawer visits.
+        const review = await browser.newPage({viewport:{width:1160,height:840}});
+        review.setDefaultTimeout(8000);
+        await review.addInitScript(()=>localStorage.setItem('pt_firstRunIntroSeen','true'));
+        await review.route(/^https?:/,route=>new URL(route.request().url()).origin===origin ? route.continue() : route.abort());
+        await review.goto(origin);
+        await review.evaluate(()=>window.__PT_READY__);
+        const control = name=>review.getByRole('button',{name,exact:true});
+        const panel = review.locator('#scores-panel');
+        const reopen = async()=>{
+            await review.keyboard.press('Escape');
+            await panel.waitFor({state:'hidden'});
+            await review.click('#btn-scores');
+            await control('Manage scores').waitFor();
+        };
+        await review.click('#btn-scores');
+        await control('Manage folders').click();
+        await review.locator('.folder-management').getByText(/No custom folders/).waitFor();
+        for (const name of ['Select All','Export','Delete']) assert(await control(name).isDisabled());
+        await control('Cancel').click();
+        await control('Manage folders').click();
+        review.once('dialog',d=>d.accept('Scales'));
+        await control('New Folder').click();
+        await control('Scales').waitFor();
+        await control('All Scores').click();
+        await review.locator('.scores-folder-list-item.is-active',{hasText:'All Scores'}).waitFor();
+        await control('Scales').click();
+        const chosen = review.locator('.scores-folder-list-item.is-active',{hasText:'Scales'});
+        await chosen.waitFor();
+        assert(await chosen.evaluate(el=>el.matches(':hover') && getComputedStyle(el).backgroundImage!=='none'));
+        await control('Manage scores').click();
+        assert.match(await review.locator('#scores-status').textContent(),/No scores in this view/);
+        await control('Manage folders').click();
+        await control('Select All').waitFor();
+        assert(await review.locator('.folder-management button').evaluateAll(buttons=>buttons.length===4 && buttons.every(b=>
+            b.offsetWidth>0 && b.scrollWidth<=b.clientWidth+1 &&
+            b.offsetTop===buttons[0].offsetTop)));
+        const folderRow=review.locator('.scores-split-folders .scores-manage-row-button');
+        await folderRow.click();
+        assert.equal(await folderRow.getAttribute('aria-pressed'),'true');
+        await review.getByText('1 selected',{exact:true}).waitFor();
+        assert(await review.locator('.folder-management button').evaluateAll(buttons=>buttons.length===4 && buttons.every(b=>
+            b.offsetWidth>0 && b.scrollWidth<=b.clientWidth+1 &&
+            b.offsetTop===buttons[0].offsetTop)));
+        await control('Cancel').click();
+        const longTitle='Practice'.repeat(20);
+        await review.evaluate(async ({music,longTitle})=>{
+            const [folder]=await ScoreLibrary.getAllFolders();
+            const song=await ScoreLibrary.saveScore({title:longTitle,rawData:music,fileName:'study.musicxml',fileType:'musicxml',folderId:folder.id});
+            await ScoreLibrary.duplicateScore(song.id);
+            await ScoresUI.openScore(song);
+        },{music,longTitle});
+        await panel.waitFor({state:'hidden'});
+        await review.click('#btn-scores');
+        const badge=review.locator('.scores-item-badge');
+        await badge.waitFor();
+        assert.equal(await badge.innerText(),'Active');
+        const actions=control('Actions for '+longTitle);
+        await actions.hover();
+        assert(await actions.evaluate(b=>b.parentElement.scrollWidth<=b.parentElement.clientWidth+1));
+        await control('Manage scores').click();
+        await control('Move').waitFor();
+        await control('Select All').click();
+        await review.getByText('2 selected',{exact:true}).waitFor();
+        assert.equal(await badge.count(),1);
+        await control('Manage folders').click();
+        await control('Select All').click();
+        const warning = review.waitForEvent('dialog').then(async dialog=>{
+            const text = dialog.message();
+            await dialog.dismiss();
+            return text;
+        });
+        await control('Delete').click();
+        assert.match(await warning,/2 saved scores/);
+        await control('Cancel').click();
+        await control('Manage scores').click();
+        await reopen();
+        await actions.click();
+        await control('Download Trainer File').waitFor();
+        await review.close();
+        console.log('Passed empty folder guidance, hover highlight, folder selection, active edition and row actions after reopening.');
         const pdf = await fs.readFile(fixture('pdf'));
         const ids = await page.evaluate(async ({music,pdf}) => {
             const ids = [];
@@ -76,6 +157,11 @@ async function main() {
         await recent.press('Enter');
         await page.waitForFunction(() => CompanionPDF.attachment()?.pdf.fileName==='Second.pdf');
         assert.equal(await reads(),0,'Opening a recent score should use an ID lookup');
+        const editions = await page.evaluate(async ids => {
+            const rows = await ScoreLibrary.getScoresByIds(ids);
+            return Promise.all(rows.map(row=>HandAssignment.sourceIdentity(row)));
+        },ids);
+        assert.notEqual(editions[0],editions[1],'Pre-existing editions become independent on open');
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
         await recent.waitFor();
@@ -98,6 +184,26 @@ async function main() {
         await snap('library-desktop');
         await resize(1160);
         assert.equal(await reads(),initialReads,'Same-layout resize should preserve the drawer');
+        const exportSelection = async control => {
+            const [file] = await Promise.all([page.waitForEvent('download'), control.click()]);
+            const data = JSON.parse(await fs.readFile(await file.path(),'utf8'));
+            assert(!('history' in data.practice));
+            const target = await browser.newPage();
+            try {
+                await target.route(/^https?:/, route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+                await target.goto(origin);
+                await target.evaluate(() => window.__PT_READY__);
+                const restored = await target.evaluate(async data => {
+                    await ScoreLibrary.importBackup(data);
+                    return ScoreLibrary.exportBackup();
+                }, data);
+                // Merge assigns local timestamps and provenance to older entries.
+                const content = ({title,fileName,rawData,folderId,pdf}) => ({title,fileName,rawData,folderId:folderId ?? null,pdf});
+                assert.deepEqual(restored.scores.map(content), data.scores.map(content));
+                assert.deepEqual(restored.pdfs, data.pdfs);
+            } finally { await target.close(); }
+            return data;
+        };
         await button('Manage scores').click();
         const last = page.locator('.scores-item-button.scores-manage-row-button').last();
         await last.waitFor();
@@ -109,19 +215,39 @@ async function main() {
         await last.press('Space');
         assert(await button('Move').isDisabled());
         assert.equal(await reads(),before);
+        assert(await button('Export').isDisabled());
+        await page.locator('.scores-item-button').first().click();
+        await last.click();
+        const selected = await exportSelection(button('Export'));
+        assert.equal(selected.scores.length,2);
+        assert.equal(selected.folders.length,0);
+        assert(!selected.pdfs);
         await button('Cancel').click();
         await button('Manage scores').waitFor();
         await resize(390);
-        await button('Manage folders').press('Enter');
-        await button('First').press('Space');
+        // Wait for the phone drawer to replace the desktop rows after resize.
+        await page.locator('.scores-browser-body').getByRole('button',{name:'Manage folders'}).press('Enter');
+        await page.locator('.scores-manage-row-button').filter({hasText:'First'}).press('Space');
         await snap('library-folders-phone');
         await button('Second').click();
+        assert(await page.locator('.folder-management button').evaluateAll(buttons=>buttons.length===4 && buttons.every(b=>
+            b.offsetWidth>0 && b.scrollWidth<=b.clientWidth+1 &&
+            b.offsetTop===buttons[0].offsetTop)));
+        const folders = await exportSelection(button('Export'));
+        assert.equal(folders.folders.length,2);
+        assert.equal(folders.scores.length,2);
+        assert.equal(folders.pdfs.length,2);
         await button('Deselect All').click();
         await button('Select All').waitFor();
         assert(await button('Delete').isDisabled());
         await button('Cancel').click();
         await button('Manage folders').waitFor();
         await button('First').click();
+        await button('Actions for Study').click();
+        const single = await exportSelection(button('Download Trainer File'));
+        assert.deepEqual(single.folders.map(f => f.name),['First']);
+        assert.deepEqual(single.scores.map(s => s.pdf.fileName),['First.pdf']);
+        assert.equal(single.pdfs.length,1);
         await page.locator('.scores-search').fill('Grand staff repeat study');
         await page.waitForFunction(() => scoreSearchTitles.size > 0);
         await snap('library-search-phone');

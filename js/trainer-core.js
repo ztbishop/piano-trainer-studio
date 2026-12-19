@@ -117,8 +117,8 @@ function applyPersistedTrainerAndSettingsPreferences() {
     AppState.midiOutEnabled.other = getStoredBool(TRAINER_MIDIOUT_OTHER_STORAGE_KEY, false);
     AppState.midiOutEnabled.instrument = getStoredBool(TRAINER_MIDIOUT_INSTRUMENT_STORAGE_KEY, false);
     AppState.midiOutEnabled.virtual = getStoredBool(TRAINER_MIDIOUT_VIRTUAL_STORAGE_KEY, false);
-    AppState.midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 0, 100, 65);
-    AppState.midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 50, 200, 100);
+    AppState.midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 65);
+    AppState.midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 100);
     AppState.inputVelocityEnabled = true;
     AppState.liveLowLatencyMonitoringEnabled = true;
     AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
@@ -192,22 +192,23 @@ function applyPersistedTrainerAndSettingsPreferences() {
     if (midiOutVirtualCheckbox) midiOutVirtualCheckbox.checked = AppState.midiOutEnabled.virtual;
 
 
-    const pianoVolume = getClampedNumber(TRAINER_PIANO_VOL_STORAGE_KEY, 0, 100, 80);
+    const pianoVolume = getClampedNumber(TRAINER_PIANO_VOL_STORAGE_KEY, 80);
     updatePianoVolume(pianoVolume);
 
-    const midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 0, 100, 65);
+    const midiOutVolume = getClampedNumber(TRAINER_MIDIOUT_VOL_STORAGE_KEY, 65);
     updateMidiOutVolume(midiOutVolume, { save: false });
 
-    const midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 50, 200, 100);
+    const midiInBoost = getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 100);
     updateMidiInBoost(midiInBoost, { save: false });
 
-    const zoomPercent = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 50, 150, 100);
+    const zoomPercent = getClampedNumber(TRAINER_ZOOM_STORAGE_KEY, 100);
     if (appLocalStorage.getItem(TRAINER_ZOOM_STORAGE_KEY) === null || appLocalStorage.getItem(TRAINER_ZOOM_STORAGE_KEY) === '') {
         appLocalStorage.setItem(TRAINER_ZOOM_STORAGE_KEY, String(zoomPercent));
     }
     syncZoomControls(zoomPercent);
     setNotationLayout(appLocalStorage.getItem(NOTATION_LAYOUT_STORAGE_KEY));
     setNoteSpacing(appLocalStorage.getItem(NOTE_SPACING_STORAGE_KEY));
+    autoBeam.checked = getStoredBool(AUTO_BEAM_STORAGE_KEY, DEFAULT_PREFERENCES.autoBeam);
     applyZoom(zoomPercent, { save: false });
     globalThis.CompanionPDF?.loadZoom();
 
@@ -243,7 +244,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     const metronomeMidiOutCheckbox = document.getElementById('check-metronome-midiout');
     if (metronomeMidiOutCheckbox) metronomeMidiOutCheckbox.checked = AppState.metronomeMidiOutEnabled;
 
-    const metronomeVolume = getClampedNumber(METRONOME_VOL_STORAGE_KEY, 0, 100, 25);
+    const metronomeVolume = getClampedNumber(METRONOME_VOL_STORAGE_KEY, 25);
     updateMetroVolume(metronomeVolume, { save: false });
     syncTempoMetronomeDependentUi();
 }
@@ -308,7 +309,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     if (audioInstrumentCheckbox) audioInstrumentCheckbox.checked = false;
     const audioVirtualCheckbox = document.getElementById('enable-virtual-keyboard');
     if (audioVirtualCheckbox) audioVirtualCheckbox.checked = true;
-    updateMidiInBoost(getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 50, 200, 100));
+    updateMidiInBoost(getClampedNumber(TRAINER_MIDIIN_BOOST_STORAGE_KEY, 100));
     syncMidiInBoostUi();
 
     AppState.midiOutEnabled.hands = false;
@@ -327,6 +328,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     updatePianoVolume(80);
     setNotationLayout('auto-fit');
     setNoteSpacing('standard');
+    autoBeam.checked = DEFAULT_PREFERENCES.autoBeam;
     applyZoom(100);
     globalThis.CompanionPDF?.loadZoom();
 
@@ -431,9 +433,104 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
 
 // ===== Score renderer + transport primitives =====
 
+// OSMD 3 assigns directions to their containing measure. A segno at the very
+// end of a full bar starts the next bar, and To Coda at beat one ends the
+// previous one. Move the original directions only for a complete, matched
+// D.S. al Coda with both boundary placements and no competing instructions.
+function alignDalSegnoDirections(part, bars) {
+    if (part.querySelector('offset, repeat, ending, barline > segno, barline > coda') ||
+        part.querySelectorAll('sound').length !== 4) return false;
+    const directions = part.querySelectorAll('direction');
+    if (directions.length !== 4) return false;
+    const [segno, toCoda, jump, coda] = directions;
+    const ids = [];
+    for (const [i, name] of ['segno', 'tocoda', 'dalsegno', 'coda'].entries()) {
+        const direction = directions[i];
+        const type = direction.querySelector(':scope > direction-type');
+        const sound = direction.querySelector(':scope > sound');
+        const id = sound?.getAttribute(name);
+        if (!id?.trim() || sound.attributes.length !== 1 || sound.childElementCount ||
+            direction.childElementCount !== 2 || type?.childElementCount !== 1) return false;
+        ids.push(id);
+    }
+    if (ids[0] !== ids[2] || ids[1] !== ids[3] ||
+        !segno.querySelector('direction-type > segno') || !coda.querySelector('direction-type > coda') ||
+        toCoda.querySelector('direction-type > words')?.textContent.trim() !== 'To Coda' ||
+        jump.querySelector('direction-type > words')?.textContent.trim() !== 'D.S. al Coda') return false;
+    const [start, exit, back, tail] = Array.from(directions, d => bars.indexOf(d.parentElement));
+    if (start < 0 || start + 1 >= exit - 1 || exit >= back || tail !== back + 1 ||
+        segno.nextElementSibling || toCoda.previousElementSibling ||
+        jump.nextElementSibling || coda.previousElementSibling) return false;
+    bars[start + 1].querySelector('note').before(segno);
+    bars[exit - 1].querySelector('note:last-of-type').after(toCoda);
+    return true;
+}
+
+// The reader hook runs on OSMD's own copy, including after MXL unpack.
+// Only infer bar boundaries for a single staff in a simple, steady meter.
+function preserveMeasureBoundaries(xml) {
+    if (typeof xml !== 'string') return xml;
+    const blank = /<measure(?:\s[^>]*)?(?:\/>|>\s*<\/measure\s*>)/.test(xml);
+    const dalSegno = /\bdalsegno\s*=/.test(xml) && /\btocoda\s*=/.test(xml);
+    if (!blank && !dalSegno) return xml;
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const root = doc.documentElement;
+    if (root.nodeName !== 'score-partwise' || root.namespaceURI || doc.querySelector('parsererror')) return xml;
+    const parts = root.querySelectorAll(':scope > part');
+    if (parts.length !== 1) return xml;
+    const part = parts[0], bars = Array.from(part.querySelectorAll(':scope > measure'));
+    if (bars.length < 3 || part.querySelector('measure-style, backup, forward, grace, [implicit="yes"], [non-controlling="yes"]') ||
+        part.querySelectorAll('attributes > time').length !== 1 ||
+        part.querySelectorAll('attributes > divisions').length !== 1 ||
+        Array.from(part.querySelectorAll('staves, staff')).some(s => s.textContent.trim() !== '1')) return xml;
+    const time = bars[0].querySelector('attributes > time');
+    if (time?.children.length !== 2 || time.hasAttribute('number')) return xml;
+    const divisions = Number(bars[0].querySelector('attributes > divisions')?.textContent);
+    const beats = Number(time.querySelector('beats')?.textContent);
+    const unit = Number(time.querySelector('beat-type')?.textContent);
+    const duration = 4 * divisions * beats / unit;
+    if (![divisions, beats, unit, duration].every(n => Number.isSafeInteger(n) && n > 0) ||
+        !Number.isInteger(Math.log2(unit))) return xml;
+
+    function fullBar(bar) {
+        let length = 0, last = 0;
+        for (const note of bar.querySelectorAll(':scope > note')) {
+            const n = Number(note.querySelector('duration')?.textContent);
+            if (!Number.isSafeInteger(n) || n <= 0) return false;
+            if (note.querySelector('chord')) {
+                if (n > last) return false;
+            } else {
+                last = n;
+                length += n;
+            }
+        }
+        return length === duration;
+    }
+
+    if (dalSegno) {
+        return bars.every(fullBar) && alignDalSegnoDirections(part, bars)
+            ? new XMLSerializer().serializeToString(doc) : xml;
+    }
+
+    // OSMD 3 gives a wholly empty measure zero duration. A hidden full-bar
+    // rest preserves the silence without introducing a visible or graded note.
+    let changed = false;
+    for (let i = 1; i < bars.length - 1; i++) {
+        const bar = bars[i];
+        if (bar.childElementCount || bar.textContent.trim() ||
+            !fullBar(bars[i-1]) || !fullBar(bars[i+1])) continue;
+        const rest = doc.createElement('note');
+        rest.setAttribute('print-object', 'no');
+        rest.innerHTML = '<rest measure="yes"/><duration>' + duration + '</duration>';
+        bar.append(rest);
+        changed = true;
+    }
+    return changed ? new XMLSerializer().serializeToString(doc) : xml;
+}
+
 function createScoreRenderer(container) {
     const renderer = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
-        onXMLRead: preserveHiddenRestTiming,
+        onXMLRead: xml => preserveMeasureBoundaries(preserveHiddenRestTiming(xml)),
         followCursor: false, // The notation pane owns scrolling, including barline turns.
         autoResize: false,
         drawTitle: true,
@@ -445,6 +542,34 @@ function createScoreRenderer(container) {
     return renderer;
 }
 let osmd = createScoreRenderer('osmd-container');
+
+// OSMD 3 selects the correct start for each pass, but on pass one it
+// continues through the adjacent 2,3 ending before taking the only repeat.
+// Use the first ending's own closing instruction as the playback jump.
+const playbackEndingJumps = new WeakMap();
+function getPlaybackEndingJumps(sheet) {
+    if (playbackEndingJumps.has(sheet)) return playbackEndingJumps.get(sheet);
+    const jumps = [];
+    for (const repeat of sheet.Repetitions) {
+        const back = repeat.BackwardJumpInstructions;
+        if (repeat.FromWords || repeat.SkipRepetition || repeat.UserNumberOfRepetitions !== 3 ||
+            back.length !== 1 || back[0].Times !== 3 || repeat.EndingParts.length !== 2) continue;
+        const [first, last] = repeat.EndingParts;
+        const end = back[0].measureIndex;
+        if (first.endingIndices.join(',') !== '1' || last.endingIndices.join(',') !== '2,3' ||
+            repeat.StartIndex >= end - 1 || first.part.StartIndex !== end - 1 || first.part.EndIndex !== end - 1 ||
+            last.part.StartIndex !== end || last.part.EndIndex !== end) continue;
+        const measure = sheet.SourceMeasures[end - 1];
+        const instructions = measure.LastRepetitionInstructions;
+        if (instructions.length !== 1 || measure.endsWithLineRepetition()) continue;
+        const marker = instructions[0];
+        if (marker.parentRepetition === repeat && marker.type === opensheetmusicdisplay.RepetitionInstructionEnum.Ending) {
+            jumps.push({back, marker});
+        }
+    }
+    playbackEndingJumps.set(sheet, jumps);
+    return jumps;
+}
 
 // OSMD clears its previous sheet during load. Keep that renderer and its live
 // iterator untouched until the replacement has also engraved successfully.
@@ -1092,6 +1217,15 @@ function getScoreDisplayTitle(fileName = '', fallback = 'Untitled Score') {
     return base.replace(/\.(musicxml|xml|mxl)$/i, '').trim() || fallback;
 }
 
+// XML declarations identify byte order even when an exporter omits the BOM.
+// ASCII files can also *claim* UTF-16. Only trust the actual byte signature.
+function utf16XmlEncoding(bytes) {
+    if ((bytes[0] === 0xfe && bytes[1] === 0xff) ||
+        (bytes[0] === 0 && bytes[1] === 60 && bytes[2] === 0 && bytes[3] === 63)) return 'utf-16be';
+    if ((bytes[0] === 0xff && bytes[1] === 0xfe) ||
+        (bytes[0] === 60 && bytes[1] === 0 && bytes[2] === 63 && bytes[3] === 0)) return 'utf-16le';
+}
+
 function readScoreFile(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1105,8 +1239,10 @@ function readScoreFile(file) {
             });
         };
 
-        if ((file.name || '').match(/\.(mxl)$/i)) reader.readAsArrayBuffer(file);
-        else reader.readAsText(file);
+        if (/\.mxl$/i.test(file.name)) reader.readAsArrayBuffer(file);
+        else file.slice(0, 4).arrayBuffer().then(prefix => {
+            reader.readAsText(file, utf16XmlEncoding(new Uint8Array(prefix)));
+        }).catch(reject);
     });
 }
 
@@ -1232,7 +1368,7 @@ async function inflateZipEntryData(compressedBytes, compressionMethod) {
     return new Uint8Array(inflatedBuffer);
 }
 
-async function extractZipEntryText(arrayBuffer, entry) {
+async function extractZipEntryText(arrayBuffer, entry, sourceInfo) {
     const bytes = new Uint8Array(arrayBuffer);
     const localSignature = 0x04034b50;
     const localOffset = entry.localHeaderOffset;
@@ -1247,6 +1383,13 @@ async function extractZipEntryText(arrayBuffer, entry) {
     const dataEnd = dataStart + entry.compressedSize;
     const compressedBytes = bytes.slice(dataStart, dataEnd);
     const inflatedBytes = await inflateZipEntryData(compressedBytes, entry.compressionMethod);
+    // OSMD 3.0.0 decodes a UTF-16BE root as little-endian and rejects it before
+    // onXMLRead. Leave extraction and saved identities for other archives alone.
+    if (utf16XmlEncoding(inflatedBytes) === 'utf-16be') {
+        const xml = new TextDecoder('utf-16be', {fatal:true}).decode(inflatedBytes);
+        if (sourceInfo) sourceInfo.utf16be = true;
+        return xml;
+    }
     return new TextDecoder('utf-8').decode(inflatedBytes);
 }
 
@@ -1278,7 +1421,7 @@ function chooseMusicXmlEntry(entries, containerPath = '') {
     })[0];
 }
 
-async function extractMusicXmlFromMxl(rawData) {
+async function extractMusicXmlFromMxl(rawData, sourceInfo) {
     const arrayBuffer = await rawDataToArrayBuffer(rawData);
     if (!arrayBuffer) return null;
 
@@ -1301,7 +1444,8 @@ async function extractMusicXmlFromMxl(rawData) {
         throw new Error('Could not find the embedded MusicXML inside this MXL file.');
     }
 
-    return await extractZipEntryText(arrayBuffer, xmlEntry);
+    // An inferred fallback entry may differ from the root OSMD tried to open.
+    return await extractZipEntryText(arrayBuffer, xmlEntry, xmlEntry.fileName === containerPath ? sourceInfo : null);
 }
 
 async function getCanonicalMusicXmlForTranspose(rawData, { fileName = 'Untitled Score', fileType = 'xml' } = {}) {
@@ -1405,13 +1549,31 @@ function combineOpeningGrandStaffClefs(xml) {
     return changed ? new XMLSerializer().serializeToString(document) : xml;
 }
 
+// Explain renderer rejections without rewriting pitches, meter or beam groups.
+function scoreNotationError(error, xml) {
+    const reason = String(error);
+    if (reason.includes('BadKeySignature')) return 'The notation reader cannot display this key signature. Check the key changes in the source score.';
+    if (reason.includes('BadTimeSignature')) return 'The notation reader cannot display this time signature. Check the beats and beat type in the source score.';
+    if (reason.includes('Beams can only be applied to notes shorter than a quarter note')) {
+        return 'The notation reader cannot display beams on quarter notes or longer notes. Check the beaming and tremolo markings in the source score.';
+    }
+    if (reason === 'ArgumentOutOfRangeException' && xml?.includes('<octave-shift')) {
+        const score = new DOMParser().parseFromString(xml, 'application/xml');
+        for (const shift of score.querySelectorAll('direction-type > octave-shift[size]')) {
+            const size = Number(shift.getAttribute('size'));
+            if (size !== 8 && size !== 15) return 'The notation reader supports octave shifts of size 8 or 15. Check the octave markings in the source score.';
+        }
+    }
+}
+
 // Count preparation as well as rendering. Reads, conversion and library lookup can
 // all yield while the notation pane still looks empty.
 let activeScoreLoads = 0;
 
-async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
+async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType = 'xml', libraryScoreId = null, libraryCopyId = null, libraryPdf = null, title = null, originalRawData = undefined, originalFileName = undefined, originalFileType = undefined, skipTransposeReset = false, notifyOnError = true } = {}) {
     window.HandPreview?.cancel();
     activeScoreLoads++;
+    let sourceMusicXml;
     try {
         const replacement = AppState.currentScoreData != null ? prepareReplacement() : null;
         const renderer = replacement?.renderer || osmd;
@@ -1438,17 +1600,29 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
 
         const osmdLoadPayload = getOsmdLoadPayload(osmdSourceRawData, fileType, fileName);
         // Use the current source for expression timing, ornaments and ties, including after transposition.
-        let sourceMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
+        const sourceInfo = {};
+        sourceMusicXml = typeof osmdLoadPayload === 'string' ? osmdLoadPayload : null;
         if (!sourceMusicXml && String(fileType).toLowerCase() === 'mxl') {
-            try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData); }
+            try { sourceMusicXml = await extractMusicXmlFromMxl(osmdSourceRawData, sourceInfo); }
             catch (_) { /* Parsed OSMD metadata remains the fallback. */ }
         }
+        // Leave intentional flags in partially beamed scores intact. Set the
+        // rule before load so OSMD measures the first system with its beams.
+        const canAutoBeam = typeof sourceMusicXml === 'string' && !/<beam[\s>]/.test(sourceMusicXml);
+        renderer.EngravingRules.AutoBeamNotes = canAutoBeam && autoBeam.checked;
         try {
-            await renderer.load(osmdLoadPayload);
+            await renderer.load(osmdLoadPayload).catch(error => {
+                // Always try the original archive first. Recover only its declared
+                // UTF-16BE root, never converter output or a different ZIP entry.
+                if (sourceInfo.utf16be && sourceMusicXml?.trimStart().startsWith('<') &&
+                    error?.message?.includes('The file is not MusicXML')) return renderer.load(sourceMusicXml);
+                throw error;
+            });
         } catch (cause) {
             // OSMD can interpret a short malformed XML file as a URL and report an unrelated HTTP error.
             throw new Error('The score could not be read. Try a fresh MusicXML or MXL export.', { cause });
         }
+        if (canAutoBeam) scoresWithoutBeams.add(renderer.Sheet);
         // Apply the saved display scale even on a fresh replacement renderer.
         renderer.zoom = AppState.zoom;
         ScoreTies.bindSource(renderer.Sheet, sourceMusicXml);
@@ -1458,7 +1632,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         else renderScoreAndRefreshGeometry();
         HandAssignment.deactivate();
         initSongUI(sourceMusicXml);
-        await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData);
+        await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData, libraryCopyId);
         InstrumentVisibility.bind(osmd);
 
         osmd.cursor?.reset();
@@ -1481,6 +1655,7 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         AppState.currentScoreFileType = fileType || getScoreFileTypeFromName(fileName);
         AppState.currentScoreOriginalFileType = resolvedOriginalFileType;
         AppState.currentScoreLibraryId = libraryScoreId ?? null;
+        AppState.currentScoreCopyId = libraryCopyId;
         AppState.currentScoreTitle = title || getScoreDisplayTitle(fileName || '');
         setPlaybackReady(!!osmd.cursor?.Iterator && !osmd.cursor.Iterator.EndReached);
         window.CompanionPDF?.scoreReady();
@@ -1514,6 +1689,8 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
             });
         }
     } catch (err) {
+        const message = scoreNotationError(err?.cause || err, sourceMusicXml);
+        if (message) err = new Error(message, {cause:err});
         console.error('OSMD Load Error:', err);
         if (notifyOnError) alert(err?.message || 'Error loading score file.');
         throw err;
@@ -1571,6 +1748,7 @@ function isScorePdf(file) {
 
 function scoreFileTypeWarning(file) {
     const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+    if (extension==='.json') return 'Choose a Trainer JSON file through Scores → Open File.';
     if (document.getElementById('file-input').accept.split(',').includes(extension) || isScorePdf(file)) return '';
     if (/^(audio|video)\//.test(file.type)) return 'Audio and video cannot be opened as scores. Choose a digital score file.';
     return 'Unsupported file type. Choose a digital score such as MusicXML or MXL.';
@@ -1579,6 +1757,16 @@ function scoreFileTypeWarning(file) {
 function openScoreSelection(files, dropTarget = null) {
     const list = Array.from(files);
     if (!list.length) return;
+    const trainerJson = file => /\.json$/i.test(file.name) || (!file.name.includes('.') && file.type==='application/json');
+    if (list.some(trainerJson)) {
+        if (!list.every(trainerJson)) return showScoreFileHint('Choose Trainer JSON files separately from music, PDFs and images.');
+        if (activeScoreLoads) return showScoreFileHint('A score is opening. Please wait.');
+        if (dropTarget && AppState.currentScoreData!=null) return showScoreFileHint('Use Scores → Open File to replace the current score.');
+        if (dropTarget && !document.getElementById('music-area').contains(dropTarget))
+            return showScoreFileHint('Drop the score in the empty notation pane.');
+        showScoreFileHint('');
+        return window.ScoresUI.importScoreLibraryBackupFile(list,true);
+    }
     if (list.every(file => window.CompanionPDF?.isScoreImage(file))) {
         if (dropTarget && !document.getElementById('score-stage').contains(dropTarget)) {
             return showScoreFileHint('Drop images on the score.');
@@ -1896,6 +2084,14 @@ function getSingleHandPracticeBeatsUntilNextEvent(windowInfo) {
     });
 }
 
+function reserveEarlyAttack(reservation) {
+    const { midi, staffId } = reservation;
+    AppState.earlyGraceReservations.set(midi, reservation);
+    AppState.heldCorrectNotes.set(midi, staffId);
+    AppState.preExpectedHeldNotes.add(midi);
+    return reservation;
+}
+
 function tryReserveSingleHandEarlyGrace(midi) {
     if (!AppState.isPlaying) return null;
     if (AppState.mode !== 'follow' && AppState.mode !== 'realtime') return null;
@@ -1916,7 +2112,7 @@ function tryReserveSingleHandEarlyGrace(midi) {
     const allowTapCarry = AppState.mode === 'follow'
         ? true
         : (Number.isFinite(beatsUntilTarget) && beatsUntilTarget <= 1.05);
-    const reservation = {
+    return reserveEarlyAttack({
         midi,
         staffId: matched.staffId,
         handRole: matched.handRole,
@@ -1924,14 +2120,36 @@ function tryReserveSingleHandEarlyGrace(midi) {
         timestamp: nextEvent.timestamp,
         allowTapCarry,
         beatsUntilTarget: Number.isFinite(beatsUntilTarget) ? beatsUntilTarget : null
-    };
-
-    AppState.earlyGraceReservations.set(midi, reservation);
-    AppState.heldCorrectNotes.set(midi, matched.staffId);
-    AppState.preExpectedHeldNotes.add(midi);
-    return reservation;
+    });
 }
 
+function tryReserveRealtimeEarlyAttack(midi, eventTime) {
+    const ctx = AppState.currentExpectedContext;
+    if (AppState.mode !== 'realtime' || !ctx || ctx.loopBoundary || !Number.isFinite(ctx.inputEnd)) return null;
+
+    // Use the scheduled interval, including tempo scaling and repeat jumps.
+    // Keep short taps only near its end, even when the preceding note is long.
+    const now = performance.now();
+    const attack = Number.isFinite(eventTime) && eventTime > 0 ? eventTime : now;
+    if (attack > now || now - attack > MAX_QUEUED_MIDI_AGE_MS) return null;
+    const lead = ctx.inputEnd - attack;
+    const allowance = Math.min(50, 0.4 * (ctx.inputEnd - ctx.inputStart));
+    if (!(lead >= 0 && lead <= allowance && allowance > 0)) return null;
+
+    // playbackLoop has already stepped to the next performed column. Only
+    // a new press can reserve it, never a key held through a repeated pitch.
+    const next = osmd.cursor.Iterator;
+    if (next.EndReached) return null;
+    const matched = collectRenderablePreviewNotesFromEntries(next.CurrentVoiceEntries, 1)
+        .find(note => note.midi === midi);
+    if (!matched) return null;
+
+    return reserveEarlyAttack({
+        midi, staffId: matched.staffId, handRole: matched.handRole,
+        measureIndex: next.CurrentMeasureIndex, timestamp: next.currentTimeStamp.RealValue,
+        allowTapCarry: true
+    });
+}
 
 function tryReserveRealtimeUpcomingHeldNote(midi) {
     if (!AppState.isPlaying || AppState.mode !== 'realtime') return null;
@@ -1972,20 +2190,15 @@ function tryReserveRealtimeUpcomingHeldNote(midi) {
         const matched = event.notes.find(note => note.midi === midi && AppState.practice[note.handRole || getAssignedHandRoleForStaff(note.staffId)]);
         if (!matched) continue;
 
-        const reservation = {
+        return reserveEarlyAttack({
             midi,
             staffId: matched.staffId,
-        handRole: matched.handRole,
+            handRole: matched.handRole,
             measureIndex: event.measureIndex,
             timestamp: event.timestamp,
             allowTapCarry: false,
             beatsUntilTarget
-        };
-
-        AppState.earlyGraceReservations.set(midi, reservation);
-        AppState.heldCorrectNotes.set(midi, matched.staffId);
-        AppState.preExpectedHeldNotes.add(midi);
-        return reservation;
+        });
     }
 
     return null;
@@ -2872,7 +3085,9 @@ function sendMidiOutNoteOff(midi, output = getSelectedMidiOutOutput(), status = 
 }
 
 function schedulePlaybackForDestinations(midi, durationMs, velocity = 100, options = {}) {
-    if (!Number.isFinite(midi) || midi < 0) return;
+    // The sampler and MIDI port both need a discrete note. Accompaniment
+    // may still use valid pitches beyond the player's keyboard.
+    if (!Number.isInteger(midi) || midi < 0 || midi > 127) return;
     if (durationMs <= 0) return;
 
     if (options.toLocalAudio) {
@@ -2958,15 +3173,16 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
                 return;
             }
             const sustainMatch = !expectedMatch ? findSatisfiedOrSustainedMatchForMidi(midi, gatedMidiTime) : null;
-            const repeatCarryReservation = (!expectedMatch && sustainMatch?.source === 'already-hit')
-                ? tryReserveSingleHandEarlyGrace(midi)
-                : null;
-            const realtimeUpcomingReservation = (!expectedMatch && !sustainMatch && !repeatCarryReservation)
-                ? tryReserveRealtimeUpcomingHeldNote(midi)
-                : null;
-            const earlyGraceReservation = (!expectedMatch && !sustainMatch && !realtimeUpcomingReservation)
-                ? tryReserveSingleHandEarlyGrace(midi)
-                : (realtimeUpcomingReservation || repeatCarryReservation);
+            let earlyGraceReservation = null;
+            if (!expectedMatch) {
+                earlyGraceReservation = tryReserveRealtimeEarlyAttack(midi, eventTime);
+                if (!earlyGraceReservation && !sustainMatch) {
+                    earlyGraceReservation = tryReserveRealtimeUpcomingHeldNote(midi);
+                }
+                if (!earlyGraceReservation && (!sustainMatch || sustainMatch.source === 'already-hit')) {
+                    earlyGraceReservation = tryReserveSingleHandEarlyGrace(midi);
+                }
+            }
             const isCorrect = !!expectedMatch;
             const isAcceptedRepeat = !expectedMatch && !!sustainMatch;
             const isEarlyGraceReserved = !!earlyGraceReservation;
@@ -3119,8 +3335,7 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
             if (loopRestart) {
                 loopRestart.callback();
             } else {
-                osmd.cursor.update();
-                handleAutoScroll();
+                updatePlaybackPosition();
                 playbackLoop();
             }
         };
@@ -3159,6 +3374,16 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
         const due = !loopRestart && gatedMidiTime != null ? gatedMidiTime + delayMs : null;
         scheduleGatedAdvance(advance, delayMs, due);
     }
+}
+
+function updatePlaybackPosition() {
+    const it = osmd.cursor.Iterator;
+    // At an early Fine, OSMD 3 walks back and forward to draw the end
+    // barline. That can clear EndReached and restart in a skipped ending.
+    // Leave the cursor on the last played entry in that case.
+    if (it?.EndReached && it.CurrentMeasureIndex < osmd.Sheet.SourceMeasures.length) return;
+    osmd.cursor.update();
+    handleAutoScroll();
 }
 
 function scheduleGatedAdvance(advance, delayMs, dueMs) {
@@ -3387,7 +3612,7 @@ function seekCompanionVisit(step) {
     syncStepTempo();
     osmd.cursor.update();
     clearVisuals();
-    handleAutoScroll(true);
+    handleAutoScroll(true, true, 'pdf');
 }
 
 
@@ -3525,7 +3750,7 @@ function doCountInAndStart(callback) {
 }
 
 document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
-    if (!osmd.GraphicSheet || AppState.isPlaying || window.HandPreview?.active) return;
+    if (!osmd.GraphicSheet || (AppState.isPlaying && !window.CompanionPDF?.splitReading) || window.HandPreview?.active) return;
     if (isAnyToolbarPanelOpen()) return;
 
     const svgPoint = GeometryEngine.clientPointToSvg(e.clientX, e.clientY);
@@ -3549,6 +3774,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
             return;
         }
 
+        if (AppState.isPlaying) pausePlaybackFromToolbar();
         Tone.Transport.stop();
         AppState.resumePending = false;
 
@@ -3560,7 +3786,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
         window.SpeedTrainer.seek();
         syncStepTempo();
         osmd.cursor.update();
-        handleAutoScroll(true);
+        handleAutoScroll(true, true, 'notation');
         clearVisuals();
     }
 });
@@ -3942,6 +4168,8 @@ function resetPlaybackToLoopStart(fromToolbar) {
 
 const notationLayout = document.getElementById('notation-layout');
 const noteSpacing = document.getElementById('note-spacing');
+const autoBeam = document.getElementById('check-auto-beam');
+const scoresWithoutBeams = new WeakSet();
 const standardVoiceSpacing = osmd.EngravingRules.VoiceSpacingMultiplierVexflow;
 // The SVG backend sizes the final strip to its contents. Its default layout
 // ceiling of 32,767 px can wrap longer scores onto a second system.
@@ -3957,12 +4185,54 @@ function setNotationLayout(value) {
     document.getElementById('music-area').classList.toggle('measure-scroll', singleLine);
 }
 
-function renderAuthoredSystems(width) {
+// OSMD admits the first bar on a line even if its clefs and signatures
+// alone exceed the available width. Keep the formatter's measured spacing
+// for a lone bar, allowing it to give up the optional per-measure padding.
+function fitAutoSystems(builder, width) {
+    const expanded = [];
+    const stretch = builder.stretchMusicSystem;
+    builder.stretchMusicSystem = function (last) {
+        const row = this.currentSystemParams;
+        if (row.systemMeasures.length !== 1) return stretch.call(this, last);
+        const system = row.currentSystem;
+        const staff = system.StaffLines[0].PositionAndShape;
+        const padding = this.rules.VoiceSpacingAddendVexflow;
+        const voices = Math.max(padding, row.currentSystemVarWidth - padding);
+        // Compact already reduces the measured voice width. Keep at least
+        // 90% of Standard here so flags and accidentals clear the last barline.
+        const minimum = row.currentSystemFixWidth + voices *
+            Math.max(1, .9 * standardVoiceSpacing / this.rules.VoiceSpacingMultiplierVexflow);
+        if (minimum <= staff.Size.width) return stretch.call(this, last);
+
+        // OSMD uses the first staff to scale all voices. Its last-line path
+        // finishes every staff at the new barline before VexFlow draws it.
+        staff.BorderRight = minimum;
+        stretch.call(this, true);
+        expanded.push(system);
+    };
+    const position = builder.calculateMusicSystemsRelativePositions;
+    builder.calculateMusicSystemsRelativePositions = function () {
+        position.call(this);
+        const unit = osmd.zoom * GeometryEngine.unitsToPx;
+        let pixels = width;
+        for (const system of expanded) {
+            const staff = system.StaffLines[0].PositionAndShape;
+            const end = staff.RelativePosition.x + staff.BorderRight;
+            // Use the side margins first, retaining room for the brace and
+            // closing barline. Only the SVG grows, so other rows still wrap.
+            const left = Math.max(2, (width / unit - end) / 2);
+            system.PositionAndShape.RelativePosition.x = left;
+            pixels = Math.max(pixels, Math.ceil((left + end + 1) * unit));
+        }
+        if (pixels > width) osmd.layoutContainerWidth = pixels;
+    };
+}
+
+function renderWrappedScore(width) {
     const rules = osmd.EngravingRules;
-    AppState.authoredSystemsActive = osmd.Sheet.SourceMeasures.some((bar, i) =>
+    AppState.authoredSystemsActive = rules.NewSystemAtXMLNewSystemAttribute && osmd.Sheet.SourceMeasures.some((bar, i) =>
         i > 0 && (bar.printNewSystemXml || bar.printNewPageXml));
     document.getElementById('music-area').classList.toggle('measure-scroll', AppState.authoredSystemsActive);
-    if (!AppState.authoredSystemsActive) return osmd.render();
 
     // OSMD creates a new builder inside each synchronous render. Configure only
     // this sheet's builder, before it formats notes and computes absolute positions.
@@ -3973,6 +4243,7 @@ function renderAuthoredSystems(width) {
     prototype.initialize = function (...args) {
         initialize.apply(this, args);
         if (this.rules !== rules) return;
+        if (!AppState.authoredSystemsActive) return fitAutoSystems(this, width);
         this.getFullPageSystemWidth = () => rules.SheetMaximumWidth / (osmd.zoom * GeometryEngine.unitsToPx);
         const stretch = this.stretchMusicSystem;
         this.stretchMusicSystem = function () {
@@ -4004,6 +4275,10 @@ function renderAuthoredSystems(width) {
     };
     try {
         osmd.render();
+        // Keep Auto-fit divider reflow and cursor following independent of
+        // the barline-based scrolling used by Book mode and Single line.
+        document.getElementById('osmdCanvasPage1')?.classList.toggle('wide-measure',
+            !AppState.authoredSystemsActive && osmd.layoutContainerWidth > width);
     } finally {
         container.style.width = originalWidth;
         prototype.initialize = initialize;
@@ -4013,6 +4288,19 @@ function setNoteSpacing(value) {
     noteSpacing.value = value === 'compact' || value === 'spacious' ? value : 'standard';
     const scale = { compact: 0.8, standard: 1, spacious: 1.4 }[noteSpacing.value];
     osmd.EngravingRules.VoiceSpacingMultiplierVexflow = standardVoiceSpacing * scale;
+}
+function syncAutoBeam() {
+    const enabled = autoBeam.checked && scoresWithoutBeams.has(osmd.Sheet);
+    if (enabled === osmd.EngravingRules.AutoBeamNotes) return false;
+    osmd.EngravingRules.AutoBeamNotes = enabled;
+    // OSMD 3 retains generated beams and widths across redraws. Refresh its
+    // graphic once per toggle, keeping the live score and practice step.
+    const iterator = osmd.cursor.Iterator;
+    const showCursor = !osmd.cursor.Hidden;
+    osmd.updateGraphic();
+    osmd.cursor.iterator = iterator;
+    if (osmd.Sheet.Instruments.length > 1) InstrumentVisibility.preparePedals(osmd);
+    return showCursor;
 }
 function reflowNotation() {
     if (osmd.IsReadyToRender()) {
@@ -4025,6 +4313,10 @@ notationLayout.addEventListener('change', () => {
     setNotationLayout(notationLayout.value);
     appLocalStorage.setItem(NOTATION_LAYOUT_STORAGE_KEY, notationLayout.value);
     reflowNotation();
+});
+autoBeam.addEventListener('change', () => {
+    setStoredBool(AUTO_BEAM_STORAGE_KEY, autoBeam.checked);
+    if (scoresWithoutBeams.has(osmd.Sheet)) reflowNotation();
 });
 noteSpacing.addEventListener('change', () => {
     setNoteSpacing(noteSpacing.value);
@@ -4043,7 +4335,8 @@ window.addEventListener('resize', () => {
                 if (osmd.EngravingRules.RenderSingleHorizontalStaffline) {
                     resizePracticeNotation(undefined, {widthOnly:true});
                     scrollNotationToCursor(undefined, true);
-                } else if (AppState.authoredSystemsActive || AppState.releasedIncorrectFeedback.length) reflowNotation();
+                } else if (AppState.authoredSystemsActive || AppState.currentExpectedContext ||
+                    AppState.releasedIncorrectFeedback.length) reflowNotation();
                 else renderScoreAndRefreshGeometry();
             }
         }
@@ -4053,14 +4346,13 @@ window.addEventListener('resize', () => {
 
 const zoomSlider = document.getElementById('slider-zoom');
 const zoomInput = document.getElementById('val-zoom');
-if (zoomSlider) { zoomSlider.min = '50'; zoomSlider.max = '150'; }
-if (zoomInput) { zoomInput.min = '50'; zoomInput.max = '150'; }
+const zoomRange = INTEGER_PREFERENCE_RANGES[TRAINER_ZOOM_STORAGE_KEY];
+if (zoomSlider) [zoomSlider.min, zoomSlider.max] = zoomRange;
+if (zoomInput) [zoomInput.min, zoomInput.max] = zoomRange;
 function normalizeZoomValue(val) {
-    let normalized = parseInt(val, 10);
+    const normalized = parseInt(val, 10);
     if (isNaN(normalized)) return null;
-    if (normalized < 50) normalized = 50;
-    if (normalized > 150) normalized = 150;
-    return normalized;
+    return clampToRange(normalized, zoomRange);
 }
 function syncZoomControls(val) {
     const normalized = normalizeZoomValue(val);
@@ -4080,7 +4372,8 @@ function applyZoom(val, { save = true } = {}) {
     if (osmd.IsReadyToRender()) {
         osmd.zoom = AppState.zoom;
         clearFeedbackVisualStatePreserveScoring();
-        if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive || AppState.releasedIncorrectFeedback.length) reflowNotation();
+        if (osmd.EngravingRules.RenderSingleHorizontalStaffline || AppState.authoredSystemsActive ||
+            AppState.currentExpectedContext || AppState.releasedIncorrectFeedback.length) reflowNotation();
         else renderScoreAndRefreshGeometry();
     }
 }
@@ -4180,7 +4473,7 @@ const metroVolSlider = document.getElementById('slider-metro-vol');
 const metroVolInput = document.getElementById('val-metro-vol');
 
 function updatePianoVolume(value, { save = true } = {}) {
-    const val = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+    const val = clampToRange(parseInt(value, 10) || 0, INTEGER_PREFERENCE_RANGES[TRAINER_PIANO_VOL_STORAGE_KEY]);
     if (pianoVolSlider) pianoVolSlider.value = val;
     if (pianoVolInput) pianoVolInput.value = val;
     if (save) {
@@ -4194,7 +4487,7 @@ const midiOutVolSlider = document.getElementById('slider-midiout-vol');
 const midiOutVolInput = document.getElementById('val-midiout-vol');
 
 function updateMidiOutVolume(value, { save = true } = {}) {
-    const val = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+    const val = clampToRange(parseInt(value, 10) || 0, INTEGER_PREFERENCE_RANGES[TRAINER_MIDIOUT_VOL_STORAGE_KEY]);
     AppState.midiOutVolume = val;
     if (midiOutVolSlider) midiOutVolSlider.value = val;
     if (midiOutVolInput) midiOutVolInput.value = val;
@@ -4214,7 +4507,7 @@ function syncMidiInBoostUi() {
 }
 
 function updateMidiInBoost(value, { save = true } = {}) {
-    const val = Math.max(50, Math.min(200, parseInt(value, 10) || 100));
+    const val = clampToRange(parseInt(value, 10) || 100, INTEGER_PREFERENCE_RANGES[TRAINER_MIDIIN_BOOST_STORAGE_KEY]);
     AppState.midiInBoost = val;
     if (midiInBoostSlider) midiInBoostSlider.value = val;
     if (midiInBoostInput) midiInBoostInput.value = val;
@@ -4225,7 +4518,7 @@ function updateMidiInBoost(value, { save = true } = {}) {
 }
 
 function updateMetroVolume(value, { save = true } = {}) {
-    const val = Math.max(0, Math.min(100, parseInt(value, 10) || 0));
+    const val = clampToRange(parseInt(value, 10) || 0, INTEGER_PREFERENCE_RANGES[METRONOME_VOL_STORAGE_KEY]);
     if (metroVolSlider) metroVolSlider.value = val;
     if (metroVolInput) metroVolInput.value = val;
     if (save) {
@@ -4539,6 +4832,14 @@ function restoreScoreLoop() {
     syncLooperDependentUi();
 }
 
+// Save a copy keeps the live performance and loop range. Only future
+// preference writes switch to the new edition.
+function bindPracticeCopy(copyId) {
+    AppState.currentScoreCopyId = copyId;
+    HandAssignment.bindCopy(copyId);
+    scoreLoopStorageKey = scoreLoopKey(HandAssignment.scoreIdentity());
+}
+
 function rememberScoreLoop() {
     if (!previousReviewLoop && scoreLoopStorageKey && hasPlayableScore && !activeScoreLoads) {
         appLocalStorage.setItem(scoreLoopStorageKey, JSON.stringify(AppState.looper));
@@ -4796,8 +5097,7 @@ function playbackLoop(startScoreClock = false) {
         // leave the transport playing with no target or continuation.
         globalThis.PracticeHistory?.finish();
         pausePlaybackFromToolbar();
-        osmd.cursor.update();
-        handleAutoScroll();
+        updatePlaybackPosition();
         return;
     }
     
@@ -4805,7 +5105,7 @@ function playbackLoop(startScoreClock = false) {
     const entries = osmd.cursor.Iterator.CurrentVoiceEntries;
     if (!entries || entries.length === 0) {
         osmd.cursor.Iterator.moveToNext();
-        osmd.cursor.update();
+        if (!osmd.cursor.Iterator.EndReached) osmd.cursor.update();
         schedulePlaybackFrame(() => playbackLoop(startScoreClock));
         return;
     }
@@ -4906,6 +5206,11 @@ function playbackLoop(startScoreClock = false) {
     const isEndReached = osmd.cursor.Iterator.EndReached;
     
     if (isEndReached) {
+        if (nextMeasureIdx < osmd.Sheet.SourceMeasures.length) {
+            fineStops.set(osmd.cursor.Iterator, {
+                measureIndex: currentMeasureIdx, enrolledTime: AppState.currentExpectedContext.enrolledTime
+            });
+        }
         // The final event runs to the written bar end, including any remaining
         // sustain in another voice. Use the note only if bar timing is absent.
         const barEnd = currentMeasure?.AbsoluteTimestamp?.RealValue + currentMeasure?.Duration?.RealValue;
@@ -4962,8 +5267,7 @@ function playbackLoop(startScoreClock = false) {
             
             processMissedNotes();
             if (!document.getElementById('check-looper').checked) {
-                osmd.cursor.update();
-                handleAutoScroll();
+                updatePlaybackPosition();
                 AppState.anchorTime = Tone.now();
                 playbackLoop();
                 return;
@@ -5062,8 +5366,7 @@ function playbackLoop(startScoreClock = false) {
             schedulePlaybackTimeout(() => {
                 if (AppState.isPlaying && (AppState.mode === 'wait' || AppState.mode === 'follow')) {
                     processMissedNotes();
-                    osmd.cursor.update(); 
-                    handleAutoScroll();
+                    updatePlaybackPosition();
                     playbackLoop();
                 }
             }, advanceDelayMs); 
@@ -5073,13 +5376,16 @@ function playbackLoop(startScoreClock = false) {
         schedulePlaybackTimeout(() => {
             if (AppState.isPlaying) {
                 processMissedNotes();
-                osmd.cursor.update(); 
-                handleAutoScroll();
+                updatePlaybackPosition();
                 playbackLoop();
             }
         }, timeToWaitMs);
     }
 }
+
+// An early Fine leaves OSMD's iterator in an unplayed bar. Keep the actual
+// last visit available for redraws after clearing the practice context.
+const fineStops = new WeakMap();
 
 function getLoopMeasure(bound) {
     // Both typed values and slider positions can be drafts during playback.

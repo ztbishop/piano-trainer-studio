@@ -53,6 +53,7 @@ function fixture(mode, { hits = [false, false], endReached = false, countIn = fa
         document: { getElementById: id => ({ checked: id === 'check-looper' && loop, value: '1' }) },
         window: { PTTiming: { getTraversalBeatsToWait: () => 1 } },
         HandAssignment: { roleForNote: () => 'right', playAccompaniment: () => false },
+        hasHiddenNotehead: () => false,
         buildExpectedNotesFromEntries() { builds++; state.expectedNotes = expected; },
         makeLedPreviewEntrySignature: () => 'fixture', getMeasureTimingInfo() {},
         renderFeedbackOverlay() {}, renderVirtualKeyboard() {}, handleAutoScroll() {}, clearVisuals() {},

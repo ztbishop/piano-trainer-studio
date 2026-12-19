@@ -10,8 +10,9 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 - Repository: https://github.com/ztbishop/piano-trainer-studio
 - Public site: https://www.pianotrainerstudio.com/
 - GitHub Pages address: https://ztbishop.github.io/piano-trainer-studio/
-- The website deploys from `codex/production`. Development continues on `main`. See [website and release controls](DEVELOPMENT.md#version-and-release-policy) before publishing.
+- Work on `dev` and push validated work there automatically. GitHub opens on `main` so visitors get the stable ZIP. The same branch serves the website. Each promotion requires explicit owner approval and a pull request. See [AGENTS.md](../AGENTS.md#git-and-completion-handoff) and [website and release controls](DEVELOPMENT.md#version-and-release-policy).
 - `main` uses [OSMD 3.0.0](OSMD3_RESULTS.md#decisions-and-next-checks) for v1.63. OSMD supplies the engraving and iterator steps. The trainer checks [tempo along the played route](PRACTICE_ENGINE.md#repeats-meter-ties-and-metronome), controls its clock and step cursor, and keeps the Wait metronome at the player's setting.
+- Use the [OSMD qualification tool](DEVELOPMENT.md#qualifying-osmd-updates) to stage and test an exact official build before installing it in the checkout.
 - [Indexed feedback](RENDERING_AND_TRANSPOSE.md#coordinate-and-identity-conventions) places markers on individual SVG heads. The existing matching positions still govern grading and provide the fallback. The [hidden rest correction](RENDERING_AND_TRANSPOSE.md#hidden-rests-in-extended-measures) operates on OSMD's XML copy, preserving original MXL data and vendor files. [Check for a native fix before upgrading OSMD](DEVELOPMENT.md#oversized-rest-investigation).
 - The user develops in VS Code and uses Live Server for browser/WebMIDI testing.
 - The user authorized the assistant to commit and push completed updates on October 30, 2026. Review scope and validation first, report the resulting commit/push and outstanding checks, and follow the canonical policy in `../AGENTS.md`. Tags, merges and releases still need explicit authorization.
@@ -19,9 +20,11 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Implemented capabilities
 
+- [Lesson Bridge](SCORES_AND_STORAGE.md#lesson-bridge) opens a digital score and optional PDF automatically in the Piano Trainer tab when you click Send. Compatible senders can include [measure boxes and precise positions](LESSON_BRIDGE.md). Playback stays stopped and saving remains explicit. The separate extension remembers the destination.
+
 - **Scores → PDF → Add note positions…** becomes **Edit note positions…** after saving. All supported playable formats can try **Find notes automatically** in mapped measures. Review the draft before saving or choose **Place manually…**. **Beat markers & feedback** controls the visible performance history above the music. The precise cursor has its own switch. [Placement guide](COMPANION_PDF.md#place-notes-without-audiveris)
 
-- Open File and the empty notation pane accept one digital score, a PDF or a set of [image pages](COMPANION_PDF.md#photos-and-scans). Opening a PDF offers local Audiveris conversion when available and explains how to attach it to a matching score. [Score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity)
+- Open File and the empty notation pane accept Trainer JSON files, one digital score, a PDF or a set of [image pages](COMPANION_PDF.md#photos-and-scans). Opening a PDF offers local Audiveris conversion when available and explains how to attach it to a matching score. [Score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity)
 
 - Practice with notation, a mapped companion PDF, or both side by side. The panes have independent zoom and scroll positions and share the piano grading session. Library entries can retain the PDF and markings across reopening and backup restore. [Practice with a companion PDF](COMPANION_PDF.md)
 

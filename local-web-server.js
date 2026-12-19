@@ -4,7 +4,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const url = require("url");
+const { URL } = require("node:url");
 const os = require("os");
 
 const HOST = process.env.PIANO_TRAINER_APP_HOST || "127.0.0.1";
@@ -36,6 +36,7 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".pdf": "application/pdf",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".xml": "application/xml; charset=utf-8",
@@ -193,8 +194,15 @@ function isWithinSite(root, filePath) {
 function safeResolve(requestPath) {
   let pathname;
   try {
-    const parsed = url.parse(requestPath);
-    pathname = decodeURIComponent(parsed.pathname || "/");
+    const authority = /^https?:\/\/[^/?#\\]*/i.exec(requestPath);
+    if (authority) {
+      // Validate absolute-form HTTP requests while keeping the original path.
+      new URL(authority[0]);
+      requestPath = requestPath.slice(authority[0].length);
+    }
+    // An opaque URL path keeps dot segments for the filesystem containment check below.
+    const parsed = new URL(`request:_${requestPath}`);
+    pathname = decodeURIComponent(parsed.pathname.slice(1) || "/");
   } catch {
     return { type: "bad-request" };
   }
@@ -270,7 +278,28 @@ server.on('error', (error) => {
 
 // Only the desktop and Wi-Fi shortcuts request a browser. An occupied port
 // must never send the user to a different server that happens to be there.
-function openBrowser(localhostUrl) {
+function minimizeLauncherTerminal() {
+  const tty = process.env.PIANO_TRAINER_LAUNCHER_TTY;
+  if (process.platform !== "darwin" || process.env.TERM_PROGRAM !== "Apple_Terminal" || !tty?.startsWith("/dev/")) return;
+
+  // Only minimize the launcher's own window, and leave shared tabbed windows alone.
+  const script = `on run arguments
+    tell application id "com.apple.Terminal"
+      repeat with launcherWindow in windows
+        if (count tabs of launcherWindow) is 1 then
+          if (tty of tab 1 of launcherWindow) is (item 1 of arguments) then
+            set miniaturized of launcherWindow to true
+            return
+          end if
+        end if
+      end repeat
+    end tell
+  end run`;
+  const { spawn } = require("node:child_process");
+  spawn("/usr/bin/osascript", ["-e", script, tty], { stdio: "ignore" }).once("error", () => {});
+}
+
+function openBrowser(localhostUrl, onOpened) {
   const { spawn } = require("node:child_process");
   const windows = process.platform === "win32";
   const command = windows ? "powershell.exe" : "open";
@@ -280,7 +309,10 @@ function openBrowser(localhostUrl) {
   const child = spawn(command, args, { stdio: "ignore", windowsHide: true });
   const manual = () => console.log(`Open this address in your browser: ${localhostUrl}`);
   child.once("error", manual);
-  child.once("exit", code => { if (code !== 0) manual(); });
+  child.once("exit", code => {
+    if (code === 0) onOpened?.();
+    else manual();
+  });
 }
 
 function onListening() {
@@ -302,7 +334,15 @@ function onListening() {
     }
     console.log(`Connection info page: ${startUrl}`);
   }
-  if (process.argv.includes("--open")) openBrowser(startUrl);
+  if (process.argv.includes("--open")) {
+    if (process.stdin.isTTY) {
+      console.log("Press Enter to reopen this address. Press Ctrl+C to stop the server.");
+      const input = require("node:readline").createInterface({ input: process.stdin, output: process.stdout });
+      input.on("line", line => { if (line === "") openBrowser(startUrl); });
+      server.once("close", () => input.close());
+    }
+    openBrowser(startUrl, minimizeLauncherTerminal);
+  }
 }
 
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {

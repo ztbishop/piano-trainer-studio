@@ -24,7 +24,9 @@ function fixture(options = {}) {
     let extracts = 0;
     const osmd = {
         Sheet: { id: 0 },
+        EngravingRules: {},
         async load(payload) {
+            this.autoBeamAtLoad = this.EngravingRules.AutoBeamNotes;
             events.push('load-start'); payloads.push(payload);
             await Promise.resolve();
             this.Sheet = { id: payloads.length }; events.push('load-end');
@@ -37,6 +39,7 @@ function fixture(options = {}) {
     };
     const context = vm.createContext({
         window, osmd, AppState: state, ArrayBuffer, Uint8Array, Blob, File: TestFile,
+        autoBeam: { checked: true }, scoresWithoutBeams: new WeakSet(),
         console: { error() {} }, alert(message) { alerts.push(message); },
         setPlaybackReady() {},
         preparePianoSounds() {},
@@ -121,6 +124,7 @@ function checkOrder(test) {
     gate.resolve(); await loading;
     check(mxl.events.indexOf('extract-end') < mxl.events.indexOf('load-start'), 'Direct extraction resolves before load/render sequence');
     check(mxl.bindings[0].xml === original, 'MXL binding uses direct extracted XML, not converter-normalized canonical data');
+    check(mxl.osmd.autoBeamAtLoad === true, 'Unbeamed MXL enables grouping before OSMD loads the archive');
     check(mxl.payloads[0] instanceof TestFile && mxl.payloads[0].name === 'original.mxl', 'MXL still renders through the original binary File payload path');
     check(Buffer.from(await mxl.payloads[0].arrayBuffer()).equals(Buffer.from(bytes)), 'Rendered MXL payload has byte-for-byte original content');
     check(mxl.state.currentScoreData === bytes, 'MXL current source retains original caller identity');
@@ -128,8 +132,13 @@ function checkOrder(test) {
     check(Buffer.from(mxl.assignments[0].raw).equals(Buffer.from(bytes)), 'Hand assignment retains original MXL bytes');
     checkOrder(mxl);
 
+    const written = fixture({ extracted: '<score-partwise><note><beam number="1">begin</beam></note></score-partwise>' });
+    await written.load(bytes, { fileName: 'written.mxl', fileType: 'mxl' });
+    check(written.osmd.autoBeamAtLoad === false, 'Written beams in the archive override unbeamed canonical metadata');
+
     const failed = fixture({ extractionFailure: true, canonical: '<score-partwise converter="normalized"/>' });
     await failed.load(bytes, { fileName: 'fallback.mxl', fileType: 'mxl' });
+    check(failed.osmd.autoBeamAtLoad === false, 'Unknown MXL beam information leaves grouping disabled');
     check(failed.bindings[0].xml === null, 'Direct extraction failure binds null for parsed-OSMD fallback');
     check(failed.payloads[0] instanceof TestFile, 'Metadata failure still loads original MXL');
     check(Buffer.from(await failed.payloads[0].arrayBuffer()).equals(Buffer.from(bytes)), 'Metadata failure cannot substitute converter-normalized XML into renderer');

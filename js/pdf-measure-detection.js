@@ -57,6 +57,38 @@ function verticals(pixels, width, staff) {
   return columns.map(c=>Math.round((c.start+c.end)/2));
 }
 
+// Dense fretting can break the TAB strings into short runs. Recheck the
+// margins of an unpaired staff, where the clef and last notes leave room.
+// Require both independent line patterns and matching outer barlines.
+function recoverTabPair(pixels,width,height,staff,nextTop) {
+  const {left,right,gap}=staff;
+  if (right-left<gap*14) return null;
+  const span=Math.max(3,Math.round(gap));
+  const starts=[Math.round(left+gap*3.5),Math.round(right-gap*2)];
+  const lines=[];
+  const end=Math.min(height,nextTop,Math.ceil(staff.bottom+gap*25));
+  for (let y=Math.max(0,Math.floor(staff.top-gap*1.3));y<end;y++) {
+    const ink=starts.every(x=>{
+      let count=0;
+      for (let i=0;i<span;i++) if (pixels[y*width+x+i]<=231) count++;
+      return count>=span*.85;
+    });
+    if (!ink) continue;
+    const previous=lines.at(-1);
+    if (previous && previous.end===y-1) {
+      previous.end=y;previous.y=(previous.start+y)/2;
+    } else lines.push({start:y,end:y,y,left,right});
+  }
+  const [upper,lower]=findStaves(lines,width);
+  if (upper?.lines!==5 || lower?.lines!==6 || Math.abs(upper.top-staff.top)>gap*1.3 ||
+      Math.abs(upper.bottom-staff.bottom)>gap*1.3 || lower.top-upper.bottom>gap*15) return null;
+  for (const s of [upper,lower]) s.columns=verticals(pixels,width,s);
+  const aligned=x=>lower.columns.some(b=>Math.abs(x-b)<gap*.55);
+  if (!upper.columns.some(x=>x-left<gap*2 && aligned(x)) ||
+      !upper.columns.some(x=>right-x<gap*2 && aligned(x))) return null;
+  return {upper,lower};
+}
+
 function cleanBar(pixels,width,height,staff,left,right,previousBar) {
   // Look beside both outer strokes of a double bar. Stems attach to heads
   // or beams, while a genuine barline has whitespace between staff lines.
@@ -204,7 +236,8 @@ export function detectMeasureBoxes(pixels, width, height, page, pageWidth = widt
   const boxes = [];
   for (let i=0;i<staves.length;i++) {
     const system=ensembleSystem(pixels,width,staves,i);
-    const upper=system?.upper ?? staves[i], next=staves[i+1];
+    let upper=system?.upper ?? staves[i];
+    const next=staves[i+1];
     let lower=upper;
     if (system) {
       lower=system.lower;
@@ -212,6 +245,10 @@ export function detectMeasureBoxes(pixels, width, height, page, pageWidth = widt
     } else if (next && upper.lines===5 && Math.abs(upper.left-next.left)<upper.gap*3 &&
         next.top-upper.bottom<upper.gap*15) {
       if (next.lines===6 || linkedStaves(pixels,width,upper,next,pairedOnly)) {lower=next;i++;}
+    }
+    if (lower===upper) {
+      const pair=recoverTabPair(pixels,width,height,upper,next?.top ?? height);
+      if (pair) ({upper,lower}=pair);
     }
     if (pairedOnly && lower === upper) continue;
     const gap=upper.gap;

@@ -1,0 +1,69 @@
+
+/* Library import preview */
+dialog.trainer-import {
+    width: min(680px, 96vw);
+    max-width: 96vw;
+    max-height: 94dvh;
+    padding: 0;
+    border: 1px solid #8394a866;
+    border-radius: 16px;
+    color: #192d43;
+    background: #fff;
+    font: 15px/1.4 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    box-shadow: 0 20px 70px #00173544;
+}
+dialog.trainer-import[open] { display: flex; flex-direction: column; }
+dialog.trainer-import::backdrop { background: #08192b88; }
+dialog.trainer-import [hidden] { display: none; }
+.trainer-import :is(header,footer,[data-files] > div) {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.trainer-import :is(header,footer,section) { padding: 12px 18px; }
+.trainer-import header { border-bottom: 1px solid #8394a844; }
+.trainer-import h2 { font-size: 1.2rem; margin: 0; color: inherit; }
+.trainer-import header, .trainer-import footer { flex: none; }
+.trainer-import footer { justify-content: flex-end; border-top: 1px solid #8394a844; flex-wrap: wrap; max-height: 32dvh; overflow: auto; }
+.trainer-import footer span { flex: 1 1 270px; font-size: .88rem; max-height: 18dvh; overflow: auto; }
+.trainer-import section { overflow: auto; min-height: 0; }
+.trainer-import :is(button,input,select) {
+    font: inherit; color: inherit; background: transparent; border: 1px solid #8496aa99;
+    border-radius: 8px; padding: 7px 10px; box-sizing: border-box; box-shadow: none;
+}
+.trainer-import button { cursor: pointer; flex-shrink: 0; min-height: 38px; }
+.trainer-import button:hover { background: #619bd026; }
+.trainer-import button[data-import]:has(+ [data-open][hidden]), .trainer-import button[data-open] { background: #145ca5; color: white; border-color: transparent; }
+.trainer-import button:disabled { opacity: .5; cursor: default; }
+.trainer-import [data-files] > div { padding: 4px 0; }
+.trainer-import [data-files] button { font-size: .85rem; }
+.trainer-import label { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.trainer-import input:is([type=radio],[type=checkbox]) { width: 18px; height: 18px; flex: none; margin: 0; accent-color: #1974bd; }
+.trainer-import :is([data-destination],[data-maps],[data-review]) label { flex-wrap: wrap; }
+.trainer-import select { flex: 1 1 210px; min-width: 0; max-width: 100%; }
+.trainer-import input:not([type=checkbox],[type=radio]) { width: 100%; margin: 6px 0; }
+.trainer-import details { margin: 10px 0; }
+.trainer-import summary { font-weight: 600; cursor: pointer; padding: 6px 0; }
+.trainer-import [data-selection] { padding: 8px 12px; border-radius: 10px; background: #719aca14; }
+.trainer-import [data-tree] { max-height: 30dvh; overflow: auto; margin-top: 6px; }
+.trainer-import [data-tree] div > label { padding-left: 24px; }
+.trainer-import [data-count] { font-weight: 650; margin: 8px 0; }
+.trainer-import .transfer-error { color: #a52a22; }
+:root[data-appearance=dark] dialog.trainer-import { color-scheme: dark; color: #e5eff9; background: #202d3b; }
+:root[data-appearance=dark] .trainer-import .transfer-error { color: #ffada1; }
+@media (max-height: 500px) {
+    dialog.trainer-import[open] { display: block; overflow: auto; }
+    .trainer-import footer { max-height: none; }
+}
+
+.trainer-import :is([data-policy],[data-overlaps]) label { flex-wrap: wrap; font-weight: 600; }
+.trainer-import [data-overlaps] > div > div { padding: 8px 12px; margin-bottom: 8px; background: #719aca14; border-radius: 8px; }
+.trainer-import [data-overlaps] p { margin: 4px 0; }
+
+.trainer-import footer:has([data-open]:not([hidden])) { justify-content: flex-end; }
+@media (max-width: 640px) {
+    .trainer-import footer:has([data-open]:not([hidden])) span { flex-basis: 100%; }
+}
+@media (max-width: 440px) {
+    .trainer-import footer:has([data-open]:not([hidden])) { gap: 5px; padding-inline: 8px; }
+    .trainer-import footer:has([data-open]:not([hidden])) button { padding-inline: 7px; font-size: 14px; }
+}

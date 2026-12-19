@@ -1,8 +1,8 @@
-# Release checklist for v1.63
+# Release checklist for v1.64
 
-Use the [v1.63 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.63.zip). Check **Settings → About** for **1.63** on the local app and the [live site](https://pianotrainerstudio.com/). Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
+Use the [v1.64 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.64.zip). Check **Settings → About** for **1.64** on the local app and the [live site](https://pianotrainerstudio.com/). Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
 
-The [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) covered a simulated upgrade and restore, an 11-minute MIDI simulation, packet capture, Windows launcher tests, QR decoding, tablet emulation and a hosted browser session. The [OSMD 3 comparison](OSMD3_RESULTS.md) covers note placement, tempo, simulated MIDI and responsiveness. Use the boxes below to record results on your own setup.
+For background, the v1.63 [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) covered a simulated upgrade and restore, an 11-minute MIDI simulation, packet capture, Windows launcher tests, QR decoding, tablet emulation and a hosted browser session. The [OSMD 3 comparison](OSMD3_RESULTS.md) covers note placement, tempo, simulated MIDI and responsiveness. Use the boxes below to record results on your own setup.
 
 ## Protect your library first
 
