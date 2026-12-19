@@ -20,6 +20,8 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Implemented capabilities
 
+- [Prepare an exercise from a book or screenshots](COMPANION_PDF.md#make-a-practice-sheet) before choosing a digital score or running Audiveris. The editor builds an image-only PDF locally. Whole PDFs can still go straight to practice or recognition.
+
 - In [Mark measures](COMPANION_PDF.md#after-saving-boxes), draw several rows and split or join directly. The toolbar shows the saved box count.
 
 - [Lesson Bridge](SCORES_AND_STORAGE.md#lesson-bridge) opens a digital score and optional PDF automatically in the Piano Trainer tab when you click Send. Compatible senders can include [measure boxes and precise positions](LESSON_BRIDGE.md). Playback stays stopped and saving remains explicit. The separate extension remembers the destination.

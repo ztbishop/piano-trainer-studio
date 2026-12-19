@@ -41,8 +41,6 @@ async function desktopSetup(signal) {
   } catch { return null; }
 }
 
-export async function hasDesktopAnalysis() { return !!await desktopSetup(); }
-
 const stages = {
   LOAD:'Loading the page', BINARY:'Cleaning the image', SCALE:'Measuring staff size', GRID:'Finding staves',
   HEADERS:'Reading clefs and keys', STEM_SEEDS:'Finding stems', BEAMS:'Reading beams', LEDGERS:'Reading ledger lines',
@@ -89,7 +87,8 @@ export function desktopAnalysis(dialog) {
   const field = name => dialog.querySelector('[data-field="'+name+'"]');
   const progress = field('progress'), select = field('movements'), use = field('use');
   const help = field('setup'), download = field('download'), dismiss = field('cancel');
-  const alternateButton = field('alternate');
+  const alternateButton = field('alternate'), matching = field('matching');
+  const prepare = field('prepare'), arrange = field('arrange'), cleanup = field('cleanup');
   const alternatives = dialog.querySelector('.pdf-alternatives');
   let controller, exportUrl, stopMonitoring;
   function clearDownload() {
@@ -106,14 +105,36 @@ export function desktopAnalysis(dialog) {
     use.onclick = select.onchange = null;
     alternatives.open = false;
     alternatives.hidden = true;
-    alternateButton.onclick = null;
-    alternateButton.hidden = true;
+    alternateButton.onclick = matching.onclick = null;
+    alternateButton.hidden = matching.hidden = true;
+    prepare.hidden = true;
+    arrange.onclick = cleanup.onclick = dialog.onpaste = null;
     clearDownload();
     if (dialog.open) dialog.close();
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
-  async function offerScore(pdf, create, {canAttach, replacingPdf, prepared, alternate}) {
+  function offerFiles(pick, blank, paste) {
+    cancel();
+    dialog.querySelector('h2').textContent = 'Open PDF or images';
+    progress.textContent = 'Choose a PDF or image pages to use in full or select excerpts. You can also paste a screenshot here.';
+    select.parentElement.hidden = use.hidden = help.hidden = true;
+    dismiss.textContent = 'Cancel';
+    prepare.hidden = alternatives.hidden = false;
+    arrange.textContent = 'Choose files…';
+    cleanup.textContent = 'Start a blank sheet';
+    arrange.onclick = () => { cancel(); pick(); };
+    cleanup.onclick = () => { cancel(); blank(); };
+    dialog.onpaste = event => {
+      const files = Array.from(event.clipboardData?.files || []);
+      if (!files.length) return;
+      event.preventDefault();
+      cancel();
+      paste(files);
+    };
+    dialog.showModal();
+  }
+  async function offerScore(pdf, create, {canAttach, replacingPdf, attach, openMatching, edit, clean}) {
     cancel();
     const request = new AbortController();
     controller = request;
@@ -121,21 +142,24 @@ export function desktopAnalysis(dialog) {
     alternatives.hidden = false;
     select.parentElement.hidden = use.hidden = help.hidden = true;
     dismiss.textContent = 'Cancel';
-    progress.textContent = 'Checking whether Audiveris is available…';
+    progress.textContent = pdf.name+'\nChecking whether Audiveris is available…';
+    prepare.hidden = false;
+    arrange.textContent = 'Select and arrange excerpts…';
+    cleanup.textContent = 'Clean up scanned pages…';
+    arrange.onclick = () => { cancel(); edit(); };
+    cleanup.onclick = () => { cancel(); clean(); };
     dialog.showModal();
     const setup = await desktopSetup(request.signal);
     if (request.signal.aborted) return;
     const available = setup?.installed === true;
-    let instructions = 'PDF conversion requires Piano Trainer – Desktop with Audiveris installed on this computer.';
+    let instructions = 'Creating a practice score requires Piano Trainer – Desktop with Audiveris installed on this computer.';
     if (available) {
-      instructions = '“'+pdf.name+'”\n\n'+scanRisk+' '+followScore;
+      instructions = scanRisk+' '+followScore;
       if (canAttach) instructions += ' Creating a score will replace the open score.';
     } else if (setup) instructions = 'Install Audiveris to create a practice score from this PDF.';
-    const attachHint = canAttach
-      ? (replacingPdf ? 'You can also replace the PDF attached to your current score.' : 'You can also attach this PDF to your current score.')
-      : prepared ? 'Open the matching digital score to attach your prepared pages.'
-        : 'To use a matching score, open a MusicXML, MXL, MIDI or Guitar Pro file first, then choose Scores → PDF → Attach PDF or images.';
-    progress.textContent = instructions+'\n\n'+attachHint;
+    const attachHint = 'Open a matching MusicXML, MXL, MIDI or Guitar Pro file to practice with these pages.' +
+      (canAttach ? (replacingPdf ? ' Attaching to the current score will replace its PDF.' : ' You can also attach them to the current score.') : '');
+    progress.textContent = pdf.name+'\n\n'+attachHint+'\n\n'+instructions;
     help.hidden = available;
     use.textContent = 'Create practice score (experimental)';
     use.disabled = false;
@@ -143,7 +167,9 @@ export function desktopAnalysis(dialog) {
     use.onclick = create;
     alternateButton.hidden = false;
     alternateButton.textContent = canAttach ? 'Attach to current score' : 'Open digital score…';
-    alternateButton.onclick = () => { cancel(); alternate(); };
+    alternateButton.onclick = () => { cancel(); if (canAttach) attach(); else openMatching(); };
+    matching.hidden = !canAttach;
+    matching.onclick = () => { cancel(); openMatching(); };
   }
   async function start(pdf, open, {createScore = false, pdfDocument} = {}) {
     cancel();
@@ -241,5 +267,5 @@ export function desktopAnalysis(dialog) {
       help.hidden = false;
     }
   }
-  return {start, cancel, offerScore};
+  return {start, cancel, offerScore, offerFiles};
 }

@@ -47,6 +47,7 @@ const markup = `
   </div>
   <footer class="sir-row">
     <span data-field="status" role="status"></span>
+    <button data-field="excerpts" hidden>Arrange original images…</button>
     <button data-field="cancel">Cancel</button>
     <button data-field="build" disabled>Use PDF</button>
   </footer>`;
@@ -119,6 +120,21 @@ export async function reviewScoreImages({pages, build, isPdf = false}) {
   const status = get('status'), accept = get('build');
   const edited = new Set();
   get('warning').hidden = !isPdf;
+  get('excerpts').hidden = isPdf;
+  function arrange(extra = []) {
+    if (isPdf || building || cancelled) return;
+    if (edited.size && !window.confirm('Arrange the original images without these adjustments? To keep adjustments, choose Use PDF first, then Select and arrange excerpts.')) return;
+    cancelled = true;
+    file = {excerpts:[...order.map(entry => entry.file), ...extra]};
+    dialog.close();
+  }
+  get('excerpts').onclick = () => arrange();
+  dialog.onpaste = event => {
+    const images = Array.from(event.clipboardData?.files || []);
+    if (isPdf || !images.length || !images.every(f=>/^image\/(png|jpeg|webp)$/i.test(f.type))) return;
+    event.preventDefault();
+    arrange(images);
+  };
   let page = order[0], original, timer, moving, building = false, cancelled = false, file = null;
 
   function showStatus(message, error = false) {
@@ -265,6 +281,7 @@ export async function reviewScoreImages({pages, build, isPdf = false}) {
   accept.onclick = async () => {
     clearTimeout(timer);
     building = work.inert = accept.disabled = true;
+    get('excerpts').disabled = true;
     get('cancel').focus({preventScroll:true});
     showStatus('Preparing PDF…');
     try {
@@ -277,6 +294,7 @@ export async function reviewScoreImages({pages, build, isPdf = false}) {
     } catch (error) {
       if (cancelled) return dialog.close();
       building = work.inert = accept.disabled = false;
+      get('excerpts').disabled = false;
       showStatus('Could not prepare the PDF. '+error.message, true);
     }
   };

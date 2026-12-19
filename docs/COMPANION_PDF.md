@@ -18,7 +18,27 @@ Try the rest of the page. Watch for the whole notes in measures 4 and 8. If the 
 
 Open your music with **Scores → Open File**. A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Choose **Scores → PDF → Attach PDF or images…**.
 
-If you opened a PDF first, choose **Attach to current score** when the right music is already open. Otherwise choose **Open digital score…**, open the matching music and then attach the PDF. [Only have a PDF?](#if-you-only-have-a-piano-pdf)
+If you opened a PDF first, choose **Attach to current score** when the right music is already open. Otherwise choose **Open digital score…** to open matching music with the PDF attached. [Only have a PDF?](#if-you-only-have-a-piano-pdf)
+
+### Make a practice sheet
+
+Use this to take an exercise out of a lesson book or put several screenshots together. No playable score or desktop installation is needed to prepare or download the sheet.
+
+1. Choose **Scores → PDF → Open PDF or images… → Choose files…** and open a book. **Scores → Open File** works too. Choose **Select and arrange excerpts…**. To keep a whole PDF unchanged, skip the editor and choose how to use the PDF directly.
+2. Enter a **Page** number and press Enter. Drag around each passage, keeping both piano staves, clefs, signatures and barlines inside. Leave space for high and low notes. The passages appear in the preview as you draw. On a narrow screen switch between **Source** and **Preview**.
+3. Drag inside a box to move it. Drag a corner or side handle to resize it. To draw another box, start outside existing boxes and their handles. Try **Zoom** and **Pan** for crowded passages, then **Select** to draw again. **Use whole page** includes one complete page.
+4. Choose a passage in the preview to find it in the source. Drag passages into order or use **↑** and **↓**. Adjust **Spacing** for the sheet or select **New page** to start the chosen passage on another page. **Remove**, **Undo** and **Redo** affect the arrangement.
+5. **Download PDF** saves a copy and leaves the editor open. **Use PDF** finishes editing. Choose **Open digital score…**, **Attach to current score** or [Create practice score (experimental)](#if-you-only-have-a-piano-pdf). Only the assembled PDF goes to desktop recognition. Check the printed and digital music before grading.
+
+![Two separate rows of Five White Keys selected on the left and assembled into one practice sheet on the right](screenshots/five-white-keys-excerpts.png)
+
+**For screenshots**, choose **Open PDF or images… → Start a blank sheet**. Paste with Ctrl+V or ⌘V as often as needed. You can also use **Paste** or **Add images…** in the editor, even while editing a book. If the browser blocks clipboard access, choose saved image files. Each image starts as a whole passage. Choose **Select areas** to replace it with individual boxes.
+
+When opening images from disk, **Arrange original images…** uses the original pixels in the displayed page order. To keep [photo corrections](#photos-and-scans), choose **Use PDF** in the cleanup dialog first, then **Select and arrange excerpts…**.
+
+Zoom in **before** taking a screenshot for more detail. **Size → Auto** fits an image to the available space and keeps the relative widths of crops from the same page. Choose a percentage to adjust one passage or **Fit width** to enlarge a short line. Passages always fit within a page. The detail estimate uses the spacing of detected staff lines in imported images. It cannot predict recognition accuracy.
+
+The result is an image-only PDF. The original stays unchanged. Original text, previous markings and editable selections are not saved in the new sheet. For an existing full-length MIDI, mark the corresponding [starting measure](#find-measures-in-excerpts) and set a loop around the exercise. Cropping a page does not shorten the digital music.
 
 ### Photos and scans
 

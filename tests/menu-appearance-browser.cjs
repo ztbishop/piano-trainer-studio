@@ -147,10 +147,10 @@ async function main() {
         assert(await el('pdf-page').isHidden());
         assert.equal(await page.locator('#pdf-menu details').count(),0);
         assert(await el('pdf-cleanup').isVisible());
-        assert(await el('pdf-create-score').isVisible());
+        assert(await el('pdf-open').isVisible());
         assert.deepEqual(await page.locator('#pdf-menu button:visible').evaluateAll(nodes=>nodes.map(b=>b.id)),[
             'pdf-start-marking','pdf-start-order','pdf-resume-positions',
-            'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-cleanup','pdf-create-score'
+            'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-cleanup','pdf-open'
         ]);
         assert(await el('pdf-show-beats').getAttribute('aria-description'));
         assert(await el('pdf-clear-boxes').isEnabled());

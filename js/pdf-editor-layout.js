@@ -54,9 +54,14 @@ export function mountPdfEditor(view) {
             <p data-field="progress" role="status"></p>
             <progress data-field="pages" aria-label="Pages processed by Audiveris" hidden></progress>
             <span data-field="elapsed" hidden></span>
+            <div data-field="prepare" hidden>
+              <button type="button" data-field="arrange"></button>
+              <button type="button" data-field="cleanup"></button>
+            </div>
             <label hidden>Movement <select data-field="movements"></select></label>
             <button type="button" data-field="use" hidden>Review movement</button>
             <button type="button" data-field="alternate" hidden></button>
+            <button type="button" data-field="matching" hidden>Open digital score…</button>
             <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
             <a data-field="download" hidden>Save Audiveris MXL</a>
             <details hidden class="pdf-alternatives">

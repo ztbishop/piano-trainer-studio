@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 19, 2026 — Select and arrange excerpts
+
+**Scores → PDF → Open PDF or images…** brings together whole-document practice, [excerpt selection and pasted screenshots](COMPANION_PDF.md#make-a-practice-sheet). Download the assembled PDF, attach it to a matching score or choose experimental desktop recognition. Opening a matching digital score from the PDF dialog now attaches the chosen pages automatically.
+
 ## December 19, 2026 — Full Guide and Quick start
 
 Help opens the [Full Guide](../README.md) from the top of the panel. [Quick start](../README.md#quick-start) introduces the demo, three practice modes and file types. The first four notes now appear alongside the [feedback example](../README.md#read-the-feedback).

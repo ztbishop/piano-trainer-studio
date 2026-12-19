@@ -4,6 +4,14 @@ Project rules live in `../AGENTS.md`; module ownership lives in `ARCHITECTURE.md
 
 Use the [developer index](README.md) for task-specific guides. The [October 20 review](CODE_REVIEW_2026-10-20.md) lists known reproduced defects and conditional risks; do not treat them as passing regression checks. Record meaningful future changes using [CHANGELOG.md](CHANGELOG.md).
 
+## Practice sheet checks
+
+Run `node --test tests/score-excerpt-layout.mjs` and [the image checks](#images-and-scanned-pdfs). With Chrome, Playwright and the local server, run `node tests/score-excerpts-browser.cjs`. Set `PT_TEST_AUDIVERIS=1` for installed desktop recognition and `PT_TEST_SCREENSHOTS` to a temporary directory for layout screenshots. Run `node tests/pdf-first-score-browser.cjs` for the unchanged whole-document route.
+
+December 19, 2026. Chrome assembled three passages from two pages, matched the downloaded PDF to the attachment byte for byte, found six measures with the matching MIDI and reopened the library entry. A synthetic 264-page book jumped to the last page with 297,459 bytes read from a 10 MB local file. A real book with a different page tree, compressed images or fonts can require more. The direct and excerpt workflows each opened eight measures of Five White Keys through installed Audiveris. The two selected rows yielded the same PDF bytes in the desktop request and the attachment. These checks establish handoff and measure counts only. They do not verify every transcribed pitch or duration.
+
+Inspected the editor at 320, 390, 768, 1024 and 1280 pixels. Chrome retargeted a second touch near a handle to the first passage and consumed the next tab tap following a fast drag. The [browser regression](../tests/score-excerpts-browser.cjs) now exercises the corrected drawing, resizing and tab switch at 390 pixels. Also checked simulated screenshot pastes, an image with two separate areas, the low-detail warning, different sizes, page breaks and cancellation with an existing attachment. Physical tablet interaction, native clipboard permissions and recognition on a personal method book remain owner checks.
+
 ## PDF row repair
 
 The [split navigation check](../tests/split-navigation-browser.cjs) also uses the direct Tool selector at phone width. Check splitting on two pages without reopening a row dialog, joining back, the saved count, note review and library reopen. Keep some of the PDF visible in a narrow side-by-side view.

@@ -6101,7 +6101,13 @@ details.menu-section > summary {
 .pdf-alternatives { grid-column: 1 / -1; margin: .4rem 0; font-size: .93em; line-height: 1.4; }
 .pdf-alternatives summary { cursor: pointer; font-weight: 600; }
 .pdf-alternatives a { text-decoration: underline; color: inherit; }
-#pdf-analysis button, #pdf-create-score { white-space: normal; height: auto; }
+#pdf-analysis button, #pdf-open { white-space: normal; height: auto; }
+#pdf-analysis [data-field="prepare"] {
+    display: flex; flex-wrap: wrap; gap: 0 .4rem; padding: .5rem 0; margin-bottom: .6rem;
+    border-block: 1px solid #87929c60;
+}
+#pdf-analysis [data-field="prepare"][hidden] { display: none; }
+#pdf-analysis [data-field="prepare"] button { flex: 1 1 auto; }
 #pdf-analysis [data-field="download"]:not([hidden]) { display: inline-block; color: inherit; margin: .5rem; text-decoration: underline; }
 #pdf-highlight-review [data-field="recognized"] { font-size: .92em; border-left: .22rem solid #c68623; padding-left: .65rem; line-height: 1.4; }
 

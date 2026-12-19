@@ -93,7 +93,7 @@ async function main() {
         await hint(/empty notation pane/);
         const pdfDialog = el('pdf-analysis');
         // The public site can still offer converters without the local launcher.
-        await el('pdf-create-score').evaluate(button=>button.click());
+        await el('pdf-open').evaluate(button=>button.click());
         await pdfDialog.locator('.pdf-alternatives summary').click();
         assert.equal(await pdfDialog.locator('.pdf-alternatives a:visible').count(),3);
         assert.match(await pdfDialog.innerText(),/upload your PDF/);
@@ -102,7 +102,7 @@ async function main() {
             setup = installed===null ? null : {desktop:true,installed};
             await drop([study('pdf')], 'music-area', true);
             await pdfDialog.getByRole('button',{name:'Open digital score…'}).waitFor();
-            assert.match(await pdfDialog.getByRole('status').textContent(),/Scores → PDF → Attach PDF/);
+            assert.match(await pdfDialog.getByRole('status').textContent(),/matching MusicXML, MXL, MIDI or Guitar Pro/);
             assert.equal(await pdfDialog.getByRole('button',{name:'Create practice score (experimental)',exact:true}).isVisible(),installed===true);
             assert.equal(await pdfDialog.locator('.pdf-alternatives a').count(),3);
             if (installed===true) {

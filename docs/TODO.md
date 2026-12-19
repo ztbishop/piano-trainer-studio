@@ -2,6 +2,12 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## PDF and image excerpts · 2026-12-19
+
+- [x] Prepare a sheet in Piano Trainer before choosing a playable score. [Chrome and Audiveris checks](DEVELOPMENT.md#practice-sheet-checks) cover the PDF picker, multiple areas, clipboard images, layout, download and pairing.
+- [ ] Owner acceptance with a real method book, a physical tablet and native clipboard permissions. Check dense passages, short screenshots and memory on a large scan. [Player guide](COMPANION_PDF.md#make-a-practice-sheet)
+- [ ] After Piano acceptance, assess the port to Guitar Trainer. Recognition exclusions and browser recognition are separate follow-ups.
+
 ## Help and Quick start · 2026-12-19
 
 - [x] Show **Full Guide** at the top of Help, introduce all three modes and formats, and keep the [first four notes](../README.md#read-the-feedback) with the screenshot. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)

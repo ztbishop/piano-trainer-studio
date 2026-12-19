@@ -13,7 +13,7 @@ import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
 import {followScore} from './pdf-generated-scan.js';
-import {desktopAnalysis, hasDesktopAnalysis} from './pdf-desktop-analysis.js';
+import {desktopAnalysis} from './pdf-desktop-analysis.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {printedColumn, printedSources, restSpan} from './pdf-written-beats.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
@@ -130,17 +130,22 @@ function initPdfCompanion() {
   const setup = byId('cursor-setup');
   document.body.append(analysisDialog,dialog,setup);
   const analysis = desktopAnalysis(analysisDialog);
-  let desktopAvailable = false;
-  hasDesktopAnalysis().then(available => {
-    desktopAvailable = available;
-    byId('create-score').hidden = false;
-    reviewControls();
-  });
   const scorePdfPicker = byId('score-file');
-  byId('create-score').onclick = () => {
-    if (desktopAvailable) scorePdfPicker.click();
-    else analysis.start(null, null, {createScore:true});
-  };
+  byId('open').onclick = () => analysis.offerFiles(
+    () => scorePdfPicker.click(), () => arrangePages([]), files => arrangePages(files)
+  );
+  async function arrangePages(files, back) {
+    const version = generation;
+    try {
+      const {arrangeExcerpts} = await import('./score-excerpts.js');
+      const sheet = await arrangeExcerpts(files);
+      if (version !== generation) return;
+      if (sheet) return offerPracticePdf(sheet);
+      back?.();
+    } catch (error) {
+      showScoreFileHint('Could not prepare excerpts. '+error.message);
+    }
+  }
   // A normal PDF keeps its original glyphs and identity. Only explicit cleanup
   // or an image selection goes through the page review.
   async function choosePages(files, use, cleanup = false) {
@@ -161,9 +166,9 @@ function initPdfCompanion() {
       return choosePages(files, use, cleanup);
     };
   }
-  bindPicker(scorePdfPicker, offerPreparedPages);
+  bindPicker(scorePdfPicker, offerPracticePdf);
   const cleanupPicker = byId('cleanup-file');
-  bindPicker(cleanupPicker, offerPreparedPages, true);
+  bindPicker(cleanupPicker, offerPracticePdf, true);
   byId('cleanup').onclick = () => {
     if (!attachedFile) return cleanupPicker.click();
     return choosePages([attachedFile], prepared => {
@@ -179,16 +184,14 @@ function initPdfCompanion() {
       return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', {createdFromScan:true}));
     }, {createScore:true});
   }
-  function offerPreparedPages(original) {
-    return offerPracticePdf(original, true);
-  }
-  function offerPracticePdf(original, prepared = false) {
+  function offerPracticePdf(original) {
     const canAttach = !attach.disabled && !!osmd.Sheet;
     return analysis.offerScore(original, () => createPracticeScore(original), {
-      canAttach, replacingPdf:canAttach && !!attachedFile, prepared,
-      alternate:() => {
-        if (canAttach) return open(original);
-        if (!prepared) return document.getElementById('file-input').click();
+      edit:() => arrangePages([original], () => offerPracticePdf(original)),
+      clean:() => choosePages([original], offerPracticePdf, true),
+      canAttach, replacingPdf:canAttach && !!attachedFile,
+      attach:() => open(original),
+      openMatching:() => {
         // Keep the reviewed pages only for this picker. Cancelling it must
         // never pair them with an unrelated score opened later.
         const matching = document.createElement('input');
@@ -1450,7 +1453,7 @@ function initPdfCompanion() {
     attachFile: (selected, positions) => open(selected, null, null, 'pdf', {positions}),
     position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
     refreshView,
-    isScoreImage, offerImages: files => choosePages(files, offerPreparedPages),
+    isScoreImage, offerImages: files => choosePages(files, offerPracticePdf),
     transposeSnapshot: () => attachedFile && {...attachment(), mode, id:needsRetry ? null : boundScoreId},
     restoreTransposeSnapshot: snapshot => open(snapshot.file, snapshot.pdf, snapshot.id, snapshot.mode),
     wrongBeat: midi => {
