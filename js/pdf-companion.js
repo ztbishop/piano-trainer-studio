@@ -131,16 +131,38 @@ function initPdfCompanion() {
   document.body.append(analysisDialog,dialog,setup);
   const analysis = desktopAnalysis(analysisDialog);
   const scorePdfPicker = byId('score-file');
-  byId('open').onclick = () => analysis.offerFiles(
-    () => scorePdfPicker.click(), () => arrangePages([]), files => arrangePages(files)
-  );
+  // Retain one user-selected File only in this tab. After a reload the
+  // player must choose it again before we can restore the view.
+  let recentBook;
+  const bookmarkKey = 'pt_excerptBookPosition';
+  function offerFiles() {
+    const book = recentBook;
+    analysis.offerFiles(() => scorePdfPicker.click(), () => arrangePages([]), files => arrangePages(files),
+      book && {
+        name:book.name,
+        open:() => arrangePages([book],offerFiles),
+        forget:() => { recentBook = null; appLocalStorage.removeItem(bookmarkKey); }
+      });
+  }
+  byId('open').onclick = offerFiles;
   async function arrangePages(files, back) {
     const version = generation;
     try {
       const {arrangeExcerpts} = await import('./score-excerpts.js');
-      const sheet = await arrangeExcerpts(files);
+      const sheet = await arrangeExcerpts(files,{bookmarks:{
+        read(id) {
+          try {
+            const saved = JSON.parse(appLocalStorage.getItem(bookmarkKey));
+            if (saved?.id===id) return saved;
+          } catch { /* Use page one if the preference is unavailable. */ }
+        },
+        write(id,position) {
+          recentBook = files[0];
+          appLocalStorage.setItem(bookmarkKey,JSON.stringify({id,...position}));
+        }
+      }});
       if (version !== generation) return;
-      if (sheet) return offerPracticePdf(sheet);
+      if (sheet) return offerPracticePdf(sheet,true);
       back?.();
     } catch (error) {
       showScoreFileHint('Could not prepare excerpts. '+error.message);
@@ -178,16 +200,33 @@ function initPdfCompanion() {
       }
     }, true);
   };
-  function createPracticeScore(original) {
-    analysis.start(original, mxl => {
+  async function recognize(original,exclude,openResult,options,back) {
+    const version = generation;
+    let input = original;
+    if (exclude) {
+      try {
+        const {arrangeExcerpts} = await import('./score-excerpts.js');
+        input = await arrangeExcerpts([original],{exclude:true});
+      } catch (error) {
+        showScoreFileHint('Could not prepare recognition copy. '+error.message);
+        return;
+      }
+      if (version!==generation) return;
+      if (!input) return back();
+    }
+    return analysis.start(input,openResult,options);
+  }
+  function createPracticeScore(original,exclude,back) {
+    recognize(original,exclude, mxl => {
       hideToolbarPanels(true);
       return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', {createdFromScan:true}));
-    }, {createScore:true});
+    }, {createScore:true},back);
   }
-  function offerPracticePdf(original) {
+  function offerPracticePdf(original,assembled=false) {
     const canAttach = !attach.disabled && !!osmd.Sheet;
-    return analysis.offerScore(original, () => createPracticeScore(original), {
-      edit:() => arrangePages([original], () => offerPracticePdf(original)),
+    const back = () => offerPracticePdf(original,assembled);
+    return analysis.offerScore(original, exclude => createPracticeScore(original,exclude,back), {
+      edit:() => arrangePages([original],back),
       clean:() => choosePages([original], offerPracticePdf, true),
       canAttach, replacingPdf:canAttach && !!attachedFile,
       attach:() => open(original),
@@ -197,8 +236,14 @@ function initPdfCompanion() {
         const matching = document.createElement('input');
         matching.type = 'file';
         matching.accept = document.getElementById('score-import-input').accept;
+        const version = generation;
+        matching.oncancel = () => {
+          // A newly assembled sheet may have no other copy on disk.
+          if (assembled && version===generation && !analysisDialog.open) back();
+        };
         matching.onchange = () => {
           const score = matching.files[0];
+          if (!score) return matching.oncancel();
           if (score && !isScorePdf(score) && !isScoreImage(score)) {
             return handleDirectScoreFileSelection(score, null, () => open(original));
           }
@@ -281,6 +326,7 @@ function initPdfCompanion() {
         reviewHighlights(rows,{saved:true,summary,startMeasure:editing ? Number(measure.value) : mapping[currentVisit]});
       }
     });
+    byId('mask-scan').checked = false;
     setup.showModal();
   };
   byId('close-setup').onclick = () => setup.close();
@@ -337,7 +383,9 @@ function initPdfCompanion() {
   byId('reuse').onclick = () => { setup.close(); if (scanXml) reviewScan(scanXml); };
   byId('analyze').onclick = () => {
     setup.close();
-    analysis.start(attachedFile,importForCurrentMeasure(),{pdfDocument:pdf});
+    const exclude = byId('mask-scan').checked;
+    byId('mask-scan').checked = false;
+    recognize(attachedFile,exclude,importForCurrentMeasure(),{pdfDocument:pdf},()=>setup.showModal());
   };
   const pagesRoot=byId('pages');
   const renderCorrections=scanReviewControls({byId,pagesRoot,scroll,goPage,refresh:describeReview});

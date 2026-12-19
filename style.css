@@ -6108,6 +6108,7 @@ details.menu-section > summary {
 }
 #pdf-analysis [data-field="prepare"][hidden] { display: none; }
 #pdf-analysis [data-field="prepare"] button { flex: 1 1 auto; }
+#pdf-analysis [data-field="resume"] { overflow-wrap: anywhere; max-width: 100%; }
 #pdf-analysis [data-field="download"]:not([hidden]) { display: inline-block; color: inherit; margin: .5rem; text-decoration: underline; }
 #pdf-highlight-review [data-field="recognized"] { font-size: .92em; border-left: .22rem solid #c68623; padding-left: .65rem; line-height: 1.4; }
 

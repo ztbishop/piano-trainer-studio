@@ -104,7 +104,7 @@ Choose **Scores → Save to Library**, give the score a title, select **Save** a
 
 ### If you only have a piano PDF
 
-For part of a lesson book, open the PDF with **Scores → Open File** and choose **Select and arrange excerpts…**. Draw around the music on any pages, check the preview and choose **Use PDF**. You can also [assemble a sheet from screenshots](docs/COMPANION_PDF.md#make-a-practice-sheet).
+For part of a lesson book, open the PDF with **Scores → Open File** and choose **Select and arrange excerpts…**. Draw around the music on any pages or try **Suggest passages**, check the preview and choose **Use PDF**. You can also [assemble a sheet from screenshots](docs/COMPANION_PDF.md#make-a-practice-sheet). Choose **Open digital score…** to pair the sheet with matching music. [Experimental recognition and other converters](docs/COMPANION_PDF.md#if-you-only-have-a-piano-pdf) are available if you have only the print.
 
 For graded practice, look for a matching MusicXML or MXL file first. Choose **Attach to current score** when the right music is open. Otherwise choose **Open digital score…** to open the matching file with these pages.
 

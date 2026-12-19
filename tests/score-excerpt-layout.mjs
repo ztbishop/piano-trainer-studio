@@ -45,3 +45,15 @@ test('automatic page breaks contain tall photographs and wide screenshots',()=>{
     assert(x>0 && y>0 && x+width<sheetWidth && y+height<sheetHeight);
   }
 });
+
+test('match Auto staff sizes without rescaling manual, undetected or fit-width passages',()=>{
+  const inputs = [clip(0,{staffGap:.01}),clip(1,{staffGap:.02}),
+    clip(2,{staffGap:.01,box:{...box,w:.25}}),clip(3),
+    clip(4,{scale:80,staffGap:.003}),clip(5,{scale:'fit',staffGap:.025})];
+  const widths = match=>arrangePages(inputs,96,match).flat().map(item=>item.width);
+  const original = widths(false), matched = widths(true);
+  assert.equal(matched[1]*2,matched[0]);
+  assert.equal(matched[2],matched[1]);
+  assert.deepEqual(matched.slice(2),original.slice(2));
+  assert.deepEqual(widths(false),original);
+});

@@ -1,4 +1,5 @@
 import {repairScanOctaves} from './pdf-scan-octaves.js';
+import {downloadPdf} from './score-images.js';
 import {followScore, scanRisk, scanTimingWarning} from './pdf-generated-scan.js';
 
 const endpoint = '/desktop/audiveris';
@@ -89,6 +90,7 @@ export function desktopAnalysis(dialog) {
   const help = field('setup'), download = field('download'), dismiss = field('cancel');
   const alternateButton = field('alternate'), matching = field('matching');
   const prepare = field('prepare'), arrange = field('arrange'), cleanup = field('cleanup');
+  const exclude = field('exclude'), resume = field('resume'), forget = field('forget');
   const alternatives = dialog.querySelector('.pdf-alternatives');
   let controller, exportUrl, stopMonitoring;
   function clearDownload() {
@@ -108,13 +110,19 @@ export function desktopAnalysis(dialog) {
     alternateButton.onclick = matching.onclick = null;
     alternateButton.hidden = matching.hidden = true;
     prepare.hidden = true;
+    exclude.checked = false;
+    exclude.parentElement.hidden = resume.hidden = forget.hidden = true;
+    resume.onclick = forget.onclick = null;
+    resume.textContent = '';
+    field('handoff').hidden = true;
+    field('savePdf').onclick = null;
     arrange.onclick = cleanup.onclick = dialog.onpaste = null;
     clearDownload();
     if (dialog.open) dialog.close();
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
-  function offerFiles(pick, blank, paste) {
+  function offerFiles(pick, blank, paste, recent) {
     cancel();
     dialog.querySelector('h2').textContent = 'Open PDF or images';
     progress.textContent = 'Choose a PDF or image pages to use in full or select excerpts. You can also paste a screenshot here.';
@@ -125,6 +133,12 @@ export function desktopAnalysis(dialog) {
     cleanup.textContent = 'Start a blank sheet';
     arrange.onclick = () => { cancel(); pick(); };
     cleanup.onclick = () => { cancel(); blank(); };
+    if (recent) {
+      resume.hidden = forget.hidden = false;
+      resume.textContent = 'Continue selecting from '+recent.name;
+      resume.onclick = () => { cancel(); recent.open(); };
+      forget.onclick = () => { recent.forget(); cancel(); offerFiles(pick,blank,paste); };
+    }
     dialog.onpaste = event => {
       const files = Array.from(event.clipboardData?.files || []);
       if (!files.length) return;
@@ -139,6 +153,8 @@ export function desktopAnalysis(dialog) {
     const request = new AbortController();
     controller = request;
     dialog.querySelector('h2').textContent = 'Open PDF';
+    field('handoff').hidden = false;
+    field('savePdf').onclick = () => downloadPdf(pdf);
     alternatives.hidden = false;
     select.parentElement.hidden = use.hidden = help.hidden = true;
     dismiss.textContent = 'Cancel';
@@ -164,7 +180,12 @@ export function desktopAnalysis(dialog) {
     use.textContent = 'Create practice score (experimental)';
     use.disabled = false;
     use.hidden = !available;
-    use.onclick = create;
+    exclude.parentElement.hidden = !available;
+    use.onclick = () => {
+      const mask = exclude.checked;
+      cancel();
+      create(mask);
+    };
     alternateButton.hidden = false;
     alternateButton.textContent = canAttach ? 'Attach to current score' : 'Open digital score…';
     alternateButton.onclick = () => { cancel(); if (canAttach) attach(); else openMatching(); };

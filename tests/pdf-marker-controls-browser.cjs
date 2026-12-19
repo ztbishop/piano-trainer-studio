@@ -33,6 +33,9 @@ async function main() {
           }}}]};
     const title = backup.scores[0].title;
     async function open(name) {
+      // Saving note positions awaits the library transaction. Reload only
+      // when the review has closed and the new positions are committed.
+      await p.locator('#pdf-highlight-review').waitFor({state:'hidden'});
       await p.reload();
       await p.evaluate(() => window.__PT_READY__);
       await p.locator('#btn-scores').click();

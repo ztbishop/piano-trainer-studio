@@ -1,6 +1,6 @@
 import {makeImagePdf, openSourcePdf, isScoreImage} from './score-images.js';
 import {sheetWidth, sheetHeight} from './score-excerpt-layout.js';
-import {rasterStaves} from './pdf-measure-detection.js';
+import {detectMeasureBoxes, rasterStaves} from './pdf-measure-detection.js';
 
 export const whole = {x:0,y:0,w:1,h:1};
 
@@ -55,9 +55,7 @@ export function thumbnail(preview, box) {
   return url;
 }
 
-// Estimate detail on the input pixels, before any enlargement for printing.
-// A sparse passage or a photo may have no reliably detectable staff.
-export function imageDetail(preview,box,nativeWidth) {
+function grayscale(preview,box) {
   const w = preview.width*box.w, h = preview.height*box.h;
   const ctx = surface(w,h);
   crop(ctx,preview,box);
@@ -66,8 +64,68 @@ export function imageDetail(preview,box,nativeWidth) {
   ctx.canvas.width = 0;
   const gray = new Uint8Array(width*height);
   for (let i=0; i<gray.length; i++) gray[i]=(data[4*i]+2*data[4*i+1]+data[4*i+2])/4;
+  return {gray,width,height};
+}
+
+// Spacing as a fraction of the source width, independent of zoom or DPI.
+export function staffGap(preview,box) {
+  const {gray,width,height} = grayscale(preview,box);
   const gaps = rasterStaves(gray,width,height).map(s=>s.gap).sort((a,b)=>a-b);
-  return gaps.length ? Math.round(gaps[Math.floor(gaps.length/2)]*nativeWidth/preview.width) : null;
+  if (!gaps.length || gaps.at(-1)>1.25*gaps[0]) return null;
+  return gaps[Math.floor(gaps.length/2)]/preview.width;
+}
+
+export function suggestPassages(preview) {
+  const {gray,width,height} = grayscale(preview,whole);
+  const staves = rasterStaves(gray,width,height);
+  const rows = [];
+  // Keep linked staves together using the measure detector's system bounds.
+  for (const {x,y,w,h} of detectMeasureBoxes(gray,width,height,1)) {
+    const last = rows.at(-1);
+    if (last && last.y===y && last.h===h) last.right = x+w;
+    else rows.push({x,y,h,right:x+w});
+  }
+  const boxes = [];
+  for (const row of rows) {
+    const staff = staves.find(s=>s.top>=row.y*height && s.bottom<=(row.y+row.h)*height);
+    if (!staff) continue;
+    const dx = staff.gap/width, dy = staff.gap/height;
+    const x = Math.max(0,row.x-8*dx);
+    let y = Math.max(0,row.y-2*dy);
+    const bottom = Math.min(1,row.y+row.h+2.5*dy);
+    const prev = boxes.at(-1);
+    if (prev && y<prev.y+prev.h) {
+      // Split the surrounding whitespace, leaving distinct hit regions.
+      y = (prev.y+prev.h+y)/2;
+      prev.h = y-prev.y-1/height;
+    }
+    boxes.push({x,y,w:Math.min(1,row.right+2*dx)-x,h:bottom-y});
+  }
+  return boxes;
+}
+
+export function blankAreas(canvas,clips,page) {
+  const {width,height} = canvas;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  for (const {page:index,box:{x,y,w,h}} of clips) {
+    if (index!==page) continue;
+    const left = Math.floor(x*width), top = Math.floor(y*height);
+    ctx.fillRect(left,top,Math.ceil((x+w)*width)-left,Math.ceil((y+h)*height)-top);
+  }
+}
+
+export function recognitionCopy(name,clips,sources,signal,progress) {
+  return makeImagePdf(name,sources,progress,async source=>{
+    signal.throwIfAborted();
+    const page = await source.doc.getPage(source.number);
+    const {width,height} = page.getViewport({scale:1});
+    const scale = Math.min(300/72,Math.sqrt(12000000/(width*height)),16000/Math.max(width,height));
+    const {canvas} = await render(source,whole,{width:width*scale,height:height*scale});
+    signal.throwIfAborted();
+    blankAreas(canvas,clips,source.number-1);
+    return {canvas,points:{width,height}};
+  });
 }
 
 export async function sourcePages(files) {

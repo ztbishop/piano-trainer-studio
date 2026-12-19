@@ -5,8 +5,11 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 ## PDF and image excerpts · 2026-12-19
 
 - [x] Prepare a sheet in Piano Trainer before choosing a playable score. [Chrome and Audiveris checks](DEVELOPMENT.md#practice-sheet-checks) cover the PDF picker, multiple areas, clipboard images, layout, download and pairing.
+- [x] Suggest passages, match Auto staff sizes, resume a book, export for manual conversion and blank regions for a single Audiveris request. [Test coverage and limitations](DEVELOPMENT.md#practice-sheet-checks)
 - [ ] Owner acceptance with a real method book, a physical tablet and native clipboard permissions. Check dense passages, short screenshots and memory on a large scan. [Player guide](COMPANION_PDF.md#make-a-practice-sheet)
-- [ ] After Piano acceptance, assess the port to Guitar Trainer. Recognition exclusions and browser recognition are separate follow-ups.
+- [ ] After Piano acceptance, port the shared editor to Guitar Trainer. Check standard notation, six-line TAB and combined systems before enabling suggestions there.
+- [ ] Compare homr with Audiveris on identical short sheets before choosing another recognition option. The owner reported missing or misplaced notes in Audiveris on Faber Adult Piano Adventures and a promising Pianomi piano result. This has not been independently reproduced. Compare both against verified music, counting missing, extra and wrong pitches, onset and duration errors, staff assignment, ties and repeats. Check runtime and whether a local browser option is feasible. Keep third-party uploads manual. [Conversion workflow](COMPANION_PDF.md#if-you-only-have-a-piano-pdf)
+- [ ] Consider preparing several exercises in one session after the single-sheet workflow has been tested on real books.
 
 ## Help and Quick start · 2026-12-19
 

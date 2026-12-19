@@ -1,6 +1,6 @@
 // Standalone modal shared by PDF and image inputs. Keep styles local so the
 // editor can be mounted without depending on the trainer's reader or toolbar.
-export function excerptDialog() {
+export function excerptDialog(exclude=false) {
   const dialog = document.createElement('dialog');
   dialog.className = 'excerpt-editor';
   dialog.setAttribute('aria-labelledby','excerpt-title');
@@ -26,7 +26,7 @@ export function excerptDialog() {
         <div class="ex-label"><h3>Source</h3><span data-el="name"></span></div>
         <div class="ex-row" data-el="navigation">
           <button data-el="prev" aria-label="Previous source page">‹</button>
-          <label>Page <input data-el="page" type="number" min="1" value="1"></label>
+          <label>Page <input data-el="page" type="number" inputmode="numeric" min="1" value="1"></label>
           <span data-el="total"></span>
           <button data-el="next" aria-label="Next source page">›</button>
           <button data-el="pan" aria-pressed="false" title="Drag to scroll instead of drawing">Pan</button>
@@ -41,12 +41,14 @@ export function excerptDialog() {
         </div>
         <div class="ex-row ex-tools">
           <button data-el="whole">Use whole page</button>
+          <button data-el="suggest" aria-pressed="false">Suggest passages</button>
+          <button data-el="accept" hidden>Add all</button>
           <span data-el="tip">Drag around the music. Move the box or drag its edges to adjust.</span>
         </div>
       </section>
       <section class="ex-preview">
         <div class="ex-label"><h3>Practice sheet</h3><span data-el="count"></span></div>
-        <div class="ex-row">
+        <div class="ex-row" data-el="outputTools">
           <button data-el="back" aria-label="Previous sheet page">‹</button>
           <span data-el="output"></span>
           <button data-el="forward" aria-label="Next sheet page">›</button>
@@ -54,6 +56,7 @@ export function excerptDialog() {
             <option value="48">Compact</option><option value="96" selected>Normal</option>
             <option value="160">Wide</option>
           </select></label>
+          <label title="Match staff sizes across Auto passages with detectable lines"><input data-el="match" type="checkbox"> Match staves</label>
         </div>
         <div class="ex-tray" data-el="paperTray">
           <div class="ex-paper" data-el="paper" aria-label="Sheet preview"></div>
@@ -80,6 +83,17 @@ export function excerptDialog() {
         <button data-el="build">Use PDF</button>
       </div>
     </footer>`;
+  if (exclude) {
+    dialog.classList.add('ex-exclude');
+    dialog.querySelector('h2').textContent = 'Exclude areas from recognition';
+    dialog.querySelector('.ex-preview h3').textContent = 'Audiveris preview';
+    const field = key=>dialog.querySelector('[data-el="'+key+'"]');
+    for (const key of ['add','paste','whole','suggest','tools','download']) field(key).hidden = true;
+    field('build').textContent = 'Start recognition';
+    for (const control of field('outputTools').children) control.hidden = control!==field('output');
+    field('tip').before(field('remove'));
+    field('tip').textContent = 'Drag over material to hide. Adjust the red boxes by their edges.';
+  }
   return dialog;
 }
 
@@ -99,7 +113,8 @@ dialog.excerpt-editor {
 .excerpt-editor::backdrop { background:#14243899 }
 .excerpt-editor[open], .excerpt-editor section { display:flex; flex-direction:column }
 .excerpt-editor * { box-sizing:border-box }
-.excerpt-editor [hidden], .excerpt-editor nav { display:none }
+.excerpt-editor [hidden] { display:none !important }
+.excerpt-editor nav { display:none }
 .excerpt-editor :is(header,footer,.ex-label,.ex-row) {
   display:flex; align-items:center; gap:6px; flex-wrap:wrap;
 }
@@ -145,7 +160,18 @@ dialog.excerpt-editor {
 }
 .excerpt-editor .ex-frame { touch-action:none; cursor:crosshair }
 .excerpt-editor .ex-frame.pan { cursor:grab }
-.excerpt-editor .ex-frame canvas { display:block; width:100%; height:100% }
+.excerpt-editor canvas { display:block; width:100%; height:100% }
+.excerpt-editor button.ex-suggestion {
+  position:absolute; background:#18986018; border:2px dashed #087844; color:#054829;
+  min-height:0; padding:0; text-align:left; z-index:2;
+}
+.excerpt-editor button.ex-suggestion:hover:not(:disabled) { background:#18986033; border-color:#087844 }
+.excerpt-editor .ex-suggestion b { background:#087844; color:white; padding:2px 6px; border-radius:4px }
+.excerpt-editor .pan .ex-suggestion { pointer-events:none }
+.ex-exclude .ex-frame .ex-clip { outline-color:#b72222; background:#ed28282b }
+.ex-exclude .ex-frame .ex-clip.ex-selected { outline-color:#a01313; background:#ed282846 }
+.ex-exclude .ex-frame .ex-clip b { background:#a01313 }
+.ex-exclude .ex-frame .ex-clip i::before { border-color:#a01313 }
 .excerpt-editor .ex-clip {
   position:absolute; outline:2px solid #1875bb; cursor:move; background:#3a95eb15;
 }

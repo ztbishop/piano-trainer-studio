@@ -32,11 +32,17 @@ Use this to take an exercise out of a lesson book or put several screenshots tog
 
 ![Two separate rows of Five White Keys selected on the left and assembled into one practice sheet on the right](screenshots/five-white-keys-excerpts.png)
 
+**Suggest passages** looks for rows of music on the current page. Tap a dashed green box to add it or choose **Add all** for the visible suggestions. On a whole-page selection this replaces the page with the chosen passages. Check the blue boxes for missing notes, clefs or lyrics. Adjust the edges, undo or draw your own boxes if needed.
+
+**For the next exercise**, choose **Scores → PDF → Open PDF or images… → Continue selecting from…**. The same tab keeps the last PDF available. After a reload, choose that file again and enter the excerpt editor to restore your page and zoom. Only the document identifier and view settings are stored for this shortcut. Each visit starts with an empty sheet. **Forget book** removes the shortcut and position.
+
 **For screenshots**, choose **Open PDF or images… → Start a blank sheet**. Paste with Ctrl+V or ⌘V as often as needed. You can also use **Paste** or **Add images…** in the editor, even while editing a book. If the browser blocks clipboard access, choose saved image files. Each image starts as a whole passage. Choose **Select areas** to replace it with individual boxes.
 
 When opening images from disk, **Arrange original images…** uses the original pixels in the displayed page order. To keep [photo corrections](#photos-and-scans), choose **Use PDF** in the cleanup dialog first, then **Select and arrange excerpts…**.
 
 Zoom in **before** taking a screenshot for more detail. **Size → Auto** fits an image to the available space and keeps the relative widths of crops from the same page. Choose a percentage to adjust one passage or **Fit width** to enlarge a short line. Passages always fit within a page. The detail estimate uses the spacing of detected staff lines in imported images. It cannot predict recognition accuracy.
+
+If screenshots came from different zoom levels, try **Match staves** in the preview. It shrinks larger staves to match the smallest detected spacing among **Auto** passages. It needs two passages with clear staff lines. A manual size or **Fit width** overrides matching for that passage.
 
 The result is an image-only PDF. The original stays unchanged. Original text, previous markings and editable selections are not saved in the new sheet. For an existing full-length MIDI, mark the corresponding [starting measure](#find-measures-in-excerpts) and set a loop around the exercise. Cropping a page does not shorten the digital music.
 
@@ -202,13 +208,15 @@ Creating a playable score from the print is **experimental**. Recognition can sk
 2. Choose **Open practice score** or **Open movement as score**. The PDF attaches automatically. Review the proposed positions and choose **Save positions** to keep them with the boxes. **Cancel** discards the draft. **Use existing scan** under **Add note positions…** or **Edit note positions…** reopens the review.
 3. Choose **View → Side by side** and compare both hands against the print before practicing. A marker can land in the right place even if the transcription has the wrong pitch. Check warnings about octave signs, missing bars and skipped endings. Correct the digital score in a notation editor if needed, reopen it and attach the original PDF.
 
-The **Other PDF converters** menu also links to [Pianomi](https://pianomi.app/tools/pdf-to-musicxml/), [MuseScore Studio](https://musescore.org/) and [TabOtter](https://tabotter.com/pdf-to-guitar-pro/). Some services upload the page. Check their terms before sending a file.
+**To hide a chart or instructions from Audiveris**, check **Exclude areas before creating the score** before step 1. Draw red boxes, adjust their edges and check the white areas in **Audiveris preview**. Choose **Start recognition**. This makes a temporary image copy of every page for this scan only. The practice PDF still shows the chart. For a long book, [make a short sheet](#make-a-practice-sheet) first to avoid processing hundreds of pages.
+
+**To use another converter**, choose **Use PDF** after arranging the exercise, then **Other PDF converters → Download this PDF**. Keep the dialog open. Choose the downloaded exercise in [Pianomi](https://pianomi.app/tools/pdf-to-musicxml/) or another converter and save the resulting MusicXML. Return here and choose **Open digital score…** to pair that file with the sheet. Piano Trainer sends nothing to the converter. Image-only pages may require an upload on the other site. Check the result against both hands before practicing. The menu also links to [MuseScore Studio](https://musescore.org/) and [TabOtter](https://tabotter.com/pdf-to-guitar-pro/).
 
 ## Optional Audiveris highlights
 
 If you already have a matching playable score, you can use an Audiveris export to suggest boxes and note positions while keeping that score for practice.
 
 1. Attach the PDF and choose **Scores → PDF → Add note positions…** or **Edit note positions…**. Expand **Audiveris options**. A full-score export starts at the first written measure. For a shorter passage, select the starting **Page** and **Measure** in **Mark measures** before opening the dialog.
-2. Choose **Import Audiveris MXL…** for an existing export, including on the website. **Analyze PDF with Audiveris** runs a new analysis on the computer running [Piano Trainer – Desktop](../README.md#optional-desktop-pdf-analysis) with Audiveris installed. Select the matching movement if prompted.
+2. Choose **Import Audiveris MXL…** for an existing export, including on the website. **Analyze PDF with Audiveris** runs a new analysis on the computer running [Piano Trainer – Desktop](../README.md#optional-desktop-pdf-analysis) with Audiveris installed. Check **Exclude areas before analysis** first to hide parts of the page for this scan. Select the matching movement if prompted.
 3. Check the preview, especially measures labeled **check**. Existing boxes take priority. If the preview shows the wrong area, cancel, mark the measures yourself and try again. If the review says playback skips a bar, compare the digital repeats and endings with the print.
 4. [Adjust the note positions](#correct-a-missing-or-misplaced-note) and choose **Save positions**. You can revisit them with **Review saved positions** even when Audiveris is unavailable.

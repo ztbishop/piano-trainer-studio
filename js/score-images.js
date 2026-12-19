@@ -3,6 +3,14 @@
 const previewSide = 1800, outputSide = 3200, maxBytes = 100 * 1024 * 1024;
 let preparing = false;
 
+export function downloadPdf(file) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+
 export function isScoreImage(file) {
   return /\.(?:png|jpe?g|webp)$/i.test(file?.name) || /^image\/(?:png|jpeg|webp)$/i.test(file?.type);
 }
@@ -147,12 +155,15 @@ export async function makeImagePdf(name, pages, progress, render) {
   for (const [i, page] of pages.entries()) {
     progress(i+1, pages.length);
     await new Promise(resolve => setTimeout(resolve, 0));
-    const canvas = await render(page);
+    const rendered = await render(page);
+    const canvas = rendered.canvas ?? rendered;
     try {
       const {width, height} = canvas;
       const {image, color, filter} = await encodePage(canvas);
       const scale = 842 / Math.max(width, height);
-      const w = (width * scale).toFixed(3), h = (height * scale).toFixed(3);
+      // Recognition copies retain the original physical page dimensions.
+      const w = (rendered.points?.width ?? width * scale).toFixed(3);
+      const h = (rendered.points?.height ?? height * scale).toFixed(3);
       const id = 3 + i*3;
       refs.push(id+' 0 R');
       object(id, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');

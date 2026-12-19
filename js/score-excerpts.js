@@ -1,7 +1,8 @@
-import {arrangePages, editRect, insertPassage, sheetWidth, sheetHeight} from './score-excerpt-layout.js';
+import {arrangePages, editRect, insertPassage, matchedGap, sheetWidth, sheetHeight} from './score-excerpt-layout.js';
 import {excerptDialog} from './score-excerpt-view.js';
-import {exportSheet, imageDetail, previewPage, sourcePages, thumbnail, whole} from './score-excerpt-render.js';
-import {isScoreImage} from './score-images.js';
+import {blankAreas, exportSheet, previewPage, recognitionCopy, sourcePages, staffGap,
+  suggestPassages, thumbnail, whole} from './score-excerpt-render.js';
+import {downloadPdf, isScoreImage} from './score-images.js';
 
 const handles = {nw:[0,0],n:[50,0],ne:[100,0],e:[100,50],se:[100,100],s:[50,100],sw:[0,100],w:[0,50]};
 function fit(node,aspect,zoom=1) {
@@ -27,9 +28,9 @@ function clipNode(clip,index,active) {
   return node;
 }
 
-export async function arrangeExcerpts(files) {
+export async function arrangeExcerpts(files,{exclude=false,bookmarks}={}) {
   const sources = await sourcePages(files);
-  const dialog = excerptDialog();
+  const dialog = excerptDialog(exclude);
   const ui = Object.fromEntries([...dialog.querySelectorAll('[data-el]')].map(el=>[el.dataset.el,el]));
   const {frame,tray,paper} = ui;
   const stop = new AbortController();
@@ -38,15 +39,24 @@ export async function arrangeExcerpts(files) {
   const history = [], future = [];
   let clips = [], pages = [], active, nextId = 1, current = -1, output = 0;
   let preview, loading = 0, drag, busy = false, result = null;
-  let gap = Number(ui.gap.value);
+  let gap = Number(ui.gap.value), match = false, suggestions = [];
+  const book = sources[0]?.doc;
+  const key = !exclude && book && bookmarks && [book.fingerprints[0],files[0].size,book.numPages].join('-');
+  const saved = key && bookmarks.read(key);
+  if (saved && [...ui.zoom.options].some(option=>option.value===saved.zoom)) ui.zoom.value = saved.zoom;
+  function remember() {
+    if (key && preview && current<book.numPages) bookmarks.write(key,{page:current,zoom:ui.zoom.value});
+  }
   const selected = () => clips.find(c=>c.id===active);
-  const snapshot = () => ({clips,active,gap});
+  const snapshot = () => ({clips,active,gap,match});
   const narrow = () => getComputedStyle(ui.sourceTab.parentElement).display !== 'none';
   function message(text,warn=false) {
     ui.status.textContent = text;
     ui.status.dataset.warn = String(warn);
   }
   function describe() {
+    if (exclude) return message('Audiveris receives a temporary copy of '+
+      (sources.length===1?'this page':'all '+sources.length+' pages')+'. Your practice PDF stays unchanged.');
     const clip = selected();
     if (!clip) return message(clips.length ? 'Select a passage to adjust it.' : 'Choose the music to include. Leave room around clefs and notes.');
     const prefix = 'Passage '+(clips.indexOf(clip)+1)+' · Source page '+(clip.page+1);
@@ -57,7 +67,7 @@ export async function arrangeExcerpts(files) {
   }
   function resize() {
     if (preview) fit(frame,preview.width/preview.height,Number(ui.zoom.value));
-    fit(paper,sheetWidth/sheetHeight);
+    fit(paper,exclude && preview ? preview.width/preview.height : sheetWidth/sheetHeight);
   }
   function view(name) {
     dialog.dataset.view = name;
@@ -77,10 +87,11 @@ export async function arrangeExcerpts(files) {
   }
 
   function sourceBoxes() {
-    frame.querySelectorAll('.ex-clip').forEach(el=>el.remove());
+    frame.querySelectorAll('.ex-clip,.ex-suggestion').forEach(el=>el.remove());
     clips.forEach((clip,index)=>{
       if (clip.page!==current) return;
       const node = clipNode(clip,index,clip.id===active);
+      if (exclude) node.setAttribute('aria-label','Excluded area '+(index+1)+' on page '+(current+1));
       position(node,clip.box);
       if (clip.id===active) {
         for (const [side,[x,y]] of Object.entries(handles)) {
@@ -92,11 +103,37 @@ export async function arrangeExcerpts(files) {
       }
       frame.append(node);
     });
+    if (exclude) return;
     const full = clips.some(c=>c.page===current && c.box===whole);
+    const proposed = suggestions.filter(box=>!clips.some(c=>c.page===current && c.box!==whole && overlaps(c.box,box)));
+    ui.suggest.disabled = !preview;
+    ui.suggest.setAttribute('aria-pressed',String(!!proposed.length));
+    ui.suggest.textContent = proposed.length ? 'Hide suggestions' : 'Suggest passages';
+    ui.accept.hidden = !proposed.length;
+    ui.accept.onclick = () => accept(proposed);
+    for (const [index,box] of proposed.entries()) {
+      const button = document.createElement('button');
+      button.className = 'ex-suggestion';
+      button.setAttribute('aria-label','Add suggested passage '+(index+1));
+      button.innerHTML = '<b>+</b>';
+      position(button,box);
+      button.onclick = () => accept([box]);
+      frame.append(button);
+    }
     ui.whole.disabled = !preview || (!full && clips.some(c=>c.page===current));
     ui.whole.textContent = full ? 'Select areas' : 'Use whole page';
-    ui.tip.textContent = full ? 'Drag an edge to crop, or choose Select areas to draw separate boxes.' :
+    ui.tip.textContent = proposed.length ? (full ? 'Tap a suggestion to replace the whole page.' : 'Tap a green box to add it.') :
+      full ? 'Drag an edge to crop, or choose Select areas to draw separate boxes.' :
       'Drag around the music. Move the box or drag its edges to adjust.';
+  }
+  function showMaskedPage() {
+    paper.replaceChildren();
+    ui.output.textContent = 'Page '+(current+1)+' of '+sources.length;
+    if (!preview) return;
+    const canvas = preview.canvas.cloneNode();
+    canvas.getContext('2d').drawImage(preview.canvas,0,0);
+    blankAreas(canvas,clips,current);
+    paper.append(canvas);
   }
   function showOutput(number) {
     output = Math.max(0,Math.min(pages.length-1,number));
@@ -131,12 +168,14 @@ export async function arrangeExcerpts(files) {
     }
   }
   function refresh(focusOutput=true) {
-    pages = arrangePages(clips,gap);
+    pages = exclude ? [] : arrangePages(clips,gap,match);
     const index = clips.findIndex(c=>c.id===active);
-    const count = clips.length+' passage'+(clips.length===1?'':'s');
+    const count = clips.length+(exclude?' excluded area':' passage')+(clips.length===1?'':'s');
     ui.count.textContent = count;
     ui.previewTab.textContent = 'Preview ('+clips.length+')';
     ui.gap.value = String(gap);
+    ui.match.checked = match;
+    ui.match.disabled = !match && !matchedGap(clips);
     ui.undo.disabled = !history.length;
     ui.redo.disabled = !future.length;
     ui.up.disabled = ui.break.disabled = index<=0;
@@ -145,25 +184,27 @@ export async function arrangeExcerpts(files) {
     const scale = selected()?.scale ?? 100;
     ui.size.value = scale==='fit' || scale===100 ? String(scale) : scale+'%';
     ui.break.checked = index>0 && !!selected().breakBefore;
-    ui.build.disabled = ui.download.disabled = !pages.length || busy;
+    ui.build.disabled = ui.download.disabled = !clips.length || busy;
     sourceBoxes();
+    describe();
+    if (exclude) return showMaskedPage();
     const target = pages.findIndex(items=>items.some(i=>i.clip.id===active));
     showOutput(focusOutput && target>=0 ? target : output);
-    describe();
   }
-  function commit(items,id,newGap=gap) {
+  function commit(items,id,newGap=gap,newMatch=match) {
     history.push(snapshot());
     if (history.length>40) history.shift();
     future.length = 0;
     clips = items;
     active = id;
     gap = newGap;
+    match = newMatch;
     refresh();
   }
   function restore(from,to) {
     if (!from.length || busy || drag) return;
     to.push(snapshot());
-    ({clips,active,gap}=from.pop());
+    ({clips,active,gap,match}=from.pop());
     refresh();
     if (selected()) showSource(selected().page);
   }
@@ -195,6 +236,10 @@ export async function arrangeExcerpts(files) {
   ui.size.onchange = () => update({scale:ui.size.value==='fit'?'fit':parseInt(ui.size.value,10)});
   ui.break.onchange = () => update({breakBefore:ui.break.checked});
   ui.gap.onchange = () => commit(clips,active,Number(ui.gap.value));
+  ui.match.onchange = () => {
+    commit(clips,active,gap,ui.match.checked);
+    if (match) message('Matched Auto passages with detectable staves. Choose a manual size to override.');
+  };
   ui.undo.onclick = () => restore(history,future);
   ui.redo.onclick = () => restore(future,history);
   function browseOutput(n) {
@@ -207,11 +252,33 @@ export async function arrangeExcerpts(files) {
   function makeClip(page,source,box,prior) {
     if (box.w===1 && box.h===1) box = whole;
     const clip = prior || {id:nextId++,page,scale:100,aspect:source.width/source.height};
-    return {...clip,box,url:thumbnail(source.canvas,box),pixels:Math.round(source.width*box.w),
-      detail:sources[page].file ? imageDetail(source.canvas,box,source.width) : null};
+    if (exclude) return {...clip,box};
+    const spacing = staffGap(source.canvas,box);
+    return {...clip,box,staffGap:spacing,url:thumbnail(source.canvas,box),pixels:Math.round(source.width*box.w),
+      detail:sources[page].file && spacing ? Math.round(spacing*source.width) : null};
   }
+  function accept(boxes) {
+    if (!boxes.length || !preview || drag) return;
+    let items = clips.filter(c=>c.page!==current || c.box!==whole);
+    let clip;
+    for (const box of boxes) {
+      clip = makeClip(current,preview,box);
+      items = insertPassage(items,clip);
+    }
+    suggestions = suggestions.filter(box=>!boxes.includes(box));
+    commit(items,clip.id);
+    message('Check the edges for missing notes, clefs or lyrics. Drag the handles to adjust.');
+  }
+  ui.suggest.onclick = () => {
+    if (!preview || drag) return;
+    const hide = ui.suggest.getAttribute('aria-pressed')==='true';
+    suggestions = hide ? [] : suggestPassages(preview.canvas);
+    sourceBoxes();
+    if (!hide && ui.accept.hidden) message('No additional passages found. Draw a box to select music manually.');
+    else describe();
+  };
   function saveBox(box,prior) {
-    if (clips.some(c=>c.page===current && c!==prior && overlaps(box,c.box))) {
+    if (!exclude && clips.some(c=>c.page===current && c!==prior && overlaps(box,c.box))) {
       refresh();
       return message('These areas overlap. Leave a gap or adjust the existing box.',true);
     }
@@ -236,10 +303,13 @@ export async function arrangeExcerpts(files) {
     ui.prev.disabled = index<=0;
     ui.next.disabled = index>=sources.length-1;
     ui.navigation.hidden = !source;
-    ui.whole.disabled = frame.hidden = true;
+    suggestions = [];
+    ui.suggest.disabled = ui.whole.disabled = frame.hidden = true;
+    ui.accept.hidden = true;
     ui.empty.hidden = false;
     if (preview) preview.canvas.width = 0;
     preview = null;
+    if (exclude) showMaskedPage();
     frame.replaceChildren();
     if (!source) return;
     ui.empty.textContent = 'Loading page…';
@@ -247,12 +317,14 @@ export async function arrangeExcerpts(files) {
       const next = await previewPage(source);
       if (ticket!==loading || stop.signal.aborted) { next.canvas.width = 0; return; }
       preview = next;
+      remember();
       frame.append(preview.canvas);
       frame.hidden = false;
       ui.empty.hidden = true;
       resize();
       tray.scrollTo(0,0);
       sourceBoxes();
+      if (exclude) showMaskedPage();
       reveal();
     } catch (error) {
       if (ticket===loading) ui.empty.textContent = 'Could not read page '+(index+1)+'. '+error.message;
@@ -271,7 +343,7 @@ export async function arrangeExcerpts(files) {
   ui.next.onclick = () => navigate(current+1);
   ui.page.onchange = () => navigate(ui.page.valueAsNumber-1);
   ui.page.onkeydown = event => { if (event.key==='Enter') ui.page.blur(); };
-  ui.zoom.onchange = resize;
+  ui.zoom.onchange = () => { resize(); remember(); };
   ui.pan.onclick = () => {
     const pan = frame.classList.toggle('pan');
     ui.pan.setAttribute('aria-pressed',String(pan));
@@ -286,9 +358,11 @@ export async function arrangeExcerpts(files) {
   // Pointer capture handles drawing and panning. Without cancelling the
   // native swipe, Chrome can consume the next toolbar tap to stop a fling.
   frame.addEventListener('touchstart',event=>{
+    if (event.target.closest('.ex-suggestion')) return;
     if (event.cancelable) event.preventDefault();
   },{passive:false});
   frame.onpointerdown = event => {
+    if (event.target.closest('.ex-suggestion')) return;
     if (!preview || drag || event.button!==0 || !event.isPrimary) return;
     if (event.pointerType==='mouse') event.preventDefault();
     frame.setPointerCapture(event.pointerId);
@@ -358,7 +432,7 @@ export async function arrangeExcerpts(files) {
     ui.download.disabled = ui.build.disabled = value || !clips.length;
   }
   async function appendImages(images,initial=false) {
-    if (busy || drag || stop.signal.aborted) return;
+    if (exclude || busy || drag || stop.signal.aborted) return;
     if (!images.length || !images.every(isScoreImage)) return message('Choose PNG, JPEG or WebP images.',true);
     working(true);
     const count = initial ? 0 : sources.length;
@@ -407,18 +481,16 @@ export async function arrangeExcerpts(files) {
     }
   };
   async function build(download) {
-    if (busy || !pages.length || drag) return;
+    if (busy || !clips.length || drag) return;
     working(true);
     const name = (sources[0].label.replace(/\.[^.]+$/,'') || 'Practice')+' - excerpts.pdf';
     try {
-      const sheet = await exportSheet(name,pages,sources,stop.signal,(i,n)=>message('Preparing page '+i+' of '+n+'…'));
+      const progress = (i,n)=>message('Preparing page '+i+' of '+n+'…');
+      const sheet = exclude ? await recognitionCopy(sources[0].label,clips,sources,stop.signal,progress) :
+        await exportSheet(name,pages,sources,stop.signal,progress);
       stop.signal.throwIfAborted();
       if (download) {
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(sheet);
-        link.download = name;
-        link.click();
-        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+        downloadPdf(sheet);
         message('Prepared '+name);
       } else {
         result = sheet;
@@ -449,6 +521,7 @@ export async function arrangeExcerpts(files) {
     observer.observe(ui.paperTray);
     refresh();
     if (sources[0]?.file) appendImages(files,true);
+    else if (Number.isInteger(saved?.page) && saved.page>=0 && saved.page<sources.length) showSource(saved.page);
     else showSource(sources.length ? 0 : -1);
     await closed;
     return result;

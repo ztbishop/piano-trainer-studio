@@ -43,6 +43,7 @@ export function mountPdfEditor(view) {
             <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
             <details id="pdf-scan-tools">
               <summary>Audiveris options</summary>
+              <label><input type="checkbox" id="pdf-mask-scan"> Exclude areas before analysis</label>
               <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
               <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
               <input id="pdf-position-file" type="file" accept=".mxl" hidden>
@@ -57,7 +58,10 @@ export function mountPdfEditor(view) {
             <div data-field="prepare" hidden>
               <button type="button" data-field="arrange"></button>
               <button type="button" data-field="cleanup"></button>
+              <button type="button" data-field="resume" hidden></button>
+              <button type="button" data-field="forget" hidden>Forget book</button>
             </div>
+            <label hidden><input type="checkbox" data-field="exclude"> Exclude areas before creating the score</label>
             <label hidden>Movement <select data-field="movements"></select></label>
             <button type="button" data-field="use" hidden>Review movement</button>
             <button type="button" data-field="alternate" hidden></button>
@@ -66,8 +70,10 @@ export function mountPdfEditor(view) {
             <a data-field="download" hidden>Save Audiveris MXL</a>
             <details hidden class="pdf-alternatives">
               <summary>Other PDF converters</summary>
+              <p hidden data-field="handoff"><button type="button" data-field="savePdf">Download this PDF</button>
+                Keep this dialog open. Choose the downloaded PDF in the converter, then return here and choose <strong>Open digital score…</strong> with the resulting MusicXML.</p>
               <p>Try <a href="https://pianomi.app/tools/pdf-to-musicxml/" target="_blank" rel="noopener noreferrer">Pianomi</a> for sheet music, <a href="https://musescore.org/" target="_blank" rel="noopener noreferrer">MuseScore Studio</a> for conversion and editing, or <a href="https://tabotter.com/pdf-to-guitar-pro/" target="_blank" rel="noopener noreferrer">TabOtter</a> for guitar TAB.</p>
-              <p>Some services may upload your PDF. Review the result, then open the MusicXML or Guitar Pro file here.</p>
+              <p>Piano Trainer sends nothing to these sites. Some converters ask you to upload your PDF, especially for scans and image-only sheets. Check the notes and rhythm before practicing.</p>
             </details>
             <button type="button" data-field="cancel">Cancel</button>
           </dialog>

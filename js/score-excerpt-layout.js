@@ -26,8 +26,17 @@ export function insertPassage(items, item) {
   return result;
 }
 
-export function arrangePages(items, gap) {
+// In Auto, a full source page spans the printable width. Match to the
+// smallest detected spacing at that scale so short lines stay short.
+export function matchedGap(items) {
+  const gaps = items.filter(c=>c.scale===100 && c.staffGap>0).map(c=>
+    c.staffGap*Math.min(available,(sheetHeight-2*margin)*c.aspect/c.box.h));
+  return gaps.length>=2 ? Math.min(...gaps) : null;
+}
+
+export function arrangePages(items, gap, match=false) {
   const pages = [];
+  const target = match && matchedGap(items);
   let y = margin;
   for (const [index, clip] of items.entries()) {
     const {box, aspect, scale} = clip;
@@ -35,8 +44,9 @@ export function arrangePages(items, gap) {
     // Pixel density of a clipboard image never dictates its paper size.
     const ratio = aspect * box.w / box.h;
     const limit = Math.min(available, (sheetHeight-2*margin)*ratio);
+    const auto = target && scale===100 && clip.staffGap ? target/clip.staffGap : available;
     const width = Math.max(1,Math.round(scale === 'fit' ? limit :
-      Math.min(limit,available * box.w * scale / 100)));
+      Math.min(limit,auto * box.w * scale / 100)));
     const height = Math.max(1,Math.min(sheetHeight-2*margin,Math.round(width/ratio)));
     if (!index || clip.breakBefore || y+height > sheetHeight-margin) {
       pages.push([]);

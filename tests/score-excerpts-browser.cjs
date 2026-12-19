@@ -85,7 +85,7 @@ async function main() {
       ctx.fillStyle='#fff';
       ctx.fillRect(0,0,3200,240);
       ctx.fillStyle='#000';
-      for(let i=0;i<5;i++) ctx.fillRect(20,50+i*28,3100,4);
+      for(let i=0;i<5;i++) ctx.fillRect(20,40+i*40,3100,4);
       const data = new DataTransfer();
       const bytes = Uint8Array.from(atob(canvas.toDataURL().split(',')[1]),c=>c.charCodeAt(0));
       data.items.add(new File([bytes],'screenshot.png',{type:'image/png'}));
@@ -209,6 +209,8 @@ async function main() {
     await ui('page').fill('264');
     await ui('page').press('Enter');
     await ready();
+    await ui('suggest').click();
+    assert.match(await ui('status').innerText(),/No additional passages/);
     await drag(.05,.4,.95,.6);
     await count(1);
     const read = await p.evaluate(()=>window.bookReads);
@@ -232,6 +234,14 @@ async function main() {
     await count(1);
     assert.match(await ui('status').innerText(),/Low detail/);
     await p.setViewportSize({width:390,height:800});
+    await ui('suggest').tap();
+    const proposed = ui('frame').locator('.ex-suggestion');
+    assert.equal(await proposed.count(),2);
+    await proposed.first().tap();
+    assert.equal(await ui('frame').locator('.ex-clip').count(),1);
+    assert.equal(await ui('whole').innerText(),'Use whole page');
+    await ui('undo').tap();
+    await ui('suggest').tap();
     await ui('whole').tap();
     await touchDrag(.03,.03,.96,.3);
     await touchDrag(.96,.3,.98,.37);
@@ -243,6 +253,16 @@ async function main() {
     await p.setViewportSize({width:1280,height:820});
     await ui('images').setInputFiles(image);
     await count(3);
+    await paste();
+    await count(4);
+    const lastWidth = ()=>ui('paper').locator('.ex-clip').last().evaluate(node=>parseFloat(node.style.width));
+    const autoWidth = await lastWidth();
+    await ui('match').check();
+    assert(await lastWidth()<autoWidth*.8);
+    await ui('undo').click();
+    assert.equal(await lastWidth(),autoWidth);
+    await ui('remove').click();
+    await ready();
     await p.evaluate(()=>document.documentElement.dataset.appearance='dark');
     await capture('images');
     await ui('build').click();
@@ -251,6 +271,7 @@ async function main() {
     assert.deepEqual(await p.evaluate(()=>CompanionPDF.attachment().pdf),before);
     console.log('Reopen, image import, low-detail warning, touch crop and resize, Add images and cancel passed.');
     if (process.env.PT_TEST_AUDIVERIS) {
+      await p.evaluate(()=>document.documentElement.dataset.appearance='light');
       await el('pdf-score-file').setInputFiles(path.join(__dirname,'../docs/examples/five-white-keys.pdf'));
       await field('arrange').click();
       await ready();
