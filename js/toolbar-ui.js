@@ -62,7 +62,7 @@ function showToolbarPanel(panel, launcher = document.activeElement) {
         panel.scrollTop = 0;
         const steps = document.getElementById('quick-start-steps');
         import('./quick-start-content.js').then(help => help.showQuickStart(steps)).catch(() => {
-            steps.textContent = 'Could not load Quick start. Open the player guide below.';
+            steps.textContent = 'Could not load Quick start. Open the Full Guide.';
         });
     }
     if (panel === displayPopup) updateLayoutSummary();

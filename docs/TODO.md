@@ -2,6 +2,10 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Help and Quick start · 2026-12-19
+
+- [x] Show **Full Guide** at the top of Help, introduce all three modes and formats, and keep the [first four notes](../README.md#read-the-feedback) with the screenshot. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
+
 ## Lesson Bridge · 2026-12-17
 
 - [x] Receive optional [PDF positions](LESSON_BRIDGE.md) with both files. [Simulated Chrome sends](../tests/lesson-bridge-browser.cjs) covered fallback, manual edits and the 175-step Clair de Lune Wait run.

@@ -67,7 +67,7 @@ export function showQuickStart(container) {
         }
         container.replaceChildren(fragment);
     }).catch(() => {
-        container.textContent = 'Could not load the steps. Reopen Help to retry, or use the player guide below.';
+        container.textContent = 'Could not load the steps. Reopen Help to retry, or open the Full Guide.';
         loading = null;
     });
 }

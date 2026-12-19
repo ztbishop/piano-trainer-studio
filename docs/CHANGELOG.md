@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 19, 2026 — Full Guide and Quick start
+
+Help opens the [Full Guide](../README.md) from the top of the panel. [Quick start](../README.md#quick-start) introduces the demo, three practice modes and file types. The first four notes now appear alongside the [feedback example](../README.md#read-the-feedback).
+
 ## December 18, 2026 — PDF line edges and gaps
 
 In [Mark measures](COMPANION_PDF.md#after-saving-boxes), trim either end of a printed line or tap a shared divider to leave a gap between measures. Beat estimates follow the edited boxes. Score timing and measure numbers stay the same.

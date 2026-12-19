@@ -108,10 +108,16 @@ async function main() {
 
         await guide('/quick-start.html');
         await checkJump('quick-start');
-        assert.equal(await at('#quick-start + ol > li').count(),5);
-        const steps = await at('#quick-start + ol, #quick-start + ol + p').allTextContents();
-        assert.match(steps[0], /Five White Keys/);
-        assert.match(steps[0], /C\s+D\s+E\s+G/);
+        const steps = await at('#quick-start').evaluate(heading => {
+            const text = [];
+            for (let node = heading.nextElementSibling; node && node.tagName !== 'H2'; node = node.nextElementSibling) {
+                text.push(node.textContent);
+            }
+            return text;
+        });
+        for (const label of ['Five White Keys', 'You play', 'Wait for Me', 'Follow Me', 'Realtime',
+            'MusicXML', 'MIDI', 'MuseScore', 'Guitar Pro', 'PDF']) assert(steps.join(' ').includes(label), label);
+        assert.match(await at('#read-the-feedback + p').innerText(), /C, D, E.*G/);
         assert(await at('#contents[open]').isVisible());
         await click('#contents a[href="#built-in-pdf-tools"]');
         await checkJump('built-in-pdf-tools');
@@ -140,6 +146,7 @@ async function main() {
             const selected = await at('header [aria-current="page"]').evaluateAll(nodes => nodes.map(a => a.dataset.guide));
             assert.deepEqual(selected,['piano','pdf','led'].includes(active) ? [active] : []);
             assert.equal(await at('header a[data-guide]').count(),3);
+            assert.equal(await at('header a[data-guide="piano"]').innerText(),'Full Guide');
             headings.set(origin + route, await at('article [id]').evaluateAll(nodes => nodes.map(n => n.id)));
             const local = await at('article a, header a').evaluateAll(nodes =>
                 nodes.filter(a => a.origin === location.origin).map(a => a.href));
@@ -211,6 +218,14 @@ async function main() {
         await page.route('**/README.md', route => route.fulfill({status:503}), {times:1});
         await click('#welcome-guide');
         await at('#quick-start-steps').filter({hasText:'retry'}).waitFor();
+        const fullGuide = at('#help-overlay').getByRole('link',{name:'Full Guide',exact:true});
+        assert.equal(await fullGuide.getAttribute('target'),'_blank');
+        assert.equal(await fullGuide.getAttribute('href'),'README.html');
+        assert(await fullGuide.evaluate(link => link.getBoundingClientRect().bottom <= innerHeight));
+        const [reader] = await Promise.all([page.waitForEvent('popup'), fullGuide.tap()]);
+        await reader.locator('#quick-start').waitFor();
+        assert.equal(reader.url(), origin + '/README.html');
+        await reader.close();
         await click('#btn-help-close');
         await click('#welcome-guide');
         await at('#quick-start-steps ol').waitFor();
@@ -227,6 +242,7 @@ async function main() {
         await click('#btn-help');
         await at('#quick-start-steps ol').waitFor();
         assert.deepEqual(await at('#quick-start-steps > *').allTextContents(),steps);
+        assert(await fullGuide.isVisible());
         assert(await at('.help-links a[href="README.html#built-in-pdf-tools"]').isVisible());
         await page.keyboard.press('Escape');
         await at('#help-overlay').waitFor({state:'hidden'});

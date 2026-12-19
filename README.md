@@ -4,17 +4,18 @@
 
 [Built-in PDF tools](#built-in-pdf-tools) · [Connect your tablet](#connect-your-tablet) · [Connect piano lights](docs/LED-Setup.md) · [Download a local copy](#run-a-local-copy)
 
-Open **?** on the toolbar to see these steps again or jump to the full guides.
+Open **?** on the toolbar for **Quick start**. Choose **Full Guide** there to return to this page.
 
 ## Quick start
 
-1. Choose **Try a demo → Five White Keys**. Already playing? Find it in **Scores → Demo Scores**.
-2. In **Practice**, choose **Wait for Me**. Check that **Right** is on under **You play**. Close the menu.
-3. Press **Play**. After the count-in, find **middle C** on the screen. It’s the highlighted white key just left of two black keys.
-4. Tap **C D E G**. Move right from C to D, then E. Skip F to reach G. If you miss, try again. The cursor waits.
-5. Look for **F** one white key left of G. Follow the highlights or press **Pause** and **Reset** to start over.
+1. Choose **Try a demo → Five White Keys**. If a song is open, use **Scores → Demo Scores**.
+2. In **Practice → Wait for Me**, select **Right** under **You play**. Press **Play**. After the count-in, play the highlighted notes on screen or on your MIDI piano. The cursor waits for each note.
+3. Try **Follow Me** with **C Major Scale**. Play one hand while the trainer plays the other at your pace.
+4. Choose **Realtime** to keep a steady beat. Slow down with **Tempo** or repeat a passage with **Loop**.
 
-With a MIDI piano, connect by USB, allow MIDI access and choose **Settings → MIDI Setup → MIDI In**. On small screens, look under **⋯ More** for extra controls.
+**Scores → Open File** accepts MusicXML (including MXL), MIDI, MuseScore and Guitar Pro files. Pair a PDF or photos with a matching score.
+
+Connect a MIDI piano by USB, allow MIDI access and select it under **Settings → MIDI Setup → MIDI In**. On small screens, check **⋯ More**.
 
 ## Practice modes
 
@@ -34,6 +35,8 @@ Open **Scores → Demo Scores**. Try each hand separately, then play both togeth
 - **C Major Chords** uses **I–IV–V–IV–I**. Play **C–E–G**, **F–A–C**, **G–B–D**, **F–A–C**, then **C–E–G**. Play the same shape in both hands an octave apart. In Realtime, hold each chord for four beats.
 
 ### Read the feedback
+
+Try **Five White Keys** in **Wait for Me** with your right hand. After the count-in, find middle C just left of two black keys. Play **C, D, E**, then skip F to play **G**.
 
 ![Five White Keys in Wait for Me, with the next key highlighted after the first four notes](docs/screenshots/Screenshot.png)
 
