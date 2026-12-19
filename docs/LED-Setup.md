@@ -84,4 +84,4 @@ The device controls its own colors. The strip count, palette and calibration con
 - **Colors look swapped.** Test red, green and blue in WLED first. If those are wrong, check the strip’s color order in WLED before editing the trainer palette.
 - **DDP falls back to HTTP JSON.** Check that the helper is running on the same computer as your browser. Leave **Transport** on HTTP JSON if it works better on your network.
 
-To switch off guidance, set **LED Lights** to **None**. [Return to the Piano Trainer Studio guide](../README.md)
+To switch off guidance, set **LED Lights** to **None**. [Back to the Full Guide](../README.md)

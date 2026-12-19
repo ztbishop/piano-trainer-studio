@@ -4,17 +4,18 @@
 
 [Built-in PDF tools](#built-in-pdf-tools) · [Connect your tablet](#connect-your-tablet) · [Connect piano lights](docs/LED-Setup.md) · [Download a local copy](#run-a-local-copy)
 
-Open **?** on the toolbar to see these steps again or jump to the full guides.
+Open **?** on the toolbar for **Quick start**. Choose **Full Guide** there to return to this page.
 
 ## Quick start
 
-1. Choose **Try a demo → Five White Keys**. Already playing? Find it in **Scores → Demo Scores**.
-2. In **Practice**, choose **Wait for Me**. Check that **Right** is on under **You play**. Close the menu.
-3. Press **Play**. After the count-in, find **middle C** on the screen. It’s the highlighted white key just left of two black keys.
-4. Tap **C D E G**. Move right from C to D, then E. Skip F to reach G. If you miss, try again. The cursor waits.
-5. Look for **F** one white key left of G. Follow the highlights or press **Pause** and **Reset** to start over.
+1. Choose **Try a demo → Five White Keys**. If a song is open, use **Scores → Demo Scores**.
+2. In **Practice → Wait for Me**, select **Right** under **You play**. Press **Play**. After the count-in, play the highlighted notes on screen or on your MIDI piano. The cursor waits for each note.
+3. Try **Follow Me** with **C Major Scale**. Play one hand while the trainer plays the other at your pace.
+4. Choose **Realtime** to keep a steady beat. Slow down with **Tempo** or repeat a passage with **Loop**.
 
-With a MIDI piano, connect by USB, allow MIDI access and choose **Settings → MIDI Setup → MIDI In**. On small screens, look under **⋯ More** for extra controls.
+**Scores → Open File** accepts MusicXML (including MXL), MIDI, MuseScore and Guitar Pro files. Pair a PDF or photos with a matching score.
+
+Connect a MIDI piano by USB, allow MIDI access and select it under **Settings → MIDI Setup → MIDI In**. On small screens, check **⋯ More**.
 
 ## Practice modes
 
@@ -34,6 +35,8 @@ Open **Scores → Demo Scores**. Try each hand separately, then play both togeth
 - **C Major Chords** uses **I–IV–V–IV–I**. Play **C–E–G**, **F–A–C**, **G–B–D**, **F–A–C**, then **C–E–G**. Play the same shape in both hands an octave apart. In Realtime, hold each chord for four beats.
 
 ### Read the feedback
+
+Try **Five White Keys** in **Wait for Me** with your right hand. After the count-in, find middle C just left of two black keys. Play **C, D, E**, then skip F to play **G**.
 
 ![Five White Keys in Wait for Me, with the next key highlighted after the first four notes](docs/screenshots/Screenshot.png)
 
@@ -62,7 +65,7 @@ Use **Display → Visible tracks** to show other instruments alongside the parts
 
 ## Open your own music
 
-Drop a score into the empty music area or choose **Scores → Open File**. To keep it, choose **Save to Library**. Use **Save a copy** for another edition.
+Drop a score into the empty music area or choose **Scores → Open File**. The **PDF** menu is beside **Open File**. Choose **Save to Library** to keep the score or **Save a copy** for a separate edition. **Library backup & restore** follows the save controls.
 
 - **MusicXML** (`.musicxml`, `.xml`, `.mxl`) preserves the most notation detail.
 - **MIDI, MuseScore and Guitar Pro** files convert in your browser. Check pitches, rhythms, hand assignments and repeats. Some versions may fail to open. If that happens, export MusicXML from the original program.
@@ -80,7 +83,7 @@ Mark measures and follow the beat on your printed music right in the browser. Th
 
 1. Open **Scores → Demo Scores → Five White Keys**. Download the [matching one-page PDF](docs/examples/five-white-keys.pdf). On GitHub, choose **Download raw file** if a preview opens.
 2. Choose **Scores → PDF → Attach PDF or images…** and select the download. In **Mark measures**, choose **Find boxes in score**. Check for boxes **1–4** on the first line and **5–8** on the second. Choose **Use score boxes** to accept them.
-   - To mark by hand instead, drag a box from barline to barline around each measure, check the numbers and choose **Done marking**. This demo has one staff. For a grand staff, include **both staves in one box** even if one hand rests.
+   - To mark by hand, draw each measure or draw several whole rows. Choose **Tool → Split at click** and click the barlines. Check the saved count and choose **Done marking**. This demo has one staff. For a grand staff, include **both staves in one box** even if one hand rests.
    - In **Scores → PDF → Mark measures**, drag **↔** at either end of a line to leave out signatures or extra markings. To [leave a gap between measures](docs/COMPANION_PDF.md#after-saving-boxes), tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
 3. Choose **View → PDF** to read the page alone or **Side by side** to compare it with the score. Under **Scores → PDF → Practice markers**, turn on **Measure box**, **Beat markers & feedback** and **Precise note cursor**.
 4. Choose **Practice → Wait for Me**. Click the first printed measure, press **Play** and wait for the count-in. Play **middle C, D, E** on the screen.

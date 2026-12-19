@@ -2378,9 +2378,11 @@ body.app-fullscreen-active .score-overlay-controls {
 
 @media (max-width: 560px) {
     .scores-action-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .scores-action-toolbar:has(#btn-scores-save-current:not([hidden])) #btn-scores-save-copy:not([hidden]) {
+    .scores-action-toolbar:has(#btn-scores-save-current:not([hidden])):has(#btn-scores-save-copy:not([hidden])) > .scores-tools:last-child {
         grid-column: 1 / -1;
     }
+}
+@media (min-width: 561px) {
     #pdf-menu { inset-inline: 0 auto; }
 }
 
@@ -5871,6 +5873,15 @@ details.menu-section > summary {
 }
 .pdf-tools, .pdf-range { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .4rem .7rem; }
 .pdf-tools { padding-right: 4rem; }
+#pdf-tools { max-height:45%; overflow:auto; }
+#pdf-progress:not(:empty) { display:inline-block; font-size:.85rem; font-weight:600; margin:.15rem .35rem; }
+#pdf-tool { min-width:0; }
+#pdf-edit label:has(#pdf-tool) { display:inline-flex; align-items:center; gap:.25rem; flex-wrap:wrap; }
+@media (max-width:560px) {
+  #pdf-tool { font-size:.82rem; padding-inline:.3rem 1.25rem; }
+  #pdf-progress:not(:empty) { margin-inline:0; }
+}
+#pdf-edit, #pdf-edit label { max-width:100%; }
 .pdf-tools :is(button, select), .pdf-range :is(button, select, input) { border: 1px solid #a3b1bf; }
 .pdf-tools label, .pdf-range label { display: inline-flex; align-items: center; gap: .3rem; }
 #pdf-view :is(select, button, input) { max-width: 100%; }

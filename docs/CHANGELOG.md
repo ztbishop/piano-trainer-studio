@@ -1,5 +1,17 @@
 # Change history and future update records
 
+## December 19, 2026 — Full Guide and Quick start
+
+Help opens the [Full Guide](../README.md) from the top of the panel. [Quick start](../README.md#quick-start) introduces the demo, three practice modes and file types. The first four notes now appear alongside the [feedback example](../README.md#read-the-feedback).
+
+## December 18, 2026 — Scores toolbar
+
+Grouped PDF with Open File in [Scores](../README.md#open-your-own-music). Save to Library and Save a copy now sit beside Library backup & restore. Tab order follows the visible controls.
+
+## December 18, 2026 — Split drawn rows
+
+Draw several lines in [Mark measures](COMPANION_PDF.md#after-saving-boxes), then choose **Split at click** and click the printed barlines. Changes save as you work. The toolbar scrolls in narrow views to leave space for the page.
+
 ## December 18, 2026 — PDF line edges and gaps
 
 In [Mark measures](COMPANION_PDF.md#after-saving-boxes), trim either end of a printed line or tap a shared divider to leave a gap between measures. Beat estimates follow the edited boxes. Score timing and measure numbers stay the same.

@@ -86,7 +86,11 @@ Reopen **Mark measures**. You can correct the whole-score scan without selecting
 
 Edits to saved boxes take effect on release. The digital score supplies the timing. If a change sits **inside** a single measure, [adjust the note positions](#correct-a-missing-or-misplaced-note) to guide the cursor around it.
 
-If you need to add or remove a divider, choose **Repair a row** and select the line. Use **Split at click** or **Join with next**. Check **First measure** and the preview before choosing **Save row repair**. Consecutive boxes can renumber across page breaks until a gap absorbs the change. Choose **Done marking**.
+**To mark several rows by hand**, open **Mark measures** and leave **Tool** on **Draw boxes**. Drag one rectangle around each whole line, top to bottom. Include every staff and TAB line that belongs together. Switch **Tool** to **Split at click** and click each printed barline inside a rectangle. You can keep splitting on another row or page. To remove a divider, choose **Join with next** and click the box on its left.
+
+The count beside **Tool** confirms each saved change in this browser. **In memory** means browser storage could not be confirmed. Check the numbers before choosing **Done marking**. Consecutive boxes shift as you split or join, even across pages. Use **Save to Library** to keep the score and attachment together.
+
+For a preview, choose **Repair a row** and select the line. Use **Split at click** or **Join with next**. Check **First measure** and the preview before choosing **Save row repair**. Consecutive boxes can renumber across page breaks until a gap absorbs the change. Choose **Done marking**.
 
 Automatic beats follow the corrected boxes. Saved positions can still point to the old location. [Review the affected notes](#correct-a-missing-or-misplaced-note) and check any [custom repeat assignments](#repeats-and-endings).
 

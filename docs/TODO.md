@@ -2,6 +2,19 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Help and Quick start · 2026-12-19
+
+- [x] Show **Full Guide** at the top of Help, introduce all three modes and formats, and keep the [first four notes](../README.md#read-the-feedback) with the screenshot. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
+
+## Scores toolbar · 2026-12-18
+
+- [x] Group PDF with Open File and keep the save actions together before Library backup & restore. [Change record](CHANGELOG.md#december-18-2026--scores-toolbar)
+
+## Direct PDF row splits · 2026-12-18
+
+- [x] Draw multiple rows in **Mark measures**, then split or join boxes directly across pages with immediate progress feedback. Chrome passed the [PDF row repair checks](DEVELOPMENT.md#pdf-row-repair) at 390 and 1100 pixels, including renumbering and reopening saved boxes and notes.
+- [ ] Check touch placement on a physical narrow screen and confirm the edited PDF reopens on the owner's device.
+
 ## Lesson Bridge · 2026-12-17
 
 - [x] Receive optional [PDF positions](LESSON_BRIDGE.md) with both files. [Simulated Chrome sends](../tests/lesson-bridge-browser.cjs) covered fallback, manual edits and the 175-step Clair de Lune Wait run.
@@ -46,7 +59,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 See the [owner checklist](RELEASE_CHECKLIST.md) for remaining device tests and [release rehearsal](DEVELOPMENT.md#release-rehearsal) for automated coverage. The v1.63 baseline includes [OSMD 3 and indexed feedback](OSMD3_RESULTS.md#decisions-and-next-checks).
 
 - [x] Rehearse the [player ZIP exclusions](DEVELOPMENT.md#version-and-release-policy). Checked archive paths, launcher and license bytes, Mac launcher syntax, all five demo entries, and the extracted local server. Chrome opened Five White Keys, Quick start, the player guide, LED setup and the companion PDF guide.
-- [ ] Verify the first published ZIP that uses the [archive rules](DEVELOPMENT.md#version-and-release-policy).
+- [x] Verified the [v1.64 GitHub ZIP](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.64) against the [archive rules](DEVELOPMENT.md#version-and-release-policy). Checked exclusions, launchers, licenses, source notices and five demos. Chrome passed the guides, 55 links, PDF save/reopen and both C major studies from the extracted ZIP. Pages served v1.64 at fed5a0d.
 - [x] Rehearse the [OSMD maintainer tool](DEVELOPMENT.md#qualifying-osmd-updates) with the official 3.0.0 package. All 11 required checks passed in a disposable checkout. The already installed build needed no replacement. The updater tests cover changed checkout refusal, backup contents and recovery from a failed file replacement.
 - [ ] Qualify the next OSMD candidate with the [maintainer tool](DEVELOPMENT.md#qualifying-osmd-updates). Check the first new version with physical MIDI, LEDs, listening, tablet feedback, and the owner's Mozart K.397 score before release.
 - [x] Refresh the [player guide](../README.md), [LED setup](LED-Setup.md), screenshots and in-app Quick start. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)

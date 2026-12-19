@@ -6,6 +6,8 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## PDF row repair
 
+The [split navigation check](../tests/split-navigation-browser.cjs) also uses the direct Tool selector at phone width. Check splitting on two pages without reopening a row dialog, joining back, the saved count, note review and library reopen. Keep some of the PDF visible in a narrow side-by-side view.
+
 In **Mark measures**, move both outside **↔** handles on each line. Drag a shared divider normally, then tap it and drag each edge independently. Close the gap by bringing the edges together. The split navigation test checks draft cancellation, arrow keys, dragging, both edges on a single measure, reopening a gap, a reviewed note’s page position and library reopen.
 
 On December 18, isolated Chrome showed both line starts on Five White Keys. At 390 px, canceling a simulated touch drag restored the box. After dragging past the time signature and choosing **Done marking**, the first Wait for Me marker lined up with middle C at 1366 px. A physical touchscreen remains unchecked.
@@ -169,7 +171,7 @@ Follow-up to `730c08f`, December 15, 2026. Chrome 159 used disposable browser pr
 
 ## Player guides and Quick start
 
-Edit [the README](../README.md), [LED setup](LED-Setup.md) and [companion PDF walkthrough](COMPANION_PDF.md) directly. Both welcome and toolbar Help render the README between the exact heading `## Quick start` and the next level-two heading. Keep those steps playable with the on-screen keys. Put pictures and longer instructions after that boundary. Keep PDF implementation and handoff material in [developer notes](COMPANION_PDF_NOTES.md).
+Edit [the README](../README.md), [LED setup](LED-Setup.md) and [companion PDF walkthrough](COMPANION_PDF.md) directly. Both welcome and toolbar Help render the README between the exact heading `## Quick start` and the next level-two heading. Keep the overview brief and playable with the on-screen keys. The note-by-note example belongs beside the [feedback screenshot](../README.md#read-the-feedback). The Full Guide link in the Help header must work even if the steps fail to load. Put pictures and longer instructions after that boundary. Keep PDF implementation and handoff material in [developer notes](COMPANION_PDF_NOTES.md).
 
 Check player-facing changes against the running app. Follow the steps from a fresh browser profile, compare the labels and results, and refresh affected screenshots without personal data. Download the linked sample from the reader and try that copy against the bundled demo. For [Five White Keys](examples/five-white-keys.pdf), check both rows of four boxes, C D E G, the move to F and any missing whole notes before saving and reopening.
 
@@ -178,6 +180,8 @@ Use relative paths from each Markdown source. Check links, case, images and head
 The existing Markdown renderer is bundled for local use. [Marked 17.0.5](https://www.npmjs.com/package/marked/v/17.0.5) supplies the unmodified `lib/marked.esm.js` and [license](../assets/vendor/marked/LICENSE.md) in `assets/vendor/marked/`. The module’s SHA-256 with LF endings is `0b4487359ce6b85108708e7a532e1242a27f4718241e7b2de109ac6cd307d2dc`.
 
 Run [`node tests/guides-browser.cjs`](../tests/guides-browser.cjs) with Playwright and Chrome against the [local server](#alternative-local-server-and-launchers). Set `PT_TEST_ORIGIN` for a different origin. Run `node tests/first-session-browser.cjs`, `node tests/menu-appearance-browser.cjs`, `node tests/icon-toolbar-browser.cjs` and `node tests/local-web-server.cjs`. Check keyboard and touch, saved appearance, image zoom, section jumps and layouts at 320 px, tablet and laptop widths. For PDF changes include the [marker checks](#pdf-placement-and-menu-checks).
+
+December 19, 2026. Isolated Chrome checked the Full Guide link during a failed Help load, retry, matching Quick start text from both buttons, the first four notes and the printed exercise. The guide, first session, menu appearance, toolbar and local server checks passed. Checked Help at 320 and 1366 pixels. No physical MIDI, LED or public site checks.
 
 December 18, 2026. In isolated Chrome the downloaded study matched all eight measures and 22 of 24 notes without Audiveris. Placing the two whole notes in measures 4 and 8, saving and reopening restored all 24 positions. Playing the full study in Wait for Me on screen scored 24 correct and zero wrong. The shortcuts worked before setup and with a loop and split view active. Verified both readers at 320, 768 and 1366 px. A separate Windows desktop run with Audiveris opened an eight-measure transcription beside the page. Measure count alone cannot verify its musical accuracy.
 
