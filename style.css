@@ -832,6 +832,7 @@ fieldset {
     align-items: center;
     gap: 10px;
 }
+.practice-row[hidden] { display: none; }
 .practice-row > .inline-checkboxes,
 .practice-row > .inline-row-flex {
     grid-column: 2 / 4;

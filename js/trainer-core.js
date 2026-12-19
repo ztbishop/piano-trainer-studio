@@ -121,6 +121,12 @@ function applyPersistedTrainerAndSettingsPreferences() {
     AppState.inputVelocityEnabled = true;
     AppState.liveLowLatencyMonitoringEnabled = true;
     AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
+    const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
+    if (expressivePlaybackToggle) expressivePlaybackToggle.checked = AppState.expressivePlaybackEnabled;
+    AppState.followDynamicEnabled = getStoredBool(FOLLOW_DYNAMIC_STORAGE_KEY, false);
+    resetFollowDynamicState();
+    const followDynamicToggle = document.getElementById('check-follow-dynamic');
+    if (followDynamicToggle) followDynamicToggle.checked = AppState.followDynamicEnabled;
     syncExpressionControls();
     setStoredBool(TRAINER_INPUT_VELOCITY_STORAGE_KEY, true);
     setStoredBool(TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY, true);
@@ -253,6 +259,12 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
     AppState.expressivePlaybackEnabled = DEFAULT_PREFERENCES.expressivePlaybackEnabled;
     setStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, AppState.expressivePlaybackEnabled);
+    const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
+    if (expressivePlaybackToggle) expressivePlaybackToggle.checked = AppState.expressivePlaybackEnabled;
+    AppState.followDynamicEnabled = false;
+    resetFollowDynamicState();
+    const followDynamicToggle = document.getElementById('check-follow-dynamic');
+    if (followDynamicToggle) followDynamicToggle.checked = false;
     syncExpressionControls();
     AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
     syncPianoQualitySelection();
@@ -3359,6 +3371,7 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
     if (allHit) {
         AppState.isAudioBusy = false;
         const satisfiedAt = AppState.mode === 'follow' ? (attackTime ?? Tone.now()) : null;
+        recordFollowDynamicHit(satisfiedAt);
         
         AppState.pendingAudio.forEach(audio => {
             schedulePlaybackForDestinations(audio.midi, audio.durationMs, audio.velocity ?? 100, audio);
@@ -3544,6 +3557,8 @@ function applyModeSettings() {
         }
     }
     waitNoteRow?.classList.toggle('is-hidden', !modeNote);
+    const followDynamicRow = document.getElementById('follow-dynamic-row');
+    if (followDynamicRow) followDynamicRow.hidden = !isFollow;
     waitNoteRow?.classList.toggle('is-disabled-context', playbackDisabled && !!modeNote);
     if (waitNote) {
         waitNote.textContent = modeNote;
@@ -3717,6 +3732,45 @@ function schedulePedalWindow(step, durationMs) {
             if (activePedalNotes.delete(note)) note.release?.();
         }, Math.max(0, durationMs) * offset / step.pedalWindow);
     }
+}
+
+// Opt-in Follow Me tempo adaptation. After each satisfied group the real time since the
+// previous one is compared with the score's nominal time and the follow tempo scale is
+// nudged toward it (above 1 is slower than the score tempo). Pace outside the sample
+// range is ignored, so a pause or a rushed passage does not move the tempo.
+const FOLLOW_DYNAMIC = Object.freeze({ smoothing: 0.1, sampleMin: 0.8, sampleMax: 1.5, scaleMin: 0.8, scaleMax: 1.5 });
+
+function isFollowDynamicActive() {
+    return AppState.mode === 'follow' && !!AppState.followDynamicEnabled;
+}
+
+function getFollowPlaybackBpm() {
+    const nominal = AppState.baseBpm * AppState.speedPercent;
+    return isFollowDynamicActive() ? nominal / AppState.followDynamic.scale : nominal;
+}
+
+function resetFollowDynamicState() {
+    if (!AppState.followDynamic) return;
+    Object.assign(AppState.followDynamic, { scale: 1, nominalClock: 0, groupPos: null, last: null });
+}
+
+function recordFollowDynamicHit(hitTime) {
+    if (!isFollowDynamicActive()) return;
+    const dyn = AppState.followDynamic;
+    const info = AppState.followAdvanceInfo;
+    // Skip groups credited before they opened (early input): they say nothing about the pace.
+    if (dyn.groupPos == null || !info || hitTime <= info.openedAt) return;
+    if (dyn.last) {
+        const nominalSpan = dyn.groupPos - dyn.last.pos;
+        if (nominalSpan > 0.05) {
+            const sample = (hitTime - dyn.last.time) / nominalSpan;
+            if (sample >= FOLLOW_DYNAMIC.sampleMin && sample <= FOLLOW_DYNAMIC.sampleMax) {
+                dyn.scale = Math.min(FOLLOW_DYNAMIC.scaleMax, Math.max(FOLLOW_DYNAMIC.scaleMin,
+                    dyn.scale * (1 - FOLLOW_DYNAMIC.smoothing) + sample * FOLLOW_DYNAMIC.smoothing));
+            }
+        }
+    }
+    dyn.last = { pos: dyn.groupPos, time: hitTime };
 }
 
 function cancelPlaybackRun() {
@@ -4087,6 +4141,7 @@ function silencePlaybackOutputsImmediately() {
 }
 
 function clearTransientPlaybackState({ clearVisualState = false } = {}) {
+    resetFollowDynamicState();
     AppState.previousRealtimeGroup = null;
     AppState.pendingAudio = [];
     AppState.pendingLoopRestart = null;
@@ -4736,6 +4791,18 @@ if (expressivePlaybackCheckbox) {
     });
 }
 
+const followDynamicCheckbox = document.getElementById('check-follow-dynamic');
+if (followDynamicCheckbox) {
+    followDynamicCheckbox.checked = AppState.followDynamicEnabled;
+    followDynamicCheckbox.addEventListener('change', (e) => {
+        // Finish active/deferred notes through the existing cancellation path.
+        if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
+        AppState.followDynamicEnabled = e.target.checked;
+        setStoredBool(FOLLOW_DYNAMIC_STORAGE_KEY, AppState.followDynamicEnabled);
+        resetFollowDynamicState();
+    });
+}
+
 document.getElementById('practice-lh').addEventListener('change', (e) => {
     if (AppState.mode === 'follow') {
         const left = document.getElementById('practice-lh').checked;
@@ -5284,7 +5351,7 @@ function playbackLoop(startScoreClock = false) {
                             ? getCombinedTieLength(n)
                             : n.Length.RealValue;
 
-                        const noteDurationSeconds = (combinedLength * 4) * (60 / (AppState.baseBpm * AppState.speedPercent));
+                        const noteDurationSeconds = (combinedLength * 4) * (60 / getFollowPlaybackBpm());
                         const expression = AppState.expressivePlaybackEnabled
                             ? ScoreExpression.resolve(n, osmd.Sheet, AppState.staffDynamicsEnabled, combinedLength)
                             : { velocity: 100, gate: 0.9, staccato: false };
@@ -5344,8 +5411,13 @@ function playbackLoop(startScoreClock = false) {
         nextTimestamp,
         getMeasureTimingInfo
     });
-    const currentRunningBpm = AppState.baseBpm * AppState.speedPercent;
+    const currentRunningBpm = getFollowPlaybackBpm();
     const waitSeconds = beatsToWait * (60 / currentRunningBpm);
+    if (isFollowDynamicActive()) {
+        const dyn = AppState.followDynamic;
+        if (AppState.expectedNotes.length > 0) dyn.groupPos = dyn.nominalClock;
+        dyn.nominalClock += beatsToWait * (60 / (AppState.baseBpm * AppState.speedPercent));
+    }
     const playbackWindowStartSec = AppState.mode === 'wait' ? Tone.now() : AppState.anchorTime;
     globalThis.CompanionPDF?.beginBeat(currentMeasure, currentTimestamp, beatsToWait,
         AppState.mode === 'wait' ? 0 : (playbackWindowStartSec + waitSeconds - Tone.now()) * 1000);

@@ -23,6 +23,7 @@ const AppState = {
     speedPercent: 1.0,
     waitTempo: null, // Session-only click setting, independent of played score steps.
     looper: { enabled: false, min: 1, max: 100 },
+    followDynamic: { scale: 1, nominalClock: 0, groupPos: null, last: null },
     hands: { left: 2, right: 1 },
     practice: { left: true, right: true },
     playback: { left: true, right: true },
@@ -199,6 +200,7 @@ const TRAINER_PIANO_QUALITY_STORAGE_KEY = 'pt_pianoQuality';
 const TRAINER_PIANO_QUALITIES = Object.freeze(['standard', 'enhanced', 'studio', 'concert']);
 const LEGACY_ENHANCED_PIANO_STORAGE_KEY = 'pt_enhancedPianoEnabled';
 const TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY = 'pt_expressivePlaybackEnabled';
+const FOLLOW_DYNAMIC_STORAGE_KEY = 'pt_followDynamic';
 const TRAINER_PIANO_VOL_STORAGE_KEY = 'pt_trainerPianoVolume';
 const TRAINER_MIDIOUT_VOL_STORAGE_KEY = 'pt_trainerMidiOutVolume';
 const TRAINER_MIDIIN_BOOST_STORAGE_KEY = 'pt_trainerMidiInBoost';
@@ -346,6 +348,7 @@ const RESETTABLE_PREFERENCE_KEYS = [
     TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY,
     TRAINER_PIANO_QUALITY_STORAGE_KEY,
     TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY,
+    FOLLOW_DYNAMIC_STORAGE_KEY,
     TRAINER_PIANO_VOL_STORAGE_KEY,
     TRAINER_MIDIOUT_VOL_STORAGE_KEY,
     TRAINER_MIDIIN_BOOST_STORAGE_KEY,
@@ -537,7 +540,7 @@ function validateSettingsBackupPayload(payload) {
         'pt_audioLeft', 'pt_audioRight', 'pt_audioHands', 'pt_audioOther', 'pt_audioInstrument', 'pt_audioVirtualKeyboard',
         'pt_midiOutHands', 'pt_midiOutOther', 'pt_midiOutInstrument', 'pt_midiOutVirtualKeyboard',
         'pt_inputVelocityEnabled', 'pt_liveLowLatencyMonitoringEnabled',
-        'pt_expressivePlaybackEnabled',
+        'pt_expressivePlaybackEnabled', FOLLOW_DYNAMIC_STORAGE_KEY,
         AUTO_BEAM_STORAGE_KEY, 'pt_autoScroll', 'pt_virtualKeyboardVisible', 'pt_fullscreenOnPlay', HIDE_TOOLBAR_STORAGE_KEY, 'pt_debugEnabled',
         PLAY_COUNT_IN_STORAGE_KEY, RESUME_COUNT_IN_STORAGE_KEY, LOOP_COUNT_IN_STORAGE_KEY,
         'pt_visualPulseEnabled', 'pt_metronomeMidiOutEnabled', 'pt_accentedDownbeatEnabled'
@@ -700,6 +703,7 @@ AppState.liveLowLatencyMonitoringEnabled = true;
 const storedPianoQuality = getStoredPianoQuality() ?? DEFAULT_PREFERENCES.pianoQuality;
 AppState.pianoQuality = TRAINER_PIANO_QUALITIES.includes(storedPianoQuality) ? storedPianoQuality : 'standard';
 AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
+AppState.followDynamicEnabled = getStoredBool(FOLLOW_DYNAMIC_STORAGE_KEY, false);
 setStoredBool(TRAINER_INPUT_VELOCITY_STORAGE_KEY, true);
 setStoredBool(TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY, true);
 
