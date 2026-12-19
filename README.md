@@ -65,7 +65,7 @@ Use **Display → Visible tracks** to show other instruments alongside the parts
 
 ## Open your own music
 
-Drop a score into the empty music area or choose **Scores → Open File**. To keep it, choose **Save to Library**. Use **Save a copy** for another edition.
+Drop a score into the empty music area or choose **Scores → Open File**. The **PDF** menu is beside **Open File**. Choose **Save to Library** to keep the score or **Save a copy** for a separate edition. **Library backup & restore** follows the save controls.
 
 - **MusicXML** (`.musicxml`, `.xml`, `.mxl`) preserves the most notation detail.
 - **MIDI, MuseScore and Guitar Pro** files convert in your browser. Check pitches, rhythms, hand assignments and repeats. Some versions may fail to open. If that happens, export MusicXML from the original program.
@@ -83,7 +83,7 @@ Mark measures and follow the beat on your printed music right in the browser. Th
 
 1. Open **Scores → Demo Scores → Five White Keys**. Download the [matching one-page PDF](docs/examples/five-white-keys.pdf). On GitHub, choose **Download raw file** if a preview opens.
 2. Choose **Scores → PDF → Attach PDF or images…** and select the download. In **Mark measures**, choose **Find boxes in score**. Check for boxes **1–4** on the first line and **5–8** on the second. Choose **Use score boxes** to accept them.
-   - To mark by hand instead, drag a box from barline to barline around each measure, check the numbers and choose **Done marking**. This demo has one staff. For a grand staff, include **both staves in one box** even if one hand rests.
+   - To mark by hand, draw each measure or draw several whole rows. Choose **Tool → Split at click** and click the barlines. Check the saved count and choose **Done marking**. This demo has one staff. For a grand staff, include **both staves in one box** even if one hand rests.
    - In **Scores → PDF → Mark measures**, drag **↔** at either end of a line to leave out signatures or extra markings. To [leave a gap between measures](docs/COMPANION_PDF.md#after-saving-boxes), tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
 3. Choose **View → PDF** to read the page alone or **Side by side** to compare it with the score. Under **Scores → PDF → Practice markers**, turn on **Measure box**, **Beat markers & feedback** and **Precise note cursor**.
 4. Choose **Practice → Wait for Me**. Click the first printed measure, press **Play** and wait for the count-in. Play **middle C, D, E** on the screen.

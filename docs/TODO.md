@@ -6,6 +6,15 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 - [x] Show **Full Guide** at the top of Help, introduce all three modes and formats, and keep the [first four notes](../README.md#read-the-feedback) with the screenshot. [Guide checks](DEVELOPMENT.md#player-guides-and-quick-start)
 
+## Scores toolbar · 2026-12-18
+
+- [x] Group PDF with Open File and keep the save actions together before Library backup & restore. [Change record](CHANGELOG.md#december-18-2026--scores-toolbar)
+
+## Direct PDF row splits · 2026-12-18
+
+- [x] Draw multiple rows in **Mark measures**, then split or join boxes directly across pages with immediate progress feedback. Chrome passed the [PDF row repair checks](DEVELOPMENT.md#pdf-row-repair) at 390 and 1100 pixels, including renumbering and reopening saved boxes and notes.
+- [ ] Check touch placement on a physical narrow screen and confirm the edited PDF reopens on the owner's device.
+
 ## Lesson Bridge · 2026-12-17
 
 - [x] Receive optional [PDF positions](LESSON_BRIDGE.md) with both files. [Simulated Chrome sends](../tests/lesson-bridge-browser.cjs) covered fallback, manual edits and the 175-step Clair de Lune Wait run.

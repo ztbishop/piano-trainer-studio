@@ -32,6 +32,16 @@ async function checkRowEdges(page,readBoxes) {
   assert.equal(await draft.count(),2);
   assert.equal(await starts.count(),1);
   assert.equal(await ends.count(),1);
+  await page.locator('#pdf-boxes .pdf-barline').first().press('Enter');
+  const draftEdge=page.locator('#pdf-boxes [data-gap-edge="end"]');
+  const widthBeforeGap=await draft.first().evaluate(el=>parseFloat(el.style.width));
+  await draftEdge.press('ArrowLeft');
+  assert(await draftEdge.evaluate(el=>el===document.activeElement));
+  assert((await draft.first().evaluate(el=>parseFloat(el.style.width)))<widthBeforeGap);
+  assert.deepEqual(await readBoxes(),before,'a gap preview must not change saved boxes');
+  await el('cancel').click();
+  await el('find-page').click();
+  await el('use').waitFor();
   const neighbor=await draft.nth(1).getAttribute('style');
   await dragHandle(page,first,(await draft.first().boundingBox()).width+10,0);
   assert.equal(await draft.first().evaluate(el=>parseFloat(el.style.width)),.5);
@@ -43,6 +53,10 @@ async function checkRowEdges(page,readBoxes) {
   assert.equal(await draft.last().evaluate(el=>el.style.left),divider);
   assert.equal(await draft.first().getAttribute('style'),trimmed);
   assert.deepEqual(await readBoxes(),before,'a draft must not change saved boxes');
+  const height=await draft.first().evaluate(el=>parseFloat(el.style.height));
+  await page.locator('#pdf-boxes [data-height-edge$="-bottom"]').first().press('ArrowDown');
+  assert((await draft.first().evaluate(el=>parseFloat(el.style.height)))>height);
+  assert.deepEqual(await readBoxes(),before,'a height preview must not change saved boxes');
   await el('action').selectOption('split');
   assert.equal(await starts.count(),0);
   assert.equal(await ends.count(),0);
@@ -127,19 +141,6 @@ async function checkRowRepair(page,readBoxes) {
   const before=await readBoxes();
   const handle=edge=>page.locator('#pdf-boxes [data-height-edge$="-'+edge+'"]').first();
   await row();await split();
-  await el('action').selectOption('draw');
-  const draft=page.locator('#pdf-boxes .pdf-box').first();
-  const originalHeight=(await draft.boundingBox()).height;
-  await handle('bottom').press('ArrowDown');
-  assert((await draft.boundingBox()).height>originalHeight);
-  assert.deepEqual(await readBoxes(),before,'a height preview must not change saved boxes');
-  const originalWidth=(await draft.boundingBox()).width;
-  await page.locator('#pdf-boxes .pdf-barline').press('Enter');
-  const edge=page.locator('#pdf-boxes [data-gap-edge="end"]');
-  await edge.press('ArrowLeft');
-  assert(await edge.evaluate(el=>el===document.activeElement));
-  assert((await draft.boundingBox()).width<originalWidth);
-  assert.deepEqual(await readBoxes(),before,'a gap preview must not change saved boxes');
   assert.match(await el('status').textContent(),/2 later boxes move from 2–3 to 3–4/);
   await el('cancel').click();
   assert.deepEqual(await readBoxes(),before);
@@ -184,6 +185,26 @@ async function checkRowRepair(page,readBoxes) {
   const joined=await readBoxes();
   assert.deepEqual(Object.keys(joined),Object.keys(before));
   for (const n of [2,3,7]) assert.deepEqual(joined[n],before[n]);
+  // Direct edits work on any drawn row, persist immediately and keep the
+  // current tool when moving between pages. No scan or row picker required.
+  await el('tool').selectOption('split');
+  await split();
+  assert.match(await el('progress').textContent(),/Saved in this browser · 5 boxes/);
+  assert.deepEqual((await readBoxes())[3],before[2]);
+  await el('page').selectOption('2');
+  assert.equal(await el('tool').inputValue(),'split');
+  await split();
+  const multiple=await readBoxes();
+  assert.equal(Object.keys(multiple).length,6);
+  assert.deepEqual(multiple[5],before[3]);
+  assert.deepEqual(multiple[7],before[7]);
+  assert.equal(await el('review').isVisible(),false);
+  await el('tool').selectOption('join');
+  await split();
+  await el('page').selectOption('1');
+  await split();
+  assert.deepEqual(Object.keys(await readBoxes()),Object.keys(before));
+  await el('tool').selectOption('draw');
   await el('map').click();
 }
 

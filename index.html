@@ -28,7 +28,7 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.64';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'auto-fit-20261218';
+            const ASSET_REVISION = 'pdf-row-tools-20261219';
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -278,8 +278,6 @@
                 <div class="scores-section scores-actions">
                     <div class="scores-action-toolbar">
                         <button type="button" id="btn-scores-open-file">Open File</button>
-                        <button type="button" id="btn-scores-save-current" disabled>Save to Library</button>
-                        <button type="button" id="btn-scores-save-copy" disabled hidden>Save a copy</button>
                         <div class="menu-with-guide">
                           <details class="scores-tools" name="scores-tools">
                             <summary>PDF</summary>
@@ -322,6 +320,8 @@
                           <a class="guide-help" href="README.html#built-in-pdf-tools" target="_blank" rel="noopener"
                              title="Open Built-in PDF tools in a new tab" aria-label="Open Built-in PDF tools in a new tab"><span aria-hidden="true">?</span></a>
                         </div>
+                        <button type="button" id="btn-scores-save-current" disabled>Save to Library</button>
+                        <button type="button" id="btn-scores-save-copy" disabled hidden>Save a copy</button>
                         <details class="scores-tools" name="scores-tools">
                             <summary id="scores-library-tools">Library backup &amp; restore</summary>
                             <div class="scores-tools-list">

@@ -1,3 +1,21 @@
+import {editPageBoxes} from './pdf-box-review.js';
+
+// Direct edits use the same numbering checks as the single-row preview.
+export function planBoxClick(saved,page,point,action,limit,label=String) {
+  const hits=[];
+  for (const row of savedRows(saved,page)) {
+    row.forEach(({box:b},index)=>{
+      if(point.x>=b.x && point.x<=b.x+b.w && point.y>=b.y && point.y<=b.y+b.h)hits.push({row,index});
+    });
+  }
+  if(hits.length!==1)return {error:'Click inside one drawn box.'};
+  const {row,index}=hits[0],first=row[0].number;
+  if(row.some((entry,i)=>entry.number!==first+i))return {error:'This row has a numbering gap. Use Repair a row to review it first.'};
+  const draft=editPageBoxes(row.map(entry=>entry.box),index,action,point.x);
+  if(draft.length===row.length)return {error:action==='split'?'Click farther from the edge of the box.':'Choose the left box of two on the same row.'};
+  return {...planRowRepair(saved,row,draft,first,limit,label),first};
+}
+
 // Start from saved page geometry. A repair never needs another recognition pass.
 export function savedRows(boxes,page) {
   const entries=Object.entries(boxes).filter(([,box])=>box.page===page)

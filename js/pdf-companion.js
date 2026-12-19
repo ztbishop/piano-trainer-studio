@@ -8,7 +8,7 @@ import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
 import {boxHandles} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
-import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
+import {chooseRepairRow,planRowRepair,planBoxClick,savedRows} from './pdf-row-repair.js';
 import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from './pdf-audiveris.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
@@ -70,6 +70,37 @@ function initPdfCompanion() {
   let repairRow=null;
   const heightScope=byId('height-scope');
   heightScope.onchange=()=>paintBoxes();
+  const tool=byId('tool'),progress=byId('progress');
+  function showProgress(stored) {
+    const count=Object.keys(boxes).length;
+    progress.textContent=(stored?'Saved in this browser':'In memory')+' · '+count+(count===1?' box':' boxes');
+  }
+  function applyRowPlan(plan) {
+    for (const n of plan.affected) {
+      const anchor=noteAnchors[n] ?? boxes[n];
+      if (anchor?.highlights) noteAnchors[n]={...anchor,highlights:{...anchor.highlights,needsReview:true}};
+    }
+    boxes=plan.boxes;
+  }
+  tool.onchange=()=>{
+    cancelDrag();
+    message(tool.value==='split'?'Click a barline in any drawn box. Each split is saved.':
+      tool.value==='join'?'Click the box to the left of the divider to remove it.':
+      'Draw one box per measure or draw whole rows and choose Split at click.');
+    paintBoxes();
+  };
+  function editDivider(start,end) {
+    // Ignore drags and scrolling. Only a deliberate tap changes the numbering.
+    if(Math.hypot((end.x-start.x)*sheet.clientWidth,(end.y-start.y)*sheet.clientHeight)>7)return;
+    const plan=planBoxClick(boxes,page,start,tool.value,measure.length,n=>measure.options[n-1]?.text ?? String(n));
+    if(plan.error){message(plan.error);return;}
+    applyRowPlan(plan);
+    let next=plan.first;
+    while(next<measure.length && boxes[next])next++;
+    measure.value=String(next);
+    message(plan.summary);
+    saveBoxes();paintBoxes();sync();
+  }
   const repairButton=byId('repair-row');
   repairButton.onclick=()=>{
     if (find.disabled || !editing || proposals) return;
@@ -526,7 +557,8 @@ function initPdfCompanion() {
   function rememberBoxes() {
     editRevision++;
     updateMarkerControls();
-    if (key) appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource, hash:attachedHash}));
+    const stored=key && appLocalStorage.setItem(key, JSON.stringify({...markerData(), scanSource, hash:attachedHash}));
+    showProgress(stored);
   }
   function saveBoxes() {
     rememberBoxes();
@@ -576,7 +608,7 @@ function initPdfCompanion() {
     const first = scoreReview ? scoreReview.plan.firsts[page-1] : selected;
     const entries = proposals ? proposals.map((box,i)=>[first+i,box]) : Object.entries(boxes);
     const visible=[];
-    const adjustable=!selection && (!proposals || action.value==='draw');
+    const adjustable=!selection && (proposals ? action.value==='draw' : tool.value==='draw');
     for (const [i,[number, box]] of entries.entries()) {
       if (box?.page !== page) continue;
       const active = Number(number) === selected;
@@ -703,6 +735,8 @@ function initPdfCompanion() {
     pagesRoot.classList.toggle('score-preview',overview);
     byId('number-label').textContent=selection || scoreReview?.groups ? 'Selection starts at' : proposals?'First measure':'Measure';
     repairButton.hidden=find.hidden;
+    tool.closest('label').hidden=progress.hidden=repairButton.hidden;
+    if(repairButton.hidden)tool.value='draw';
     repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
     if (repairRow) {
       byId('use').textContent='Save row repair';
@@ -897,11 +931,7 @@ function initPdfCompanion() {
     if (repairRow) {
       const plan=repairPlan();
       if (plan.error) return;
-      for (const n of plan.affected) {
-        const anchor=noteAnchors[n] ?? boxes[n];
-        if (anchor?.highlights) noteAnchors[n]={...anchor,highlights:{...anchor.highlights,needsReview:true}};
-      }
-      boxes=plan.boxes;
+      applyRowPlan(plan);
       const summary=plan.summary;
       endReview();
       message(summary);saveBoxes();paintBoxes();sync();
@@ -981,6 +1011,8 @@ function initPdfCompanion() {
     if (setup.open) setup.close();
     if (dialog.open) dialog.close();
     if (value && !editing) heightScope.value='measure';
+    tool.value='draw';
+    progress.textContent='';
     editing = value;
     endReview();byId('position').hidden=true;
     cancelDrag();
@@ -997,7 +1029,7 @@ function initPdfCompanion() {
       reader.populate(boxes,boxElement,noteAnchors);
     }
     sheet.classList.toggle('mapping', editing);
-    message(editing ? 'Drag ↔ to move an edge or ↕ for height. Tap a shared ↔, then drag the arrows apart for a gap or together to close it.' : '');
+    message(editing ? 'Draw measures or whole rows. Choose Split at click to add barlines. Drag ↔ or ↕ to resize.' : '');
     paintBoxes();
   }
   function finishMarking() {
@@ -1209,7 +1241,7 @@ function initPdfCompanion() {
     startBox(event);
   });
   sheet.onpointermove = event => {
-    if (drag?.id !== event.pointerId || (proposals && action.value!=='draw')) return;
+    if (drag?.id !== event.pointerId || (proposals ? action.value : tool.value)!=='draw') return;
     overlay.querySelector('.drawing')?.remove();
     const box = measureBox(page, drag.start, point(event));
     if (box) {
@@ -1241,6 +1273,7 @@ function initPdfCompanion() {
       if(scoreReview) scoreReview.pages[page-1]=proposals;
       describeReview();return;
     }
+    if(tool.value!=='draw'){editDivider(start,end);return;}
     if (!box) return;
     const previous = boxes[measure.value];
     const resized = resizeHighlightBox(previous,box);

@@ -6,6 +6,8 @@ Use the [developer index](README.md) for task-specific guides. The [October 20 r
 
 ## PDF row repair
 
+The [split navigation check](../tests/split-navigation-browser.cjs) also uses the direct Tool selector at phone width. Check splitting on two pages without reopening a row dialog, joining back, the saved count, note review and library reopen. Keep some of the PDF visible in a narrow side-by-side view.
+
 In **Mark measures**, move both outside **↔** handles on each line. Drag a shared divider normally, then tap it and drag each edge independently. Close the gap by bringing the edges together. The split navigation test checks draft cancellation, arrow keys, dragging, both edges on a single measure, reopening a gap, a reviewed note’s page position and library reopen.
 
 On December 18, isolated Chrome showed both line starts on Five White Keys. At 390 px, canceling a simulated touch drag restored the box. After dragging past the time signature and choosing **Done marking**, the first Wait for Me marker lined up with middle C at 1366 px. A physical touchscreen remains unchecked.
