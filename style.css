@@ -5820,7 +5820,7 @@ details.menu-section > summary {
     margin: 4px 0; min-width: 0; padding: 4px 0 10px; border: 0;
     border-block: 1px solid #87929c80;
 }
-#pdf-marker-controls[hidden], #pdf-menu button[hidden] { display: none; }
+#pdf-marker-controls[hidden], #pdf-menu button[hidden], #pdf-attach:disabled { display: none; }
 #pdf-marker-controls legend { font-weight: 600; padding: 0 6px; }
 #pdf-marker-controls label { display: flex; align-items: center; gap: .45rem; min-height: 32px; margin-block: 0; padding-block: 0; cursor: pointer; }
 @media (pointer: coarse) { #pdf-marker-controls label { min-height: 40px; } }

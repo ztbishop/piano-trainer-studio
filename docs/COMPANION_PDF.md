@@ -16,7 +16,7 @@ Try the rest of the page. Watch for the whole notes in measures 4 and 8. If the 
 
 ## Attach your own pages
 
-Open your music with **Scores → Open File**. A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Choose **Scores → PDF → Attach PDF or images…**.
+Open your music with **Scores → Open File**. A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Once a score is loaded, **Scores → PDF → Attach PDF or images…** appears as a shortcut. It changes to **Detach PDF or images** when pages are attached.
 
 If you opened a PDF first, choose **Attach to current score** when the right music is already open. Otherwise choose **Open digital score…** to open matching music with the PDF attached. [Only have a PDF?](#if-you-only-have-a-piano-pdf)
 
@@ -34,7 +34,7 @@ Use this to take an exercise out of a lesson book or put several screenshots tog
 
 **Suggest passages** looks for rows of music on the current page. Tap a dashed green box to add it or choose **Add all** for the visible suggestions. On a whole-page selection this replaces the page with the chosen passages. Check the blue boxes for missing notes, clefs or lyrics. Adjust the edges, undo or draw your own boxes if needed.
 
-**For the next exercise**, choose **Scores → PDF → Open PDF or images…**. Under **Recent PDFs**, select a filename to open the excerpt editor at that book’s last page and zoom. Each visit starts a new sheet. The browser automatically keeps local copies of the five most recent source PDFs. Opening a sixth removes the oldest unstarred copy.
+**For the next exercise**, choose **Scores → PDF → Open PDF or images…**. Under **Recent PDFs**, select a filename to open the excerpt editor at that book’s last page and zoom. Each visit starts a new sheet. The browser automatically keeps local copies of the five most recent source PDFs. Opening a sixth removes the oldest unstarred copy. Scroll the dialog to see more titles when **Favorites** and **Recent PDFs** fill the screen.
 
 - Choose **☆** to move a book to **Favorites**. Favorites keep their own page and zoom and stay outside the five recent slots. Choose **★** to return a favorite to the top of **Recent PDFs**.
 - **Forget** removes that browser copy and its position. Your original file and saved library entries stay intact.

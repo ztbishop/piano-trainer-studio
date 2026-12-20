@@ -165,8 +165,17 @@ async function main() {
     assert.equal(await recent('five-white-keys.pdf').count(),0);
     assert.match(await entries.last().innerText(),/Practice 2/);
     assert.match(await entries.first().innerText(),/Page 2 · 200%/);
-    await p.setViewportSize({width:320,height:680});
-    assert(await el('analysis').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    for (const [width,height] of [[1280,720],[320,680]]) {
+      await p.setViewportSize({width,height});
+      const dialog = el('analysis');
+      assert(await dialog.evaluate(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollHeight>n.clientHeight &&
+        ['auto','scroll'].includes(getComputedStyle(n).overflowY)));
+      await entries.last().scrollIntoViewIfNeeded();
+      await field('cancel').scrollIntoViewIfNeeded();
+      assert(await dialog.evaluate(n=>n.scrollTop>0));
+      await capture('resume-scrolled-'+width);
+      await dialog.evaluate(n=>n.scrollTop=0);
+    }
     await capture('resume-full');
     await star('Practice 6.pdf').click();
     await unstar('Practice 6.pdf').waitFor();

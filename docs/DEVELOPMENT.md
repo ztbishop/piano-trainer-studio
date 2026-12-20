@@ -323,6 +323,8 @@ Run the PDF unit suite with Chrome available and the browser checks for PDF entr
 
 ## PDF placement and menu checks
 
+The Chrome menu appearance test checks that **Attach PDF or images…** stays hidden before loading a score at 1440 and 390 pixels wide. It then opens the attachment picker with a loaded score and checks **Detach PDF or images**. The excerpt tools test scrolls the shared **Favorites** and **Recent PDFs** dialog to its final row and Cancel at 1280 × 720 and 320 × 680.
+
 December 14 follow-up. Checked scrolling to the second page before entering Mark measures, direct access to the scan and clear actions, independent confirmations and full reset, library persistence, and responsive light and dark menus. The four Chrome suites were `companion-pdf`, `pdf-marker-controls`, `library-pdf` and `menu-appearance` under `tests/*-browser.cjs`. Check the brief beat hint on first accepting measure boxes and confirm that reopening corrections leaves it out. No hardware or fresh Audiveris conversion was needed for these menu checks.
 
 December 14, 2026. For automatic placement, attach a matching PDF and map its measures. Try **Find notes automatically**, review the proposed locations and save. Reopen **Edit note positions…**, correct one point, then search again. Check that it keeps the correction and fills the remaining gaps. Check that cancelling leaves the saved points alone. Try **Place manually…** as well. Check the independent cursor and beat marker switches during playback, pause and review. A dashed mark indicates estimated timing.
