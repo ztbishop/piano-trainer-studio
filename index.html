@@ -26,7 +26,7 @@
     </style>
     <script>
         window.__PT_READY__ = (async () => {
-            const FALLBACK_ASSET_VERSION = '1.64';
+            const FALLBACK_ASSET_VERSION = '1.65';
             // Keep cached scripts and styles in sync when main ships between releases.
             const ASSET_REVISION = 'pdf-non-music-20261220';
             const controller = new AbortController();
@@ -58,10 +58,11 @@
                 'pdf-box-review', 'pdf-row-repair', 'pdf-column-match', 'pdf-desktop-analysis', 'pdf-editor-layout',
                 'pdf-browser-homr', 'pdf-homr-pages',
                 'pdf-generated-scan', 'pdf-highlight-review', 'pdf-lesson-positions', 'pdf-measure-detection', 'pdf-omr-layout',
-                'pdf-pitch-match', 'pdf-reading-pages', 'pdf-reference-staff', 'pdf-scan-hints',
+                'pdf-pitch-match', 'pdf-reading-pages', 'pdf-recent-books', 'pdf-reference-staff', 'pdf-scan-hints',
                 'pdf-scan-layout', 'pdf-scan-octaves', 'pdf-scan-review', 'pdf-score-positions',
                 'pdf-tab-beats', 'pdf-tab-digits', 'pdf-view-layout', 'pdf-visits', 'pdf-written-beats',
                 'pdf-xml-beats', 'score-images', 'score-image-cleanup', 'score-image-review',
+                'score-excerpts', 'score-excerpt-layout', 'score-excerpt-render', 'score-excerpt-view',
                 'quick-start-content'
             ]) {
                 const path = './js/' + name + '.js';

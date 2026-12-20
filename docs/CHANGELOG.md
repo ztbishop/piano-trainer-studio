@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Piano Trainer Studio v1.65
+
+The [release notes](RELEASE_NOTES.md) cover practice sheets made from PDFs or screenshots, recent and favorite books, on-device recognition, and the updated Quick start. The hosting regression caught PDF editor imports that missed the release cache key. Those imports now use the same version as the rest of the PDF reader.
+
 ## December 20, 2026 — PDF choices and practice score results
 
 **Open PDF or images…** now appears before **Clean up scanned PDF…** and shows the screenshot paste shortcuts. **Use this PDF** groups matching scores separately from experimental recognition. **Other PDF converters** recommends Soundslice and explains its paid MusicXML export.

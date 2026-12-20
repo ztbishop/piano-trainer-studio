@@ -1,35 +1,29 @@
-# Piano Trainer Studio v1.64
+# Piano Trainer Studio v1.65
 
-Take a single song to another computer, practice from a printed page, or try a piece in a new key. This release makes it easier to move your music and fixes grading errors that could get in the way of practice.
+Build a practice sheet from a PDF book or screenshots, then pair it with an existing score or try turning the printed notes into a playable score on your device.
 
-[Open Piano Trainer Studio](https://pianotrainerstudio.com/) · [Download v1.64 for Windows or Mac](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.64.zip)
+[Open Piano Trainer Studio](https://pianotrainerstudio.com/) · [Download v1.65 for Windows or Mac](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.65.zip)
 
-## Take a song with you
+## Make a practice sheet
 
-- Choose **Download Trainer File** for one song or **Export** in **Manage scores** or **Manage folders** for a collection. Open the JSON file with **Scores → Open File** or drop it on the empty score area.
-- Preview several backups together, pick the songs and folders to restore, and decide what to do with matches. Keep a numbered copy, merge, replace or skip. Edit a saved copy independently of the original.
-- Use **Backup Library** to keep your practice history. Individual song and folder exports leave history out.
+- Choose **Scores → PDF → Open PDF or images…**. Select passages from several pages or paste screenshots. **Suggest passages** can find rows of music, and **Match staves** helps align the size of music from different images. Download the assembled PDF or attach it to a matching digital score.
+- **Recent PDFs** keeps five recent books, and **Favorites** keeps the ones you star. Reopen a book at its saved page and zoom.
+- In **Mark measures**, draw several rows at once. Split or join boxes directly on the page while the toolbar keeps track of the saved measure count.
 
-## Practice from the printed page
+## Try on-device recognition
 
-Open **Scores → Demo Scores → Five White Keys** and [download the matching page](https://github.com/ztbishop/piano-trainer-studio/raw/refs/tags/v1.64/docs/examples/five-white-keys.pdf). The [guided exercise](https://github.com/ztbishop/piano-trainer-studio/blob/v1.64/README.md#built-in-pdf-tools) walks you through marking measures and checking the cursor.
+- **homr in this browser** creates a MusicXML practice score on HTTPS or localhost. Your PDF stays on your device. The first scan may download about 190 MB of reader files and models. Later scans can reuse the cached files.
+- The Desktop launcher can run the separately installed official homr command-line tool or Audiveris. Mark charts, text or other non-music areas to omit them from the scan while keeping the original practice sheet intact.
+- **Practice score ready** lets you open or download the result, or try another available converter. If recognition fails, use **Back to PDF** to recover your sheet and pair it with a matching score.
 
-In side-by-side view, click a measure in either pane to bring its partner into view. You can now repair a row, resize boxes, trim the ends of a line and leave gaps between measures. Detach a PDF or image set whenever you want to keep just the digital score.
+## Find your way around
 
-## Read and play more comfortably
+**Help → Full Guide** and **Quick start** cover Realtime, Wait for Me and Follow Me. Try **Five White Keys** with the [matching sample PDF](https://github.com/ztbishop/piano-trainer-studio/raw/refs/tags/v1.65/docs/examples/five-white-keys.pdf) to practice marking measures and reviewing note positions.
 
-- **Auto Beam** groups short notes by beat when a score has no written beams. Turn it off if you prefer individual flags. Auto-fit also gives crowded measures and titles more room on narrow screens.
-- Transposing now preserves note spelling more reliably and fixes cases where the trainer rejected the correct key. Hidden notes no longer cause unfair misses.
-- Realtime accepts slightly early keystrokes. Playback handles alternate endings, measure boundaries and early Fine stops more reliably.
+## Known limitations
 
-Coming from an older release? You can also follow feedback directly on noteheads, hear written dynamics with expressive playback and keep a steady metronome while you pause in Wait for Me.
+PDF recognition is experimental. Check pitches, rhythms, hands and repeats against the original before practicing. Dense scans can take longer and use more memory, especially on tablets. A shorter, clear excerpt is a good starting point. MusicXML and MXL remain the most reliable sources when available.
 
-## Before updating
+For a local update, save a library and settings backup in your usual browser, extract the ZIP into a new folder and run **Piano Trainer - Desktop** with [Node.js LTS](https://nodejs.org/en) installed. **Settings → About** shows **1.65**.
 
-In your usual browser, save **Scores → Library backup & restore → Backup Library** and **Settings → Settings backup & restore → Backup All Settings** outside the app folder. Your data stays in that browser on that device.
-
-For local practice, install [Node.js LTS](https://nodejs.org/en), extract the ZIP into a new folder and run **Piano Trainer - Desktop** from Windows Launchers or Mac Launchers. Check **Settings → About** for **1.64**.
-
-MusicXML and MXL remain the best starting points. Check converted scores and automatically detected PDF positions before practicing, especially around dense chords and unusual repeats.
-
-[Player guide](https://github.com/ztbishop/piano-trainer-studio/blob/v1.64/README.md) · [LED setup](https://github.com/ztbishop/piano-trainer-studio/blob/v1.64/docs/LED-Setup.md) · [Converter sources and notices](https://github.com/ztbishop/piano-trainer-studio/blob/v1.64/assets/vendor/webmscore/SOURCE.md) · [Piano credits](https://github.com/ztbishop/piano-trainer-studio/blob/v1.64/assets/audio/salamander-studio/SOURCE.md)
+[Player guide](https://github.com/ztbishop/piano-trainer-studio/blob/v1.65/README.md) · [Companion PDF guide](https://github.com/ztbishop/piano-trainer-studio/blob/v1.65/docs/COMPANION_PDF.md) · [Browser reader credits and source](https://github.com/ztbishop/piano-trainer-studio/blob/v1.65/assets/vendor/web-homr/credits.html) · [Full changes since v1.64](https://github.com/ztbishop/piano-trainer-studio/compare/v1.64...v1.65)
