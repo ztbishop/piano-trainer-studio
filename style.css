@@ -6092,6 +6092,10 @@ details.menu-section > summary {
 #pdf-analysis [data-field="setup"] { display: block; margin: .5rem 0; }
 #pdf-analysis [hidden] { display: none; }
 #pdf-analysis label { display: block; margin: .5rem 0; }
+#pdf-analysis .pdf-exclusion {
+    display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .6rem; margin: .5rem 0;
+}
+#pdf-analysis .pdf-exclusion label { margin: 0; }
 #pdf-analysis select { max-width: 100%; }
 #pdf-analysis [data-field="pasteHint"] { margin-top: -.25rem; }
 #pdf-analysis kbd { font: inherit; font-weight: 600; white-space: nowrap; }

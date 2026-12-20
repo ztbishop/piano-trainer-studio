@@ -36,6 +36,9 @@ async function main() {
     async function choose() {
       await p.locator('#pdf-score-file').setInputFiles(source);
       await field('alternate').waitFor();
+      const exclude = dialog.getByRole('checkbox',{name:'Exclude non-music areas',exact:true});
+      assert.equal(await exclude.getAttribute('aria-describedby'),'pdf-exclusion-hint');
+      assert.equal(await dialog.locator('#pdf-exclusion-hint').innerText(),'Text and graphics can cause scan errors.');
       assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     }
     for (status of ['static','missing','homr','audiveris','both']) {

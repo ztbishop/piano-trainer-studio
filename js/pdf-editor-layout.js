@@ -78,7 +78,10 @@ export function mountPdfEditor(view) {
                 <a href="assets/vendor/web-homr/credits.html" target="_blank" rel="noopener">homr licenses and source</a>
                 <button type="button" data-field="removeModels" hidden>Remove cached models</button>
               </div>
-              <label><input type="checkbox" data-field="exclude"> Exclude areas before scanning</label>
+              <div class="pdf-exclusion">
+                <label><input type="checkbox" data-field="exclude" aria-describedby="pdf-exclusion-hint"> Exclude non-music areas</label>
+                <small id="pdf-exclusion-hint">Text and graphics can cause scan errors.</small>
+              </div>
               <p data-field="scanHint"></p>
             </section>
             <p data-field="requirements" hidden></p>
