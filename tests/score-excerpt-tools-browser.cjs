@@ -59,6 +59,22 @@ async function main() {
     });
     await p.goto(origin);
     await p.evaluate(()=>window.__PT_READY__);
+    const chooseBook = async file=>{
+      const [picker] = await Promise.all([p.waitForEvent('filechooser'),field('resume').click()]);
+      await picker.setFiles(file);
+    };
+    await openPdfMenu(p);
+    await el('open').click();
+    assert.equal(await field('resume').innerText(),'Continue selecting from a PDF…');
+    assert(await field('forget').isHidden());
+    await capture('resume-new');
+    await chooseBook([]);
+    assert(await field('resume').isVisible());
+    await chooseBook(book);
+    await ready();
+    assert.equal(await ui('page').inputValue(),'1');
+    await ui('cancel').click();
+    await field('cancel').click();
     await open(book);
     await field('arrange').click();
     await ready();
@@ -81,6 +97,7 @@ async function main() {
     await field('cancel').click();
     await openPdfMenu(p);
     await el('open').click();
+    assert.match(await field('resume').innerText(),/grand-staff-excerpts.pdf/);
     await field('resume').click();
     await ready();
     assert.equal(await ui('page').inputValue(),'2');
@@ -92,10 +109,12 @@ async function main() {
     await p.evaluate(()=>window.__PT_READY__);
     await openPdfMenu(p);
     await el('open').click();
-    assert(await field('resume').isHidden());
-    await field('cancel').click();
-    await open(book);
-    await field('arrange').click();
+    assert.equal(await field('resume').innerText(),'Continue selecting from a PDF…');
+    assert.match(await field('progress').innerText(),/resume on page 2/);
+    assert(await field('forget').isVisible());
+    await p.setViewportSize({width:390,height:780});
+    await capture('resume-reload');
+    await chooseBook(book);
     await ready();
     assert.equal(await ui('page').inputValue(),'2');
     assert.equal(await ui('zoom').inputValue(),'2');
@@ -104,8 +123,10 @@ async function main() {
     await openPdfMenu(p);
     await el('open').click();
     await field('forget').click();
-    assert(await field('resume').isHidden());
+    assert.equal(await field('resume').innerText(),'Continue selecting from a PDF…');
+    assert(await field('forget').isHidden());
     assert.equal(await p.evaluate(()=>localStorage.getItem('pt_excerptBookPosition')),null);
+    await p.setViewportSize({width:1280,height:820});
     await field('cancel').click();
     console.log('Grand staff suggestions, touch acceptance, undo and same-tab/reselected book positions passed.');
 

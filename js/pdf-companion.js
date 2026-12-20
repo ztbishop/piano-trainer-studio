@@ -135,13 +135,24 @@ function initPdfCompanion() {
   // player must choose it again before we can restore the view.
   let recentBook;
   const bookmarkKey = 'pt_excerptBookPosition';
+  function savedPosition() {
+    try {
+      const saved = JSON.parse(appLocalStorage.getItem(bookmarkKey));
+      if (typeof saved?.id==='string' && Number.isInteger(saved.page) && saved.page>=0) return saved;
+    } catch { /* Ignore a damaged preference. */ }
+  }
   function offerFiles() {
     const book = recentBook;
     analysis.offerFiles(() => scorePdfPicker.click(), () => arrangePages([]), files => arrangePages(files),
-      book && {
-        name:book.name,
-        open:() => arrangePages([book],offerFiles),
-        forget:() => { recentBook = null; appLocalStorage.removeItem(bookmarkKey); }
+      {
+        name:book?.name,
+        page:savedPosition()?.page,
+        open:(file=book) => arrangePages([file],offerFiles),
+        forget:() => {
+          recentBook = null;
+          appLocalStorage.removeItem(bookmarkKey);
+          offerFiles();
+        }
       });
   }
   byId('open').onclick = offerFiles;
@@ -151,10 +162,8 @@ function initPdfCompanion() {
       const {arrangeExcerpts} = await import('./score-excerpts.js');
       const sheet = await arrangeExcerpts(files,{bookmarks:{
         read(id) {
-          try {
-            const saved = JSON.parse(appLocalStorage.getItem(bookmarkKey));
-            if (saved?.id===id) return saved;
-          } catch { /* Use page one if the preference is unavailable. */ }
+          const saved = savedPosition();
+          if (saved?.id===id) return saved;
         },
         write(id,position) {
           recentBook = files[0];

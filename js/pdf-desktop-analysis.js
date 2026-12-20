@@ -133,12 +133,28 @@ export function desktopAnalysis(dialog) {
     cleanup.textContent = 'Start a blank sheet';
     arrange.onclick = () => { cancel(); pick(); };
     cleanup.onclick = () => { cancel(); blank(); };
-    if (recent) {
-      resume.hidden = forget.hidden = false;
-      resume.textContent = 'Continue selecting from '+recent.name;
-      resume.onclick = () => { cancel(); recent.open(); };
-      forget.onclick = () => { recent.forget(); cancel(); offerFiles(pick,blank,paste); };
+    resume.hidden = false;
+    resume.textContent = 'Continue selecting from '+(recent.name || 'a PDF…');
+    forget.hidden = !recent.name && recent.page===undefined;
+    forget.onclick = recent.forget;
+    if (!recent.name && recent.page!==undefined) {
+      progress.textContent += '\n\nChoose the same PDF again to resume on page '+(recent.page+1)+'.';
     }
+    resume.onclick = () => {
+      if (recent.name) { cancel(); return recent.open(); }
+      // A reload drops the File reference. Keep this dialog open if the
+      // player cancels the picker and only read a file they explicitly choose.
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = '.pdf,application/pdf';
+      picker.onchange = () => {
+        const file = picker.files[0];
+        if (!file || !dialog.open || prepare.hidden) return;
+        cancel();
+        recent.open(file);
+      };
+      picker.click();
+    };
     dialog.onpaste = event => {
       const files = Array.from(event.clipboardData?.files || []);
       if (!files.length) return;

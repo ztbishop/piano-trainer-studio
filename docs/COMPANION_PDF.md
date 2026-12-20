@@ -34,7 +34,7 @@ Use this to take an exercise out of a lesson book or put several screenshots tog
 
 **Suggest passages** looks for rows of music on the current page. Tap a dashed green box to add it or choose **Add all** for the visible suggestions. On a whole-page selection this replaces the page with the chosen passages. Check the blue boxes for missing notes, clefs or lyrics. Adjust the edges, undo or draw your own boxes if needed.
 
-**For the next exercise**, choose **Scores → PDF → Open PDF or images… → Continue selecting from…**. The same tab keeps the last PDF available. After a reload, choose that file again and enter the excerpt editor to restore your page and zoom. Only the document identifier and view settings are stored for this shortcut. Each visit starts with an empty sheet. **Forget book** removes the shortcut and position.
+**For the next exercise**, choose **Scores → PDF → Open PDF or images…**. The **Continue selecting from** button opens the excerpt editor directly. In the same tab it shows the book’s filename. On a first visit or after a reload it says **Continue selecting from a PDF…** and opens a file picker. Choose the same PDF to restore the saved page and zoom. Each visit starts with an empty sheet. **Forget book** removes the saved position and releases the current shortcut. Only the document identifier and view settings are stored for this shortcut.
 
 **For screenshots**, choose **Open PDF or images… → Start a blank sheet**. Paste with Ctrl+V or ⌘V as often as needed. You can also use **Paste** or **Add images…** in the editor, even while editing a book. If the browser blocks clipboard access, choose saved image files. Each image starts as a whole passage. Choose **Select areas** to replace it with individual boxes.
 
