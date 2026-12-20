@@ -4,6 +4,15 @@
 
 This covers the shipped Piano workflows discussed in the December 2026 chat. Source snapshots are [Piano at 81750c0](https://github.com/ztbishop/piano-trainer-studio/tree/81750c044832e6d52ef195c57bb5bc463ec2b5d7) and [Guitar at 7b9f292](https://github.com/ztbishop/guitar-trainer-studio/tree/7b9f29293ed96317a323a6722549f4e6110e0f6f). The Guitar comparison is a read-only source review. The measurements below are from prior Piano tests.
 
+## Recognition options for the planned port
+
+These are decisions for the next PDF workflow. The homr trials ran outside both trainers.
+
+- Keep a single **Create practice score (experimental)** entry. Offer **homr in this browser** on supported devices after browser qualification. Explain the optional model download and on-device processing. Keep opening a trusted score, importing an existing Audiveris MXL and reviewing saved positions available without any converter.
+- Show **Official homr** and **Audiveris** launch actions only when the Desktop launcher confirms the respective installed engine. For a supported but missing engine, offer setup on that desktop. Keep both desktop options hidden on the public site, Live Server, Wi-Fi launcher, and when the capability check fails. Check the same rule for PDF opening, excerpts, conversion retries and new highlight scans. Preserve same-origin loopback restrictions. [Piano capability check](../js/pdf-desktop-analysis.js) · [Desktop guard](../desktop-audiveris.js)
+- Let desktop users check for the latest stable official homr independently of the browser port. Display installed versions. Qualify the browser worker, runtime and model files together. Keep Audiveris as a fallback and retain the current score when a scan fails.
+- Keep the original TAB for display and inspect it for muted strings before hiding TAB in the temporary recognition copy. Preserve fretted notes in mixed chords and elapsed time in fully muted strums. Ask for review when uncertain. Verify with more guitar editions, tuning changes, multi-digit frets and real screenshots before enabling automatic filtering.
+
 ## What Piano players can do
 
 | What the player has | Entry point | What happens |
