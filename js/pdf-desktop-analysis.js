@@ -90,7 +90,7 @@ export function desktopAnalysis(dialog) {
   const help = field('setup'), download = field('download'), dismiss = field('cancel');
   const alternateButton = field('alternate'), matching = field('matching');
   const prepare = field('prepare'), arrange = field('arrange'), cleanup = field('cleanup');
-  const exclude = field('exclude'), resume = field('resume'), forget = field('forget');
+  const exclude = field('exclude'), recent = field('recent');
   const alternatives = dialog.querySelector('.pdf-alternatives');
   let controller, exportUrl, stopMonitoring;
   function clearDownload() {
@@ -111,9 +111,8 @@ export function desktopAnalysis(dialog) {
     alternateButton.hidden = matching.hidden = true;
     prepare.hidden = true;
     exclude.checked = false;
-    exclude.parentElement.hidden = resume.hidden = forget.hidden = true;
-    resume.onclick = forget.onclick = null;
-    resume.textContent = '';
+    exclude.parentElement.hidden = recent.hidden = true;
+    recent.replaceChildren();
     field('handoff').hidden = true;
     field('savePdf').onclick = null;
     arrange.onclick = cleanup.onclick = dialog.onpaste = null;
@@ -122,7 +121,7 @@ export function desktopAnalysis(dialog) {
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
-  function offerFiles(pick, blank, paste, recent) {
+  function offerFiles(pick, blank, paste, books, edit) {
     cancel();
     dialog.querySelector('h2').textContent = 'Open PDF or images';
     progress.textContent = 'Choose a PDF or image pages to use in full or select excerpts. You can also paste a screenshot here.';
@@ -133,28 +132,76 @@ export function desktopAnalysis(dialog) {
     cleanup.textContent = 'Start a blank sheet';
     arrange.onclick = () => { cancel(); pick(); };
     cleanup.onclick = () => { cancel(); blank(); };
-    resume.hidden = false;
-    resume.textContent = 'Continue selecting from '+(recent.name || 'a PDF…');
-    forget.hidden = !recent.name && recent.page===undefined;
-    forget.onclick = recent.forget;
-    if (!recent.name && recent.page!==undefined) {
-      progress.textContent += '\n\nChoose the same PDF again to resume on page '+(recent.page+1)+'.';
-    }
-    resume.onclick = () => {
-      if (recent.name) { cancel(); return recent.open(); }
-      // A reload drops the File reference. Keep this dialog open if the
-      // player cancels the picker and only read a file they explicitly choose.
-      const picker = document.createElement('input');
-      picker.type = 'file';
-      picker.accept = '.pdf,application/pdf';
-      picker.onchange = () => {
-        const file = picker.files[0];
-        if (!file || !dialog.open || prepare.hidden) return;
+    recent.hidden = false;
+    const note = document.createElement('p');
+    note.textContent = 'This browser keeps five recent PDFs and any you star. Select a title to continue from its last page.';
+    const list = document.createElement('div');
+    list.textContent = 'Loading PDFs…';
+    recent.append(note,list);
+    function showRow(row) {
+      const item = document.createElement('div');
+      item.className = 'pdf-book-row';
+      function action(label,run) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.onclick = async () => {
+          list.inert = true;
+          try { await run(); }
+          catch {
+            if (recent.contains(item)) progress.textContent = 'Could not update recent PDFs. Check browser storage or open the original PDF.';
+          } finally { list.inert = false; }
+        };
+        item.append(button);
+        return button;
+      }
+      if (!row.file) {
+        const star = action(row.starred?'★':'☆',async ()=>{
+          await books.star(row.key,!row.starred);
+          await showBooks();
+        });
+        star.className = 'pdf-book-star';
+        star.setAttribute('aria-pressed',String(!!row.starred));
+        star.title = (row.starred?'Remove from favorites':'Add to favorites');
+        star.setAttribute('aria-label',star.title+' · '+row.name);
+      }
+      const button = action(row.name,async ()=>{
+        const file = await books.reopen(row);
+        if (!recent.contains(item)) return;
+        if (!file) {
+          progress.textContent = 'The saved copy is unavailable. Use Choose files… to open the original.';
+          return showBooks();
+        }
         cancel();
-        recent.open(file);
-      };
-      picker.click();
-    };
+        edit(file);
+      });
+      button.dataset.book = '';
+      const detail = document.createElement('small');
+      detail.textContent = 'Page '+(row.page+1)+' · '+(row.zoom==='1'?'Fit':Math.round(row.zoom*100)+'%')+
+        (row.file?' · This tab only':'');
+      button.append(detail);
+      action('Forget',async ()=>{
+        await books.forget(row.key);
+        await showBooks();
+      }).setAttribute('aria-label','Forget '+row.name);
+      list.append(item);
+    }
+    async function showBooks() {
+      const rows = await books.list();
+      if (!recent.contains(list)) return;
+      list.replaceChildren();
+      for (const favorites of [true,false]) {
+        const items = rows.filter(row=>!!row.starred===favorites);
+        if (!items.length && (favorites || rows.length)) continue;
+        const heading = document.createElement('h3');
+        heading.textContent = favorites?'Favorites':'Recent PDFs';
+        list.append(heading);
+        items.forEach(showRow);
+      }
+      if (!rows.length) list.append('Open a PDF to see it here.');
+      if (rows.some(row=>row.file)) list.append('Some copies could not be saved. Check browser storage space or permissions.');
+    }
+    showBooks();
     dialog.onpaste = event => {
       const files = Array.from(event.clipboardData?.files || []);
       if (!files.length) return;

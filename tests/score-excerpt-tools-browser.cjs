@@ -59,18 +59,22 @@ async function main() {
     });
     await p.goto(origin);
     await p.evaluate(()=>window.__PT_READY__);
-    const chooseBook = async file=>{
-      const [picker] = await Promise.all([p.waitForEvent('filechooser'),field('resume').click()]);
-      await picker.setFiles(file);
+    const menu = async () => {
+      await openPdfMenu(p);
+      await el('open').click();
     };
-    await openPdfMenu(p);
-    await el('open').click();
-    assert.equal(await field('resume').innerText(),'Continue selecting from a PDF…');
-    assert(await field('forget').isHidden());
+    const recent = name=>field('recent').locator('[data-book]').filter({hasText:name});
+    await menu();
+    await field('recent').getByText('Open a PDF to see it here.').waitFor();
+    assert.equal(await field('recent').locator('[data-book]').count(),0);
     await capture('resume-new');
-    await chooseBook([]);
-    assert(await field('resume').isVisible());
-    await chooseBook(book);
+    await field('cancel').click();
+    // Even a PDF opened without entering the editor belongs in Recents.
+    await p.locator('#file-input').setInputFiles(book);
+    await field('alternate').waitFor();
+    await field('cancel').click();
+    await menu();
+    await recent('grand-staff-excerpts.pdf').click();
     await ready();
     assert.equal(await ui('page').inputValue(),'1');
     await ui('cancel').click();
@@ -95,10 +99,21 @@ async function main() {
     await ui('zoom').selectOption('2');
     await ui('cancel').click();
     await field('cancel').click();
-    await openPdfMenu(p);
-    await el('open').click();
-    assert.match(await field('resume').innerText(),/grand-staff-excerpts.pdf/);
-    await field('resume').click();
+    await open(five);
+    await field('cancel').click();
+    await menu();
+    const entries = field('recent').locator('[data-book]');
+    const star = name=>field('recent').getByRole('button',{name:'Add to favorites · '+name});
+    const unstar = name=>field('recent').getByRole('button',{name:'Remove from favorites · '+name});
+    const title = 'grand-staff-excerpts.pdf';
+    await recent(title).waitFor();
+    assert.equal(await entries.count(),2);
+    assert.match(await entries.first().innerText(),/five-white-keys/);
+    assert.match(await entries.last().innerText(),/Page 2 · 200%/);
+    await star(title).click();
+    await unstar(title).waitFor();
+    await capture('resume-list');
+    await recent(title).click();
     await ready();
     assert.equal(await ui('page').inputValue(),'2');
     assert.equal(await ui('zoom').inputValue(),'2');
@@ -107,28 +122,78 @@ async function main() {
     await field('cancel').click();
     await p.reload();
     await p.evaluate(()=>window.__PT_READY__);
-    await openPdfMenu(p);
-    await el('open').click();
-    assert.equal(await field('resume').innerText(),'Continue selecting from a PDF…');
-    assert.match(await field('progress').innerText(),/resume on page 2/);
-    assert(await field('forget').isVisible());
+    await menu();
+    await unstar(title).waitFor();
+    assert.match(await entries.first().innerText(),/grand-staff-excerpts.pdf/);
+    assert.match(await entries.last().innerText(),/five-white-keys.pdf/);
     await p.setViewportSize({width:390,height:780});
     await capture('resume-reload');
-    await chooseBook(book);
+    await recent(title).click();
     await ready();
     assert.equal(await ui('page').inputValue(),'2');
     assert.equal(await ui('zoom').inputValue(),'2');
     await ui('cancel').click();
     await field('cancel').click();
-    await openPdfMenu(p);
-    await el('open').click();
-    await field('forget').click();
-    assert.equal(await field('resume').innerText(),'Continue selecting from a PDF…');
-    assert(await field('forget').isHidden());
-    assert.equal(await p.evaluate(()=>localStorage.getItem('pt_excerptBookPosition')),null);
+    await menu();
+    await recent('five-white-keys.pdf').click();
+    await ready();
+    assert.equal(await ui('page').inputValue(),'1');
+    assert.equal(await ui('zoom').inputValue(),'1');
+    await ui('zoom').selectOption('1.5');
+    await ui('cancel').click();
+    await field('cancel').click();
+    await menu();
+    await recent('five-white-keys.pdf').filter({hasText:'150%'}).waitFor();
+    await field('cancel').click();
+    await p.reload();
+    await p.evaluate(()=>window.__PT_READY__);
+    await menu();
+    await recent('five-white-keys.pdf').click();
+    await ready();
+    assert.equal(await ui('zoom').inputValue(),'1.5');
+    await ui('cancel').click();
+    await field('cancel').click();
+    const buffer = await fs.readFile(five);
+    for (let i=1;i<=6;i++) {
+      await open({name:'Practice '+i+'.pdf',mimeType:'application/pdf',buffer});
+      await field('cancel').click();
+    }
+    await menu();
+    await recent('Practice 6.pdf').waitFor();
+    assert.equal(await entries.count(),6);
+    assert.equal(await recent('Practice 1.pdf').count(),0);
+    assert.equal(await recent('five-white-keys.pdf').count(),0);
+    assert.match(await entries.last().innerText(),/Practice 2/);
+    assert.match(await entries.first().innerText(),/Page 2 · 200%/);
+    await p.setViewportSize({width:320,height:680});
+    assert(await el('analysis').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    await capture('resume-full');
+    await star('Practice 6.pdf').click();
+    await unstar('Practice 6.pdf').waitFor();
+    await unstar('Practice 6.pdf').click();
+    await star('Practice 6.pdf').waitFor();
+    await field('recent').getByRole('button',{name:'Forget '+title}).click();
+    await recent(title).waitFor({state:'detached'});
+    assert.equal(await entries.count(),5);
+    await p.reload();
+    await p.evaluate(()=>window.__PT_READY__);
+    await menu();
+    await recent('Practice 6.pdf').waitFor();
+    assert.equal(await entries.count(),5);
+    assert.equal(await recent(title).count(),0);
+    const keys = await p.evaluate(()=>new Promise((resolve,reject)=>{
+      const db = indexedDB.open('pianoTrainerRecentPDFs');
+      db.onsuccess = ()=>{
+        const keys = db.result.transaction('files').objectStore('files').getAllKeys();
+        keys.onsuccess = ()=>{db.result.close();resolve(keys.result);};
+        keys.onerror = ()=>reject(keys.error);
+      };
+    }));
+    assert.equal(keys.length,6); // Five PDF copies and their separate index.
+    assert(!keys.some(k=>k.includes(title) || k.includes('Practice 1.pdf')));
     await p.setViewportSize({width:1280,height:820});
     await field('cancel').click();
-    console.log('Grand staff suggestions, touch acceptance, undo and same-tab/reselected book positions passed.');
+    console.log('Grand staff suggestions, favorites, five automatic recent copies, reopen, eviction and forget passed.');
 
     await open(book);
     await mask();
@@ -246,6 +311,23 @@ async function main() {
       assert.deepEqual(await attached(),bytes);
       console.log('Installed Audiveris recognized eight measures from a masked copy and retained the original PDF.');
     }
+    // Simulate a browser refusing only the optional history database.
+    await p.evaluate(()=>{
+      const original = indexedDB.open.bind(indexedDB);
+      indexedDB.open = (name,...args)=>{
+        if (name==='pianoTrainerRecentPDFs') throw new DOMException('No storage','QuotaExceededError');
+        return original(name,...args);
+      };
+    });
+    await open(book);
+    await field('cancel').click();
+    await menu();
+    await recent(title).filter({hasText:'This tab only'}).waitFor();
+    await recent(title).click();
+    await ready();
+    await ui('cancel').click();
+    await field('cancel').click();
+    console.log('Source PDF remains usable with recent storage blocked.');
     assert.deepEqual(errors,[]);
   } catch (error) {
     console.error(await p.locator('dialog[open]').allInnerTexts(),errors);

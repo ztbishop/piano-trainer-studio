@@ -14,6 +14,7 @@ import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
 import {followScore} from './pdf-generated-scan.js';
 import {desktopAnalysis} from './pdf-desktop-analysis.js';
+import {recentPdfBooks} from './pdf-recent-books.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {printedColumn, printedSources, restSpan} from './pdf-written-beats.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
@@ -131,28 +132,12 @@ function initPdfCompanion() {
   document.body.append(analysisDialog,dialog,setup);
   const analysis = desktopAnalysis(analysisDialog);
   const scorePdfPicker = byId('score-file');
-  // Retain one user-selected File only in this tab. After a reload the
-  // player must choose it again before we can restore the view.
-  let recentBook;
-  const bookmarkKey = 'pt_excerptBookPosition';
-  function savedPosition() {
-    try {
-      const saved = JSON.parse(appLocalStorage.getItem(bookmarkKey));
-      if (typeof saved?.id==='string' && Number.isInteger(saved.page) && saved.page>=0) return saved;
-    } catch { /* Ignore a damaged preference. */ }
-  }
+  const books = recentPdfBooks();
   function offerFiles() {
-    const book = recentBook;
     analysis.offerFiles(() => scorePdfPicker.click(), () => arrangePages([]), files => arrangePages(files),
-      {
-        name:book?.name,
-        page:savedPosition()?.page,
-        open:(file=book) => arrangePages([file],offerFiles),
-        forget:() => {
-          recentBook = null;
-          appLocalStorage.removeItem(bookmarkKey);
-          offerFiles();
-        }
+      books, file => {
+        books.remember(file);
+        arrangePages([file],offerFiles);
       });
   }
   byId('open').onclick = offerFiles;
@@ -160,16 +145,8 @@ function initPdfCompanion() {
     const version = generation;
     try {
       const {arrangeExcerpts} = await import('./score-excerpts.js');
-      const sheet = await arrangeExcerpts(files,{bookmarks:{
-        read(id) {
-          const saved = savedPosition();
-          if (saved?.id===id) return saved;
-        },
-        write(id,position) {
-          recentBook = files[0];
-          appLocalStorage.setItem(bookmarkKey,JSON.stringify({id,...position}));
-        }
-      }});
+      const sheet = await arrangeExcerpts(files,{bookmarks:files.length===1 && isScorePdf(files[0])
+        ? await books.bookmarks(files[0]) : undefined});
       if (version !== generation) return;
       if (sheet) return offerPracticePdf(sheet,true);
       back?.();
@@ -183,8 +160,9 @@ function initPdfCompanion() {
     if (!files.length) return;
     const version = generation;
     try {
-      const original = !cleanup && files.length === 1 && isScorePdf(files[0])
-        ? files[0] : await prepareScoreImages(files);
+      const source = files.length===1 && isScorePdf(files[0]);
+      if (source) books.remember(files[0]);
+      const original = !cleanup && source ? files[0] : await prepareScoreImages(files);
       if (original && version === generation) await use(original);
     } catch (error) {
       showScoreFileHint('Could not prepare pages. ' + error.message);
@@ -1508,7 +1486,9 @@ function initPdfCompanion() {
   new ResizeObserver(renderPage).observe(scroll);
   return {get splitReading() { return !!pdf && mode==='split' && !editing && !pagesRoot.inert; },
     attachFile: (selected, positions) => open(selected, null, null, 'pdf', {positions}),
-    position, reset, attachment, bindSaved, restoreLibrary, offerPracticePdf, beginBeat, finishBeat, cancelBeat, setBeatReview,
+    position, reset, attachment, bindSaved, restoreLibrary,
+    offerPracticePdf(file) { books.remember(file); return offerPracticePdf(file); },
+    beginBeat, finishBeat, cancelBeat, setBeatReview,
     refreshView,
     isScoreImage, offerImages: files => choosePages(files, offerPracticePdf),
     transposeSnapshot: () => attachedFile && {...attachment(), mode, id:needsRetry ? null : boundScoreId},

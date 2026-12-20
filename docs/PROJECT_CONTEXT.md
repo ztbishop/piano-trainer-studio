@@ -20,7 +20,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Implemented capabilities
 
-- [Prepare an exercise from a book or screenshots](COMPANION_PDF.md#make-a-practice-sheet) before choosing a digital score or running Audiveris. The editor builds an image-only PDF locally. Whole PDFs can still go straight to practice or recognition. The editor suggests passages, matches staff sizes and remembers the last book position. Recognition exclusions affect only the temporary Audiveris copy.
+- [Prepare an exercise from a book or screenshots](COMPANION_PDF.md#make-a-practice-sheet) before choosing a digital score or running Audiveris. The editor builds an image-only PDF locally. Whole PDFs can still go straight to practice or recognition. The editor suggests passages, matches staff sizes and restores each PDF’s page and zoom from five automatic recent copies and separate starred favorites. Recognition exclusions affect only the temporary Audiveris copy.
 
 - In [Mark measures](COMPANION_PDF.md#after-saving-boxes), draw several rows and split or join directly. The toolbar shows the saved box count.
 

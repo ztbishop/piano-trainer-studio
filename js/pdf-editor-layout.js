@@ -58,9 +58,8 @@ export function mountPdfEditor(view) {
             <div data-field="prepare" hidden>
               <button type="button" data-field="arrange"></button>
               <button type="button" data-field="cleanup"></button>
-              <button type="button" data-field="resume" hidden></button>
-              <button type="button" data-field="forget" hidden>Forget book</button>
             </div>
+            <section data-field="recent" aria-label="Recent PDFs" hidden></section>
             <label hidden><input type="checkbox" data-field="exclude"> Exclude areas before creating the score</label>
             <label hidden>Movement <select data-field="movements"></select></label>
             <button type="button" data-field="use" hidden>Review movement</button>

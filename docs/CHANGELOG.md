@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 19, 2026 — Recent PDFs and favorites
+
+**Scores → PDF → Open PDF or images…** now lists five [recent PDF books](COMPANION_PDF.md#make-a-practice-sheet) and separate starred **Favorites**. Select a title to return to its page and zoom after a restart. **Forget** removes its browser copy and bookmark.
+
 ## December 19, 2026 — Select and arrange excerpts
 
 **Scores → PDF → Open PDF or images…** brings together whole-document practice, [excerpt selection and pasted screenshots](COMPANION_PDF.md#make-a-practice-sheet). Download the assembled PDF, attach it to a matching score or choose experimental desktop recognition. Opening a matching digital score from the PDF dialog now attaches the chosen pages automatically.

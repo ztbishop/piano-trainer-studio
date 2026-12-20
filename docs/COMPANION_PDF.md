@@ -34,7 +34,12 @@ Use this to take an exercise out of a lesson book or put several screenshots tog
 
 **Suggest passages** looks for rows of music on the current page. Tap a dashed green box to add it or choose **Add all** for the visible suggestions. On a whole-page selection this replaces the page with the chosen passages. Check the blue boxes for missing notes, clefs or lyrics. Adjust the edges, undo or draw your own boxes if needed.
 
-**For the next exercise**, choose **Scores → PDF → Open PDF or images…**. The **Continue selecting from** button opens the excerpt editor directly. In the same tab it shows the book’s filename. On a first visit or after a reload it says **Continue selecting from a PDF…** and opens a file picker. Choose the same PDF to restore the saved page and zoom. Each visit starts with an empty sheet. **Forget book** removes the saved position and releases the current shortcut. Only the document identifier and view settings are stored for this shortcut.
+**For the next exercise**, choose **Scores → PDF → Open PDF or images…**. Under **Recent PDFs**, select a filename to open the excerpt editor at that book’s last page and zoom. Each visit starts a new sheet. The browser automatically keeps local copies of the five most recent source PDFs. Opening a sixth removes the oldest unstarred copy.
+
+- Choose **☆** to move a book to **Favorites**. Favorites keep their own page and zoom and stay outside the five recent slots. Choose **★** to return a favorite to the top of **Recent PDFs**.
+- **Forget** removes that browser copy and its position. Your original file and saved library entries stay intact.
+- The list starts with PDFs you open after this update. If you edited a book with the previous version, choose the same PDF once to recover its last saved position. Open the original again to use a revised edition.
+- These copies use storage in this browser profile at this site. Library backups exclude this list. If storage is unavailable or full, a book marked **This tab only** stays available until the tab closes or reloads.
 
 **For screenshots**, choose **Open PDF or images… → Start a blank sheet**. Paste with Ctrl+V or ⌘V as often as needed. You can also use **Paste** or **Add images…** in the editor, even while editing a book. If the browser blocks clipboard access, choose saved image files. Each image starts as a whole passage. Choose **Select areas** to replace it with individual boxes.
 
