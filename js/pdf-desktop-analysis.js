@@ -2,8 +2,9 @@ import {repairScanOctaves} from './pdf-scan-octaves.js';
 import {downloadPdf} from './score-images.js';
 import {followScore, scanRisk, scanTimingWarning} from './pdf-generated-scan.js';
 
-const endpoint = '/desktop/audiveris';
-const headers = {'X-Piano-Trainer':'audiveris'};
+const names = {homr:'Official homr',audiveris:'Audiveris'};
+const endpoint = engine => '/desktop/'+engine;
+const headers = engine => ({'X-Piano-Trainer':engine});
 
 // PDF dimensions are in points. Only override Audiveris's usual 300 DPI
 // when a page would exceed its default 20-million-pixel load limit.
@@ -32,13 +33,13 @@ async function oversizedPageDpi(file, pdfDocument, signal) {
   } finally { await task?.destroy(); }
 }
 
-async function desktopSetup(signal) {
+export async function desktopSetup(signal,engine='audiveris') {
   if (!['127.0.0.1','localhost'].includes(location.hostname)) return null;
   try {
-    const response = await fetch(endpoint, {headers,signal});
+    const response = await fetch(endpoint(engine), {headers:headers(engine),signal,cache:'no-store',redirect:'error'});
     if (!response.ok) return null;
     const setup = await response.json();
-    return setup.desktop === true ? setup : null;
+    return setup.desktop === true && (engine==='audiveris' || setup.engine===engine) ? setup : null;
   } catch { return null; }
 }
 
@@ -50,7 +51,7 @@ const stages = {
   SYMBOLS:'Reading symbols', LINKS:'Linking symbols', RHYTHMS:'Checking rhythms', PAGE:'Finishing the page'
 };
 
-function monitorConversion(field, job, live) {
+function monitorConversion(field, job, live, engine) {
   const progress=field('progress'), elapsed=field('elapsed'), meter=field('pages');
   const polling = new AbortController(), started = Date.now();
   let timer;
@@ -61,7 +62,7 @@ function monitorConversion(field, job, live) {
     elapsed.textContent = 'Elapsed '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if (live) {
       try {
-        const response = await fetch(endpoint,{headers:{...headers,'X-Piano-Trainer-Job':job},signal:polling.signal});
+        const response = await fetch(endpoint(engine),{headers:{...headers(engine),'X-Piano-Trainer-Job':job},signal:polling.signal});
         const state = response.ok && (await response.json()).progress;
         if (state && !polling.signal.aborted && state.page) {
           let label = 'Page '+state.page+(state.total?' of '+state.total:'')+' · '+(stages[state.step] || 'Reading music');
@@ -91,6 +92,7 @@ export function desktopAnalysis(dialog) {
   const alternateButton = field('alternate'), matching = field('matching');
   const prepare = field('prepare'), arrange = field('arrange'), cleanup = field('cleanup');
   const exclude = field('exclude'), recent = field('recent');
+  const converters = field('converters'), choice = field('engine'), retry = field('retry');
   const alternatives = dialog.querySelector('.pdf-alternatives');
   let controller, exportUrl, stopMonitoring;
   function clearDownload() {
@@ -105,6 +107,8 @@ export function desktopAnalysis(dialog) {
     stopMonitoring?.();
     stopMonitoring = null;
     use.onclick = select.onchange = null;
+    choice.onchange = retry.onclick = null;
+    converters.hidden = retry.hidden = true;
     alternatives.open = false;
     alternatives.hidden = true;
     alternateButton.onclick = matching.onclick = null;
@@ -221,33 +225,42 @@ export function desktopAnalysis(dialog) {
     alternatives.hidden = false;
     select.parentElement.hidden = use.hidden = help.hidden = true;
     dismiss.textContent = 'Cancel';
-    progress.textContent = pdf.name+'\nChecking whether Audiveris is available…';
+    progress.textContent = pdf.name+'\nChecking desktop converters…';
     prepare.hidden = false;
     arrange.textContent = 'Select and arrange excerpts…';
     cleanup.textContent = 'Clean up scanned pages…';
     arrange.onclick = () => { cancel(); edit(); };
     cleanup.onclick = () => { cancel(); clean(); };
     dialog.showModal();
-    const setup = await desktopSetup(request.signal);
+    const [setup,homr] = await Promise.all([desktopSetup(request.signal),desktopSetup(request.signal,'homr')]);
     if (request.signal.aborted) return;
-    const available = setup?.installed === true;
-    let instructions = 'Creating a practice score requires Piano Trainer – Desktop with Audiveris installed on this computer.';
+    const engines = ['homr','audiveris'].filter(e=>(e==='homr'?homr:setup)?.installed===true);
+    choice.replaceChildren(...engines.map(e=>new Option(names[e]+(e==='homr' && homr.version?' '+homr.version:''),e)));
+    const available = engines.length>0;
+    let instructions = 'Use a matching digital score or download the PDF for a separate converter.';
     if (available) {
-      instructions = scanRisk+' '+followScore;
+      instructions = scanRisk+' Compare the digital score in View → Side by side.';
       if (canAttach) instructions += ' Creating a score will replace the open score.';
-    } else if (setup) instructions = 'Install Audiveris to create a practice score from this PDF.';
+      converters.hidden = false;
+      choice.onchange = () => {
+        field('tip').textContent = choice.value==='homr' ?
+          'Try homr first for printed piano music. The first run may download models. Your music stays on this computer.' :
+          'Try Audiveris for octave or rhythm errors, or to reuse the scan for precise note positions.';
+      };
+      choice.onchange();
+    } else if (setup || homr) instructions = 'Install official homr or Audiveris to create a practice score on this computer.';
     const attachHint = 'Open a matching MusicXML, MXL, MIDI or Guitar Pro file to practice with these pages.' +
       (canAttach ? (replacingPdf ? ' Attaching to the current score will replace its PDF.' : ' You can also attach them to the current score.') : '');
     progress.textContent = pdf.name+'\n\n'+attachHint+'\n\n'+instructions;
-    help.hidden = available;
+    help.hidden = !(setup || homr) || engines.length===2;
     use.textContent = 'Create practice score (experimental)';
     use.disabled = false;
     use.hidden = !available;
     exclude.parentElement.hidden = !available;
     use.onclick = () => {
-      const mask = exclude.checked;
+      const mask = exclude.checked, engine = choice.value;
       cancel();
-      create(mask);
+      create(mask,engine);
     };
     alternateButton.hidden = false;
     alternateButton.textContent = canAttach ? 'Attach to current score' : 'Open digital score…';
@@ -255,8 +268,18 @@ export function desktopAnalysis(dialog) {
     matching.hidden = !canAttach;
     matching.onclick = () => { cancel(); openMatching(); };
   }
-  async function start(pdf, open, {createScore = false, pdfDocument} = {}) {
+  async function start(pdf, open, {createScore = false, pdfDocument, engine='audiveris'} = {}) {
     cancel();
+    const homr = engine==='homr';
+    const other = homr?'audiveris':'homr';
+    async function offerRetry() {
+      if (!createScore || controller!==request) return;
+      const setup = await desktopSetup(request.signal,other);
+      if (controller!==request || setup?.installed!==true) return;
+      retry.textContent = 'Try '+names[other]+' instead';
+      retry.hidden = false;
+      retry.onclick = () => start(pdf,open,{createScore,engine:other});
+    }
     const request = new AbortController();
     controller = request;
     use.hidden = select.parentElement.hidden = help.hidden = true;
@@ -266,27 +289,28 @@ export function desktopAnalysis(dialog) {
     use.textContent = 'Review movement';
     progress.textContent = 'Checking the desktop launcher…';
     dialog.showModal();
+    let setup;
     try {
-      const setup = pdf && await desktopSetup(request.signal);
+      setup = pdf && await desktopSetup(request.signal,engine);
       if (request.signal.aborted) return;
       if (!setup) {
         const manual = createScore ? 'Scores → Open File' : 'Import Audiveris MXL…';
-        throw Error('Open Piano Trainer with the Desktop launcher on your computer. If it is already running, close and restart the launcher, then refresh this tab. To use a separate Audiveris MXL, choose '+manual+'.');
+        throw Error('Restart Piano Trainer with the Desktop launcher and refresh this tab. To open a separate score, choose '+manual+'.');
       }
-      if (!setup.installed) throw Error(setup.error || 'Install the Audiveris desktop app on this computer, then try again.');
-      if (pdf.size>100*1024*1024) throw Error('Choose a PDF up to 100 MB, or import an MXL exported in Audiveris.');
+      if (!setup.installed) throw Error(setup.error || 'Install '+names[engine]+' on this computer, then try again.');
+      if (pdf.size>100*1024*1024) throw Error('Choose a PDF up to 100 MB, or select a shorter excerpt.');
       progress.textContent = 'Checking the printed page size…';
-      const dpi = await oversizedPageDpi(pdf,pdfDocument,request.signal);
+      const dpi = homr ? null : await oversizedPageDpi(pdf,pdfDocument,request.signal);
       if (request.signal.aborted) return;
       if (dpi && !setup.pageResolution) throw Error('These oversized pages need the updated desktop launcher. Close and restart Piano Trainer – Desktop, then refresh this tab and try again.');
       const scanHeaders = dpi ? {'X-Piano-Trainer-PDF-DPI':String(dpi)} : {};
-      progress.textContent = 'Audiveris is reading '+pdf.name+' on this computer.'+
+      progress.textContent = names[engine]+' is reading '+pdf.name+' on this computer.'+
         (dpi ? ' Using '+dpi+' DPI for the large printed pages.' : ' This can take several minutes.');
       const job = crypto.randomUUID();
-      stopMonitoring = monitorConversion(field,job,setup.liveProgress);
+      stopMonitoring = monitorConversion(field,job,setup.liveProgress,engine);
       let result;
       try {
-        const response = await fetch(endpoint, {method:'POST', headers:{...headers,...scanHeaders,'Content-Type':'application/pdf',
+        const response = await fetch(endpoint(engine), {method:'POST', redirect:'error', headers:{...headers(engine),...scanHeaders,'Content-Type':'application/pdf',
           'X-Piano-Trainer-Job':job}, body:pdf, signal:request.signal});
         result = await response.json();
         if (!response.ok || !result.movements?.length) throw Error(result.error || 'The desktop launcher returned no movement.');
@@ -301,27 +325,34 @@ export function desktopAnalysis(dialog) {
         try {
           const bytes = Uint8Array.from(atob(result.movements[index].data), c => c.charCodeAt(0));
           const suffix = result.movements.length > 1 ? ' - Movement '+(index+1) : '';
-          const name = pdf.name.replace(/\.pdf$/i,'')+suffix+'.mxl';
-          const file = new File([bytes],name,{type:'application/vnd.recordare.musicxml'});
+          const name = pdf.name.replace(/\.pdf$/i,'')+suffix+(homr?'.musicxml':'.mxl');
+          const file = new File([bytes],name,{type:homr?'application/vnd.recordare.musicxml+xml':'application/vnd.recordare.musicxml'});
+          download.textContent = homr?'Save homr MusicXML':'Save Audiveris MXL';
           progress.textContent = createScore ? 'Checking the recognized music…' : 'Audiveris finished. Matching the printed notes to your open score…';
           exportUrl = URL.createObjectURL(file);
           download.href = exportUrl;
           download.download = name;
           if (createScore) {
             download.hidden = false;
-            const xml = await extractMusicXmlFromMxl(bytes);
+            const xml = homr ? await file.text() : await extractMusicXmlFromMxl(bytes);
             request.signal.throwIfAborted();
             const repaired = repairScanOctaves(xml);
-            const part = new DOMParser().parseFromString(repaired.xml,'application/xml').querySelector('score-partwise > part');
-            if (!part) throw Error('No readable MusicXML part was found.');
+            const doc = new DOMParser().parseFromString(repaired.xml,'application/xml');
+            const parts = [...doc.querySelectorAll('score-partwise > part')];
+            if (doc.querySelector('parsererror') || !parts.length || !doc.querySelector('part > measure note pitch'))
+              throw Error('No readable pitched music was found.');
+            if ([...doc.querySelectorAll('attributes > divisions')].some(el=>!(Number(el.textContent)>0)))
+              throw Error('Invalid MusicXML timing divisions. Try another converter or a shorter excerpt.');
             // Ordinary MXL rendering keeps the exact source bytes. Only the
             // generated working copy needs an XML file when a shift is broken.
             const practice = repaired.warning ? new File([repaired.xml],name.replace(/\.mxl$/i,'.musicxml'),
               {type:'application/vnd.recordare.musicxml+xml'}) : file;
-            progress.textContent = [repaired.warning,scanTimingWarning(part),'Check pitches, rhythm and repeats before grading. '+followScore]
+            const bars = parts[0].querySelectorAll('measure').length;
+            progress.textContent = [names[engine]+' · '+bars+(bars===1?' measure':' measures')+(parts.length>1?' in the first of '+parts.length+' parts':''),
+              repaired.warning,...new Set(parts.map(scanTimingWarning)),'Check pitches, octaves, rhythm and repeats before grading. '+followScore]
               .filter(Boolean).join('\n\n');
             use.textContent = result.movements.length>1 ? 'Open movement as score' : 'Open practice score';
-            use.onclick = () => { cancel(); return open(practice); };
+            use.onclick = () => { cancel(); return open(practice,engine); };
             use.hidden = false;
             return;
           }
@@ -332,7 +363,12 @@ export function desktopAnalysis(dialog) {
           progress.textContent = (createScore ? 'Could not prepare a practice score. ' : 'Audiveris finished, but Piano Trainer could not open the highlight review. ')+error.message;
           download.hidden = !exportUrl;
           dismiss.textContent = 'Close';
-        } finally { if (controller===request) use.disabled = select.disabled = false; }
+        } finally {
+          if (controller===request) {
+            use.disabled = select.disabled = false;
+            offerRetry();
+          }
+        }
       }
       if (result.movements.length === 1) return openMovement(0);
       select.replaceChildren(...result.movements.map((m,i) => new Option((i+1)+' · '+m.name,i)));
@@ -348,7 +384,8 @@ export function desktopAnalysis(dialog) {
       if (request.signal.aborted) return;
       progress.textContent = error.message || 'Could not contact the desktop launcher.';
       alternatives.hidden = !createScore;
-      help.hidden = false;
+      help.hidden = !setup;
+      offerRetry();
     }
   }
   return {start, cancel, offerScore, offerFiles};

@@ -45,6 +45,7 @@ async function main() {
   try {
     p.on('pageerror',e=>errors.push(e.message));
     await p.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+    await p.route('**/desktop/homr',r=>r.fulfill({status:404}));
     await p.route('**/desktop/audiveris',r=>{
       if (r.request().method()==='POST') {
         posts.push(r.request().postDataBuffer());
@@ -318,6 +319,8 @@ async function main() {
       const bytes = await fs.readFile(five);
       assert(!posts[2].equals(bytes));
       assert.deepEqual(await attached(),bytes);
+      await p.locator('#pdf-highlight-review [data-field="cancel"]').click();
+      await el('highlight-review').waitFor({state:'hidden'});
       console.log('Installed Audiveris recognized eight measures from a masked copy and retained the original PDF.');
     }
     // Simulate a browser refusing only the optional history database.

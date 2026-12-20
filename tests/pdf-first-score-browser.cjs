@@ -29,6 +29,7 @@ async function main() {
     const dialog = page.locator('#pdf-analysis');
     const confirm = dialog.getByRole('button',{name:'Create practice score (experimental)',exact:true});
     await confirm.waitFor();
+    await dialog.locator('[data-field="engine"]').selectOption('audiveris');
     assert.equal(scans,0);
     const prompt = await dialog.boundingBox();
     assert(prompt.x>=0 && prompt.x+prompt.width<=391);
@@ -55,7 +56,7 @@ async function main() {
     const bounds = await dialog.boundingBox();
     assert(bounds.x>=0 && bounds.x+bounds.width<=391);
     if (process.env.PT_TEST_SCREENSHOTS) await dialog.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'create-score-movements.png')});
-    assert.equal(await dialog.locator('select option').count(),2);
+    assert.equal(await dialog.locator('[data-field="movements"] option').count(),2);
     await dialog.getByRole('button',{name:'Open movement as score'}).click();
     await page.waitForFunction(() => !!window.CompanionPDF?.attachment());
     const snapshot = () => page.evaluate(async () => {
@@ -142,12 +143,14 @@ async function main() {
       ? {desktop:true,installed:true} : {movements}}));
     await openPdfMenu(page);
     await page.locator('#pdf-score-file').setInputFiles(pdf);
+    await dialog.locator('[data-field="engine"]').selectOption('audiveris');
     await confirm.click();
     await dialog.getByRole('button',{name:'Open movement as score'}).waitFor();
     await dialog.getByRole('button',{name:'Cancel'}).click();
     assert.deepEqual(await snapshot(),before);
     movements = [movement];
     await page.locator('#pdf-score-file').setInputFiles(pdf);
+    await dialog.locator('[data-field="engine"]').selectOption('audiveris');
     await confirm.click();
     await dialog.locator('[data-field=download]').waitFor();
     assert.deepEqual(await snapshot(),before);

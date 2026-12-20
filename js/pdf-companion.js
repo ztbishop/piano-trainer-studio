@@ -13,7 +13,7 @@ import {attackReferenceNotes, importPositions, resizeHighlightBox, timeKey} from
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
 import {followScore} from './pdf-generated-scan.js';
-import {desktopAnalysis} from './pdf-desktop-analysis.js';
+import {desktopAnalysis, desktopSetup} from './pdf-desktop-analysis.js';
 import {recentPdfBooks} from './pdf-recent-books.js';
 import {measureOpening} from './pdf-beat-anchors.js';
 import {printedColumn, printedSources, restSpan} from './pdf-written-beats.js';
@@ -203,16 +203,17 @@ function initPdfCompanion() {
     }
     return analysis.start(input,openResult,options);
   }
-  function createPracticeScore(original,exclude,back) {
-    recognize(original,exclude, mxl => {
+  function createPracticeScore(original,exclude,back,engine) {
+    recognize(original,exclude, (score,usedEngine) => {
       hideToolbarPanels(true);
-      return handleDirectScoreFileSelection(mxl, null, () => open(original, null, null, 'pdf', {createdFromScan:true}));
-    }, {createScore:true},back);
+      // Only Audiveris exports supply the engraving coordinates used by scan review.
+      return handleDirectScoreFileSelection(score, null, () => open(original, null, null, 'pdf', {createdFromScan:usedEngine==='audiveris'}));
+    }, {createScore:true,engine},back);
   }
   function offerPracticePdf(original,assembled=false) {
     const canAttach = !attach.disabled && !!osmd.Sheet;
     const back = () => offerPracticePdf(original,assembled);
-    return analysis.offerScore(original, exclude => createPracticeScore(original,exclude,back), {
+    return analysis.offerScore(original, (exclude,engine) => createPracticeScore(original,exclude,back,engine), {
       edit:() => arrangePages([original],back),
       clean:() => choosePages([original], offerPracticePdf, true),
       canAttach, replacingPdf:canAttach && !!attachedFile,
@@ -289,6 +290,18 @@ function initPdfCompanion() {
       ({number:Number(n),box,...structuredClone(box.highlights)}));
     if (rows.length) reviewHighlights(rows,{saved:true,startMeasure:editing ? Number(measure.value) : mapping[currentVisit]});
   }
+  let cursorProbe;
+  function showCursorSetup() {
+    const probe = cursorProbe = new AbortController();
+    const analyze = byId('analyze'), mask = byId('mask-scan').parentElement, help = byId('setup-audiveris');
+    analyze.hidden = mask.hidden = help.hidden = true;
+    setup.showModal();
+    desktopSetup(probe.signal).then(status=>{
+      if (probe.signal.aborted || !setup.open) return;
+      analyze.hidden = mask.hidden = status?.installed!==true;
+      help.hidden = !status || !analyze.hidden;
+    });
+  }
   byId('resume-positions').onclick = () => {
     if (!pdf || (editing && (selection || scoreReview || proposals || find.disabled))) return;
     hideToolbarPanels(true);
@@ -314,10 +327,11 @@ function initPdfCompanion() {
       }
     });
     byId('mask-scan').checked = false;
-    setup.showModal();
+    showCursorSetup();
   };
   byId('close-setup').onclick = () => setup.close();
   setup.onclose = () => {
+    cursorProbe?.abort();
     if (!dialog.open && !analysisDialog.open && !view.hidden) scroll.focus({preventScroll:true});
   };
   byId('edit-positions').onclick = () => { setup.close(); editSavedPositions(); };
@@ -372,7 +386,7 @@ function initPdfCompanion() {
     setup.close();
     const exclude = byId('mask-scan').checked;
     byId('mask-scan').checked = false;
-    recognize(attachedFile,exclude,importForCurrentMeasure(),{pdfDocument:pdf},()=>setup.showModal());
+    recognize(attachedFile,exclude,importForCurrentMeasure(),{pdfDocument:pdf},showCursorSetup);
   };
   const pagesRoot=byId('pages');
   const renderCorrections=scanReviewControls({byId,pagesRoot,scroll,goPage,refresh:describeReview});

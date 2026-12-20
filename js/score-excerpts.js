@@ -55,7 +55,7 @@ export async function arrangeExcerpts(files,{exclude=false,bookmarks}={}) {
     ui.status.dataset.warn = String(warn);
   }
   function describe() {
-    if (exclude) return message('Audiveris receives a temporary copy of '+
+    if (exclude) return message('The converter receives a temporary copy of '+
       (sources.length===1?'this page':'all '+sources.length+' pages')+'. Your practice PDF stays unchanged.');
     const clip = selected();
     if (!clip) return message(clips.length ? 'Select a passage to adjust it.' : 'Choose the music to include. Leave room around clefs and notes.');

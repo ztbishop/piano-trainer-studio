@@ -29,6 +29,7 @@ async function main() {
         });
         const el = id => page.locator('#' + id);
         let setup = null, conversions = 0;
+        await page.route('**/desktop/homr',route=>route.fulfill({status:404}));
         await page.route('**/desktop/audiveris',route=>{
             if (route.request().method()==='POST') conversions++;
             return setup ? route.fulfill({json:setup}) : route.fulfill({status:404,body:'Not found'});

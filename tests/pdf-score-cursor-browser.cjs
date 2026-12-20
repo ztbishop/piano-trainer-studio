@@ -63,7 +63,9 @@ async function main() {
     assert(await el('pdf-from-score').isDisabled(),'Mark measures first');
     assert(await el('pdf-place-manually').isDisabled());
     assert.equal(await el('pdf-from-score').innerText(),'Find notes automatically');
-    for (const id of ['pdf-analyze','pdf-import-positions']) assert(await el(id).isVisible());
+    assert(await el('pdf-import-positions').isVisible());
+    assert(await el('pdf-analyze').isHidden(),'An unavailable launcher must not offer a local scan');
+    assert(await el('pdf-mask-scan').isHidden());
     await el('pdf-close-setup').click();
     await el('pdf-find').click();
     await el('pdf-use-score').click();

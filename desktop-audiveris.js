@@ -6,6 +6,7 @@ const os = require('node:os');
 const {execFile} = require('node:child_process');
 const {promisify} = require('node:util');
 const execute = promisify(execFile);
+const {findHomr,runHomr} = require('./desktop-homr');
 let activeJob;
 
 // Read only complete new log lines. Some Windows installers keep the EXE's console silent.
@@ -84,28 +85,33 @@ async function handleAudiveris(req, res, host, port) {
     res.end(JSON.stringify(data));
   }
   const authority = req.headers.host;
+  const homr = req.url === '/desktop/homr';
+  const engine = homr ? 'homr' : 'audiveris';
   const local = ['localhost', '127.0.0.1'].some(h => authority === (port === 80 ? h : h+':'+port));
-  if (host !== '127.0.0.1' || !local || req.headers['x-piano-trainer'] !== 'audiveris' ||
+  if (host !== '127.0.0.1' || !local || req.headers['x-piano-trainer'] !== engine ||
       (req.method === 'POST' && req.headers.origin !== 'http://'+authority)) return reply(403, {error:'Desktop access only.'});
   if (!['GET','POST'].includes(req.method)) return reply(405, {error:'Unsupported method.'});
   const id = req.headers['x-piano-trainer-job'];
   if (req.method === 'GET' && id) {
     const job = activeJob;
-    if (!job || id !== job.id) return reply(200, {progress:null});
-    await refreshProgress(job);
+    if (!job || id !== job.id || job.engine!==engine) return reply(200, {progress:null});
+    if (!homr) await refreshProgress(job);
     return reply(200, {progress:{page:job.page,total:job.total,step:job.step,finished:job.finished.size}});
   }
-  const binary = await findAudiveris();
+  const installation = homr && await findHomr();
+  if (homr && req.method==='GET') return reply(200,{desktop:true,engine,installed:!!installation,
+    version:installation?.version,liveProgress:true});
+  const binary = homr ? installation?.file : await findAudiveris();
   if (req.method === 'GET') return reply(200, {desktop:true, installed:!!binary, liveProgress:true, pageResolution:true});
-  if (!binary) return reply(503, {error:'Install Audiveris on this computer and try again. See the desktop setup in the README.'});
+  if (!binary) return reply(503, {error:'Install '+(homr?'official homr':'Audiveris')+' on this computer and try again. See the desktop setup in the README.'});
   if (activeJob) return reply(409, {error:'Another PDF is being analyzed. Try again when it finishes.'});
   const length = Number(req.headers['content-length']);
   const dpi = req.headers['x-piano-trainer-pdf-dpi'];
-  if (dpi !== undefined && (!/^[1-9]\d{0,2}$/.test(dpi) || Number(dpi)>300))
+  if (dpi !== undefined && (homr || !/^[1-9]\d{0,2}$/.test(dpi) || Number(dpi)>300))
     return reply(400, {error:'Invalid PDF scan resolution.'});
   if (req.headers['content-type'] !== 'application/pdf' || !(length > 0 && length <= 100*1024*1024))
-    return reply(400, {error:'Choose a PDF up to 100 MB, or import an MXL exported in Audiveris.'});
-  const job = {id,offset:0,finished:new Set(),page:0,total:0,step:''};
+    return reply(400, {error:'Choose a PDF up to 100 MB, or open an existing digital score.'});
+  const job = {id,engine,skipped:[],offset:0,finished:new Set(),page:0,total:0,step:''};
   activeJob = job;
   const controller = new AbortController();
   res.once('close', () => controller.abort());
@@ -115,26 +121,37 @@ async function handleAudiveris(req, res, host, port) {
     for await (const chunk of req) chunks.push(chunk);
     const bytes = Buffer.concat(chunks);
     if (!bytes.subarray(0,1024).includes('%PDF-')) return reply(400, {error:'The attachment is not a PDF.'});
-    directory = await fs.mkdtemp(path.join(os.tmpdir(), 'piano-audiveris-'));
+    directory = await fs.mkdtemp(path.join(os.tmpdir(), 'piano-'+engine+'-'));
     job.directory = directory;
     const input = path.join(directory, 'score.pdf');
     await fs.writeFile(input, bytes);
     const resolution = dpi ? ['-option','org.audiveris.omr.image.ImageLoading.pdfResolution='+dpi] : [];
-    await execute(binary, ['-batch',...resolution,'-transcribe','-export','-output',directory,'--',input], {
+    const options = {
       cwd:directory, windowsHide:true, signal:controller.signal, timeout:30*60*1000, maxBuffer:8*1024*1024
-    });
-    const files = await readExports(directory);
+    };
+    let files;
+    if (homr) files = await runHomr(binary,input,options,job);
+    else {
+      await execute(binary, ['-batch',...resolution,'-transcribe','-export','-output',directory,'--',input],options);
+      files = await readExports(directory);
+    }
     if (!files.length) return reply(422, {error:'Audiveris found no exportable music. Open the PDF in Audiveris to review it.'});
     const movements = [];
     let total = 0;
     for (const file of files) {
       total += (await fs.stat(file)).size;
-      if (total > 32*1024*1024) return reply(413, {error:'The exports are too large. Export a movement in Audiveris and import it separately.'});
+      if (total > 32*1024*1024) return reply(413, {error:'The exports are too large. Select a shorter excerpt.'});
       movements.push({name:path.basename(file), data:await fs.readFile(file, 'base64')});
     }
     reply(200, {movements});
   } catch (error) {
     if (!controller.signal.aborted) {
+      if (homr) {
+        console.error('homr conversion:', String(error.stderr || error.message).slice(-1600));
+        return reply(422, {error:job.skipped.length ?
+          'homr skipped page(s) '+job.skipped.join(', ')+'. Select only pages with readable music or try another converter.' :
+          'homr could not finish. Check the desktop launcher and the first-run model download, or try a shorter excerpt.'});
+      }
       await job.reading;
       await refreshProgress(job);
       console.error('Audiveris conversion:', String(error.stderr || error.message).slice(-1600));
@@ -142,7 +159,7 @@ async function handleAudiveris(req, res, host, port) {
     }
   } finally {
     try { if (directory) await fs.rm(directory, {recursive:true, force:true, maxRetries:3}); }
-    catch (error) { console.error('Could not clean the temporary Audiveris folder:', error.message); }
+    catch (error) { console.error('Could not clean the temporary recognition folder:', error.message); }
     activeJob = null;
   }
 }

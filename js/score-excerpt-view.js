@@ -86,7 +86,7 @@ export function excerptDialog(exclude=false) {
   if (exclude) {
     dialog.classList.add('ex-exclude');
     dialog.querySelector('h2').textContent = 'Exclude areas from recognition';
-    dialog.querySelector('.ex-preview h3').textContent = 'Audiveris preview';
+    dialog.querySelector('.ex-preview h3').textContent = 'Recognition preview';
     const field = key=>dialog.querySelector('[data-el="'+key+'"]');
     for (const key of ['add','paste','whole','suggest','tools','download']) field(key).hidden = true;
     field('build').textContent = 'Start recognition';

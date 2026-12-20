@@ -5854,6 +5854,7 @@ details.menu-section > summary {
     background: #185d97; color: #fff;
 }
 #pdf-scan-tools { margin-top: .6rem; border-top: 1px solid #87929c80; }
+#pdf-scan-tools [hidden] { display: none; }
 #pdf-cursor-setup #pdf-close-setup { margin-top: 1rem; }
 @media (max-width: 560px) {
     #pdf-menu { width: min(29rem, calc(100vw - 4rem)); max-height: 64dvh; gap: 3px; padding: 6px; }
@@ -6092,6 +6093,9 @@ details.menu-section > summary {
 #pdf-analysis [hidden] { display: none; }
 #pdf-analysis label { display: block; margin: .5rem 0; }
 #pdf-analysis select { max-width: 100%; }
+#pdf-analysis [data-field="converters"] { padding: .4rem .75rem; border: 1px solid #87929c80; border-radius: .5rem; }
+#pdf-analysis [data-field="engine"] { padding: .35rem; font: inherit; }
+#pdf-analysis #pdf-engine-tip { font-size: .9rem; margin: .35rem 0; }
 :root[data-appearance='dark'] #pdf-analysis { background: #252d37; color: #e4ebf2; }
 :root[data-appearance='dark'] #pdf-analysis button[data-field="use"] { background: #155f9d !important; color: #fff !important; }
 @media (max-width: 540px) {

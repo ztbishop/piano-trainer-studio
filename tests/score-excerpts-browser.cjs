@@ -282,6 +282,7 @@ async function main() {
       await capture('five-clips');
       await ui('build').click();
       const response=p.waitForResponse(r=>r.url().endsWith('/desktop/audiveris') && r.request().method()==='POST',{timeout:180000});
+      await field('engine').selectOption('audiveris');
       await field('use').click();
       const res=await response;
       assert.equal(res.status(),200);
