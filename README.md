@@ -108,7 +108,9 @@ For part of a lesson book, open the PDF with **Scores → Open File** and choose
 
 For graded practice, look for a matching MusicXML or MXL file first. Choose **Attach to current score** when the right music is open. Otherwise choose **Open digital score…** to open the matching file with these pages.
 
-Creating a playable score from a PDF alone is **experimental**. [Desktop analysis](#optional-desktop-pdf-analysis) can miss measures or misread pitches, rhythms, ties and repeats. The trainer grades the transcription. Choose **View → Side by side** to check it against the page. Use **Save homr MusicXML** or **Save Audiveris MXL** to keep a copy for corrections in a notation editor.
+Creating a playable score from a PDF alone is **experimental**. Recognition can miss measures or misread pitches, rhythms, ties and repeats. The trainer grades the transcription. Choose **View → Side by side** to check it against the page. Use **Save homr MusicXML** or **Save Audiveris MXL** to keep a copy for corrections in a notation editor.
+
+On HTTPS or localhost, choose **homr in this browser → Create practice score (experimental)**. No installation or PDF upload is needed. Start with one exercise. The first scan fetches about 190 MB from the trainer site. The browser can keep 160 MB of models for later scans. To remove those copies, open a PDF, choose the browser converter and select **Remove cached models**. See [browser homr licenses and source](assets/vendor/web-homr/credits.html).
 
 ### Optional desktop PDF analysis
 
@@ -226,7 +228,7 @@ The [Standard Salamander piano](https://github.com/Tonejs/audio/tree/efd8296360f
 
 Thanks to WLED, MIDIWeb, MuseTrainer, Node.js and Audiveris.
 
-Optional desktop recognition uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. Models by Christian Liebhardt and the homr contributors are offered under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the [upstream licensing notes](https://github.com/liebharc/homr/blob/main/LICENSE_FAQ.md).
+Browser and optional desktop recognition use homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. Models by Christian Liebhardt and the homr contributors are offered under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the [upstream licensing notes](https://github.com/liebharc/homr/blob/main/LICENSE_FAQ.md).
 
 ### Support
 

@@ -10,6 +10,7 @@ node_modules/
 
 # Local dev / temp
 *.zip
+!assets/vendor/web-homr/source.zip
 *.bak
 *.tmp
 /tools/osmd/.backups/

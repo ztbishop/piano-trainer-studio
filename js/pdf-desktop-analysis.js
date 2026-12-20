@@ -1,8 +1,9 @@
 import {repairScanOctaves} from './pdf-scan-octaves.js';
 import {downloadPdf} from './score-images.js';
 import {followScore, scanRisk, scanTimingWarning} from './pdf-generated-scan.js';
+import * as web from './pdf-browser-homr.js';
 
-const names = {homr:'Official homr',audiveris:'Audiveris'};
+const names = {homr:'Official homr',audiveris:'Audiveris',browser:'homr in this browser'};
 const endpoint = engine => '/desktop/'+engine;
 const headers = engine => ({'X-Piano-Trainer':engine});
 
@@ -92,7 +93,19 @@ export function desktopAnalysis(dialog) {
   const alternateButton = field('alternate'), matching = field('matching');
   const prepare = field('prepare'), arrange = field('arrange'), cleanup = field('cleanup');
   const exclude = field('exclude'), recent = field('recent');
-  const converters = field('converters'), choice = field('engine'), retry = field('retry');
+  const converters = field('converters'), choice = field('engine');
+  const retries = [field('retry'),field('retrySecond')];
+  const webInfo = field('webInfo'), remove = field('removeModels');
+  remove.onclick = async () => {
+    if (!confirm('Remove the cached homr models for this trainer? The next browser scan will download them again.')) return;
+    const current = controller;
+    try {
+      await web.removeModels();
+      if (controller===current) remove.hidden = true;
+    } catch {
+      if (controller===current) field('tip').textContent = 'Could not remove the models. Check browser storage permissions.';
+    }
+  };
   const alternatives = dialog.querySelector('.pdf-alternatives');
   let controller, exportUrl, stopMonitoring;
   function clearDownload() {
@@ -107,8 +120,9 @@ export function desktopAnalysis(dialog) {
     stopMonitoring?.();
     stopMonitoring = null;
     use.onclick = select.onchange = null;
-    choice.onchange = retry.onclick = null;
-    converters.hidden = retry.hidden = true;
+    choice.onchange = null;
+    for (const button of retries) { button.onclick = null; button.hidden = true; }
+    converters.hidden = webInfo.hidden = remove.hidden = true;
     alternatives.open = false;
     alternatives.hidden = true;
     alternateButton.onclick = matching.onclick = null;
@@ -235,6 +249,7 @@ export function desktopAnalysis(dialog) {
     const [setup,homr] = await Promise.all([desktopSetup(request.signal),desktopSetup(request.signal,'homr')]);
     if (request.signal.aborted) return;
     const engines = ['homr','audiveris'].filter(e=>(e==='homr'?homr:setup)?.installed===true);
+    if (web.supported()) engines.push('browser');
     choice.replaceChildren(...engines.map(e=>new Option(names[e]+(e==='homr' && homr.version?' '+homr.version:''),e)));
     const available = engines.length>0;
     let instructions = 'Use a matching digital score or download the PDF for a separate converter.';
@@ -243,6 +258,12 @@ export function desktopAnalysis(dialog) {
       if (canAttach) instructions += ' Creating a score will replace the open score.';
       converters.hidden = false;
       choice.onchange = () => {
+        webInfo.hidden = choice.value!=='browser';
+        if (!webInfo.hidden) {
+          field('tip').textContent = 'Your music stays on this device. First scan downloads about 190 MB, including 160 MB of cached models. Start with a short excerpt.';
+          web.hasModels().then(has=>{ if (!request.signal.aborted) remove.hidden = !has; }).catch(()=>{});
+          return;
+        }
         field('tip').textContent = choice.value==='homr' ?
           'Try homr first for printed piano music. The first run may download models. Your music stays on this computer.' :
           'Try Audiveris for octave or rhythm errors, or to reuse the scan for precise note positions.';
@@ -252,7 +273,8 @@ export function desktopAnalysis(dialog) {
     const attachHint = 'Open a matching MusicXML, MXL, MIDI or Guitar Pro file to practice with these pages.' +
       (canAttach ? (replacingPdf ? ' Attaching to the current score will replace its PDF.' : ' You can also attach them to the current score.') : '');
     progress.textContent = pdf.name+'\n\n'+attachHint+'\n\n'+instructions;
-    help.hidden = !(setup || homr) || engines.length===2;
+    if (!web.supported()) progress.textContent += '\n\nBrowser recognition needs HTTPS or localhost and a modern browser with storage enabled.';
+    help.hidden = !(setup || homr) || (setup?.installed && homr?.installed);
     use.textContent = 'Create practice score (experimental)';
     use.disabled = false;
     use.hidden = !available;
@@ -270,15 +292,20 @@ export function desktopAnalysis(dialog) {
   }
   async function start(pdf, open, {createScore = false, pdfDocument, engine='audiveris'} = {}) {
     cancel();
-    const homr = engine==='homr';
-    const other = homr?'audiveris':'homr';
+    const browser = engine==='browser';
+    const homr = engine==='homr' || browser;
     async function offerRetry() {
       if (!createScore || controller!==request) return;
-      const setup = await desktopSetup(request.signal,other);
-      if (controller!==request || setup?.installed!==true) return;
-      retry.textContent = 'Try '+names[other]+' instead';
-      retry.hidden = false;
-      retry.onclick = () => start(pdf,open,{createScore,engine:other});
+      const others = ['homr','audiveris','browser'].filter(e=>e!==engine);
+      const available = await Promise.all(others.map(async e=>e==='browser' ? web.supported() :
+        (await desktopSetup(request.signal,e))?.installed===true));
+      if (controller!==request) return;
+      others.filter((_,i)=>available[i]).forEach((other,i)=>{
+        const retry = retries[i];
+        retry.textContent = 'Try '+names[other]+(other==='browser'?' (up to 190 MB)':' instead');
+        retry.hidden = false;
+        retry.onclick = () => start(pdf,open,{createScore,engine:other});
+      });
     }
     const request = new AbortController();
     controller = request;
@@ -287,11 +314,11 @@ export function desktopAnalysis(dialog) {
     dismiss.textContent = 'Cancel';
     dialog.querySelector('h2').textContent = createScore ? 'Create practice score (experimental)' : 'Analyze PDF with Audiveris';
     use.textContent = 'Review movement';
-    progress.textContent = 'Checking the desktop launcher…';
+    progress.textContent = browser?'Preparing browser recognition…':'Checking the desktop launcher…';
     dialog.showModal();
     let setup;
     try {
-      setup = pdf && await desktopSetup(request.signal,engine);
+      setup = browser ? {installed:true} : pdf && await desktopSetup(request.signal,engine);
       if (request.signal.aborted) return;
       if (!setup) {
         const manual = createScore ? 'Scores → Open File' : 'Import Audiveris MXL…';
@@ -310,10 +337,20 @@ export function desktopAnalysis(dialog) {
       stopMonitoring = monitorConversion(field,job,setup.liveProgress,engine);
       let result;
       try {
-        const response = await fetch(endpoint(engine), {method:'POST', redirect:'error', headers:{...headers(engine),...scanHeaders,'Content-Type':'application/pdf',
-          'X-Piano-Trainer-Job':job}, body:pdf, signal:request.signal});
-        result = await response.json();
-        if (!response.ok || !result.movements?.length) throw Error(result.error || 'The desktop launcher returned no movement.');
+        if (browser) {
+          result = await web.recognize(pdf,request.signal,(text,value,total)=>{
+            if (request.signal.aborted) return;
+            progress.textContent = text;
+            const meter = field('pages');
+            if (total) { meter.max = total; meter.value = value; }
+            else meter.removeAttribute('value');
+          });
+        } else {
+          const response = await fetch(endpoint(engine), {method:'POST', redirect:'error', headers:{...headers(engine),...scanHeaders,'Content-Type':'application/pdf',
+            'X-Piano-Trainer-Job':job}, body:pdf, signal:request.signal});
+          result = await response.json();
+          if (!response.ok || !result.movements?.length) throw Error(result.error || 'The desktop launcher returned no movement.');
+        }
       } finally {
         if (controller===request) { stopMonitoring?.(); stopMonitoring=null; }
       }
@@ -323,7 +360,8 @@ export function desktopAnalysis(dialog) {
         use.disabled = select.disabled = true;
         if (createScore) { use.hidden=true; use.onclick=null; }
         try {
-          const bytes = Uint8Array.from(atob(result.movements[index].data), c => c.charCodeAt(0));
+          const bytes = browser ? new TextEncoder().encode(result.movements[index].xml) :
+            Uint8Array.from(atob(result.movements[index].data), c => c.charCodeAt(0));
           const suffix = result.movements.length > 1 ? ' - Movement '+(index+1) : '';
           const name = pdf.name.replace(/\.pdf$/i,'')+suffix+(homr?'.musicxml':'.mxl');
           const file = new File([bytes],name,{type:homr?'application/vnd.recordare.musicxml+xml':'application/vnd.recordare.musicxml'});
@@ -349,7 +387,7 @@ export function desktopAnalysis(dialog) {
               {type:'application/vnd.recordare.musicxml+xml'}) : file;
             const bars = parts[0].querySelectorAll('measure').length;
             progress.textContent = [names[engine]+' · '+bars+(bars===1?' measure':' measures')+(parts.length>1?' in the first of '+parts.length+' parts':''),
-              repaired.warning,...new Set(parts.map(scanTimingWarning)),'Check pitches, octaves, rhythm and repeats before grading. '+followScore]
+              result.warning,repaired.warning,...new Set(parts.map(scanTimingWarning)),'Check pitches, octaves, rhythm and repeats before grading. '+followScore]
               .filter(Boolean).join('\n\n');
             use.textContent = result.movements.length>1 ? 'Open movement as score' : 'Open practice score';
             use.onclick = () => { cancel(); return open(practice,engine); };
@@ -384,7 +422,7 @@ export function desktopAnalysis(dialog) {
       if (request.signal.aborted) return;
       progress.textContent = error.message || 'Could not contact the desktop launcher.';
       alternatives.hidden = !createScore;
-      help.hidden = !setup;
+      help.hidden = browser || !setup;
       offerRetry();
     }
   }

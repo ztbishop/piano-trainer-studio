@@ -62,13 +62,18 @@ export function mountPdfEditor(view) {
             </div>
             <section data-field="recent" aria-label="Recent PDFs" hidden></section>
             <div data-field="converters" hidden>
-              <label>Desktop converter <select data-field="engine" aria-describedby="pdf-engine-tip"></select></label>
+              <label>Converter <select data-field="engine" aria-describedby="pdf-engine-tip"></select></label>
               <p id="pdf-engine-tip" data-field="tip"></p>
+              <div data-field="webInfo" hidden>
+                <a href="assets/vendor/web-homr/credits.html" target="_blank" rel="noopener">homr licenses and source</a>
+                <button type="button" data-field="removeModels" hidden>Remove cached models</button>
+              </div>
             </div>
             <label hidden><input type="checkbox" data-field="exclude"> Exclude areas before scanning</label>
             <label hidden>Movement <select data-field="movements"></select></label>
             <button type="button" data-field="use" hidden>Review movement</button>
             <button type="button" data-field="retry" hidden></button>
+            <button type="button" data-field="retrySecond" hidden></button>
             <button type="button" data-field="alternate" hidden></button>
             <button type="button" data-field="matching" hidden>Open digital score…</button>
             <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>

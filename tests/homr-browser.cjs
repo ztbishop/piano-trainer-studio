@@ -41,7 +41,8 @@ async function main() {
     for (status of ['static','missing','homr','audiveris','both']) {
       await choose();
       const options = await field('engine').locator('option').evaluateAll(list=>list.map(o=>o.value));
-      assert.deepEqual(options,status==='both'?['homr','audiveris']:['static','missing'].includes(status)?[]:[status]);
+      const desktop = status==='both'?['homr','audiveris']:['static','missing'].includes(status)?[]:[status];
+      assert.deepEqual(options,[...desktop,'browser']);
       assert.equal(await field('use').isVisible(),!!options.length);
       assert.equal(await field('setup').isVisible(),!['static','both'].includes(status));
       if (status!=='both') await field('cancel').click();

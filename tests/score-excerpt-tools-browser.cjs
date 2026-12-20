@@ -272,8 +272,9 @@ async function main() {
     }
     await ui('build').click();
     await field('alternate').waitFor();
-    assert(await field('exclude').isHidden());
-    assert(await field('use').isHidden());
+    assert(await field('exclude').isVisible());
+    assert(await field('use').isVisible());
+    assert.equal(await field('engine').inputValue(),'browser');
     await p.setViewportSize({width:390,height:780});
     await el('analysis').locator('.pdf-alternatives summary').click();
     await field('savePdf').scrollIntoViewIfNeeded();

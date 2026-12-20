@@ -104,7 +104,8 @@ async function main() {
             await drop([study('pdf')], 'music-area', true);
             await pdfDialog.getByRole('button',{name:'Open digital score…'}).waitFor();
             assert.match(await pdfDialog.getByRole('status').textContent(),/matching MusicXML, MXL, MIDI or Guitar Pro/);
-            assert.equal(await pdfDialog.getByRole('button',{name:'Create practice score (experimental)',exact:true}).isVisible(),installed===true);
+            assert(await pdfDialog.getByRole('button',{name:'Create practice score (experimental)',exact:true}).isVisible());
+            assert.equal(await pdfDialog.locator('[data-field="engine"]').inputValue(),installed?'audiveris':'browser');
             assert.equal(await pdfDialog.locator('.pdf-alternatives a').count(),3);
             if (installed===true) {
                 const text=await pdfDialog.getByRole('status').textContent();

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browser homr · Licenses and source · Piano Trainer Studio</title>
+<style>
+  body{margin:2rem auto;padding:0 1.25rem;max-width:45rem;font:1rem/1.6 system-ui;color:#19334a;background:#fff;overflow-wrap:anywhere}
+  h1,h2{line-height:1.2;margin-top:1.4em}a{color:#095e96}li{margin:.65em 0}
+</style>
+<main>
+<h1>Browser homr</h1>
+<p>Piano Trainer Studio runs this experimental music reader on your device. The software comes without warranty.
+You can use, study, change and share the code under the <a href="licenses/AGPL-3.0.txt">GNU Affero General Public License v3</a>.
+Separate licenses apply to the models and components below.</p>
+<p><a href="source.zip" download>Download the reader source, build scripts and locked dependencies</a> ·
+<a href="https://github.com/ztbishop/piano-trainer-studio">Piano Trainer Studio source and history</a> ·
+<a href="sha256.json">File checksums</a></p>
+<h2>Models</h2>
+<p>Uses homr (<a href="https://github.com/liebharc/homr">https://github.com/liebharc/homr</a>), licensed under
+<a href="licenses/homr-license.txt">AGPL-3.0</a>. Credit to Christian Liebhardt and the homr contributors.</p>
+<p>homr model weights by the homr contributors, <a href="https://github.com/liebharc/homr">https://github.com/liebharc/homr</a>,
+licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+All five <a href="https://github.com/liebharc/homr/releases/tag/onnx_checkpoints">ONNX checkpoints</a>
+are unchanged. See the <a href="licenses/homr-weights.txt">publisher’s notice</a>,
+<a href="licenses/CC-BY-SA-4.0.txt">license text</a> and <a href="licenses/homr-faq.txt">training data and licensing FAQ</a>.
+Keep the credits and license when sharing. Mark changes and share adaptations under the same terms.</p>
+<p>Model foundations include <a href="https://github.com/BreezeWhite/oemer">oemer</a>
+(<a href="licenses/oemer.txt">MIT</a>) and <a href="https://github.com/NetEase/Polyphonic-TrOMR">Polyphonic-TrOMR</a>
+(<a href="licenses/polyphonic.txt">Apache 2.0</a>).</p>
+<h2>Reader and runtime</h2>
+<ul>
+<li><a href="https://github.com/pzfreo/partsong/tree/514b29c6ae4b6b07dbdccf6a82914c0afaa01304">Partsong</a>
+© 2026 Betwixt Limited and <a href="https://github.com/pzfreo/homr-rs/tree/51353c01804b18a1c0cbf2dfb00f5935e9086fe4">homr-rs 0.2.0</a>,
+AGPL-3.0-only. Piano Trainer Studio changed the <a href="omr-worker.js">worker</a> on 2026-12-20 to isolate the cache and
+verify <a href="checkpoints.js">model hashes</a>. The original worker is in the source download.
+The trainer supplies the <a href="../../../js/pdf-browser-homr.js">PDF adapter</a>,
+<a href="../../../js/pdf-homr-pages.js">page assembly</a> and <a href="../../../js/pdf-desktop-analysis.js">conversion dialog logic</a>.</li>
+<li>Ported routines and dependencies include <a href="licenses/decoder-NOTICE.txt">Microsoft MLAS</a>,
+<a href="licenses/OpenCV.txt">OpenCV</a> and <a href="licenses/Pillow.txt">Pillow</a>.
+See <a href="licenses/crates.txt">Rust crate licenses including Unicode-3.0</a>,
+<a href="licenses/Rust.txt">Rust copyright</a>, <a href="licenses/Rust-MIT.txt">MIT</a>,
+<a href="licenses/Rust-Apache.txt">Apache 2.0</a> and library notices for
+<a href="licenses/Rust-1.99.0-library.html">1.99.0</a> and <a href="licenses/Rust-nightly-library.html">nightly 2026-11-02</a>.</li>
+<li><a href="https://github.com/microsoft/onnxruntime/tree/v1.30.0">ONNX Runtime Web 1.30.0</a> © Microsoft Corporation.
+<a href="licenses/ort-LICENSE.txt">MIT license</a> · <a href="licenses/ort-ThirdPartyNotices.txt">Third-party notices</a>.</li>
+</ul>
+<h2>Building the reader</h2>
+<p>Unzip the source, then open the partsong directory. Use a POSIX shell, Git, Python 3 and rustup.
+Install Rust 1.99.0 with the wasm32-unknown-unknown target and nightly-2026-11-02 with rust-src.
+Make that dated compiler available as +nightly in the build environment.
+Keep omr-rs/Cargo.lock and the pinned Git revision. Cargo fetches the dependencies whose sources are included in the archive.</p>
+<p>Run the reader portion of the upstream script. The trailing pdf-rs build belongs to a different application feature.</p>
+<pre style="white-space:pre-wrap">mkdir -p omr
+sed '/^# copyist/,$d' scripts/build-omr.sh &gt; scripts/reader.sh
+sh scripts/reader.sh</pre>
+<p>Place the resulting omr directory next to the worker. Use the three runtime files listed in the checksums from
+<a href="https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.30.0.tgz">the npm package</a>
+and the five unchanged models named in checkpoints.js. Serve the trainer over HTTPS or localhost with the WebAssembly MIME type.</p>
+</main>
+</html>
