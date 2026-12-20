@@ -4,6 +4,12 @@
 
 The original comparison used the December 2026 snapshots of [Piano at 81750c0](https://github.com/ztbishop/piano-trainer-studio/tree/81750c044832e6d52ef195c57bb5bc463ec2b5d7) and [Guitar at 7b9f292](https://github.com/ztbishop/guitar-trainer-studio/tree/7b9f29293ed96317a323a6722549f4e6110e0f6f). The Guitar comparison is a read-only source review. The measurements below are from prior Piano tests.
 
+## Practice sheet editor
+
+- Keep **Scores → PDF → Open PDF or images…** available throughout. Hide **Attach PDF or images…** until a playable score is open, then offer the shortcut and change it to **Detach PDF or images** once attached. Preserve Guitar’s PDF plus recording workflow.
+- Carry over the [practice sheet workflow](COMPANION_PDF.md#make-a-practice-sheet) and [regression checks](DEVELOPMENT.md#practice-sheet-checks). Test resizing selections across pages, pasting screenshots, arranging and exporting, reopening five recent books and separate favorites at their own page and zoom, and masking only the recognition copy. Check passage suggestions on standard notation, TAB and mixed systems separately.
+- **Preserve the original digital TAB PDF.** The [excerpt renderer](../js/score-excerpt-render.js) produces image-only sheets. Guitar’s [TAB fingering tool](#guitar-specific-decisions) reads embedded digits. Compare the unchanged PDF with an assembled excerpt from the same page and keep the original-file route available for fret detection. Verify a saved arrangement still reopens with its selected track, markings and recording sync intact.
+
 ## Recognition options for the planned port
 
 Piano’s dev branch integrates on-device browser homr and the installed official CLI. Port the [PDF workflow](COMPANION_PDF.md#if-you-only-have-a-piano-pdf) after Piano acceptance. Guitar-specific filtering remains experimental.
