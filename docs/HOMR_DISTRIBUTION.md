@@ -8,7 +8,14 @@ The publisher identifies the code as AGPL v3 and grants [additional permission](
 
 ## Model provenance
 
-The [upstream FAQ](https://github.com/liebharc/homr/blob/main/LICENSE_FAQ.md) identifies the weights as [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en) and permits redistribution with credit. It also records uncertainty about the original GrandStaff terms and restrictions associated with pretrained ImageNet backbones. This is an unresolved question about underlying rights. The license stated for the resulting checkpoints alone cannot settle it. Obtain clarification for the intended use before hosting or bundling weights. A separate optional download served by a trainer would still need review. This engineering review provides no legal clearance.
+The publisher’s [weight license](https://github.com/liebharc/homr/blob/main/LICENSE_WEIGHTS.md) expressly covers ONNX files downloaded by homr, including older releases. It permits redistribution with attribution under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en). The app can have its own license. Preserve recipients’ ability to exercise the rights granted in the weights.
+
+The [upstream FAQ](https://github.com/liebharc/homr/blob/main/LICENSE_FAQ.md) identifies two separate uncertainties about underlying rights.
+
+- The [original GrandStaff listing](https://sites.google.com/view/multiscore-project/datasets) gives a download without an explicit license on that page. The [Hugging Face copy](https://huggingface.co/datasets/PRAIG/grandstaff) lists MIT. The latter does not establish the terms of the original training copy.
+- The [ImageNet access agreement](https://image-net.org/accessagreement) restricts use of the image database to noncommercial research and education. The issue here is whether terms reach homr’s trained checkpoints through pretrained backbones. The upstream authors leave that question open. The trainer would distribute weights, not the image database. A free website alone cannot resolve the question.
+
+Seek clarification for the intended public distribution before mirroring the weights. Serving models separately on demand still involves distribution. This engineering review provides no legal clearance.
 
 The isolated CPU installation of 1.0.0 fetched six models. SHA-256 checks confirmed byte equality with the five common files from the [Partsong fetch script](https://github.com/pzfreo/partsong/blob/514b29c6ae4b6b07dbdccf6a82914c0afaa01304/scripts/fetch-models.sh) trial. The Python build also fetched `numbers_v1.onnx`. These checks establish file identity only. No title model was needed. Check each version separately.
 
@@ -16,7 +23,7 @@ For a proposed distribution, record the exact [release artifacts](https://github
 
 ## Browser decision
 
-Keep the browser trial out of the public build for now. The tested code licenses have an AGPL path alongside this trainer. The remaining review concerns the exact binaries, sources, transitive notices, checkpoints and device behavior. Do not silently substitute a third-party upload service.
+Keep browser homr as the preferred candidate for web users and an optional local alternative. It can process pages on-device without uploading sheet music. The tested code licenses have an AGPL path alongside this trainer. The trial remains outside the public build while the distribution and device checks below are pending.
 
 | Trial component | Evidence and release work |
 | --- | --- |
@@ -24,4 +31,21 @@ Keep the browser trial out of the public build for now. The tested code licenses
 | [homr-rs](https://github.com/pzfreo/homr-rs/tree/51353c01804b18a1c0cbf2dfb00f5935e9086fe4) | The trial pinned 0.2.0, AGPL-3.0-only. Verify the Rust dependency notices, including ported routines, independently of the Python permission. |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime/blob/main/LICENSE) | The trial used 1.30.0. Retain MIT copyright and license, inventory third-party notices for the exact runtime and WebAssembly variants and verify their matching sources. |
 
-All 21 local trial files still matched the recorded hashes. A hash inventory is insufficient to reproduce the reader binaries. Before distributing, rebuild or verify each shipped binary against its corresponding source. Supply matching source, licenses, download instructions and build scripts with each version and provide prominent source access for remote users. Review [AGPL sections 5, 6 and 13](../LICENSE) for the chosen distribution. Validate page joins, offline cache behavior, updates, rollback and actual tablet memory use separately. Repeat the review for changed artifacts. Release packaging, public deployment and Guitar Trainer changes are separate decisions.
+### What was verified
+
+All 21 trial file hashes matched the private inventory. A second comparison against upstream gave the following results.
+
+| Files | Comparison |
+| --- | --- |
+| 4 reader WebAssembly variants | Byte-identical to the pinned Partsong archive. Its [build script](https://github.com/pzfreo/partsong/blob/514b29c6ae4b6b07dbdccf6a82914c0afaa01304/scripts/build-omr.sh) specifies Rust 1.99.0 and nightly-2026-11-02. An independent source rebuild is outstanding. |
+| 7 worker and encoder scripts | Matched the same archive after normalizing line endings. |
+| 5 runtime files | Byte-identical to the 1.30.0 npm package. Its SHA-512 matched the [registry metadata](https://registry.npmjs.org/onnxruntime-web/1.30.0). Retrieve the [license](https://github.com/microsoft/onnxruntime/blob/v1.30.0/LICENSE) and [third-party notices](https://github.com/microsoft/onnxruntime/blob/v1.30.0/ThirdPartyNotices.txt) separately. The npm archive had no standalone copies. |
+| 5 ONNX checkpoints | Matched the official CPU installation byte for byte. Browser model content totaled 160,448,736 bytes. The extra desktop number model brings the desktop total to 174,674,928 bytes. |
+
+All 12 registry archives matched SHA-256 entries in the reader’s [Cargo.lock](https://github.com/pzfreo/partsong/blob/514b29c6ae4b6b07dbdccf6a82914c0afaa01304/omr-rs/Cargo.lock). Each declares an MIT option. Retain the individual notices, including the additional Unicode-3.0 terms for unicode-ident. Include the [Microsoft MLAS notice](https://github.com/pzfreo/homr-rs/blob/51353c01804b18a1c0cbf2dfb00f5935e9086fe4/src/decoder/NOTICE.md) for the Rust decoder and encoder ports. The lockfile excludes the Rust standard library and does not inventory code ported into source files. Complete the notices for those components, OpenCV, Pillow and the chosen ONNX build.
+
+### Proposed web release and updates
+
+1. Resolve the model provenance questions for the intended audience. Rebuild or independently verify the exact reader from pinned source. Supply matching source, licenses, dated changes and build instructions with each version and prominent source access for remote users. Review [AGPL sections 5, 6 and 13](../LICENSE) for that distribution.
+2. Version the worker, reader, runtime and model hashes together. Offer a first-use download with the size and an explanation of local processing. Cache by version. Verify every replacement before activation and keep the old working set until the new one passes a sample conversion. Provide a cache removal option.
+3. Test fresh and interrupted downloads, upgrades, rollback, offline restart, page joins, hosted origin headers and tablet memory limits. Recheck changed artifacts at each release. The desktop setup tool updates the official Python package separately. A newer desktop release does not update the browser port.
