@@ -60,6 +60,9 @@ async function main() {
       const outcome = await field('progress').innerText();
       console.log(outcome.slice(0,350));
       assert(await field('use').isVisible(),outcome);
+      assert.equal(await p.locator('#pdf-analysis-heading').innerText(),'Practice score ready');
+      assert(await field('retryOptions').isHidden());
+      assert.equal(await field('download').innerText(),'Download MusicXML');
       assert.match(outcome,new RegExp(expected+' measures'));
     }
     await load();
@@ -137,6 +140,7 @@ async function main() {
         await field('use').click();
         await field('progress').filter({hasText:recover?'Retried at lower resolution':'Page 1 · Invalid MusicXML'}).waitFor();
         assert.equal(await field('use').isVisible(),recover);
+        assert.equal(await field('backToPdf').isVisible(),!recover);
         await field('cancel').click();
         await p.unroute('**/web-homr/omr-worker.js');
       }

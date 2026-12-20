@@ -208,7 +208,7 @@ function initPdfCompanion() {
       hideToolbarPanels(true);
       // Only Audiveris exports supply the engraving coordinates used by scan review.
       return handleDirectScoreFileSelection(score, null, () => open(original, null, null, 'pdf', {createdFromScan:usedEngine==='audiveris'}));
-    }, {createScore:true,engine},back);
+    }, {createScore:true,engine,back},back);
   }
   function offerPracticePdf(original,assembled=false) {
     const canAttach = !attach.disabled && !!osmd.Sheet;

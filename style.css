@@ -6093,13 +6093,28 @@ details.menu-section > summary {
 #pdf-analysis [hidden] { display: none; }
 #pdf-analysis label { display: block; margin: .5rem 0; }
 #pdf-analysis select { max-width: 100%; }
-#pdf-analysis [data-field="converters"] { padding: .4rem .75rem; border: 1px solid #87929c80; border-radius: .5rem; }
-#pdf-analysis [data-field="engine"] { padding: .35rem; font: inherit; }
-#pdf-analysis #pdf-engine-tip { font-size: .9rem; margin: .35rem 0; }
+#pdf-analysis [data-field="pasteHint"] { margin-top: -.25rem; }
+#pdf-analysis kbd { font: inherit; font-weight: 600; white-space: nowrap; }
+#pdf-analysis .pdf-option, #pdf-analysis [data-field="retryOptions"] {
+    margin-top: .65rem; padding-top: .65rem; border-top: 1px solid #87929c80;
+}
+#pdf-analysis [data-field="pairing"] { padding-top: 0; border-top: none; }
+#pdf-analysis .pdf-option h3 { font-size: 1rem; margin: 0; }
+#pdf-analysis .pdf-option p, #pdf-analysis [data-field="requirements"],
+#pdf-analysis [data-field="retryHint"] { font-size: .9rem; margin: .35rem 0; }
+#pdf-analysis .pdf-pair-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+#pdf-analysis .pdf-pair-actions button { flex: 1 1 auto; }
+#pdf-analysis [data-field="retryOptions"] summary { cursor: pointer; font-weight: 600; }
+#pdf-analysis [data-field="retryOptions"][open] summary { margin-bottom: .4rem; }
+#pdf-analysis [data-field="engine"] {
+    padding: .35rem; font: inherit; border: 1px solid #87929c; border-radius: .4rem;
+}
 :root[data-appearance='dark'] #pdf-analysis { background: #252d37; color: #e4ebf2; }
 :root[data-appearance='dark'] #pdf-analysis button[data-field="use"] { background: #155f9d !important; color: #fff !important; }
 @media (max-width: 540px) {
     #pdf-analysis button { width: 100%; }
+    #pdf-analysis .pdf-pair-actions { gap: 0; }
+    #pdf-analysis [data-field="engine"] { width: 100%; }
 }
 #pdf-analysis [role="status"] { white-space: pre-line; overflow-wrap: anywhere; }
 .pdf-alternatives { grid-column: 1 / -1; margin: .4rem 0; font-size: .93em; line-height: 1.4; }

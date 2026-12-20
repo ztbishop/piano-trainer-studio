@@ -104,11 +104,11 @@ Choose **Scores → Save to Library**, give the score a title, select **Save** a
 
 ### If you only have a piano PDF
 
-For part of a lesson book, open the PDF with **Scores → Open File** and choose **Select and arrange excerpts…**. Draw around the music on any pages or try **Suggest passages**, check the preview and choose **Use PDF**. You can also [assemble a sheet from screenshots](docs/COMPANION_PDF.md#make-a-practice-sheet). Choose **Open digital score…** to pair the sheet with matching music. [Experimental recognition and other converters](docs/COMPANION_PDF.md#if-you-only-have-a-piano-pdf) are available if you have only the print.
+Choose **Scores → PDF → Open PDF or images…**. Choose files, reopen a favorite or recent book, or paste a screenshot directly with **Ctrl+V** or **⌘V**. For part of a book, choose **Select and arrange excerpts…**. Draw around the music or try **Suggest passages**, check the preview and choose **Use PDF**. [Make a practice sheet](docs/COMPANION_PDF.md#make-a-practice-sheet)
 
-For graded practice, look for a matching MusicXML or MXL file first. Choose **Attach to current score** when the right music is open. Otherwise choose **Open digital score…** to open the matching file with these pages.
+In **Use this PDF**, look under **Have a matching score?** first. Choose **Attach to current score** when the right music is open. Otherwise choose **Open digital score…** to open the matching file with these pages. Both options skip recognition.
 
-Creating a playable score from a PDF alone is **experimental**. Recognition can miss measures or misread pitches, rhythms, ties and repeats. The trainer grades the transcription. Choose **View → Side by side** to check it against the page. Use **Save homr MusicXML** or **Save Audiveris MXL** to keep a copy for corrections in a notation editor.
+If you have only the print, choose a converter under **Create a score from the PDF**. When **Practice score ready** appears, choose **Open practice score**. Recognition is experimental and can miss notes or measures. The trainer grades the transcription. Check it against **View → Side by side**. Use **Download MusicXML** or **Download MXL** to keep a file for editing. [Retry a scan or use another converter](docs/COMPANION_PDF.md#if-you-only-have-a-piano-pdf)
 
 On HTTPS or localhost, choose **homr in this browser → Create practice score (experimental)**. No installation or PDF upload is needed. Start with one exercise. The first scan fetches about 190 MB from the trainer site. The browser can keep 160 MB of models for later scans. To remove those copies, open a PDF, choose the browser converter and select **Remove cached models**. See [browser homr licenses and source](assets/vendor/web-homr/credits.html).
 
@@ -123,7 +123,7 @@ Use a matching digital score when you have one. For a printed piano exercise, **
 
 Start **Piano Trainer - Desktop** and use the address it opens. For custom installations, set `PIANO_TRAINER_HOMR` or `PIANO_TRAINER_AUDIVERIS` to the full path of the corresponding executable and restart the launcher. An existing homr command on PATH can also be detected. Its first scan may download models.
 
-Choose **Scores → Open File**, open the PDF and choose a **Desktop converter**. Select **Create practice score (experimental)**. Review the warnings, select a movement if prompted and choose **Open practice score** or **Open movement as score**. With both converters installed, you can [retry the same pages](docs/COMPANION_PDF.md#if-you-only-have-a-piano-pdf) before opening the score.
+Choose **Scores → Open File**, open the PDF and select the installed tool under **Converter**. Choose **Create practice score (experimental)**. Review any warnings and select a movement if prompted. Choose **Open practice score** or **Open movement as score**. To compare results, download the first export before expanding **Try another converter**.
 
 Already have the music? To try Audiveris for positioning, attach the PDF and open **Add note positions… → Audiveris options → Analyze PDF with Audiveris**. On the public site, Wi-Fi launcher or Live Server, you can [transcribe](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) and [export an MXL](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/) separately. Open it as a score or use **Import Audiveris MXL…** for [position review](docs/COMPANION_PDF.md#optional-audiveris-highlights).
 

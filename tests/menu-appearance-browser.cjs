@@ -68,6 +68,8 @@ async function main() {
             assert(await el('pdf-attach').isHidden());
             assert(await el('pdf-open').isVisible());
             assert(await el('pdf-cleanup').isVisible());
+            assert.deepEqual(await page.locator('#pdf-menu button:visible').evaluateAll(nodes=>nodes.map(b=>b.id)),
+                ['pdf-open','pdf-cleanup']);
             if (process.env.PT_TEST_SCREENSHOTS) await el('pdf-menu').screenshot({
                 path:path.join(process.env.PT_TEST_SCREENSHOTS,'excerpt-empty-menu-'+width+'.png')
             });
@@ -166,7 +168,7 @@ async function main() {
         assert(await el('pdf-open').isVisible());
         assert.deepEqual(await page.locator('#pdf-menu button:visible').evaluateAll(nodes=>nodes.map(b=>b.id)),[
             'pdf-start-marking','pdf-start-order','pdf-resume-positions',
-            'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-cleanup','pdf-open'
+            'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-open','pdf-cleanup'
         ]);
         assert(await el('pdf-show-beats').getAttribute('aria-description'));
         assert(await el('pdf-clear-boxes').isEnabled());

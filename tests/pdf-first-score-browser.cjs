@@ -38,7 +38,8 @@ async function main() {
       const open = dialog.getByRole('button',{name:'Open practice score',exact:true});
       await open.waitFor({timeout:300000});
       assert.equal(scans,1);
-      assert(await dialog.getByRole('link',{name:'Save Audiveris MXL'}).isVisible());
+      assert(await dialog.getByRole('link',{name:'Download MXL'}).isVisible());
+      assert.equal(await dialog.locator('h2').innerText(),'Practice score ready');
       await open.click();
       await page.locator('#pdf-highlight-review').waitFor();
       assert.deepEqual(await page.evaluate(() => [
@@ -146,7 +147,7 @@ async function main() {
     await dialog.locator('[data-field="engine"]').selectOption('audiveris');
     await confirm.click();
     await dialog.getByRole('button',{name:'Open movement as score'}).waitFor();
-    await dialog.getByRole('button',{name:'Cancel'}).click();
+    await dialog.getByRole('button',{name:'Close',exact:true}).click();
     assert.deepEqual(await snapshot(),before);
     movements = [movement];
     await page.locator('#pdf-score-file').setInputFiles(pdf);

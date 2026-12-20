@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## PDF and image excerpts · 2026-12-19
 
+- [x] Clarify opening, pairing and [conversion results](COMPANION_PDF.md#if-you-only-have-a-piano-pdf). Chrome checked menu order, screenshot instructions, the paid export notice, collapsed and expanded retries, recovery and all three converters. [Verification](DEVELOPMENT.md#practice-sheet-checks) · [Guitar handoff](AUDIVERIS_GUITAR_HANDOFF.md#menus-and-review-behavior-to-carry-over)
 - [x] Prepare a sheet in Piano Trainer before choosing a playable score. [Chrome and Audiveris checks](DEVELOPMENT.md#practice-sheet-checks) cover the PDF picker, multiple areas, clipboard images, layout, download and pairing.
 - [x] Suggest passages, match Auto staff sizes, resume a book, export for manual conversion and blank regions for a single Audiveris request. [Test coverage and limitations](DEVELOPMENT.md#practice-sheet-checks)
 - [x] Replace the generic file picker shortcut with named **Recent PDFs** and **Favorites**. Automatically retain five unstarred source PDFs and restore per-book page and zoom. [Player guide](COMPANION_PDF.md#make-a-practice-sheet) · [Restart and eviction checks](DEVELOPMENT.md#practice-sheet-checks)

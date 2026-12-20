@@ -54,6 +54,7 @@ export function mountPdfEditor(view) {
           <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">
             <h2 id="pdf-analysis-heading">Analyze PDF with Audiveris</h2>
             <p data-field="progress" role="status"></p>
+            <p data-field="pasteHint" hidden>Paste a screenshot here with <kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>.</p>
             <progress data-field="pages" aria-label="Pages processed" hidden></progress>
             <span data-field="elapsed" hidden></span>
             <div data-field="prepare" hidden>
@@ -61,31 +62,46 @@ export function mountPdfEditor(view) {
               <button type="button" data-field="cleanup"></button>
             </div>
             <section data-field="recent" aria-label="Recent PDFs" hidden></section>
-            <div data-field="converters" hidden>
+            <section data-field="pairing" class="pdf-option" hidden>
+              <h3>Have a matching score?</h3>
+              <p data-field="pairHint"></p>
+              <div class="pdf-pair-actions">
+                <button type="button" data-field="alternate"></button>
+                <button type="button" data-field="matching" hidden>Open digital score…</button>
+              </div>
+            </section>
+            <section data-field="converters" class="pdf-option" hidden>
+              <h3>Create a score from the PDF</h3>
               <label>Converter <select data-field="engine" aria-describedby="pdf-engine-tip"></select></label>
               <p id="pdf-engine-tip" data-field="tip"></p>
               <div data-field="webInfo" hidden>
                 <a href="assets/vendor/web-homr/credits.html" target="_blank" rel="noopener">homr licenses and source</a>
                 <button type="button" data-field="removeModels" hidden>Remove cached models</button>
               </div>
-            </div>
-            <label hidden><input type="checkbox" data-field="exclude"> Exclude areas before scanning</label>
+              <label><input type="checkbox" data-field="exclude"> Exclude areas before scanning</label>
+              <p data-field="scanHint"></p>
+            </section>
+            <p data-field="requirements" hidden></p>
             <label hidden>Movement <select data-field="movements"></select></label>
             <button type="button" data-field="use" hidden>Review movement</button>
-            <button type="button" data-field="retry" hidden></button>
-            <button type="button" data-field="retrySecond" hidden></button>
-            <button type="button" data-field="alternate" hidden></button>
-            <button type="button" data-field="matching" hidden>Open digital score…</button>
             <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
             <a data-field="download" hidden>Save Audiveris MXL</a>
             <details hidden class="pdf-alternatives">
               <summary>Other PDF converters</summary>
               <p hidden data-field="handoff"><button type="button" data-field="savePdf">Download this PDF</button>
                 Keep this dialog open. Choose the downloaded PDF in the converter, then return here and choose <strong>Open digital score…</strong> with the resulting MusicXML.</p>
-              <p>Try <a href="https://pianomi.app/tools/pdf-to-musicxml/" target="_blank" rel="noopener noreferrer">Pianomi</a> for sheet music, <a href="https://musescore.org/" target="_blank" rel="noopener noreferrer">MuseScore Studio</a> for conversion and editing, or <a href="https://tabotter.com/pdf-to-guitar-pro/" target="_blank" rel="noopener noreferrer">TabOtter</a> for guitar TAB.</p>
+              <p>We recommend <a href="https://www.soundslice.com/sheet-music-scanner/" target="_blank" rel="noopener noreferrer">Soundslice</a> for scanned music. MusicXML export requires a paid plan.</p>
+              <p>Other options include <a href="https://pianomi.app/tools/pdf-to-musicxml/" target="_blank" rel="noopener noreferrer">Pianomi</a> for piano, <a href="https://musescore.org/" target="_blank" rel="noopener noreferrer">MuseScore Studio</a> for editing and <a href="https://tabotter.com/pdf-to-guitar-pro/" target="_blank" rel="noopener noreferrer">TabOtter</a> for guitar TAB.</p>
               <p>Piano Trainer sends nothing to these sites. Some converters ask you to upload your PDF, especially for scans and image-only sheets. Check the notes and rhythm before practicing.</p>
             </details>
+            <button type="button" data-field="backToPdf" hidden>Back to PDF</button>
             <button type="button" data-field="cancel">Cancel</button>
+            <details data-field="retryOptions" hidden>
+              <summary>Try another converter</summary>
+              <p data-field="retryHint">Download this result first if you want to keep it. A new scan replaces it using the same pages and exclusions.</p>
+              <button type="button" data-field="retry" hidden></button>
+              <button type="button" data-field="retrySecond" hidden></button>
+            </details>
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
             <div class="pdf-review-scroll">

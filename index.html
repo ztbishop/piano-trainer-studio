@@ -28,7 +28,7 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.64';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'browser-homr-20261220';
+            const ASSET_REVISION = 'pdf-workflow-20261220';
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -311,10 +311,10 @@
                                 </fieldset>
                                 <button type="button" id="pdf-attach" disabled>Attach PDF or images…</button>
                                 <div class="pdf-placement-actions">
-                                    <button type="button" id="pdf-cleanup" aria-haspopup="dialog">Clean up scanned PDF…</button>
-                                    <input type="file" id="pdf-cleanup-file" accept=".pdf,application/pdf" hidden>
                                     <button type="button" id="pdf-open" aria-haspopup="dialog">Open PDF or images…</button>
                                     <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
+                                    <button type="button" id="pdf-cleanup" aria-haspopup="dialog">Clean up scanned PDF…</button>
+                                    <input type="file" id="pdf-cleanup-file" accept=".pdf,application/pdf" hidden>
                                 </div>
                             </div>
                           </details>

@@ -18,7 +18,7 @@ Try the rest of the page. Watch for the whole notes in measures 4 and 8. If the 
 
 Open your music with **Scores → Open File**. A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Once a score is loaded, **Scores → PDF → Attach PDF or images…** appears as a shortcut. It changes to **Detach PDF or images** when pages are attached.
 
-If you opened a PDF first, choose **Attach to current score** when the right music is already open. Otherwise choose **Open digital score…** to open matching music with the PDF attached. [Only have a PDF?](#if-you-only-have-a-piano-pdf)
+If you opened a PDF first, look under **Have a matching score?** in **Use this PDF**. Choose **Attach to current score** when the right music is already open. Otherwise choose **Open digital score…** to open matching music with the PDF attached. Both choices skip scanning. [Only have a PDF?](#if-you-only-have-a-piano-pdf)
 
 ### Make a practice sheet
 
@@ -28,7 +28,7 @@ Use this to take an exercise out of a lesson book or put several screenshots tog
 2. Enter a **Page** number and press Enter. Drag around each passage, keeping both piano staves, clefs, signatures and barlines inside. Leave space for high and low notes. The passages appear in the preview as you draw. On a narrow screen switch between **Source** and **Preview**.
 3. Drag inside a box to move it. Drag a corner or side handle to resize it. To draw another box, start outside existing boxes and their handles. Try **Zoom** and **Pan** for crowded passages, then **Select** to draw again. **Use whole page** includes one complete page.
 4. Choose a passage in the preview to find it in the source. Drag passages into order or use **↑** and **↓**. Adjust **Spacing** for the sheet or select **New page** to start the chosen passage on another page. **Remove**, **Undo** and **Redo** affect the arrangement.
-5. **Download PDF** saves a copy and leaves the editor open. **Use PDF** finishes editing. Choose **Open digital score…**, **Attach to current score** or [Create practice score (experimental)](#if-you-only-have-a-piano-pdf). Only the assembled PDF goes to desktop recognition. Check the printed and digital music before grading.
+5. **Download PDF** saves a copy and leaves the editor open. **Use PDF** finishes editing. Choose **Open digital score…**, **Attach to current score** or [Create practice score (experimental)](#if-you-only-have-a-piano-pdf). Recognition uses only the assembled sheet. Check the printed and digital music before grading.
 
 ![Two separate rows of Five White Keys selected on the left and assembled into one practice sheet on the right](screenshots/five-white-keys-excerpts.png)
 
@@ -41,7 +41,7 @@ Use this to take an exercise out of a lesson book or put several screenshots tog
 - The list starts with PDFs you open after this update. If you edited a book with the previous version, choose the same PDF once to recover its last saved position. Open the original again to use a revised edition.
 - These copies use storage in this browser profile at this site. Library backups exclude this list. If storage is unavailable or full, a book marked **This tab only** stays available until the tab closes or reloads.
 
-**For screenshots**, choose **Open PDF or images… → Start a blank sheet**. Paste with Ctrl+V or ⌘V as often as needed. You can also use **Paste** or **Add images…** in the editor, even while editing a book. If the browser blocks clipboard access, choose saved image files. Each image starts as a whole passage. Choose **Select areas** to replace it with individual boxes.
+**For screenshots**, paste directly into **Open PDF or images** with **Ctrl+V** or **⌘V**. This opens the sheet editor. You can also choose **Start a blank sheet**, then use **Paste** or **Add images…** as often as needed. Both actions work while editing a book. If the browser blocks clipboard access, choose saved image files. Each image starts as a whole passage. Choose **Select areas** to replace it with individual boxes.
 
 When opening images from disk, **Arrange original images…** uses the original pixels in the displayed page order. To keep [photo corrections](#photos-and-scans), choose **Use PDF** in the cleanup dialog first, then **Select and arrange excerpts…**.
 
@@ -53,7 +53,7 @@ The result is an image-only PDF. The original stays unchanged. Original text, pr
 
 ### Photos and scans
 
-1. For photos, select one or more PNG, JPEG or WebP pages when attaching. You can also paste a screenshot. For a tilted or faint PDF, use **Scores → PDF → Clean up scanned PDF…**. A clean digital PDF can go straight to marking.
+1. For photos, select one or more PNG, JPEG or WebP pages when attaching. For a tilted or faint PDF, **Scores → PDF → Clean up scanned PDF…** opens the attached PDF or asks you to choose one. If you just selected a PDF, choose **Clean up scanned pages…** in **Use this PDF** to adjust that file in the same editor. A clean digital PDF can go straight to marking.
 2. In **Prepare sheet music**, compare **Original** with **PDF preview**. Drag the corners to the paper edges or focus a corner and use the arrow keys. Check rotation and try **Boost contrast** if lines look faint. **Reset to original** removes corrections for that page. **Auto cleanup** tries again.
 3. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup. Choose **Use PDF** when ready.
 
@@ -213,13 +213,19 @@ Creating a playable score from the print is **experimental**. Recognition can sk
 
 The [optional desktop converters](../README.md#optional-desktop-pdf-analysis) appear only in **Piano Trainer - Desktop** when installed.
 
-1. Choose **homr in this browser** on the web. On Desktop, try **Official homr** first for printed piano music or **Audiveris** for suggested note positions. Select **Create practice score (experimental)**. Read the measure count and warnings. Select a movement if asked. Keep the original export with **Save homr MusicXML** or **Save Audiveris MXL**. If the count looks wrong, try another available converter. This replaces the proposed result and uses the same pages and exclusions. Save the first export before retrying if you want to compare both.
+1. Under **Create a score from the PDF**, choose **homr in this browser** on the web. On Desktop, try **Official homr** first for printed piano music or **Audiveris** for suggested note positions. Select **Create practice score (experimental)**. When **Practice score ready** appears, check the measure count and any warnings. Select a movement if asked.
 2. Choose **Open practice score** or **Open movement as score**. The original PDF attaches automatically. With homr, [mark measures](#mark-measures) and [place notes](#place-notes-without-audiveris) as you would for an imported score. With Audiveris, review the proposed positions and choose **Save positions** to keep them with the boxes. **Cancel** discards the draft. **Use existing scan** under **Add note positions…** or **Edit note positions…** reopens the Audiveris review.
 3. Choose **View → Side by side** and compare both hands against the print before practicing. A marker can land in the right place even if the transcription has the wrong pitch. Check warnings about octave signs, missing bars and skipped endings. Correct the digital score in a notation editor if needed, reopen it and attach the original PDF.
 
 **To hide a chart or instructions from a converter**, check **Exclude areas before scanning** before creating the score. Draw red boxes, adjust their edges and check the white areas in **Recognition preview**. Choose **Start recognition**. This makes a temporary image copy of every page for this scan only. The practice PDF still shows the chart. For a long book, [make a short sheet](#make-a-practice-sheet) first to avoid processing hundreds of pages.
 
-**To use another converter**, choose **Use PDF** after arranging the exercise, then **Other PDF converters → Download this PDF**. Keep the dialog open. Choose the downloaded exercise in [Pianomi](https://pianomi.app/tools/pdf-to-musicxml/) or another converter and save the resulting MusicXML. Return here and choose **Open digital score…** to pair that file with the sheet. Piano Trainer sends nothing to the converter. Image-only pages may require an upload on the other site. Check the result against both hands before practicing. The menu also links to [MuseScore Studio](https://musescore.org/) and [TabOtter](https://tabotter.com/pdf-to-guitar-pro/).
+![Practice score ready after Official homr recognized the eight measures of Five White Keys, with Try another converter collapsed](screenshots/practice-score-ready.png)
+
+**To keep or compare results**, choose **Download MusicXML** for homr or **Download MXL** for Audiveris. This saves the converter’s original export for editing. To keep the playable score and PDF together, open the score and use **Save to Library**. If other converters are available, expand **Try another converter** to run one on the same pages with the same exclusions. The next scan replaces the proposed result, so download it first if you want both.
+
+**If conversion fails**, available alternatives appear immediately. Choose one to retry, or select **Back to PDF** to adjust the sheet or pair a digital file. **Close** dismisses the result without opening a new score.
+
+**To use an external converter**, choose **Use PDF** after arranging the exercise, then **Other PDF converters → Download this PDF**. Keep the dialog open. We recommend [Soundslice](https://www.soundslice.com/sheet-music-scanner/) for scanned music. [MusicXML export requires a paid plan](https://www.soundslice.com/help/en/creating/slice-manager/161/exporting/). Other options include [Pianomi](https://pianomi.app/tools/pdf-to-musicxml/) for piano, [MuseScore Studio](https://musescore.org/) for editing and [TabOtter](https://tabotter.com/pdf-to-guitar-pro/) for guitar TAB. Piano Trainer sends nothing to these sites. If you choose to upload a file, use the downloaded exercise. Return here and choose **Open digital score…** to pair the result with the sheet.
 
 ## Optional Audiveris highlights
 

@@ -1,6 +1,6 @@
 import {repairScanOctaves} from './pdf-scan-octaves.js';
 import {downloadPdf} from './score-images.js';
-import {followScore, scanRisk, scanTimingWarning} from './pdf-generated-scan.js';
+import {scanRisk, scanTimingWarning} from './pdf-generated-scan.js';
 import * as web from './pdf-browser-homr.js';
 
 const names = {homr:'Official homr',audiveris:'Audiveris',browser:'homr in this browser'};
@@ -95,6 +95,8 @@ export function desktopAnalysis(dialog) {
   const exclude = field('exclude'), recent = field('recent');
   const converters = field('converters'), choice = field('engine');
   const retries = [field('retry'),field('retrySecond')];
+  const retryOptions = field('retryOptions'), backToPdf = field('backToPdf');
+  const heading = dialog.querySelector('h2');
   const webInfo = field('webInfo'), remove = field('removeModels');
   remove.onclick = async () => {
     if (!confirm('Remove the cached homr models for this trainer? The next browser scan will download them again.')) return;
@@ -114,6 +116,12 @@ export function desktopAnalysis(dialog) {
     download.removeAttribute('href');
     download.hidden = true;
   }
+  function clearRetries() {
+    retryOptions.hidden = backToPdf.hidden = true;
+    retryOptions.open = false;
+    backToPdf.onclick = null;
+    for (const button of retries) { button.onclick = null; button.hidden = true; }
+  }
   function cancel() {
     controller?.abort();
     controller = null;
@@ -121,7 +129,8 @@ export function desktopAnalysis(dialog) {
     stopMonitoring = null;
     use.onclick = select.onchange = null;
     choice.onchange = null;
-    for (const button of retries) { button.onclick = null; button.hidden = true; }
+    clearRetries();
+    field('pasteHint').hidden = field('pairing').hidden = field('requirements').hidden = true;
     converters.hidden = webInfo.hidden = remove.hidden = true;
     alternatives.open = false;
     alternatives.hidden = true;
@@ -129,7 +138,7 @@ export function desktopAnalysis(dialog) {
     alternateButton.hidden = matching.hidden = true;
     prepare.hidden = true;
     exclude.checked = false;
-    exclude.parentElement.hidden = recent.hidden = true;
+    recent.hidden = true;
     recent.replaceChildren();
     field('handoff').hidden = true;
     field('savePdf').onclick = null;
@@ -141,8 +150,9 @@ export function desktopAnalysis(dialog) {
   dialog.oncancel = cancel;
   function offerFiles(pick, blank, paste, books, edit) {
     cancel();
-    dialog.querySelector('h2').textContent = 'Open PDF or images';
-    progress.textContent = 'Choose a PDF or image pages to use in full or select excerpts. You can also paste a screenshot here.';
+    heading.textContent = 'Open PDF or images';
+    progress.textContent = 'Choose files to use whole pages or select excerpts.';
+    field('pasteHint').hidden = false;
     select.parentElement.hidden = use.hidden = help.hidden = true;
     dismiss.textContent = 'Cancel';
     prepare.hidden = alternatives.hidden = false;
@@ -233,13 +243,13 @@ export function desktopAnalysis(dialog) {
     cancel();
     const request = new AbortController();
     controller = request;
-    dialog.querySelector('h2').textContent = 'Open PDF';
+    heading.textContent = 'Use this PDF';
     field('handoff').hidden = false;
     field('savePdf').onclick = () => downloadPdf(pdf);
     alternatives.hidden = false;
     select.parentElement.hidden = use.hidden = help.hidden = true;
     dismiss.textContent = 'Cancel';
-    progress.textContent = pdf.name+'\nChecking desktop converters…';
+    progress.textContent = pdf.name;
     prepare.hidden = false;
     arrange.textContent = 'Select and arrange excerpts…';
     cleanup.textContent = 'Clean up scanned pages…';
@@ -252,10 +262,11 @@ export function desktopAnalysis(dialog) {
     if (web.supported()) engines.push('browser');
     choice.replaceChildren(...engines.map(e=>new Option(names[e]+(e==='homr' && homr.version?' '+homr.version:''),e)));
     const available = engines.length>0;
-    let instructions = 'Use a matching digital score or download the PDF for a separate converter.';
+    field('pairing').hidden = false;
+    field('pairHint').textContent = 'Open a matching MusicXML, MXL, MIDI or Guitar Pro file.' +
+      (canAttach && replacingPdf ? ' Attaching to the current score will replace its PDF.' : '');
     if (available) {
-      instructions = scanRisk+' Compare the digital score in View → Side by side.';
-      if (canAttach) instructions += ' Creating a score will replace the open score.';
+      field('scanHint').textContent = scanRisk + (canAttach ? ' Opening the new score will replace the open score.' : '');
       converters.hidden = false;
       choice.onchange = () => {
         webInfo.hidden = choice.value!=='browser';
@@ -269,16 +280,16 @@ export function desktopAnalysis(dialog) {
           'Try Audiveris for octave or rhythm errors, or to reuse the scan for precise note positions.';
       };
       choice.onchange();
-    } else if (setup || homr) instructions = 'Install official homr or Audiveris to create a practice score on this computer.';
-    const attachHint = 'Open a matching MusicXML, MXL, MIDI or Guitar Pro file to practice with these pages.' +
-      (canAttach ? (replacingPdf ? ' Attaching to the current score will replace its PDF.' : ' You can also attach them to the current score.') : '');
-    progress.textContent = pdf.name+'\n\n'+attachHint+'\n\n'+instructions;
-    if (!web.supported()) progress.textContent += '\n\nBrowser recognition needs HTTPS or localhost and a modern browser with storage enabled.';
+    }
+    if (!web.supported()) {
+      field('requirements').hidden = false;
+      field('requirements').textContent = 'Browser recognition needs HTTPS or localhost and a modern browser with storage enabled.' +
+        (!available && (setup || homr) ? ' You can also install official homr or Audiveris on this computer.' : '');
+    }
     help.hidden = !(setup || homr) || (setup?.installed && homr?.installed);
     use.textContent = 'Create practice score (experimental)';
     use.disabled = false;
     use.hidden = !available;
-    exclude.parentElement.hidden = !available;
     use.onclick = () => {
       const mask = exclude.checked, engine = choice.value;
       cancel();
@@ -290,21 +301,35 @@ export function desktopAnalysis(dialog) {
     matching.hidden = !canAttach;
     matching.onclick = () => { cancel(); openMatching(); };
   }
-  async function start(pdf, open, {createScore = false, pdfDocument, engine='audiveris'} = {}) {
+  async function start(pdf, open, {createScore = false, pdfDocument, engine='audiveris', back} = {}) {
     cancel();
     const browser = engine==='browser';
     const homr = engine==='homr' || browser;
-    async function offerRetry() {
+    let retryCheck = 0;
+    async function offerRetry(ready) {
       if (!createScore || controller!==request) return;
+      const check = ++retryCheck;
+      heading.textContent = ready ? 'Practice score ready' : 'Couldn’t create a practice score';
+      dismiss.textContent = 'Close';
+      if (!ready && back) {
+        backToPdf.hidden = false;
+        backToPdf.onclick = () => { cancel(); back(); };
+      }
       const others = ['homr','audiveris','browser'].filter(e=>e!==engine);
       const available = await Promise.all(others.map(async e=>e==='browser' ? web.supported() :
         (await desktopSetup(request.signal,e))?.installed===true));
-      if (controller!==request) return;
+      // The player may have switched movements while the launcher was responding.
+      if (controller!==request || select.disabled || check!==retryCheck || !available.some(Boolean)) return;
+      if (ready) dismiss.after(retryOptions);
+      else use.before(retryOptions);
+      retryOptions.hidden = false;
+      retryOptions.open = !ready;
+      field('retryHint').hidden = !ready;
       others.filter((_,i)=>available[i]).forEach((other,i)=>{
         const retry = retries[i];
-        retry.textContent = 'Try '+names[other]+(other==='browser'?' (up to 190 MB)':' instead');
+        retry.textContent = names[other]+(other==='browser'?' (up to 190 MB)':'');
         retry.hidden = false;
-        retry.onclick = () => start(pdf,open,{createScore,engine:other});
+        retry.onclick = () => start(pdf,open,{createScore,engine:other,back});
       });
     }
     const request = new AbortController();
@@ -312,7 +337,7 @@ export function desktopAnalysis(dialog) {
     use.hidden = select.parentElement.hidden = help.hidden = true;
     use.disabled = select.disabled = false;
     dismiss.textContent = 'Cancel';
-    dialog.querySelector('h2').textContent = createScore ? 'Create practice score (experimental)' : 'Analyze PDF with Audiveris';
+    heading.textContent = createScore ? 'Creating practice score…' : 'Analyze PDF with Audiveris';
     use.textContent = 'Review movement';
     progress.textContent = browser?'Preparing browser recognition…':'Checking the desktop launcher…';
     dialog.showModal();
@@ -358,14 +383,19 @@ export function desktopAnalysis(dialog) {
       async function openMovement(index) {
         clearDownload();
         use.disabled = select.disabled = true;
-        if (createScore) { use.hidden=true; use.onclick=null; }
+        if (createScore) {
+          clearRetries();
+          heading.textContent = 'Checking practice score…';
+          use.hidden = true;
+          use.onclick = null;
+        }
         try {
           const bytes = browser ? new TextEncoder().encode(result.movements[index].xml) :
             Uint8Array.from(atob(result.movements[index].data), c => c.charCodeAt(0));
           const suffix = result.movements.length > 1 ? ' - Movement '+(index+1) : '';
           const name = pdf.name.replace(/\.pdf$/i,'')+suffix+(homr?'.musicxml':'.mxl');
           const file = new File([bytes],name,{type:homr?'application/vnd.recordare.musicxml+xml':'application/vnd.recordare.musicxml'});
-          download.textContent = homr?'Save homr MusicXML':'Save Audiveris MXL';
+          download.textContent = createScore ? (homr?'Download MusicXML':'Download MXL') : 'Save Audiveris MXL';
           progress.textContent = createScore ? 'Checking the recognized music…' : 'Audiveris finished. Matching the printed notes to your open score…';
           exportUrl = URL.createObjectURL(file);
           download.href = exportUrl;
@@ -387,7 +417,8 @@ export function desktopAnalysis(dialog) {
               {type:'application/vnd.recordare.musicxml+xml'}) : file;
             const bars = parts[0].querySelectorAll('measure').length;
             progress.textContent = [names[engine]+' · '+bars+(bars===1?' measure':' measures')+(parts.length>1?' in the first of '+parts.length+' parts':''),
-              result.warning,repaired.warning,...new Set(parts.map(scanTimingWarning)),'Check pitches, octaves, rhythm and repeats before grading. '+followScore]
+              result.warning,repaired.warning,...new Set(parts.map(scanTimingWarning)),
+              'Open the score with the original PDF. Check notes, octaves, rhythm and repeats in View → Side by side before grading.']
               .filter(Boolean).join('\n\n');
             use.textContent = result.movements.length>1 ? 'Open movement as score' : 'Open practice score';
             use.onclick = () => { cancel(); return open(practice,engine); };
@@ -398,13 +429,13 @@ export function desktopAnalysis(dialog) {
           if (!request.signal.aborted) cancel();
         } catch (error) {
           if (request.signal.aborted) return;
-          progress.textContent = (createScore ? 'Could not prepare a practice score. ' : 'Audiveris finished, but Piano Trainer could not open the highlight review. ')+error.message;
+          progress.textContent = (createScore ? '' : 'Audiveris finished, but Piano Trainer could not open the highlight review. ')+error.message;
           download.hidden = !exportUrl;
           dismiss.textContent = 'Close';
         } finally {
           if (controller===request) {
             use.disabled = select.disabled = false;
-            offerRetry();
+            offerRetry(!use.hidden);
           }
         }
       }
@@ -423,7 +454,7 @@ export function desktopAnalysis(dialog) {
       progress.textContent = error.message || 'Could not contact the desktop launcher.';
       alternatives.hidden = !createScore;
       help.hidden = browser || !setup;
-      offerRetry();
+      offerRetry(false);
     }
   }
   return {start, cancel, offerScore, offerFiles};
