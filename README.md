@@ -176,7 +176,7 @@ Choose **Open trainer on this computer** to practice on the host. You can return
 
 ## Run a local copy
 
-1. Open the [latest stable release](https://github.com/ztbishop/piano-trainer-studio/releases/latest). Under **Assets**, choose **Source code (zip)** and extract the entire folder. See the [v1.64 release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.64) for changes to song exports, PDF practice and grading, and the [webmscore source guide](assets/vendor/webmscore/SOURCE.md) for converter downloads and notices.
+1. Open the [latest stable release](https://github.com/ztbishop/piano-trainer-studio/releases/latest). Under **Assets**, choose **Source code (zip)** and extract the entire folder. See the [v1.65 release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.65) for PDF practice sheets and on-device music recognition, and the [webmscore source guide](assets/vendor/webmscore/SOURCE.md) for converter downloads and notices.
 2. Install [Node.js LTS](https://nodejs.org/en) for the launchers. The [hosted app](https://www.pianotrainerstudio.com/) works without this step.
 3. Open the appropriate launcher below. Leave its window open while practicing.
 

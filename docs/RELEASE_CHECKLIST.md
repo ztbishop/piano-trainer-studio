@@ -1,6 +1,6 @@
-# Release checklist for v1.64
+# Release checklist for v1.65
 
-Use the [v1.64 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.64.zip). Check **Settings → About** for **1.64** on the local app and the [live site](https://pianotrainerstudio.com/). Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
+Use the [v1.65 ZIP](https://github.com/ztbishop/piano-trainer-studio/archive/refs/tags/v1.65.zip). Check **Settings → About** for **1.65** on the local app and the [live site](https://pianotrainerstudio.com/). Work through the devices you support and record any unavailable platform as unverified. [Automated checks](DEVELOPMENT.md#release-rehearsal) · [Release notes](RELEASE_NOTES.md) · [Release tasks](TODO.md#before-the-next-release)
 
 For background, the v1.63 [December 15 rehearsal](DEVELOPMENT.md#candidate-checks-on-december-15) covered a simulated upgrade and restore, an 11-minute MIDI simulation, packet capture, Windows launcher tests, QR decoding, tablet emulation and a hosted browser session. The [OSMD 3 comparison](OSMD3_RESULTS.md) covers note placement, tempo, simulated MIDI and responsiveness. Use the boxes below to record results on your own setup.
 
@@ -29,6 +29,11 @@ Confirm **Audio / Routing → Playback sound → Piano quality** includes Concer
 - [ ] **Try a long piece.** Play for at least 10 minutes. Zoom, resize and move through a dense passage with sloping beams, shifted chords, dots or ornaments. Check for increasing lag, displaced markers or drift after resize. A dense 100-measure study paused for up to 3.7 seconds during zoom in Chrome. Note whether a zoom pause also happens in your normal setup. Pause to review earlier mistakes. Save the measure number and a debug capture if a marker lands on a dot or accent.
 - [ ] **Try your own files.** Open a familiar MXL and attach a PDF or scan. Recheck a corrected measure and note position in PDF and Side by side after saving and reopening. If you use desktop Audiveris, compare the generated notation with the printed notes, both hands and repeats. PDF-only conversion is highly experimental.
 - [ ] **Check the converter.** Import a fresh MIDI file and a MuseScore or Guitar Pro score you know. Confirm the octave and expected piano keys, especially for a transposing instrument. Save, reopen and play the same passage. A previously saved conversion will skip the new importer. If you use a MIDI file with a PDF, try **Find notes automatically** on matching and different bars. Keep the old saved copy and its markings while comparing.
+
+## PDF practice sheets and recognition
+
+- [ ] Open a method book or paste screenshots on your practice device. Select passages from two pages, review the suggested rows, match staff sizes and download the practice sheet. Star the source PDF. Restart the browser and reopen it at the saved page and zoom.
+- [ ] Try the browser reader over HTTPS or loopback. Check the first model download, a repeat conversion with cached models and the generated notes against the page. On desktop, try the official homr launcher and Audiveris if installed. Check that excluding a chart or paragraph affects the conversion while the attached practice sheet retains it.
 
 ## On your lights and tablet
 
