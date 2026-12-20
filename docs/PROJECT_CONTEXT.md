@@ -20,13 +20,15 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 
 ## Implemented capabilities
 
+- [Prepare an exercise from a book or screenshots](COMPANION_PDF.md#make-a-practice-sheet) before choosing a digital score or running recognition. The editor builds an image-only PDF locally. Whole PDFs can still go straight to practice or recognition. The editor suggests passages, matches staff sizes and restores each PDF’s page and zoom from five automatic recent copies and separate starred favorites. Recognition exclusions affect only the temporary converter copy.
+
 - In [Mark measures](COMPANION_PDF.md#after-saving-boxes), draw several rows and split or join directly. The toolbar shows the saved box count.
 
 - [Lesson Bridge](SCORES_AND_STORAGE.md#lesson-bridge) opens a digital score and optional PDF automatically in the Piano Trainer tab when you click Send. Compatible senders can include [measure boxes and precise positions](LESSON_BRIDGE.md). Playback stays stopped and saving remains explicit. The separate extension remembers the destination.
 
 - **Scores → PDF → Add note positions…** becomes **Edit note positions…** after saving. All supported playable formats can try **Find notes automatically** in mapped measures. Review the draft before saving or choose **Place manually…**. **Beat markers & feedback** controls the visible performance history above the music. The precise cursor has its own switch. [Placement guide](COMPANION_PDF.md#place-notes-without-audiveris)
 
-- Open File and the empty notation pane accept Trainer JSON files, one digital score, a PDF or a set of [image pages](COMPANION_PDF.md#photos-and-scans). Opening a PDF offers local Audiveris conversion when available and explains how to attach it to a matching score. [Score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity)
+- Open File and the empty notation pane accept Trainer JSON files, one digital score, a PDF or a set of [image pages](COMPANION_PDF.md#photos-and-scans). Opening a PDF offers [on-device browser homr](COMPANION_PDF.md#if-you-only-have-a-piano-pdf) on HTTPS or loopback, [installed desktop converters](../README.md#optional-desktop-pdf-analysis) and pairing with an existing score. Prefer official homr for a first transcription and Audiveris for precise scan positions. [Browser distribution review](HOMR_DISTRIBUTION.md) · [Score opening and replacement](SCORES_AND_STORAGE.md#import-paths-and-source-identity)
 
 - Practice with notation, a mapped companion PDF, or both side by side. The panes have independent zoom and scroll positions and share the piano grading session. Library entries can retain the PDF and markings across reopening and backup restore. [Practice with a companion PDF](COMPANION_PDF.md)
 

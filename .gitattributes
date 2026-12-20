@@ -19,3 +19,5 @@ assets/js/opensheetmusicdisplay.min.js -text
 # Preserve upstream bytes, including whitespace and line endings, in downloads.
 assets/vendor/webmscore/1.2.1/** -text -whitespace
 assets/vendor/webmscore/LICENSE.GPL -text
+assets/vendor/web-homr/** -text -whitespace
+assets/vendor/web-homr/models/*.onnx binary

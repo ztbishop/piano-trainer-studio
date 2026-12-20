@@ -1,7 +1,7 @@
 import {planScanLayout, scanNumberWarning} from './pdf-scan-layout.js';
 import {detectPdfPage} from './pdf-measure-detection.js';
 
-export const scanRisk='Audiveris can skip measures or misread notes, rhythms and repeats. Check each passage before grading.';
+export const scanRisk='Scans may skip measures. Check notes and rhythm before grading.';
 export const followScore='Follow the digital score for Wait mode and grading. Choose View → Side by side to compare it with the PDF.';
 
 // Flag inconsistencies without changing the rhythm or creating prompts.

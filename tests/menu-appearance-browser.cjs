@@ -61,10 +61,27 @@ async function main() {
         await audit('static-menu','empty');
         await el('btn-scores').click();
         await audit('scores-panel','empty scores');
+        await openPdfMenu(page);
+        for (const width of [1440,390]) {
+            await page.setViewportSize({width,height:820});
+            assert(await el('pdf-menu').isVisible());
+            assert(await el('pdf-attach').isHidden());
+            assert(await el('pdf-open').isVisible());
+            assert(await el('pdf-cleanup').isVisible());
+            assert.deepEqual(await page.locator('#pdf-menu button:visible').evaluateAll(nodes=>nodes.map(b=>b.id)),
+                ['pdf-open','pdf-cleanup']);
+            if (process.env.PT_TEST_SCREENSHOTS) await el('pdf-menu').screenshot({
+                path:path.join(process.env.PT_TEST_SCREENSHOTS,'excerpt-empty-menu-'+width+'.png')
+            });
+        }
+        await page.setViewportSize({width:1440,height:900});
         await el('btn-scores').click();
         await el('file-input').setInputFiles(path.join(__dirname,'fixtures','piano-entrances.musicxml'));
         await page.waitForFunction(()=>!document.querySelector('#pdf-attach').disabled);
-        await el('pdf-file').setInputFiles(path.join(__dirname,'fixtures','piano-entrances.pdf'));
+        await openPdfMenu(page);
+        assert.equal(await el('pdf-attach').innerText(),'Attach PDF or images…');
+        const [picker] = await Promise.all([page.waitForEvent('filechooser'),el('pdf-attach').click()]);
+        await picker.setFiles(path.join(__dirname,'fixtures','piano-entrances.pdf'));
         await el('pdf-find').click();
         await el('pdf-use-score').click();
         await el('btn-tempo').click();
@@ -144,13 +161,14 @@ async function main() {
         await audit('scores-panel','library');
         await openPdfMenu(page);
         await audit('scores-panel','PDF');
+        assert.equal(await el('pdf-attach').innerText(),'Detach PDF or images');
         assert(await el('pdf-page').isHidden());
         assert.equal(await page.locator('#pdf-menu details').count(),0);
         assert(await el('pdf-cleanup').isVisible());
-        assert(await el('pdf-create-score').isVisible());
+        assert(await el('pdf-open').isVisible());
         assert.deepEqual(await page.locator('#pdf-menu button:visible').evaluateAll(nodes=>nodes.map(b=>b.id)),[
             'pdf-start-marking','pdf-start-order','pdf-resume-positions',
-            'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-cleanup','pdf-create-score'
+            'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-open','pdf-cleanup'
         ]);
         assert(await el('pdf-show-beats').getAttribute('aria-description'));
         assert(await el('pdf-clear-boxes').isEnabled());

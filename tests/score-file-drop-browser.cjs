@@ -29,6 +29,7 @@ async function main() {
         });
         const el = id => page.locator('#' + id);
         let setup = null, conversions = 0;
+        await page.route('**/desktop/homr',route=>route.fulfill({status:404}));
         await page.route('**/desktop/audiveris',route=>{
             if (route.request().method()==='POST') conversions++;
             return setup ? route.fulfill({json:setup}) : route.fulfill({status:404,body:'Not found'});
@@ -93,22 +94,27 @@ async function main() {
         await hint(/empty notation pane/);
         const pdfDialog = el('pdf-analysis');
         // The public site can still offer converters without the local launcher.
-        await el('pdf-create-score').evaluate(button=>button.click());
+        await el('pdf-open').evaluate(button=>button.click());
         await pdfDialog.locator('.pdf-alternatives summary').click();
-        assert.equal(await pdfDialog.locator('.pdf-alternatives a:visible').count(),3);
+        assert.match(await pdfDialog.innerText(),/Ctrl\+V.*⌘V/);
+        assert.equal(await pdfDialog.locator('.pdf-alternatives a:visible').count(),4);
+        assert.equal(await pdfDialog.locator('.pdf-alternatives a').first().getAttribute('href'),'https://www.soundslice.com/sheet-music-scanner/');
+        assert.match(await pdfDialog.innerText(),/MusicXML export requires a paid plan/);
         assert.match(await pdfDialog.innerText(),/upload your PDF/);
         await pdfDialog.getByRole('button',{name:'Cancel'}).click();
         for (const installed of [null,false,true]) {
             setup = installed===null ? null : {desktop:true,installed};
             await drop([study('pdf')], 'music-area', true);
             await pdfDialog.getByRole('button',{name:'Open digital score…'}).waitFor();
-            assert.match(await pdfDialog.getByRole('status').textContent(),/Scores → PDF → Attach PDF/);
-            assert.equal(await pdfDialog.getByRole('button',{name:'Create practice score (experimental)',exact:true}).isVisible(),installed===true);
-            assert.equal(await pdfDialog.locator('.pdf-alternatives a').count(),3);
+            assert.equal(await pdfDialog.locator('h2').innerText(),'Use this PDF');
+            assert.match(await pdfDialog.innerText(),/matching MusicXML, MXL, MIDI or Guitar Pro/);
+            assert.deepEqual(await pdfDialog.locator('h3:visible').allTextContents(),['Have a matching score?','Create a score from the PDF']);
+            assert(await pdfDialog.getByRole('button',{name:'Create practice score (experimental)',exact:true}).isVisible());
+            assert.equal(await pdfDialog.locator('[data-field="engine"]').inputValue(),installed?'audiveris':'browser');
+            assert.equal(await pdfDialog.locator('.pdf-alternatives a').count(),4);
             if (installed===true) {
-                const text=await pdfDialog.getByRole('status').textContent();
+                const text=await pdfDialog.innerText();
                 assert.match(text,/skip measures.*before grading/);
-                assert.match(text,/digital score.*Side by side/);
             }
             if (installed===false) {
                 const nextFile = page.waitForEvent('filechooser');
@@ -125,7 +131,7 @@ async function main() {
         await loaded('study.XML');
         await el('file-input').setInputFiles(study('pdf'));
         await pdfDialog.getByRole('button',{name:'Attach to current score'}).waitFor();
-        assert.match(await pdfDialog.getByRole('status').textContent(),/replace the open score/);
+        assert.match(await pdfDialog.innerText(),/replace the open score/);
         await pdfDialog.getByRole('button',{name:'Cancel'}).click();
         assert.equal(await page.evaluate(()=>CompanionPDF.attachment()),null);
         await el('file-input').setInputFiles(study('pdf'));

@@ -31,11 +31,11 @@ async function main() {
     const unedited=await snapshot();
     async function analyze() {
       const endpoint = new URL('/desktop/audiveris',origin).href;
-      await p.route(endpoint,route => route.fulfill({status:503,json:{error:'Install Audiveris on this computer and try again.'}}));
+      await p.route(endpoint,route => route.fulfill({json:{desktop:true,installed:false}}));
       await require('./pdf-menu.cjs').openCursorSetup(p);
-      await el('pdf-analyze').click();
-      await el('pdf-analysis').getByText('Desktop setup instructions').waitFor();
-      await el('pdf-analysis').getByRole('button',{name:'Cancel'}).click();
+      await el('pdf-setup-audiveris').waitFor();
+      assert(await el('pdf-analyze').isHidden());
+      await el('pdf-close-setup').click();
       assert.deepEqual(await snapshot(),unedited);
       await p.unroute(endpoint);
       await require('./pdf-menu.cjs').openCursorSetup(p);

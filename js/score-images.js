@@ -3,6 +3,14 @@
 const previewSide = 1800, outputSide = 3200, maxBytes = 100 * 1024 * 1024;
 let preparing = false;
 
+export function downloadPdf(file) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+
 export function isScoreImage(file) {
   return /\.(?:png|jpe?g|webp)$/i.test(file?.name) || /^image\/(?:png|jpeg|webp)$/i.test(file?.type);
 }
@@ -22,16 +30,21 @@ async function loadImage(file, maxSide) {
   let bitmap;
   try {
     bitmap = await createImageBitmap(file, {imageOrientation:'from-image'});
+  } catch {
+    throw Error('Could not read “' + file.name + '”. Choose a valid PNG, JPEG or WebP page.');
+  }
+  try {
     const {width, height} = bitmap;
     const scale = Math.min(1, maxSide / Math.max(width, height));
+    if (Math.max(width/height,height/width)>10) {
+      throw Error('For a long, narrow image, choose Arrange original images… to place it on a sheet.');
+    }
     const ctx = whiteCanvas(width * scale, height * scale);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, 0, 0, ctx.canvas.width, ctx.canvas.height);
     return ctx.canvas;
-  } catch {
-    throw Error('Could not read “' + file.name + '”. Choose a valid PNG, JPEG or WebP page.');
   } finally {
-    bitmap?.close();
+    bitmap.close();
   }
 }
 
@@ -123,7 +136,7 @@ async function unchangedPdf(pages, ordered, progress, engine) {
 
 // A single image XObject per page, no text substitution or external resources.
 // Stream objects use binary Blobs. All syntax is ASCII so offsets count bytes.
-async function makePdf(name, pages, progress, engine) {
+export async function makeImagePdf(name, pages, progress, render) {
   const chunks = [], offsets = [0], refs = [];
   let size = 0;
   const write = part => {
@@ -142,15 +155,15 @@ async function makePdf(name, pages, progress, engine) {
   for (const [i, page] of pages.entries()) {
     progress(i+1, pages.length);
     await new Promise(resolve => setTimeout(resolve, 0));
-    await autoSettings(page, engine);
-    const source = await page.load(outputSide);
-    let canvas;
+    const rendered = await render(page);
+    const canvas = rendered.canvas ?? rendered;
     try {
-      canvas = engine.renderPage(source, page.settings, outputSide);
       const {width, height} = canvas;
       const {image, color, filter} = await encodePage(canvas);
       const scale = 842 / Math.max(width, height);
-      const w = (width * scale).toFixed(3), h = (height * scale).toFixed(3);
+      // Recognition copies retain the original physical page dimensions.
+      const w = (rendered.points?.width ?? width * scale).toFixed(3);
+      const h = (rendered.points?.height ?? height * scale).toFixed(3);
       const id = 3 + i*3;
       refs.push(id+' 0 R');
       object(id, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');
@@ -158,8 +171,7 @@ async function makePdf(name, pages, progress, engine) {
       const draw = 'q '+w+' 0 0 '+h+' 0 0 cm /Im Do Q';
       object(id+2, '<< /Length '+draw.length+' >>\nstream\n'+draw+'\nendstream');
     } finally {
-      source.width = 0;
-      if (canvas) canvas.width = 0;
+      canvas.width = 0;
     }
   }
   object(2, '<< /Type /Pages /Count '+refs.length+' /Kids ['+refs.join(' ')+'] >>');
@@ -171,6 +183,40 @@ async function makePdf(name, pages, progress, engine) {
   return new File(chunks, name, {type:'application/pdf'});
 }
 
+export async function openSourcePdf(file, {excerpts=false}={}) {
+  const lib = await import('../assets/vendor/pdfjs/build/pdf.min.mjs');
+  const asset = path => new URL('../assets/vendor/pdfjs/'+path, import.meta.url).href;
+  lib.GlobalWorkerOptions.workerSrc = asset('build/pdf.worker.min.mjs');
+  // A large method book can be much bigger than the resulting sheet.
+  // Let PDF.js request ranges from the local File as the player turns pages.
+  const chunk = 256*1024;
+  let input;
+  if (excerpts && file.size > 8*1024*1024) {
+    const read = async (start,end) => new Uint8Array(await file.slice(start,end).arrayBuffer());
+    const range = new lib.PDFDataRangeTransport(file.size,await read(0,chunk),true);
+    let disposed = false;
+    range.abort = () => { disposed = true; };
+    range.requestDataRange = async (start,end) => {
+      try {
+        const bytes = await read(start,end);
+        if (!disposed) range.onDataRange(start,bytes);
+      } catch {
+        if (!disposed) await task.destroy();
+      }
+    };
+    input = {range,rangeChunkSize:chunk,disableAutoFetch:true,disableStream:true};
+  } else input = {data:new Uint8Array(await file.arrayBuffer())};
+  const task = lib.getDocument({...input,isEvalSupported:false,
+    wasmUrl:asset('wasm/'), cMapUrl:asset('cmaps/'), cMapPacked:true,
+    standardFontDataUrl:asset('standard_fonts/'), iccUrl:asset('iccs/')});
+  try {
+    return {doc:await task.promise, OPS:lib.OPS};
+  } catch (error) {
+    await task.destroy();
+    throw error;
+  }
+}
+
 export async function prepareScoreImages(files) {
   const list = Array.from(files);
   if (!list.length) return null;
@@ -179,33 +225,36 @@ export async function prepareScoreImages(files) {
   const isPdf = list.length === 1 && (/\.pdf$/i.test(first.name) || first.type === 'application/pdf');
   if (!isPdf && !list.every(isScoreImage)) throw Error('Choose one PDF or a set of PNG, JPEG or WebP images.');
   preparing = true;
-  let task;
+  let sourcePdf;
   try {
     const [{reviewScoreImages}, engine] = await Promise.all([
       import('./score-image-review.js'), import('./score-image-cleanup.js')
     ]);
     let pages;
     if (isPdf) {
-      const lib = await import('../assets/vendor/pdfjs/build/pdf.min.mjs');
-      const asset = path => new URL('../assets/vendor/pdfjs/'+path, import.meta.url).href;
-      lib.GlobalWorkerOptions.workerSrc = asset('build/pdf.worker.min.mjs');
-      task = lib.getDocument({data:new Uint8Array(await first.arrayBuffer()), isEvalSupported:false,
-        wasmUrl:asset('wasm/'), cMapUrl:asset('cmaps/'), cMapPacked:true,
-        standardFontDataUrl:asset('standard_fonts/'), iccUrl:asset('iccs/')});
-      const doc = await task.promise;
+      sourcePdf = await openSourcePdf(first);
+      const {doc, OPS} = sourcePdf;
       pages = Array.from({length:doc.numPages}, (_,i) => ({
-        label:'Page '+(i+1), settings:null, load:side => loadPdfPage(doc, i+1, side, lib.OPS)
+        label:'Page '+(i+1), settings:null, load:side => loadPdfPage(doc, i+1, side, OPS)
       }));
     } else {
-      pages = list.map(file => ({label:file.name, settings:null, load:side => loadImage(file, side)}));
+      pages = list.map(file => ({file, label:file.name, settings:null, load:side => loadImage(file, side)}));
     }
     const name = (first.name.replace(/\.[^.]+$/, '') || 'Score') + (isPdf ? '-cleaned.pdf' : '.pdf');
-    return await reviewScoreImages({pages, isPdf, async build(ordered, progress) {
+    const result = await reviewScoreImages({pages, isPdf, async build(ordered, progress) {
       if (isPdf && await unchangedPdf(pages, ordered, progress, engine)) return first;
-      return makePdf(name, ordered, progress, engine);
+      return makeImagePdf(name, ordered, progress, async page => {
+        await autoSettings(page, engine);
+        const source = await page.load(outputSide);
+        try { return engine.renderPage(source, page.settings, outputSide); }
+        finally { source.width = 0; }
+      });
     }});
+    if (!result?.excerpts) return result;
+    const {arrangeExcerpts} = await import('./score-excerpts.js');
+    return await arrangeExcerpts(result.excerpts);
   } finally {
     preparing = false;
-    await task?.destroy();
+    await sourcePdf?.doc.loadingTask.destroy();
   }
 }

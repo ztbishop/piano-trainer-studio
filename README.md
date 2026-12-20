@@ -104,15 +104,26 @@ Choose **Scores → Save to Library**, give the score a title, select **Save** a
 
 ### If you only have a piano PDF
 
-For graded practice, look for a matching MusicXML or MXL file first. If you open a PDF with **Scores → Open File**, choose **Attach to current score** when the right music is open. Otherwise choose **Open digital score…**, then attach your PDF.
+Choose **Scores → PDF → Open PDF or images…**. Choose files, reopen a favorite or recent book, or paste a screenshot directly with **Ctrl+V** or **⌘V**. For part of a book, choose **Select and arrange excerpts…**. Draw around the music or try **Suggest passages**, check the preview and choose **Use PDF**. [Make a practice sheet](docs/COMPANION_PDF.md#make-a-practice-sheet)
 
-Creating a playable score from a PDF alone is **experimental**. [Desktop analysis](#optional-desktop-pdf-analysis) can miss measures or misread pitches, rhythms, ties and repeats. The trainer grades the transcription. Choose **View → Side by side** to check it against the page. Use **Save Audiveris MXL** to keep a copy for corrections in a notation editor.
+In **Use this PDF**, look under **Have a matching score?** first. Choose **Attach to current score** when the right music is open. Otherwise choose **Open digital score…** to open the matching file with these pages. Both options skip recognition.
+
+If you have only the print, choose a converter under **Create a score from the PDF**. When **Practice score ready** appears, choose **Open practice score**. Recognition is experimental and can miss notes or measures. The trainer grades the transcription. Check it against **View → Side by side**. Use **Download MusicXML** or **Download MXL** to keep a file for editing. [Retry a scan or use another converter](docs/COMPANION_PDF.md#if-you-only-have-a-piano-pdf)
+
+On HTTPS or localhost, choose **homr in this browser → Create practice score (experimental)**. No installation or PDF upload is needed. Start with one exercise. The first scan fetches about 190 MB from the trainer site. The browser can keep 160 MB of models for later scans. To remove those copies, open a PDF, choose the browser converter and select **Remove cached models**. See [browser homr licenses and source](assets/vendor/web-homr/credits.html).
 
 ### Optional desktop PDF analysis
 
-1. [Set up the local launcher](#run-a-local-copy) and install [Audiveris](https://github.com/Audiveris/audiveris/releases) separately. On Windows, use the default installation folder. On Mac, move Audiveris to **Applications** and open it once. [Installation guide](https://audiveris.github.io/audiveris/_pages/tutorials/install/binaries/)
-2. Start **Piano Trainer - Desktop** on that computer and use the address it opens. For a custom installation, set `PIANO_TRAINER_AUDIVERIS` to the full executable path and restart the launcher.
-3. Choose **Scores → Open File**, open the PDF and select **Create practice score (experimental)**. Review the warnings, select a movement if prompted and choose **Open practice score** or **Open movement as score**.
+Use a matching digital score when you have one. For a printed piano exercise, **try official homr first**. Try Audiveris if the result misses octave signs, changes the rhythm or skips measures. Start with Audiveris if you want suggestions for precise note positions from the same scan. Test a short passage before converting a whole book.
+
+[Set up the local launcher](#run-a-local-copy) and install either or both converters on that computer. Scanning runs locally. The setup downloads require internet access.
+
+- **Official homr** requires [Python 3.12 or 3.11](https://www.python.org/downloads/) for our setup tool. In your downloaded trainer folder, open **Windows Launchers → Set up homr.bat** or **Mac Launchers → Set up homr.command**. Choose **1** for the tested 1.0.0 release or **2** for the latest compatible stable version. Setup installs the CPU package and downloads models in a separate environment under your home folder (`.piano-trainer/homr`). Run setup again to update or return to 1.0.0. [Official releases](https://pypi.org/project/homr/#history)
+- **Audiveris** has a separate [installer](https://github.com/Audiveris/audiveris/releases). On Windows, use the default installation folder. On Mac, move Audiveris to **Applications** and open it once. [Installation guide](https://audiveris.github.io/audiveris/_pages/tutorials/install/binaries/)
+
+Start **Piano Trainer - Desktop** and use the address it opens. For custom installations, set `PIANO_TRAINER_HOMR` or `PIANO_TRAINER_AUDIVERIS` to the full path of the corresponding executable and restart the launcher. An existing homr command on PATH can also be detected. Its first scan may download models.
+
+Choose **Scores → Open File**, open the PDF and select the installed tool under **Converter**. Choose **Create practice score (experimental)**. Review any warnings and select a movement if prompted. Choose **Open practice score** or **Open movement as score**. To compare results, download the first export before expanding **Try another converter**.
 
 Already have the music? To try Audiveris for positioning, attach the PDF and open **Add note positions… → Audiveris options → Analyze PDF with Audiveris**. On the public site, Wi-Fi launcher or Live Server, you can [transcribe](https://audiveris.github.io/audiveris/_pages/tutorials/quick/transcribe/) and [export an MXL](https://audiveris.github.io/audiveris/_pages/tutorials/quick/export/) separately. Open it as a score or use **Import Audiveris MXL…** for [position review](docs/COMPANION_PDF.md#optional-audiveris-highlights).
 
@@ -216,6 +227,8 @@ OpenSheetMusicDisplay and VexFlow draw the score. Tone.js plays the piano, webms
 The [Standard Salamander piano](https://github.com/Tonejs/audio/tree/efd8296360f9526e379bfbe5c1698ff54d6a1d34/salamander) and [Enhanced, Studio and Concert recordings](assets/audio/salamander-studio/SOURCE.md) by Alexander Holm are licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Piano Trainer Studio is licensed under the [GNU AGPL v3.0](https://github.com/ztbishop/piano-trainer-studio/blob/main/LICENSE).
 
 Thanks to WLED, MIDIWeb, MuseTrainer, Node.js and Audiveris.
+
+Browser and optional desktop recognition use homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. Models by Christian Liebhardt and the homr contributors are offered under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the [upstream licensing notes](https://github.com/liebharc/homr/blob/main/LICENSE_FAQ.md).
 
 ### Support
 

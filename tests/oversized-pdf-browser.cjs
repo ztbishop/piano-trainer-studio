@@ -19,8 +19,10 @@ async function main() {
     const response = page.waitForResponse(r=>r.url()===origin+'/desktop/audiveris' &&
       r.request().method()==='POST',{timeout:30*60*1000});
     const chooser = page.waitForEvent('filechooser');
-    await page.locator('#pdf-create-score').click();
+    await page.locator('#pdf-open').click();
+    await page.getByRole('button',{name:'Choose files…'}).click();
     await (await chooser).setFiles(pdf);
+    await page.locator('#pdf-analysis [data-field=engine]').selectOption('audiveris');
     await page.locator('#pdf-analysis [data-field=use]').click();
     const result = await response;
     await page.locator('#pdf-analysis').getByRole('button',{name:'Open practice score'}).click({timeout:60000});

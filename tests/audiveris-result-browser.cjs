@@ -49,7 +49,7 @@ async function main() {
       assert(await dialog.getByText(/^Elapsed /).isVisible());
       finish();
       if (count===2) {
-        await dialog.locator('select').selectOption('1');
+        await dialog.locator('[data-field="movements"]').selectOption('1');
         await dialog.getByRole('button',{name:'Review movement'}).click();
       }
       const recovery = dialog.getByRole('link',{name:'Save Audiveris MXL'});
@@ -69,16 +69,20 @@ async function main() {
       await p.setViewportSize({width:390,height:844});
     }
     await p.unroute('**/desktop/audiveris');
-    let submissions = 0;
+    let submissions = 0, probes = 0;
     await p.route('**/desktop/audiveris',r=>{
       if (r.request().method()==='POST') submissions++;
+      else if (++probes===1) return r.fulfill({json:{desktop:true,installed:true}});
       return r.fulfill({status:404,body:'Not found'});
     });
     await require('./pdf-menu.cjs').openCursorSetup(p);
     await analyze.click();
-    await p.locator('#pdf-analysis').getByText(/close and restart the launcher/).waitFor();
+    await p.locator('#pdf-analysis').getByText(/Restart Piano Trainer with the Desktop launcher/).waitFor();
     assert.equal(submissions,0);
     await p.locator('#pdf-analysis').getByRole('button',{name:'Cancel'}).click();
+    await require('./pdf-menu.cjs').openCursorSetup(p);
+    assert(await analyze.isHidden());
+    assert(await p.locator('#pdf-import-positions').isVisible());
     assert.deepEqual(await snapshot(),before);
   } finally { await browser.close(); }
 }

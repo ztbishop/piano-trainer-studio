@@ -5820,7 +5820,7 @@ details.menu-section > summary {
     margin: 4px 0; min-width: 0; padding: 4px 0 10px; border: 0;
     border-block: 1px solid #87929c80;
 }
-#pdf-marker-controls[hidden], #pdf-menu button[hidden] { display: none; }
+#pdf-marker-controls[hidden], #pdf-menu button[hidden], #pdf-attach:disabled { display: none; }
 #pdf-marker-controls legend { font-weight: 600; padding: 0 6px; }
 #pdf-marker-controls label { display: flex; align-items: center; gap: .45rem; min-height: 32px; margin-block: 0; padding-block: 0; cursor: pointer; }
 @media (pointer: coarse) { #pdf-marker-controls label { min-height: 40px; } }
@@ -5854,6 +5854,7 @@ details.menu-section > summary {
     background: #185d97; color: #fff;
 }
 #pdf-scan-tools { margin-top: .6rem; border-top: 1px solid #87929c80; }
+#pdf-scan-tools [hidden] { display: none; }
 #pdf-cursor-setup #pdf-close-setup { margin-top: 1rem; }
 @media (max-width: 560px) {
     #pdf-menu { width: min(29rem, calc(100vw - 4rem)); max-height: 64dvh; gap: 3px; padding: 6px; }
@@ -6091,17 +6092,56 @@ details.menu-section > summary {
 #pdf-analysis [data-field="setup"] { display: block; margin: .5rem 0; }
 #pdf-analysis [hidden] { display: none; }
 #pdf-analysis label { display: block; margin: .5rem 0; }
+#pdf-analysis .pdf-exclusion {
+    display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .6rem; margin: .5rem 0;
+}
+#pdf-analysis .pdf-exclusion label { margin: 0; }
 #pdf-analysis select { max-width: 100%; }
+#pdf-analysis [data-field="pasteHint"] { margin-top: -.25rem; }
+#pdf-analysis kbd { font: inherit; font-weight: 600; white-space: nowrap; }
+#pdf-analysis .pdf-option, #pdf-analysis [data-field="retryOptions"] {
+    margin-top: .65rem; padding-top: .65rem; border-top: 1px solid #87929c80;
+}
+#pdf-analysis [data-field="pairing"] { padding-top: 0; border-top: none; }
+#pdf-analysis .pdf-option h3 { font-size: 1rem; margin: 0; }
+#pdf-analysis .pdf-option p, #pdf-analysis [data-field="requirements"],
+#pdf-analysis [data-field="retryHint"] { font-size: .9rem; margin: .35rem 0; }
+#pdf-analysis .pdf-pair-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+#pdf-analysis .pdf-pair-actions button { flex: 1 1 auto; }
+#pdf-analysis [data-field="retryOptions"] summary { cursor: pointer; font-weight: 600; }
+#pdf-analysis [data-field="retryOptions"][open] summary { margin-bottom: .4rem; }
+#pdf-analysis [data-field="engine"] {
+    padding: .35rem; font: inherit; border: 1px solid #87929c; border-radius: .4rem;
+}
 :root[data-appearance='dark'] #pdf-analysis { background: #252d37; color: #e4ebf2; }
 :root[data-appearance='dark'] #pdf-analysis button[data-field="use"] { background: #155f9d !important; color: #fff !important; }
 @media (max-width: 540px) {
     #pdf-analysis button { width: 100%; }
+    #pdf-analysis .pdf-pair-actions { gap: 0; }
+    #pdf-analysis [data-field="engine"] { width: 100%; }
 }
 #pdf-analysis [role="status"] { white-space: pre-line; overflow-wrap: anywhere; }
 .pdf-alternatives { grid-column: 1 / -1; margin: .4rem 0; font-size: .93em; line-height: 1.4; }
 .pdf-alternatives summary { cursor: pointer; font-weight: 600; }
 .pdf-alternatives a { text-decoration: underline; color: inherit; }
-#pdf-analysis button, #pdf-create-score { white-space: normal; height: auto; }
+#pdf-analysis button, #pdf-open { white-space: normal; height: auto; }
+#pdf-analysis [data-field="prepare"] {
+    display: flex; flex-wrap: wrap; gap: 0 .4rem; padding: .5rem 0; margin-bottom: .6rem;
+    border-block: 1px solid #87929c60;
+}
+#pdf-analysis [data-field="prepare"][hidden] { display: none; }
+#pdf-analysis [data-field="prepare"] button { flex: 1 1 auto; }
+#pdf-analysis [data-field="recent"] { margin: .5rem 0 1rem; }
+#pdf-analysis [data-field="recent"] h3 { font-size: 1rem; margin: .7rem 0 .25rem; }
+#pdf-analysis .pdf-book-row { display: flex; gap: .4rem; align-items: stretch; }
+#pdf-analysis .pdf-book-row button { width: auto; font-size: .9rem; }
+#pdf-analysis .pdf-book-row .pdf-book-star { min-width: 40px; font-size: 1.4rem; padding: .3rem; }
+#pdf-analysis .pdf-book-row .pdf-book-star[aria-pressed=true] { color: #965b00; background: #fff2ca; }
+#pdf-analysis .pdf-book-row [data-book] {
+    flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere;
+}
+#pdf-analysis .pdf-book-row small { display: block; margin-top: .15rem; font-weight: normal; }
+#pdf-analysis [data-field="recent"] p { font-size: .9rem; margin: .35rem 0; }
 #pdf-analysis [data-field="download"]:not([hidden]) { display: inline-block; color: inherit; margin: .5rem; text-decoration: underline; }
 #pdf-highlight-review [data-field="recognized"] { font-size: .92em; border-left: .22rem solid #c68623; padding-left: .65rem; line-height: 1.4; }
 

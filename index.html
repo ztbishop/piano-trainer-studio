@@ -28,7 +28,7 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.64';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'pdf-row-tools-20261219';
+            const ASSET_REVISION = 'pdf-non-music-20261220';
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -56,6 +56,7 @@
             for (const name of [
                 'pdf-audiveris', 'pdf-barline-controls', 'pdf-beat-anchors', 'pdf-beat-placement',
                 'pdf-box-review', 'pdf-row-repair', 'pdf-column-match', 'pdf-desktop-analysis', 'pdf-editor-layout',
+                'pdf-browser-homr', 'pdf-homr-pages',
                 'pdf-generated-scan', 'pdf-highlight-review', 'pdf-lesson-positions', 'pdf-measure-detection', 'pdf-omr-layout',
                 'pdf-pitch-match', 'pdf-reading-pages', 'pdf-reference-staff', 'pdf-scan-hints',
                 'pdf-scan-layout', 'pdf-scan-octaves', 'pdf-scan-review', 'pdf-score-positions',
@@ -310,10 +311,10 @@
                                 </fieldset>
                                 <button type="button" id="pdf-attach" disabled>Attach PDF or images…</button>
                                 <div class="pdf-placement-actions">
+                                    <button type="button" id="pdf-open" aria-haspopup="dialog">Open PDF or images…</button>
+                                    <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
                                     <button type="button" id="pdf-cleanup" aria-haspopup="dialog">Clean up scanned PDF…</button>
                                     <input type="file" id="pdf-cleanup-file" accept=".pdf,application/pdf" hidden>
-                                    <button type="button" id="pdf-create-score" title="Audiveris can miss measures and misread notes. Check each passage before grading." hidden>Create practice score (experimental)…</button>
-                                    <input type="file" id="pdf-score-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" multiple hidden>
                                 </div>
                             </div>
                           </details>

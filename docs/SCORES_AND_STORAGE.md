@@ -47,7 +47,7 @@ Desktop file drops into the empty notation pane use the same selection path as *
 | --- | --- |
 | `.json` | Piano Trainer Files and library backups open an import preview. A single song offers **Import and open**. Selecting a copy opens its independent library entry. |
 | `.png`, `.jpg`, `.jpeg`, `.webp` | Open, attach, drop or paste images. [Prepare sheet music](COMPANION_PDF.md#photos-and-scans) makes one local PDF. Only that PDF goes through the normal attachment and backup flow. |
-| `.pdf` | Open File or a drop into empty notation offers confirmed desktop Audiveris conversion to MXL. A PDF can also be attached to the current digital score. The ordinary digital-score picker and attachment instructions are available when conversion is unavailable. |
+| `.pdf` | Open File, Open PDF or images or a drop into empty notation offers the original PDF or [selected passages](COMPANION_PDF.md#make-a-practice-sheet). In **Use this PDF**, attach to the current score, open matching music or confirm [browser or desktop conversion](COMPANION_PDF.md#if-you-only-have-a-piano-pdf). Only the chosen PDF follows the score into the library. |
 | `.xml`, `.musicxml` | Text MusicXML. Detect UTF-16 from the byte order mark or the opening XML declaration bytes before reading text. |
 | `.mxl` | Original compressed `ArrayBuffer`/binary payload for OSMD; separate XML extraction for assignment/transpose and current-source expression metadata |
 | `.mid`, `.midi`, `.mscz`, `.mscx`, `.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gtp`, `.ptb` | `MidiImport.convertFileToScore()` lazily loads bundled webmscore and returns `.musicxml` text |

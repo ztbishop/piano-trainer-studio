@@ -144,6 +144,17 @@ async function main() {
             ...['controls','pdf','storage','audio'].map(key => ['/README.html?guide=' + key,key])]) {
             await guide(route);
             const selected = await at('header [aria-current="page"]').evaluateAll(nodes => nodes.map(a => a.dataset.guide));
+            if (active==='piano' || active==='pdf') {
+                const text = await at('article').innerText();
+                for (const label of ['Open PDF or images…','Practice score ready','Try another converter','Download MusicXML','Download MXL'])
+                    assert(text.includes(label),active+' missing '+label);
+                if (active==='pdf') {
+                    assert(text.includes('Back to PDF'));
+                    assert(text.includes('MusicXML export requires a paid plan'));
+                    assert.equal(await at('article .zoom img[src$="practice-score-ready.png"]').count(),1);
+                    assert.equal(await at('article a[href="https://www.soundslice.com/sheet-music-scanner/"]').count(),1);
+                }
+            }
             assert.deepEqual(selected,['piano','pdf','led'].includes(active) ? [active] : []);
             assert.equal(await at('header a[data-guide]').count(),3);
             assert.equal(await at('header a[data-guide="piano"]').innerText(),'Full Guide');

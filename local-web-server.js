@@ -229,7 +229,7 @@ function safeResolve(requestPath) {
 }
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/desktop/audiveris') {
+  if (req.url === '/desktop/audiveris' || req.url === '/desktop/homr') {
     require('./desktop-audiveris').handleAudiveris(req, res, HOST, req.socket.localPort).catch(() => {
       if (!res.headersSent) res.writeHead(500);
       res.end();
