@@ -1153,6 +1153,17 @@ December 21, 2026. In the [issue #26](https://github.com/ztbishop/piano-trainer-
 
 Isolated Chrome loaded the original MXL and checked 252 playback events on second visits to the two repeated sections at 100% speed, alternating the accompaniment hand in Realtime, Wait for Me and Follow Me. With expression enabled, both hands reached 80 midway through measure 10, 104 in measure 11 and 116 in measure 13. The late piano in measure 23 reached the right hand there and the next left-hand attack in measure 24 at 56. Both hands returned to 56 within measure 35 and changed from 104 to 56 within measure 50. Expression off stayed at 100. The check captured App Audio and MIDI Out requests, simulated satisfaction of required notes and suppressed future callbacks. Listening and physical devices remain pending. The supplied MXL is external to the repository.
 
+Use these cases to check [expressive playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) on a two-staff piano part. Compare new attacks without accents. The numbers are MIDI velocities.
+
+| Written dynamics | Right hand | Left hand |
+| --- | --- | --- |
+| One *p* between the staves | *p* (56) | *p* (56) |
+| One *f* attached to either staff | *f* (104) | *f* (104) |
+| Right-hand *f* and left-hand *p* at the same position | *f* (104) | *p* (56) |
+| Right-hand *f*, then a later *p* intended for the left hand alone | 104 → 56 | 104 → 56 |
+
+**Known limitation.** The last case can sound too soft in the right hand. The Clementi export records which staff carries a marking but omits MuseScore’s playback scope. Treating staff attachment alone as proof of independent dynamics would bring back issue #26.
+
 Run `node tests/score-expression.cjs` and `node tests/hairpin-expression.cjs` for the alternating staff and ramp cases. The [basic](diagnostics/basic-expression.html) and [hairpin](diagnostics/hairpin-expression.html) browser checks also cover simultaneous differences followed by shared changes.
 
 ## Hairpin expression checks
