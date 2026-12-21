@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 21, 2026 — Forzando and sforzando
+
+[Expressive score playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) now emphasizes *fz* and *sfz* for a single note or chord. The following notes continue at the written dynamic, including during a crescendo or diminuendo. [Clementi checks](DEVELOPMENT.md#forzando-and-sforzando-checks)
+
 ## December 21, 2026 — Expressive playback across both hands
 
 Both hands now follow a [shared dynamic](MIDI_AUDIO_LED.md#optional-expressive-score-playback) even when the next marking moves to the other staff. If the score gives the hands different dynamics at the same beat, playback preserves both. [Issue #26](https://github.com/ztbishop/piano-trainer-studio/issues/26) · [Clementi checks](DEVELOPMENT.md#clementi-dynamics)

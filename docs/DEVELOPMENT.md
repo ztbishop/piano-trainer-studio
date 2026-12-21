@@ -1166,6 +1166,18 @@ Use these cases to check [expressive playback](MIDI_AUDIO_LED.md#optional-expres
 
 Run `node tests/score-expression.cjs` and `node tests/hairpin-expression.cjs` for the alternating staff and ramp cases. The [basic](diagnostics/basic-expression.html) and [hairpin](diagnostics/hairpin-expression.html) browser checks also cover simultaneous differences followed by shared changes.
 
+### Forzando and sforzando checks
+
+[Playback rules](MIDI_AUDIO_LED.md#optional-expressive-score-playback) · [Resolver](../js/score-expression.js) · [Browser fixture](diagnostics/fixtures/basic-expression.musicxml)
+
+The bundled OSMD exposes *fz* and *sfz* as instantaneous dynamics 23 and 21. Apply the boost only at the matching source timestamp. Keep these marks out of the fixed levels used to calculate ramp targets. A lone mark covers simultaneous attacks across the instrument. A concurrent fixed marking on the other staff keeps that staff’s attack independent.
+
+Run the two expression suites above and the [basic browser check](diagnostics/basic-expression.html). In measure 3, check that *fz* raises the third beat of the crescendo from 72 to 104 and the next beat continues at 80. In measure 4, *sfz* raises the second beat from 88 to 120 and the third returns to 88.
+
+December 21, 2026. Compared the original Clementi MXL with the resolver at `b1a7d21` in isolated Chrome. All 16 *fz* positions recurred on the second pass. The 44 marked notes gained emphasis, the other 2,499 pitched notes kept their velocities and all gates matched. The file has no *sfz*, so a separate in-memory MusicXML copy substituted *sfz* at those same positions. Captured 384 playback cases across both versions, both accompaniment hands, expression on and off and all three modes at 100% speed. These targeted checks simulated completion of required notes and suppressed future callbacks.
+
+In a separate Follow Me run, simulated MIDI input released the accompaniment in measure 27 on the second pass with either hand practicing. Standard piano and MIDI Out both received 88 with expression on and 100 with it off. Listening and physical hardware checks remain open.
+
 ## Hairpin expression checks
 
 Run `node tests/hairpin-expression.cjs` alongside the basic expression suites and related regressions above. Its 554 assertions passed on November 15, 2026: explicit/default targets, fixed-mark interruption, contradictory/equal/distant levels, paired/overlapping and cross-bar spans, seeks, bounds, staff/part isolation and inheritance, accents, ties/staccato, invalid spans, frozen metadata and duplicate references. The comparison-demo pass added successive targetless crescendos/diminuendos through the upper/lower bounds, fixed-mark resets and repeated/backward queries without drift. It also uses the bundled `ExpressionReader` with XML adapters to verify positive/negative/zero stop offsets. These are source-class tests, not a browser parser replacement.

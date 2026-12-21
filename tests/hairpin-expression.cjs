@@ -133,6 +133,20 @@ dynamic(crossbar, 0, 5);
 hairpin(crossbar, 1.5, 3.5);
 for (const [at, velocity] of [[3.5, 72], [1, 56], [2.5, 64], [2, 60], [3, 68], [1.5, 56], [2.5, 64]]) expect(crossbar, at, velocity);
 
+// A forzando neither supplies a target nor resets a ramp, even at a new ramp's start.
+const emphatic = fixture(2);
+dynamic(emphatic, 0, 5);
+hairpin(emphatic, 0, 2);
+dynamic(emphatic, 0.5, 23, 1); // fz
+dynamic(emphatic, 2, 8);
+dynamic(emphatic, 2.5, 21); // sfz
+hairpin(emphatic, 2.5, 3.5, 1);
+dynamic(emphatic, 3.5, 5);
+for (const [at, velocity] of [[0.25, 62], [0.5, 100], [1, 80], [2, 104], [2.5, 127], [3, 80], [3.5, 56]]) {
+    for (const staff of [0, 1]) expect(emphatic, at, velocity, staff);
+}
+expect(emphatic, 0.5, 100, 0, ['staccato'], true);
+
 // Bounds apply to fallback dynamics, while accented attacks may still reach MIDI 127.
 for (const [enumValue, type, mid, end] of [[3, 1, 28, 28], [10, 0, 124, 124], [9, 0, 120, 124], [4, 1, 34, 28]]) {
     const score = fixture();

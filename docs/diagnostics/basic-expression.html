@@ -63,6 +63,7 @@ document.getElementById('checks').onclick=function(){
   const rh=midi>=60;
   // The opening p/pp split lasts until the shared f. Measure 2 splits again before a shared ramp.
   let velocity=m===0?(t<.5?(rh?56:40):104):m===1?(rh?116:56):m===2?Math.round(56+32*(t-2)):88;
+  if(near(t,2.5)||near(t,3.25))velocity+=32; // fz during the crescendo, sfz after mf.
   if(rh&&((m===0&&near(t,.25))||(m===3&&near(t,3))))velocity=Math.min(127,velocity+24);
   const staccato=rh&&((m===0&&near(t,0))||(m===3&&near(t,3)));
   return{velocity,gate:staccato?.5:.9,staccato};
@@ -126,7 +127,7 @@ document.getElementById('checks').onclick=function(){
   schedulePlaybackForDestinations=(midi,durationMs,velocity,options={})=>scheduled.push({midi,durationMs,velocity,options});
   schedulePlaybackTimeout=(fn,delay)=>{waits.push({fn,delay});return 0;};schedulePlaybackFrame=()=>0;
   scheduleMetronomeForPlaybackWindow=(...args)=>metronomes.push(args);startVisualSustains=()=>{};
-  for(const mode of ['realtime','wait','follow'])for(const [m,t] of [[0,0],[0,.25],[0,.5],[1,1.25],[1,1.5],[2,2.75],[3,3],[3,3.75]]){
+  for(const mode of ['realtime','wait','follow'])for(const [m,t] of [[0,0],[0,.25],[0,.5],[1,1.25],[1,1.5],[2,2.5],[2,2.75],[3,3],[3,3.25],[3,3.5],[3,3.75]]){
    const off=runEvent(mode,false,m,t),on=runEvent(mode,true,m,t);
    check(JSON.stringify(off.next)===JSON.stringify(on.next),mode+' '+m+' '+t+': cursor progression unchanged '+JSON.stringify({off:off.next,on:on.next}));
    check(JSON.stringify(off.expected)===JSON.stringify(on.expected),mode+' '+m+' '+t+': expected notes and original feedback anchors unchanged');

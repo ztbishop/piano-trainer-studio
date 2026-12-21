@@ -8,6 +8,7 @@
     const epsilon = 1e-9;
     const defaultDynamicChange = 16;
     const accentBoost = 24;
+    const forzandoBoost = 32;
 
     function bindSource(sheet, xml) {
         if (!sheet || typeof sheet !== 'object') return false;
@@ -36,10 +37,13 @@
         for (const measure of sheet.SourceMeasures || []) {
             (measure.StaffLinkedExpressions || []).forEach((expressions, staffIndex) => {
                 for (const expression of expressions || []) {
-                    const velocity = dynamicVelocity(expression.InstantaneousDynamic);
+                    const dynamic = expression.InstantaneousDynamic;
+                    const velocity = dynamicVelocity(dynamic);
                     const timestamp = expression.AbsoluteTimestamp?.RealValue;
-                    if (velocity != null && Number.isFinite(timestamp)) {
-                        sourceEvents.push({ timestamp, velocity, staffIndex });
+                    // Bundled OSMD maps fz to 23 and sfz to 21. Neither sets a lasting level.
+                    const forzando = dynamic?.DynEnum === 23 || dynamic?.DynEnum === 21;
+                    if ((velocity != null || forzando) && Number.isFinite(timestamp)) {
+                        sourceEvents.push({ timestamp, velocity, staffIndex, forzando });
                     }
                     const span = expression.StartingContinuousDynamic;
                     if (!span || seenSpans.has(span)) continue;
@@ -81,7 +85,8 @@
                 onset = { timestamp: event.timestamp, levels: new Map(), ramps: [] };
                 timeline.push(onset);
             }
-            if (event.direction) onset.ramps.push(event);
+            if (event.forzando) (onset.forzandoStaves ||= new Set()).add(event.staffIndex);
+            else if (event.direction) onset.ramps.push(event);
             else onset.levels.set(event.staffIndex, event);
         }
         for (const timeline of instruments.values()) prepareRamps(timeline);
@@ -92,6 +97,15 @@
         const fixed = timeline.filter(onset => onset.levels.size);
         let previous;
         for (const onset of timeline) {
+            if (onset.forzandoStaves) {
+                // A single direction is shared unless another staff has its own fixed marking.
+                onset.sharedForzando = !onset.levels.size;
+                if (!onset.levels.size && !onset.ramps.length) {
+                    // Keep the original ramp so the next attack continues at its written position.
+                    onset.levels = previous || onset.levels;
+                    continue;
+                }
+            }
             // Resolve every ramp before replacing any fixed levels at this position.
             const start = onset.levels.size ? onset.levels : previous;
             for (const event of onset.ramps) {
@@ -142,8 +156,8 @@
         return shared;
     }
 
-    function velocityAt(note, sheet) {
-        if (!sheet || typeof sheet !== 'object') return 100;
+    function velocityAt(note, sheet, boost) {
+        if (!sheet || typeof sheet !== 'object') return 100 + boost;
         let cache = sheetCaches.get(sheet);
         if (!cache) {
             cache = buildCache(sheet);
@@ -152,10 +166,14 @@
         const staffEntry = note?.ParentStaffEntry || note?.ParentVoiceEntry?.ParentSourceStaffEntry;
         const staffIndex = cache.staffIndices.get(staffEntry?.ParentStaff);
         const timestamp = staffEntry?.AbsoluteTimestamp?.RealValue;
-        if (staffIndex == null || !Number.isFinite(timestamp)) return 100;
+        if (staffIndex == null || !Number.isFinite(timestamp)) return 100 + boost;
         const timeline = cache.timelines[staffIndex];
         const onset = timeline[lastEventIndex(timeline, timestamp)];
-        return Math.round(levelAt(onset?.levels, staffIndex, timestamp) ?? 100);
+        if (onset?.forzandoStaves && Math.abs(onset.timestamp - timestamp) <= epsilon &&
+            (onset.sharedForzando || onset.forzandoStaves.has(staffIndex))) {
+            boost = forzandoBoost; // Never stack a written accent and a forzando.
+        }
+        return Math.min(127, Math.round(levelAt(onset?.levels, staffIndex, timestamp) ?? 100) + boost);
     }
 
     function resolve(note, sheet) {
@@ -164,7 +182,7 @@
         const has = name => enums?.[name] != null && articulations.some(item => item?.articulationEnum === enums[name]);
         // A tied attack retains the existing combined sustain, even if its first segment has a dot.
         const staccato = !note?.NoteTie && has('staccato');
-        const velocity = Math.min(127, velocityAt(note, sheet) + (has('accent') ? accentBoost : 0));
+        const velocity = velocityAt(note, sheet, has('accent') ? accentBoost : 0);
         return { velocity, gate: staccato ? 0.5 : 0.9, staccato };
     }
 

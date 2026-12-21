@@ -132,7 +132,40 @@ separateParts.Staves[1] = new OSMD.Staff({ Visible: true }, 1);
 dynamic(separateParts, 0, 0, 0, 5);
 expect(note(separateParts, 0, 0, 1), separateParts, 100);
 
-// Incomplete hairpins and compound attacks (sfz/fp/etc.) cannot become accidental persistent fixed dynamics.
+// The same attack gets one boost on both staves, regardless of voice or query order.
+for (const name of ['fz', 'sfz']) {
+    const mark = OSMD.InstantaneousDynamicExpression.dynamicEnumFromText(name);
+    const score = fixture(3);
+    score.Staves[2] = new OSMD.Staff({ Visible: true }, 1);
+    dynamic(score, 0, 0, 0, mark);
+    dynamic(score, 0, 0, 0.25, 5);
+    dynamic(score, 1, 1, 0.5, mark);
+    dynamic(score, 2, 0, 0, mark);
+    dynamic(score, 2, 1, 0, mark);
+    dynamic(score, 3, 0, 0, 9);
+    dynamic(score, 3, 0, 0.25, mark);
+    expect(note(score, 0, 0), score, 127);
+    expect(note(score, 0, 0.125), score, 100);
+    expect(note(score, 1, 0.4999), score, 56);
+    expect(note(score, 1, 0.5, 0, ['accent', 'staccato']), score, 88, 0.5, true);
+    expect(note(score, 1, 0.5, 1, [], 5), score, 88);
+    expect(note(score, 1, 0.5, 2), score, 100);
+    expect(note(score, 1, 0.5001, 1), score, 56);
+    expect(note(score, 2, 0), score, 88);
+    expect(note(score, 3, 0.25), score, 127);
+    expect(note(score, 3, 0.5), score, 116);
+    expect(note(score, 1, 0.5), score, 88);
+}
+
+// An explicit dynamic on the other staff at the same instant keeps its own attack.
+const split = fixture();
+dynamic(split, 0, 0, 0, 5);
+dynamic(split, 0, 1, 0, 23);
+expect(note(split, 0, 0, 0), split, 56);
+expect(note(split, 0, 0, 1), split, 88);
+expect(note(split, 0, 0.25, 1), split, 56);
+
+// Incomplete hairpins and compound attacks cannot become persistent fixed dynamics.
 const unsupported = fixture(1);
 dynamic(unsupported, 0, 0, 0, 5);
 dynamic(unsupported, 1, 0, 0, 21); // sfz
