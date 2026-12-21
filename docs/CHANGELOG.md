@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 21, 2026 — Expressive playback across both hands
+
+Both hands now follow a [shared dynamic](MIDI_AUDIO_LED.md#optional-expressive-score-playback) even when the next marking moves to the other staff. If the score gives the hands different dynamics at the same beat, playback preserves both. [Issue #26](https://github.com/ztbishop/piano-trainer-studio/issues/26) · [Clementi checks](DEVELOPMENT.md#clementi-dynamics)
+
 ## Piano Trainer Studio v1.65
 
 The [release notes](RELEASE_NOTES.md) cover practice sheets made from PDFs or screenshots, recent and favorite books, on-device recognition, and the updated Quick start. The hosting regression caught PDF editor imports that missed the release cache key. Those imports now use the same version as the rest of the PDF reader.
