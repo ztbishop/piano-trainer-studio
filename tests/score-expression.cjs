@@ -33,30 +33,30 @@ function dynamic(sheet, measureIndex, staffIndex, offset, enumValue) {
     (measure.StaffLinkedExpressions[staffIndex] ||= []).push(expression);
     return expression;
 }
-function note(sheet, measureIndex, offset, staffIndex = 0, articulations = []) {
+function note(sheet, measureIndex, offset, staffIndex = 0, articulations = [], voiceId = 1) {
     const measure = sheet.SourceMeasures[measureIndex];
     const container = new OSMD.VerticalSourceStaffEntryContainer(measure, fraction(offset), sheet.Staves.length);
     const staffEntry = new OSMD.SourceStaffEntry(container, sheet.Staves[staffIndex]);
-    const voice = new OSMD.Voice(sheet.Staves[staffIndex].ParentInstrument, 1);
+    const voice = new OSMD.Voice(sheet.Staves[staffIndex].ParentInstrument, voiceId);
     const voiceEntry = new OSMD.VoiceEntry(fraction(offset), voice, staffEntry);
     voiceEntry.Articulations = articulations.map(name => ({ articulationEnum: OSMD.ArticulationEnum[name] }));
     return new OSMD.Note(voiceEntry, staffEntry, fraction(0.25), undefined, measure, false);
 }
 
-// Fixed levels work independently of playback history, including exact boundaries and staff inheritance.
+// Fixed levels work independently of playback history, including exact boundaries and staff changes.
 const sheet = fixture();
 dynamic(sheet, 0, 0, 0.25, 5); // p
 dynamic(sheet, 0, 0, 0.75, 8); // f
 dynamic(sheet, 2, 0, 0, 9); // ff
 dynamic(sheet, 0, 1, 0, 4); // pp on the other staff
 dynamic(sheet, 1, 1, 0.5, 7); // mf
-for (const [measure, offset, velocity] of [[2, 0, 116], [0, 0, 40], [0, 0.5, 56], [0, 0.75, 104], [1, 0.75, 104], [0, 0.2499, 40], [0, 0.25, 56], [3, 0.5, 116], [0, 0, 40]]) {
+for (const [measure, offset, velocity] of [[2, 0, 116], [0, 0, 40], [0, 0.5, 56], [0, 0.75, 104], [1, 0.75, 88], [0, 0.2499, 40], [0, 0.25, 56], [3, 0.5, 116], [0, 0, 40]]) {
     expect(note(sheet, measure, offset), sheet, velocity);
 }
 expect(note(sheet, 0, 0, 1), sheet, 40);
-expect(note(sheet, 1, 0.25, 1), sheet, 40);
+expect(note(sheet, 1, 0.25, 1), sheet, 104);
 expect(note(sheet, 1, 0.5, 1), sheet, 88);
-expect(note(sheet, 3, 0, 1), sheet, 88);
+expect(note(sheet, 3, 0, 1), sheet, 116);
 
 // Every supported fixed symbol, with accented clipping at the top of the MIDI range.
 for (const [enumValue, velocity] of [[3, 28], [4, 40], [5, 56], [6, 72], [7, 88], [8, 104], [9, 116], [10, 124]]) {
@@ -96,18 +96,19 @@ const crossing = note(parts, 0, 0.5, 1);
 crossing.ParentVoiceEntry.parentSourceStaffEntry = note(parts, 0, 0.5, 0).ParentStaffEntry;
 expect(crossing, parts, 116); // Use the note's source staff, not its performance voice/hand.
 
-// A common grand-staff dynamic is inherited only until the other staff has an explicit mark.
+// Issue #26: Clementi puts p on staff 1, f on staff 2, then ff and p back on staff 1.
 const piano = fixture();
 dynamic(piano, 0, 0, 0.25, 5);
-dynamic(piano, 1, 0, 0, 9);
-dynamic(piano, 1, 1, 0.5, 6);
-dynamic(piano, 2, 0, 0, 10);
-expect(note(piano, 0, 0, 1), piano, 100);
-expect(note(piano, 0, 0.25, 1), piano, 56);
-expect(note(piano, 1, 0.25, 1), piano, 116);
-expect(note(piano, 1, 0.5, 1), piano, 72);
-expect(note(piano, 3, 0, 1), piano, 72);
-expect(note(piano, 0, 0.25, 1), piano, 56); // Seek back before the own-staff mark.
+dynamic(piano, 1, 1, 0, 8);
+dynamic(piano, 2, 0, 0, 9);
+dynamic(piano, 3, 0, 0.5, 5);
+for (const staff of [0, 1]) {
+    for (const [measure, offset, velocity] of [[0, 0, 100], [0, 0.25, 56], [1, 0, 104], [2, 0, 116],
+        [3, 0.4999, 116], [3, 0.5, 56], [1, 0, 104], [0, 0.25, 56]]) {
+        expect(note(piano, measure, offset, staff), piano, velocity);
+        expect(note(piano, measure, offset, staff, [], 5), piano, velocity);
+    }
+}
 const lowerOnly = fixture();
 dynamic(lowerOnly, 0, 1, 0, 6);
 expect(note(lowerOnly, 0, 0, 0), lowerOnly, 72);
@@ -120,6 +121,9 @@ dynamic(threeStaves, 1, 0, 0, 7);
 dynamic(threeStaves, 2, 0, 0, 6);
 dynamic(threeStaves, 2, 1, 0, 6);
 expect(note(threeStaves, 0, 0.5, 2), threeStaves, 100);
+expect(note(threeStaves, 0, 0.5, 0), threeStaves, 56);
+expect(note(threeStaves, 0, 0.5, 1), threeStaves, 116);
+expect(note(threeStaves, 1, 0, 1), threeStaves, 88);
 expect(note(threeStaves, 1, 0, 2), threeStaves, 88);
 expect(note(threeStaves, 2, 0, 2), threeStaves, 72);
 expect(note(threeStaves, 0, 0.5, 2), threeStaves, 100);

@@ -31,9 +31,6 @@
 
     function buildCache(sheet) {
         const staffIndices = new Map((sheet.Staves || []).map((staff, index) => [staff, index]));
-        const events = [];
-        const instrumentEvents = new Map();
-        const fixedEvents = [];
         const sourceEvents = [];
         const seenSpans = new Set();
         for (const measure of sheet.SourceMeasures || []) {
@@ -42,9 +39,7 @@
                     const velocity = dynamicVelocity(expression.InstantaneousDynamic);
                     const timestamp = expression.AbsoluteTimestamp?.RealValue;
                     if (velocity != null && Number.isFinite(timestamp)) {
-                        const event = { timestamp, velocity, staffIndex };
-                        (fixedEvents[staffIndex] ||= []).push(event);
-                        sourceEvents.push(event);
+                        sourceEvents.push({ timestamp, velocity, staffIndex });
                     }
                     const span = expression.StartingContinuousDynamic;
                     if (!span || seenSpans.has(span)) continue;
@@ -68,34 +63,53 @@
         for (const [staffIndex, spans] of sourceHairpins.get(sheet) || []) {
             for (const span of spans) sourceEvents.push({ ...span, staffIndex });
         }
-        for (const staffEvents of fixedEvents) {
-            staffEvents?.sort((a, b) => a.timestamp - b.timestamp);
+
+        // A piano direction can move between staves. Share one timeline per instrument,
+        // keeping simultaneous staff markings together so explicit differences survive.
+        const instruments = new Map();
+        const timelines = (sheet.Staves || []).map(staff => {
+            const key = staff?.ParentInstrument || staff;
+            if (!instruments.has(key)) instruments.set(key, []);
+            return instruments.get(key);
+        });
+        sourceEvents.sort((a, b) => a.timestamp - b.timestamp);
+        for (const event of sourceEvents) {
+            const timeline = timelines[event.staffIndex];
+            if (!timeline) continue;
+            let onset = timeline.at(-1);
+            if (!onset || event.timestamp > onset.timestamp + epsilon) {
+                onset = { timestamp: event.timestamp, levels: new Map(), ramps: [] };
+                timeline.push(onset);
+            }
+            if (event.direction) onset.ramps.push(event);
+            else onset.levels.set(event.staffIndex, event);
         }
-        // Fixed marks at an onset establish the starting level before any hairpins there.
-        sourceEvents.sort((a, b) => a.timestamp - b.timestamp || Number(!!a.direction) - Number(!!b.direction));
-        const cache = { staffIndices, events, instrumentEvents };
-        for (const source of sourceEvents) {
-            const event = { ...source };
-            const instrument = sheet.Staves?.[event.staffIndex]?.ParentInstrument;
-            if (event.direction) {
-                event.velocity = levelAt(cache, event.staffIndex, instrument, event.timestamp);
+        for (const timeline of instruments.values()) prepareRamps(timeline);
+        return { staffIndices, timelines };
+    }
+
+    function prepareRamps(timeline) {
+        const fixed = timeline.filter(onset => onset.levels.size);
+        let previous;
+        for (const onset of timeline) {
+            // Resolve every ramp before replacing any fixed levels at this position.
+            const start = onset.levels.size ? onset.levels : previous;
+            for (const event of onset.ramps) {
+                event.velocity = levelAt(start, event.staffIndex, event.timestamp) ?? 100;
                 event.endVelocity = Math.max(28, Math.min(124, event.velocity + event.direction * defaultDynamicChange));
-                const staffFixed = fixedEvents[event.staffIndex] || [];
-                const target = staffFixed[lastEventIndex(staffFixed, event.timestamp) + 1];
-                // A fixed mark within the span ends the ramp. Never borrow a distant later mark.
-                if (target && target.timestamp <= event.endTimestamp + epsilon &&
-                    (target.velocity - event.velocity) * event.direction >= 0) {
+                const target = fixed[lastEventIndex(fixed, event.timestamp) + 1];
+                if (!target || target.timestamp > event.endTimestamp + epsilon) continue;
+                const targetLevel = levelAt(target.levels, event.staffIndex, target.timestamp);
+                if (targetLevel != null && (targetLevel - event.velocity) * event.direction >= 0) {
                     event.endTimestamp = target.timestamp;
-                    event.endVelocity = target.velocity;
+                    event.endVelocity = targetLevel;
                 }
             }
-            (events[event.staffIndex] ||= []).push(event);
-            if (instrument && typeof instrument === 'object') {
-                if (!instrumentEvents.has(instrument)) instrumentEvents.set(instrument, []);
-                instrumentEvents.get(instrument).push(event);
-            }
+            // A lone start mark can sit on the opposite staff from its hairpin.
+            if (onset.ramps.length && onset.levels.size === 1) onset.levels.clear();
+            for (const event of onset.ramps) onset.levels.set(event.staffIndex, event);
+            previous = onset.levels;
         }
-        return cache;
     }
 
     function lastEventIndex(events, timestamp) {
@@ -116,24 +130,16 @@
         return event.velocity + progress * (event.endVelocity - event.velocity);
     }
 
-    function levelAt(cache, staffIndex, instrument, timestamp) {
-        const events = cache.events[staffIndex] || [];
-        const index = lastEventIndex(events, timestamp);
-        if (index >= 0) return eventLevel(events[index], timestamp);
-
-        // Before a staff's first expression, inherit the instrument's latest unambiguous level.
-        // Own-staff expressions retain precedence; OSMD lacks full author-intended playback scope.
-        const partEvents = cache.instrumentEvents.get(instrument) || [];
-        let partIndex = lastEventIndex(partEvents, timestamp);
-        if (partIndex < 0) return 100;
-        const latestTimestamp = partEvents[partIndex].timestamp;
-        const latestByStaff = new Map();
-        while (partIndex >= 0 && Math.abs(partEvents[partIndex].timestamp - latestTimestamp) <= epsilon) {
-            const event = partEvents[partIndex--];
-            if (!latestByStaff.has(event.staffIndex)) latestByStaff.set(event.staffIndex, Math.round(eventLevel(event, timestamp)));
+    function levelAt(byStaff, staffIndex, timestamp) {
+        if (!byStaff) return null;
+        if (byStaff.has(staffIndex)) return eventLevel(byStaff.get(staffIndex), timestamp);
+        let shared = null;
+        for (const event of byStaff.values()) {
+            const level = eventLevel(event, timestamp);
+            if (shared != null && Math.round(shared) !== Math.round(level)) return null;
+            shared = level;
         }
-        const levels = new Set(latestByStaff.values());
-        return levels.size === 1 ? levels.values().next().value : 100;
+        return shared;
     }
 
     function velocityAt(note, sheet) {
@@ -147,7 +153,9 @@
         const staffIndex = cache.staffIndices.get(staffEntry?.ParentStaff);
         const timestamp = staffEntry?.AbsoluteTimestamp?.RealValue;
         if (staffIndex == null || !Number.isFinite(timestamp)) return 100;
-        return Math.round(levelAt(cache, staffIndex, staffEntry.ParentStaff.ParentInstrument, timestamp));
+        const timeline = cache.timelines[staffIndex];
+        const onset = timeline[lastEventIndex(timeline, timestamp)];
+        return Math.round(levelAt(onset?.levels, staffIndex, timestamp) ?? 100);
     }
 
     function resolve(note, sheet) {

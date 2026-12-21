@@ -50,7 +50,8 @@ document.getElementById('checks').onclick=function(){
    const rh=midi>=60;
    let velocity=t<1?56+48*t:t<2?104-48*(t-1):t<3?56+16*Math.min(1,(t-2)/.75):t<4?72-16*Math.min(1,(t-3)/.75):56+48*Math.min(1,(t-4)/1.5);
    velocity=Math.round(velocity);
-   if(!rh&&t>=1)velocity=40;
+   // The lower staff's simultaneous pp lasts until the single p and crescendo at t=2.
+   if(!rh&&t>=1&&t<2)velocity=40;
    if(rh&&m===0&&near(t,.25))velocity+=24;
    const staccato=rh&&m===0&&near(t,.5);
    return {velocity,gate:staccato?.5:.9,staccato};

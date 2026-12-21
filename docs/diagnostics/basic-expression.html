@@ -61,8 +61,8 @@ document.getElementById('checks').onclick=function(){
  const anchorData=n=>({midi:n.midi,staffId:n.staffId,role:n.handRole,anchor:n.anchor?{x:n.anchor.x,y:n.anchor.y}:null,anchors:(n.anchors||[]).map(a=>({x:a.x,y:a.y}))});
  const expectedExpression=(m,t,midi)=>{
   const rh=midi>=60;
-  // Source timing restores the wedge's barline end and the mf target at 3.
-  let velocity=rh?(m===0?(t<.5?56:104):m===1?116:m===2?Math.round(56+32*(t-2)):88):(m===0?40:56);
+  // The opening p/pp split lasts until the shared f. Measure 2 splits again before a shared ramp.
+  let velocity=m===0?(t<.5?(rh?56:40):104):m===1?(rh?116:56):m===2?Math.round(56+32*(t-2)):88;
   if(rh&&((m===0&&near(t,.25))||(m===3&&near(t,3))))velocity=Math.min(127,velocity+24);
   const staccato=rh&&((m===0&&near(t,0))||(m===3&&near(t,3)));
   return{velocity,gate:staccato?.5:.9,staccato};

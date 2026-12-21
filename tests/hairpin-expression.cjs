@@ -157,22 +157,43 @@ expect(sameOnset, 1, 40);
 expect(sameOnset, 1.5, 48);
 expect(sameOnset, 2, 56);
 
-// Staff inheritance follows the live ramp only before that staff's first own expression.
+// A later ramp on the other staff takes over from the current level for the whole instrument.
 const piano = fixture(2);
 dynamic(piano, 0, 5);
 hairpin(piano, 0, 2);
-hairpin(piano, 1, 2, 1, 1); // inherits 64, then establishes this staff's own direction
+hairpin(piano, 1, 2, 1, 1);
 dynamic(piano, 3, 8);
-for (const [at, upper, lower] of [[0, 56, 56], [0.5, 60, 60], [1, 64, 64], [1.5, 68, 56], [2, 72, 48], [3, 104, 48], [0.5, 60, 60]]) {
-    expect(piano, at, upper, 0);
-    expect(piano, at, lower, 1);
+for (const [at, velocity] of [[0, 56], [0.5, 60], [1, 64], [1.5, 56], [2, 48], [3, 104], [0.5, 60]]) {
+    for (const staff of [0, 1]) expect(piano, at, velocity, staff);
 }
+// A fixed mark on the opposite staff can end a crescendo before the parsed span ends.
+const across = fixture(2);
+dynamic(across, 0, 5);
+hairpin(across, 1, 3);
+dynamic(across, 2, 8, 1);
+dynamic(across, 3, 9);
+for (const [at, velocity] of [[1.5, 80], [2, 104], [2.5, 104], [3, 116], [1.5, 80]]) {
+    for (const staff of [0, 1]) expect(across, at, velocity, staff);
+}
+const splitStart = fixture(2);
+dynamic(splitStart, 0, 5, 1);
+hairpin(splitStart, 0, 1);
+dynamic(splitStart, 1, 8);
+for (const staff of [0, 1]) expect(splitStart, 0.5, 80, staff);
 const independent = fixture(2);
 dynamic(independent, 0, 5, 0);
 dynamic(independent, 0, 4, 1);
 hairpin(independent, 0, 2, 0, 0);
 expect(independent, 1, 64, 0);
 expect(independent, 1, 40, 1);
+const splitTargets = fixture(2);
+dynamic(splitTargets, 0, 5);
+hairpin(splitTargets, 0, 1, 0, 0);
+hairpin(splitTargets, 0, 1, 1, 1);
+dynamic(splitTargets, 1, 8, 0);
+dynamic(splitTargets, 1, 4, 1);
+expect(splitTargets, 0.5, 80, 0);
+expect(splitTargets, 0.5, 48, 1);
 const conflicts = fixture(3);
 dynamic(conflicts, 0, 5, 0);
 dynamic(conflicts, 0, 5, 1);
