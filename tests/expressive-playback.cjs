@@ -68,13 +68,14 @@ function outputFixture() {
         triggerAttack(...args) { attacks.push({ args, release: this.release }); if (throwAttack) throw Error('Attack failure'); }
     };
     const checkbox = { checked: false, addEventListener(type, callback) { assert.equal(type, 'change'); this.change = callback; } };
+    const port = { send: message => midi.push(message) };
     const context = vm.createContext({ AppState: state, Set, pianoSampler: sampler, pianoSamplerReady: true,
         getSamplerNoteName: midi => Number.isFinite(midi) ? 'C4' : null, getLiveAudioTime: () => 7,
         setTimeout(callback, delay) { timers.set(++nextId, { callback, delay }); return nextId; },
         clearTimeout: id => timers.delete(id),
         requestAnimationFrame(callback) { frames.set(++nextId, callback); return nextId; },
         cancelAnimationFrame: id => frames.delete(id),
-        getSelectedMidiOutOutput: () => outputEnabled ? { send: message => midi.push(message) } : null,
+        getSelectedMidiOutOutput: () => outputEnabled ? port : null,
         getMidiOutStatus: base => base | 2, rememberOutgoingMidiMessage() {},
         Tone: { now: () => 0 }, FOLLOW_ME_MIN_WAIT_RATIO: 0.6,
         startVisualSustains() {}, scheduleMetronomeForPlaybackWindow() {}, handleAutoScroll() {},
@@ -95,6 +96,33 @@ function outputFixture() {
     return { state, context, sampler, checkbox, timers, attacks, releases, midi, writes,
         setThrow(value) { throwAttack = value; }, setOutput(value) { outputEnabled = value; } };
 }
+
+const held = outputFixture();
+const routes = { toLocalAudio:true, toMidiOut:true, pedalEnd:1 };
+const heldCount = () => vm.runInContext('activePedalNotes.size', held.context);
+held.context.schedulePlaybackForDestinations(60, 2000, 64, routes);
+check(heldCount() === 2 && !held.timers.size, 'Both outputs hold until cursor progress reaches the lift');
+held.context.schedulePedalWindow({timestamp:0, pedalWindow:.5}, 1000);
+held.context.releasePedalNotesThrough(.5);
+check(heldCount() === 2 && !held.timers.size, 'A wait before the next window cannot lift the pedal');
+held.context.schedulePedalWindow({timestamp:.5, pedalWindow:1}, 600);
+check(held.timers.size === 2 && [...held.timers.values()].every(t=>t.delay === 300),
+    'A mid-rest lift uses the fraction of the current playback interval at its new tempo');
+for (const timer of [...held.timers.values()]) timer.callback();
+check(!heldCount() && held.midi[1][0] === 0x82 && held.releases.length === 2, 'Mid-step lift releases local and MIDI voices');
+held.context.schedulePlaybackForDestinations(60, 1000, 80, routes);
+held.context.schedulePlaybackForDestinations(60, 500, 80, routes);
+check(held.midi.map(m=>m[0]).join() === '146,130,146,130,146', 'Sustained MIDI retrigger balances the earlier attack');
+held.context.sendMidiOutNoteOn(60, 90);
+held.context.releasePedalNotesThrough(1);
+check(!heldCount() && held.midi.at(-1)[0] === 0x92, 'Lifting cannot cut a newer monitored attack');
+held.context.schedulePlaybackForDestinations(61, 100, 60, {toMidiOut:true});
+held.context.schedulePlaybackForDestinations(61, 500, 60, routes);
+for (const timer of [...held.timers.values()]) timer.callback();
+check(held.midi.at(-1)[0] === 0x92, 'Old ordinary timeout cannot stop a newer pedal hold');
+held.setOutput(false);
+held.context.releasePedalNotesThrough(Infinity);
+check(!heldCount() && held.midi.at(-1)[0] === 0x82, 'A jump releases the original port even after routing changed');
 
 const output = outputFixture();
 output.context.schedulePlaybackForDestinations(60, 250, 40, { toLocalAudio: true, toMidiOut: true, staccato: true });

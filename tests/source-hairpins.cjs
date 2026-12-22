@@ -22,7 +22,9 @@ function wedge(type, options = {}) {
     const children = [element('direction-type', [element('wedge', [], attrs)])];
     if (options.offset !== undefined) children.push(element('offset', [], options.sound === undefined ? {} : { sound: options.sound }, String(options.offset)));
     if (options.staff !== undefined) children.push(text('staff', options.staff));
-    return element('direction', children, options.defaultX === undefined ? {} : { 'default-x': options.defaultX });
+    const direction = options.defaultX === undefined ? {} : { 'default-x': options.defaultX };
+    if (options.placement) direction.placement = options.placement;
+    return element('direction', children, direction);
 }
 const measure = (children, number = '1') => element('measure', children, { number });
 const part = (id, measures) => element('part', measures, { id });
@@ -157,6 +159,103 @@ expectRead(frozenScore, frozenDoc, [[0, [span(0, .25)]]], 'Frozen sheet and sour
 
 // Bind the XML spans into the actual expression resolver; malformed/replaced sources clear old caches.
 const bind = (score, doc) => context.ScoreExpression.bindSource(score, doc ? xml(doc) : null);
+function pedal(type, staff = 1, attrs = {}, extra = []) {
+    return element('direction', [element('direction-type', [element('pedal', [], { type, ...attrs })]),
+        ...extra, text('staff', staff)]);
+}
+function heldUntil(score, at, staff = 0, length = .125, staffDynamics = false) {
+    return context.ScoreExpression.resolve({
+        ParentStaffEntry: { ParentStaff: score.Staves[staff], AbsoluteTimestamp: fraction(at) }
+    }, score, staffDynamics, length).pedalEnd ?? null;
+}
+const group = sheet([['P1', 2], ['P2', 1], ['P3', 1]]);
+bind(group, document([
+    part('P2', [measure([attributes(4), note(4), pedal('start'), note(8), pedal('stop')])]),
+    part('P1', [measure([attributes(4), pedal('start', 2, {line:'yes'}), note(4), pedal('continue'),
+        note(4), pedal('change'), note(8), pedal('stop')])]),
+    part('P3', [measure([attributes(4), note(16)])])
+]));
+for (const byStaff of [true, false]) {
+    equal(group.Staves.map((_, i) => heldUntil(group, 0, i, .125, byStaff)), [.5,.5,null,null],
+        'One lower pedal covers both hands and leaves other parts alone');
+    equal(group.Staves.map((_, i) => heldUntil(group, .5, i, .125, byStaff)), [1,1,.75,null],
+        'Retake starts a fresh hold while another part uses its own release');
+}
+equal(heldUntil(group, .125, 2, .25), .75, 'A pedal can catch an already sounding key');
+equal(heldUntil(group, 0, 0, .5 / .9), null, 'A release at a retake cannot bleed into the next hold');
+equal(heldUntil(group, 0, 0, 1.25), null, 'A tie past the lift keeps its own longer gate');
+equal(heldUntil(group, 0, 0, .75), 1, 'A long key held through a change ends under the new pedal');
+const damper = sheet();
+for (const marks of [
+    [pedal('start'), note(4)], [pedal('start'), note(4), pedal('discontinue')],
+    [pedal('sostenuto'), note(4), pedal('stop')], [note(4), pedal('stop')],
+    [pedal('start', 1, {number:2}), note(8), pedal('stop')],
+    [element('direction', [element('direction-type', [text('words','Ped.')])]), note(8)],
+    [element('sound', [], {'damper-pedal':'yes'}), note(4)]
+]) {
+    bind(damper, one([attributes(4), ...marks]));
+    equal(heldUntil(damper, 0), null, 'No paired damper release means no inferred sustain');
+}
+bind(damper, one([attributes(4), pedal('start', 1, {sign:'yes', line:'no'}), note(4),
+    pedal('stop', 1, {}, [element('offset', [], {sound:'yes'}, '2')]), note(4),
+    pedal('start'), note(4), pedal('stop'), pedal('start')]));
+equal(heldUntil(damper, 0), .375, 'A symbol without a line honors the audible release offset');
+equal(heldUntil(damper, .375), null, 'A gap leaves the next note dry');
+equal(heldUntil(damper, .5), .75, 'A dangling start does not invalidate an earlier pair');
+equal(heldUntil(damper, .75), null, 'No hold for the dangling start itself');
+bind(damper, one([attributes(4), pedal('start'), element('sound', [], {'damper-pedal':'100'}), note(4),
+    element('direction', [element('sound', [text('offset','2')], {'damper-pedal':'no'})]), note(4),
+    pedal('stop'), pedal('start'), note(4), pedal('stop')]));
+equal(heldUntil(damper, 0), .375, 'Timed sound controls take precedence over duplicated line symbols');
+equal(heldUntil(damper, .5), .75, 'A later printed pair still works without sound controls');
+bind(damper, null);
+equal(heldUntil(damper, 0), null, 'Rebinding clears the previous pedal map');
+
+// Outer dynamics affect a single staff only when opted in. Keep the other
+// staff's history intact through a seek, a local hairpin and a shared reset.
+function placeMark(score, at, staff, symbol, placement) {
+    const instant = { DynamicExpression: symbol, DynEnum: OSMD.InstantaneousDynamicExpression.dynamicEnumFromText(symbol) };
+    const entries = score.SourceMeasures[0].StaffLinkedExpressions[staff - 1] ||= [];
+    entries.push({ AbsoluteTimestamp: fraction(at), InstantaneousDynamic: instant });
+    return element('direction', [element('direction-type', [element('dynamics', [element(symbol)])]),
+        text('staff', staff)], placement ? {placement} : {});
+}
+function pair(score, at, enabled = true) {
+    return score.Staves.map(staff => context.ScoreExpression.resolve({
+        ParentStaffEntry:{ParentStaff:staff, AbsoluteTimestamp:fraction(at)}
+    }, score, enabled).velocity);
+}
+const split = sheet([['P1',2]]);
+const splitSource = one([attributes(4), placeMark(split, 0, 1, 'p', 'below'), note(2),
+    placeMark(split, .125, 2, 'pp', 'below'), note(2),
+    placeMark(split, .25, 1, 'sfz', 'above'), note(2),
+    wedge('crescendo', {staff:2, placement:'below'}), note(4),
+    wedge('stop', {staff:2}), placeMark(split, .625, 2, 'mf', 'below'), note(2),
+    placeMark(split, .75, 1, 'fp', 'above'), note(2),
+    placeMark(split, .875, 2, 'f', 'above')]);
+bind(split, splitSource);
+equal(pair(split, .125, false), [40,40], 'Default retains shared pp');
+equal(pair(split, .25), [88,40], 'Upper accent leaves the lower staff alone');
+equal(pair(split, .5), [56,64], 'Lower wedge reaches toward lower mf only');
+equal(pair(split, .75), [104,88], 'Upper fp leaves lower mf intact');
+equal(pair(split, .8), [56,88], 'Only upper staff drops to piano');
+equal(pair(split, .875), [104,104], 'Inside marking rejoins both staves');
+equal(pair(split, .125), [56,40], 'Seeking restores independent levels');
+equal(pair(split, .5, false), [64,64], 'Disabling returns to shared ramp');
+equal(pair(split, .5), [56,64], 'Enabling rebuilds the split ramp');
+bind(split, null);
+equal(pair(split, .125), [40,40], 'Missing source cannot inherit previous placement');
+const ambiguous = sheet([['P1',2]]);
+bind(ambiguous, one([attributes(4), placeMark(ambiguous, 0, 2, 'p'), note(4),
+    placeMark(ambiguous, .25, 1, 'f', 'below'), placeMark(ambiguous, .25, 2, 'pp', 'above')]));
+equal(pair(ambiguous, 0), [56,56], 'Missing placement always stays shared');
+equal(pair(ambiguous, .25), [104,40], 'Simultaneous conflicting marks remain independent');
+const partial = sheet([['P1',2], ['P2',1]]);
+bind(partial, document([
+    part('P1', [measure([attributes(4), placeMark(partial, 0, 1, 'p', 'above'), wedge('stop')])]),
+    part('P2', [measure(basic)])
+]));
+equal(pair(partial, 0), [56,56,100], 'A valid second part cannot enable partial placement metadata for an invalid first part');
 function fixed(score, at, enumValue) {
     score.SourceMeasures[0].StaffLinkedExpressions[0] ||= [];
     score.SourceMeasures[0].StaffLinkedExpressions[0].push({ AbsoluteTimestamp: fraction(at), InstantaneousDynamic: { DynEnum: enumValue } });

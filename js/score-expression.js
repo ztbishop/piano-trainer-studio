@@ -4,7 +4,7 @@
     // The bundled OSMD does not export DynamicEnum. Its fixed levels are ppp=3 through fff=10.
     const dynamicNames = Object.freeze({ 3: 'ppp', 4: 'pp', 5: 'p', 6: 'mp', 7: 'mf', 8: 'f', 9: 'ff', 10: 'fff' });
     const sheetCaches = new WeakMap();
-    const sourceHairpins = new WeakMap();
+    const sourceMetadata = new WeakMap();
     const epsilon = 1e-9;
     const defaultDynamicChange = 16;
     const accentBoost = 24;
@@ -23,11 +23,13 @@
     function bindSource(sheet, xml) {
         if (!sheet || typeof sheet !== 'object') return false;
         sheetCaches.delete(sheet);
-        sourceHairpins.delete(sheet);
+        sourceMetadata.delete(sheet);
         try {
-            const spans = window.ScoreExpressionSource?.read(sheet, xml);
-            if (!(spans instanceof Map)) return false;
-            sourceHairpins.set(sheet, spans);
+            const outerMarks = new WeakSet();
+            const pedals = new Map();
+            const spans = window.ScoreExpressionSource?.read(sheet, xml, outerMarks, pedals);
+            if (!(spans instanceof Map) && !pedals.size) return false;
+            sourceMetadata.set(sheet, { spans: spans || new Map(), outerMarks, pedals });
             return true;
         } catch (_) {
             // Expression metadata must never prevent loading/rendering the original score.
@@ -40,7 +42,9 @@
         return Object.prototype.hasOwnProperty.call(velocities, name) ? velocities[name] : null;
     }
 
-    function buildCache(sheet) {
+    function buildCache(sheet, staffDynamics) {
+        const metadata = sourceMetadata.get(sheet);
+        const outerMarks = staffDynamics && metadata?.outerMarks;
         const staffIndices = new Map((sheet.Staves || []).map((staff, index) => [staff, index]));
         const sourceEvents = [];
         const seenSpans = new Set();
@@ -52,13 +56,13 @@
                     const velocity = attack?.after ?? dynamicVelocity(dynamic);
                     const timestamp = expression.AbsoluteTimestamp?.RealValue;
                     if ((velocity != null || attack) && Number.isFinite(timestamp)) {
-                        sourceEvents.push({ timestamp, velocity, staffIndex, attack });
+                        sourceEvents.push({ timestamp, velocity, staffIndex, attack, staffOnly: outerMarks && outerMarks.has(dynamic) });
                     }
                     const span = expression.StartingContinuousDynamic;
                     if (!span || seenSpans.has(span)) continue;
                     seenSpans.add(span);
                     // Source XML recovers wedge timing; retain OSMD's separate text cresc./dim. expressions.
-                    if (sourceHairpins.get(sheet)?.has(staffIndex) && !span.Label) continue;
+                    if (metadata?.spans.has(staffIndex) && !span.Label) continue;
                     const start = span.StartMultiExpression?.AbsoluteTimestamp?.RealValue;
                     const endBase = span.EndMultiExpression?.AbsoluteTimestamp?.RealValue;
                     // OSMD stores a wedge stop's MusicXML offset separately from its source timestamp.
@@ -73,33 +77,50 @@
                 }
             });
         }
-        for (const [staffIndex, spans] of sourceHairpins.get(sheet) || []) {
-            for (const span of spans) sourceEvents.push({ ...span, staffIndex });
+        for (const [staffIndex, spans] of metadata?.spans || []) {
+            for (const span of spans) sourceEvents.push({ ...span, staffIndex, staffOnly: outerMarks && outerMarks.has(span) });
         }
 
         // A piano direction can move between staves. Share one timeline per instrument,
         // keeping simultaneous staff markings together so explicit differences survive.
         const instruments = new Map();
-        const timelines = (sheet.Staves || []).map(staff => {
+        const parts = (sheet.Staves || []).map(staff => {
             const key = staff?.ParentInstrument || staff;
-            if (!instruments.has(key)) instruments.set(key, []);
+            if (!instruments.has(key)) instruments.set(key, { events: [], split: false });
             return instruments.get(key);
         });
         sourceEvents.sort((a, b) => a.timestamp - b.timestamp);
         for (const event of sourceEvents) {
-            const timeline = timelines[event.staffIndex];
-            if (!timeline) continue;
+            const part = parts[event.staffIndex];
+            if (!part) continue;
+            part.events.push(event);
+            if (event.staffOnly) part.split = true;
+        }
+        // Each staff needs its own history and ramp targets when an outside mark
+        // changes just one staff. A later shared direction reaches both again.
+        const timelines = parts.map((part, staffIndex) => {
+            if (part.split) return buildTimeline(part.events, staffIndex);
+            return part.timeline ||= buildTimeline(part.events);
+        });
+        return { staffIndices, timelines, staffDynamics };
+    }
+
+    function buildTimeline(events, staffIndex) {
+        const timeline = [];
+        for (const event of events) {
+            if (event.staffOnly && event.staffIndex !== staffIndex) continue;
             let onset = timeline.at(-1);
             if (!onset || event.timestamp > onset.timestamp + epsilon) {
                 onset = { timestamp: event.timestamp, levels: new Map(), ramps: [] };
                 timeline.push(onset);
             }
             if (event.attack) (onset.attacks ||= new Map()).set(event.staffIndex, event.attack);
-            if (event.direction) onset.ramps.push(event);
+            // Ramp preparation writes the resolved start and end onto the event.
+            if (event.direction) onset.ramps.push({ ...event });
             else if (event.velocity != null) onset.levels.set(event.staffIndex, event);
         }
-        for (const timeline of instruments.values()) prepareRamps(timeline);
-        return { staffIndices, timelines };
+        prepareRamps(timeline);
+        return timeline;
     }
 
     function prepareRamps(timeline) {
@@ -171,11 +192,11 @@
         return shared;
     }
 
-    function velocityAt(note, sheet, boost) {
+    function velocityAt(note, sheet, boost, staffDynamics) {
         if (!sheet || typeof sheet !== 'object') return Math.min(127, 100 + boost);
         let cache = sheetCaches.get(sheet);
-        if (!cache) {
-            cache = buildCache(sheet);
+        if (!cache || cache.staffDynamics !== staffDynamics) {
+            cache = buildCache(sheet, staffDynamics);
             sheetCaches.set(sheet, cache);
         }
         const staffEntry = note?.ParentStaffEntry || note?.ParentVoiceEntry?.ParentSourceStaffEntry;
@@ -192,7 +213,7 @@
         return Math.min(127, Math.round(levelAt(onset?.levels, staffIndex, timestamp) ?? 100) + boost);
     }
 
-    function resolve(note, sheet) {
+    function resolve(note, sheet, staffDynamics = false, length = note?.Length?.RealValue) {
         const enums = window.opensheetmusicdisplay?.ArticulationEnum;
         const articulations = note?.ParentVoiceEntry?.Articulations || [];
         const has = name => enums?.[name] != null && articulations.some(item => item?.articulationEnum === enums[name]);
@@ -200,8 +221,25 @@
         const staccatissimo = !note?.NoteTie && has('staccatissimo');
         const staccato = staccatissimo || (!note?.NoteTie && has('staccato'));
         const marcato = has('strongaccent') || has('invertedstrongaccent') || has('marcatoup') || has('marcatodown');
-        const velocity = velocityAt(note, sheet, marcato ? forzandoBoost : has('accent') ? accentBoost : 0);
-        return { velocity, gate: staccatissimo ? 0.25 : staccato ? 0.5 : 0.9, staccato };
+        const velocity = velocityAt(note, sheet, marcato ? forzandoBoost : has('accent') ? accentBoost : 0, staffDynamics);
+        const gate = staccatissimo ? 0.25 : staccato ? 0.5 : 0.9;
+        const result = { velocity, gate, staccato };
+        // The damper catches notes at key-up, including a key already held when
+        // the pedal goes down. A change at key-up releases the old harmony.
+        const entry = note?.ParentStaffEntry || note?.ParentVoiceEntry?.ParentSourceStaffEntry;
+        const pedals = sourceMetadata.get(sheet)?.pedals.get(entry?.ParentStaff?.ParentInstrument);
+        const start = entry?.AbsoluteTimestamp?.RealValue;
+        if (pedals && Number.isFinite(start) && length > 0) {
+            const keyUp = start + length * gate;
+            const index = lastEventIndex(pedals, keyUp);
+            const span = pedals[index];
+            const retake = Math.abs(pedals[index - 1]?.endTimestamp - keyUp) <= epsilon;
+            if (span && !retake && keyUp < span.endTimestamp - epsilon) {
+                result.pedalEnd = span.endTimestamp;
+                result.pedalLength = span.endTimestamp - start;
+            }
+        }
+        return result;
     }
 
     function mergeOutputs(requests) {
@@ -214,13 +252,16 @@
                 const key = `${request.midi}|${!!request.deferred}|${destination}`;
                 const existing = groups.get(key);
                 if (existing) {
-                    existing.durationMs = Math.max(existing.durationMs, request.durationMs);
+                    if (request.durationMs > existing.durationMs) {
+                        existing.durationMs = request.durationMs;
+                        existing.pedalEnd = request.pedalEnd;
+                    }
                     existing.velocity = Math.max(existing.velocity, request.velocity);
                     existing.staccato = existing.staccato && !!request.staccato;
                 } else {
                     groups.set(key, {
                         midi: request.midi, durationMs: request.durationMs, velocity: request.velocity,
-                        staccato: !!request.staccato, deferred: !!request.deferred,
+                        staccato: !!request.staccato, deferred: !!request.deferred, pedalEnd: request.pedalEnd,
                         toLocalAudio: destination === 'toLocalAudio', toMidiOut: destination === 'toMidiOut'
                     });
                 }
@@ -228,7 +269,7 @@
         }
         const outputs = new Map();
         for (const request of groups.values()) {
-            const key = `${request.midi}|${request.deferred}|${request.durationMs}|${request.velocity}|${request.staccato}`;
+            const key = `${request.midi}|${request.deferred}|${request.durationMs}|${request.velocity}|${request.staccato}|${request.pedalEnd}`;
             const existing = outputs.get(key);
             if (existing) {
                 existing.toLocalAudio ||= request.toLocalAudio;

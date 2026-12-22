@@ -1,5 +1,13 @@
 # Change history and future update records
 
+## Written sustain pedal
+
+Expressive score playback now follows [timed sustain markings](MIDI_AUDIO_LED.md#written-sustain-pedal) in Realtime and Follow Me. A pedal on either piano staff covers both hands of that instrument. Unpaired starts are ignored.
+
+## Staff-specific dynamics
+
+A [per-score option](MIDI_AUDIO_LED.md#optional-expressive-score-playback) under Expressive score playback lets a marking outside the two piano staves change just one staff. It starts off so existing pieces keep their current balance.
+
 ## Piano Trainer Studio v1.66
 
 The [release notes](RELEASE_NOTES.md) cover repeat corrections, note marker Undo, expressive playback and version details for local and web players.
