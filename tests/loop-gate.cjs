@@ -131,6 +131,21 @@ if (baseline) {
     }
     const realtime = fixture('realtime'); realtime.context.playbackLoop(); realtime.next();
     assert.equal(realtime.resets, 1); assert.equal(realtime.misses, 2);
+    for (const transition of ['repeat', 'skip', 'count-in']) {
+        const f = fixture('realtime', {loop:transition === 'count-in', countIn:true});
+        const it = f.context.osmd.cursor.Iterator;
+        if (transition !== 'count-in') it.moveToNext = () => {
+            it.CurrentMeasureIndex = transition === 'repeat' ? 0 : 2;
+            it.currentTimeStamp.RealValue = transition === 'repeat' ? 0 : 2;
+        };
+        let lifts = 0;
+        vm.runInContext('activePedalNotes', f.context).add({pedalEnd:3, release:()=>lifts++});
+        f.context.playbackLoop();
+        assert.equal(lifts, 0, 'Keep pedal through the outgoing measure');
+        f.next();
+        assert.equal(lifts, 1, 'Release pedal at ' + transition);
+        if (transition === 'count-in') assert.equal(f.state.countInActive, true);
+    }
     const pickup = fixture('realtime', { loop: false });
     pickup.context.window.PTTiming.getTraversalBeatsToWait = () => 0.5;
     pickup.context.renderFeedbackOverlay = () => pickup.setNow(225);

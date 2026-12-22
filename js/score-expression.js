@@ -26,9 +26,10 @@
         sourceMetadata.delete(sheet);
         try {
             const outerMarks = new WeakSet();
-            const spans = window.ScoreExpressionSource?.read(sheet, xml, outerMarks);
-            if (!(spans instanceof Map)) return false;
-            sourceMetadata.set(sheet, { spans, outerMarks });
+            const pedals = new Map();
+            const spans = window.ScoreExpressionSource?.read(sheet, xml, outerMarks, pedals);
+            if (!(spans instanceof Map) && !pedals.size) return false;
+            sourceMetadata.set(sheet, { spans: spans || new Map(), outerMarks, pedals });
             return true;
         } catch (_) {
             // Expression metadata must never prevent loading/rendering the original score.
@@ -212,7 +213,7 @@
         return Math.min(127, Math.round(levelAt(onset?.levels, staffIndex, timestamp) ?? 100) + boost);
     }
 
-    function resolve(note, sheet, staffDynamics = false) {
+    function resolve(note, sheet, staffDynamics = false, length = note?.Length?.RealValue) {
         const enums = window.opensheetmusicdisplay?.ArticulationEnum;
         const articulations = note?.ParentVoiceEntry?.Articulations || [];
         const has = name => enums?.[name] != null && articulations.some(item => item?.articulationEnum === enums[name]);
@@ -221,7 +222,24 @@
         const staccato = staccatissimo || (!note?.NoteTie && has('staccato'));
         const marcato = has('strongaccent') || has('invertedstrongaccent') || has('marcatoup') || has('marcatodown');
         const velocity = velocityAt(note, sheet, marcato ? forzandoBoost : has('accent') ? accentBoost : 0, staffDynamics);
-        return { velocity, gate: staccatissimo ? 0.25 : staccato ? 0.5 : 0.9, staccato };
+        const gate = staccatissimo ? 0.25 : staccato ? 0.5 : 0.9;
+        const result = { velocity, gate, staccato };
+        // The damper catches notes at key-up, including a key already held when
+        // the pedal goes down. A change at key-up releases the old harmony.
+        const entry = note?.ParentStaffEntry || note?.ParentVoiceEntry?.ParentSourceStaffEntry;
+        const pedals = sourceMetadata.get(sheet)?.pedals.get(entry?.ParentStaff?.ParentInstrument);
+        const start = entry?.AbsoluteTimestamp?.RealValue;
+        if (pedals && Number.isFinite(start) && length > 0) {
+            const keyUp = start + length * gate;
+            const index = lastEventIndex(pedals, keyUp);
+            const span = pedals[index];
+            const retake = Math.abs(pedals[index - 1]?.endTimestamp - keyUp) <= epsilon;
+            if (span && !retake && keyUp < span.endTimestamp - epsilon) {
+                result.pedalEnd = span.endTimestamp;
+                result.pedalLength = span.endTimestamp - start;
+            }
+        }
+        return result;
     }
 
     function mergeOutputs(requests) {
@@ -234,13 +252,16 @@
                 const key = `${request.midi}|${!!request.deferred}|${destination}`;
                 const existing = groups.get(key);
                 if (existing) {
-                    existing.durationMs = Math.max(existing.durationMs, request.durationMs);
+                    if (request.durationMs > existing.durationMs) {
+                        existing.durationMs = request.durationMs;
+                        existing.pedalEnd = request.pedalEnd;
+                    }
                     existing.velocity = Math.max(existing.velocity, request.velocity);
                     existing.staccato = existing.staccato && !!request.staccato;
                 } else {
                     groups.set(key, {
                         midi: request.midi, durationMs: request.durationMs, velocity: request.velocity,
-                        staccato: !!request.staccato, deferred: !!request.deferred,
+                        staccato: !!request.staccato, deferred: !!request.deferred, pedalEnd: request.pedalEnd,
                         toLocalAudio: destination === 'toLocalAudio', toMidiOut: destination === 'toMidiOut'
                     });
                 }
@@ -248,7 +269,7 @@
         }
         const outputs = new Map();
         for (const request of groups.values()) {
-            const key = `${request.midi}|${request.deferred}|${request.durationMs}|${request.velocity}|${request.staccato}`;
+            const key = `${request.midi}|${request.deferred}|${request.durationMs}|${request.velocity}|${request.staccato}|${request.pedalEnd}`;
             const existing = outputs.get(key);
             if (existing) {
                 existing.toLocalAudio ||= request.toLocalAudio;

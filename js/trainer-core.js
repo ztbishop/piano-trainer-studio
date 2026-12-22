@@ -813,7 +813,9 @@ function getSamplerNoteName(midi) {
 }
 
 function playScheduledPlaybackNote(midi, velocity = 100, durationMs = null, options = {}) {
-    playLocalPianoNote(midi, velocity, durationMs, { playbackRunId, staccato: !!options.staccato });
+    const hold = Number.isFinite(options.pedalEnd) ? { pedalEnd: options.pedalEnd } : null;
+    if (hold) activePedalNotes.add(hold);
+    playLocalPianoNote(midi, velocity, durationMs, { playbackRunId, staccato: !!options.staccato, hold });
 }
 
 const metronomeSynth = new Tone.MembraneSynth({
@@ -2957,6 +2959,7 @@ function playLocalPianoNote(midi, velocity = 100, durationMs = null, options = {
     if (!noteName) return;
 
     if (options.playbackRunId != null && (options.playbackRunId !== playbackRunId || !AppState.isPlaying)) return;
+    if (options.hold && !activePedalNotes.has(options.hold)) return;
 
     if (!pianoSamplerReady && !pianoSampler.layeredReady && !options.livePress?.sampleReady) {
         // Restored desktop pianos wait for first use. Let a first monitored
@@ -2995,7 +2998,9 @@ function playLocalPianoNote(midi, velocity = 100, durationMs = null, options = {
     } finally {
         pianoSampler.release = savedRelease;
     }
-    if (Number.isFinite(durationMs) && durationMs > 0) {
+    if (options.hold) {
+        options.hold.release = () => pianoSampler.triggerRelease(noteName, getLiveAudioTime(), voice);
+    } else if (Number.isFinite(durationMs) && durationMs > 0) {
         const scheduleRelease = options.playbackRunId != null ? schedulePlaybackTimeout : setTimeout;
         scheduleRelease(() => pianoSampler.triggerRelease(noteName, getLiveAudioTime(), voice), durationMs);
     }
@@ -3066,8 +3071,20 @@ function sendMidiOutExpressionLevel(value = AppState.midiOutVolume) {
     return true;
 }
 
-function sendMidiOutNoteOn(midi, velocity = 100, output = getSelectedMidiOutOutput()) {
+function sendMidiOutNoteOn(midi, velocity = 100, output = getSelectedMidiOutOutput(), sustained = false) {
     if (!output) return false;
+    // A live or score retrigger takes ownership of a sustained pitch. An old
+    // ordinary timeout must also be unable to cut off a new sustained attack.
+    if (sustained || activePedalNotes.size) {
+        const offStatus = getMidiOutStatus(0x80);
+        for (const prior of activeScoreMidiNotes) {
+            if (prior.midi === midi && prior.output === output && prior.offStatus === offStatus &&
+                (sustained || activePedalNotes.has(prior))) {
+                activePedalNotes.delete(prior);
+                prior.release();
+            }
+        }
+    }
     const status = getMidiOutStatus(0x90);
     const finalVelocity = normalizeLiveVelocity(velocity).midi;
     rememberOutgoingMidiMessage(status, midi, finalVelocity);
@@ -3096,12 +3113,16 @@ function schedulePlaybackForDestinations(midi, durationMs, velocity = 100, optio
         // A route change applies to future attacks. This note still belongs
         // to the port and channel where it started.
         const output = getSelectedMidiOutOutput();
-        if (!sendMidiOutNoteOn(midi, velocity, output)) return;
-        const note = {midi, output, offStatus:getMidiOutStatus(0x80)};
+        const sustained = Number.isFinite(options.pedalEnd);
+        if (!sendMidiOutNoteOn(midi, velocity, output, sustained)) return;
+        const offStatus = getMidiOutStatus(0x80);
+        const note = { midi, output, offStatus, pedalEnd: options.pedalEnd };
         activeScoreMidiNotes.add(note);
-        schedulePlaybackTimeout(() => {
-            if (activeScoreMidiNotes.delete(note)) sendMidiOutNoteOff(midi, output, note.offStatus);
-        }, durationMs);
+        note.release = () => {
+            if (activeScoreMidiNotes.delete(note)) sendMidiOutNoteOff(midi, output, offStatus);
+        };
+        if (sustained) activePedalNotes.add(note);
+        else schedulePlaybackTimeout(note.release, durationMs);
     }
 }
 
@@ -3316,7 +3337,7 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
         const satisfiedAt = AppState.mode === 'follow' ? (attackTime ?? Tone.now()) : null;
         
         AppState.pendingAudio.forEach(audio => {
-            schedulePlaybackForDestinations(audio.midi, audio.durationMs, audio.velocity ?? 100, { toLocalAudio: !!audio.toLocalAudio, toMidiOut: !!audio.toMidiOut, staccato: !!audio.staccato });
+            schedulePlaybackForDestinations(audio.midi, audio.durationMs, audio.velocity ?? 100, audio);
         });
         AppState.pendingAudio = []; 
 
@@ -3360,6 +3381,7 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
             // The first chord may itself arrive after the deadline. Preserve
             // that deadline when comparing a second queued attack.
             const remainingMs = (AppState.anchorTime - Tone.now()) * 1000;
+            schedulePedalWindow(AppState.currentExpectedContext, remainingMs);
             const due = !loopRestart && AppState.currentExpectedContext ? performance.now() + remainingMs : null;
             scheduleGatedAdvance(advance, Math.max(0, Math.round(remainingMs)), due);
             return;
@@ -3636,7 +3658,31 @@ let playbackRunId = 0;
 const playbackTimeouts = new Set();
 const playbackFrames = new Set();
 const activeScoreMidiNotes = new Set();
+const activePedalNotes = new Set();
 let playbackStartPending = false;
+
+// Delay score note-offs only. Channel-wide CC64 would also sustain live input
+// and other instruments. The cursor owns exact boundaries and structural jumps.
+function releasePedalNotesThrough(timestamp) {
+    for (const note of activePedalNotes) {
+        if (note.pedalEnd <= timestamp + 1e-9) {
+            activePedalNotes.delete(note);
+            note.release?.();
+        }
+    }
+}
+
+function schedulePedalWindow(step, durationMs) {
+    if (!activePedalNotes.size || !step?.pedalWindow) return;
+    // A lift can fall inside a long note or rest, between cursor positions.
+    for (const note of activePedalNotes) {
+        const offset = note.pedalEnd - step.timestamp;
+        if (offset <= 0 || offset >= step.pedalWindow - 1e-9) continue;
+        schedulePlaybackTimeout(() => {
+            if (activePedalNotes.delete(note)) note.release?.();
+        }, Math.max(0, durationMs) * offset / step.pedalWindow);
+    }
+}
 
 function cancelPlaybackRun() {
     playbackRunId++;
@@ -3972,6 +4018,7 @@ async function startPlaybackFromToolbar() {
 }
 
 function silencePlaybackOutputsImmediately() {
+    activePedalNotes.clear();
     try {
         pianoSampler.releaseAll?.();
     } catch (err) {
@@ -5155,6 +5202,7 @@ function playbackLoop(startScoreClock = false) {
     };
 
     buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimestamp);
+    if (activePedalNotes.size) releasePedalNotesThrough(previousContext?.pedalJump ? Infinity : currentTimestamp);
     const priorHits = AppState.pausedLoopHits;
     AppState.pausedLoopHits = null;
     if (priorHits && priorHits.enrolledTime === AppState.currentExpectedContext.enrolledTime) {
@@ -5199,13 +5247,15 @@ function playbackLoop(startScoreClock = false) {
 
                         const noteDurationSeconds = (combinedLength * 4) * (60 / (AppState.baseBpm * AppState.speedPercent));
                         const expression = AppState.expressivePlaybackEnabled
-                            ? ScoreExpression.resolve(n, osmd.Sheet, AppState.staffDynamicsEnabled)
+                            ? ScoreExpression.resolve(n, osmd.Sheet, AppState.staffDynamicsEnabled, combinedLength)
                             : { velocity: 100, gate: 0.9, staccato: false };
-                        const durationMs = (noteDurationSeconds * 1000) * expression.gate;
+                        const durationMs = expression.pedalLength
+                            ? expression.pedalLength * 240000 / (AppState.baseBpm * AppState.speedPercent)
+                            : (noteDurationSeconds * 1000) * expression.gate;
                         
                         const deferred = (AppState.mode === 'wait' || AppState.mode === 'follow') && AppState.expectedNotes.length > 0 && !isPracticingThisHand;
                         if (AppState.expressivePlaybackEnabled) {
-                            expressionOutputs.push({ midi: m, durationMs, velocity: expression.velocity, staccato: expression.staccato, toLocalAudio: routeToLocalAudio, toMidiOut: routeToMidiOut, deferred });
+                            expressionOutputs.push({ midi: m, durationMs, pedalEnd: expression.pedalEnd, velocity: expression.velocity, staccato: expression.staccato, toLocalAudio: routeToLocalAudio, toMidiOut: routeToMidiOut, deferred });
                         } else if (deferred) {
                             AppState.pendingAudio.push({ midi: m, durationMs: durationMs, velocity: expression.velocity, staccato: expression.staccato, toLocalAudio: routeToLocalAudio, toMidiOut: routeToMidiOut });
                         } else {
@@ -5286,6 +5336,9 @@ function playbackLoop(startScoreClock = false) {
     const isLoopEnabled = document.getElementById('check-looper').checked;
     const maxLoop = getLoopMeasure('max');
     const minLoop = getLoopMeasure('min');
+    const step = AppState.currentExpectedContext;
+    step.pedalWindow = beatsToWait / 4;
+    step.pedalJump = nextTimestamp < currentTimestamp || nextMeasureIdx > currentMeasureIdx + 1;
     
     if (isLoopEnabled && (isEndReached || (osmd.cursor.Iterator.CurrentMeasureIndex + 1 > maxLoop))) {
         AppState.currentExpectedContext.loopBoundary = true;
@@ -5301,6 +5354,7 @@ function playbackLoop(startScoreClock = false) {
                 playbackLoop();
                 return;
             }
+            releasePedalNotesThrough(Infinity);
             Tone.Transport.stop(); 
             globalThis.CompanionPDF?.resetBeats(true);
 
@@ -5351,6 +5405,7 @@ function playbackLoop(startScoreClock = false) {
             const delayMs = AppState.mode === 'follow'
                 ? Math.max(0, (playbackWindowStartSec + waitSeconds - Tone.now()) * 1000) : timeToWaitMs;
             if (AppState.mode === 'wait') AppState.currentExpectedContext.waitCountInAtSec = Tone.now() + delayMs / 1000;
+            schedulePedalWindow(step, delayMs);
             schedulePlaybackTimeout(finishLoop, delayMs);
         }
         
@@ -5392,6 +5447,7 @@ function playbackLoop(startScoreClock = false) {
         } else {
             startVisualSustains();
             const advanceDelayMs = AppState.mode === 'follow' ? Math.max(0, timeToWaitMs) : 10;
+            schedulePedalWindow(step, advanceDelayMs);
             schedulePlaybackTimeout(() => {
                 if (AppState.isPlaying && (AppState.mode === 'wait' || AppState.mode === 'follow')) {
                     processMissedNotes();
@@ -5402,6 +5458,7 @@ function playbackLoop(startScoreClock = false) {
         }
     } else {
         startVisualSustains(); 
+        schedulePedalWindow(step, timeToWaitMs);
         schedulePlaybackTimeout(() => {
             if (AppState.isPlaying) {
                 processMissedNotes();

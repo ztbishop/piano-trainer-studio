@@ -159,6 +159,58 @@ expectRead(frozenScore, frozenDoc, [[0, [span(0, .25)]]], 'Frozen sheet and sour
 
 // Bind the XML spans into the actual expression resolver; malformed/replaced sources clear old caches.
 const bind = (score, doc) => context.ScoreExpression.bindSource(score, doc ? xml(doc) : null);
+function pedal(type, staff = 1, attrs = {}, extra = []) {
+    return element('direction', [element('direction-type', [element('pedal', [], { type, ...attrs })]),
+        ...extra, text('staff', staff)]);
+}
+function heldUntil(score, at, staff = 0, length = .125, staffDynamics = false) {
+    return context.ScoreExpression.resolve({
+        ParentStaffEntry: { ParentStaff: score.Staves[staff], AbsoluteTimestamp: fraction(at) }
+    }, score, staffDynamics, length).pedalEnd ?? null;
+}
+const group = sheet([['P1', 2], ['P2', 1], ['P3', 1]]);
+bind(group, document([
+    part('P2', [measure([attributes(4), note(4), pedal('start'), note(8), pedal('stop')])]),
+    part('P1', [measure([attributes(4), pedal('start', 2, {line:'yes'}), note(4), pedal('continue'),
+        note(4), pedal('change'), note(8), pedal('stop')])]),
+    part('P3', [measure([attributes(4), note(16)])])
+]));
+for (const byStaff of [true, false]) {
+    equal(group.Staves.map((_, i) => heldUntil(group, 0, i, .125, byStaff)), [.5,.5,null,null],
+        'One lower pedal covers both hands and leaves other parts alone');
+    equal(group.Staves.map((_, i) => heldUntil(group, .5, i, .125, byStaff)), [1,1,.75,null],
+        'Retake starts a fresh hold while another part uses its own release');
+}
+equal(heldUntil(group, .125, 2, .25), .75, 'A pedal can catch an already sounding key');
+equal(heldUntil(group, 0, 0, .5 / .9), null, 'A release at a retake cannot bleed into the next hold');
+equal(heldUntil(group, 0, 0, 1.25), null, 'A tie past the lift keeps its own longer gate');
+equal(heldUntil(group, 0, 0, .75), 1, 'A long key held through a change ends under the new pedal');
+const damper = sheet();
+for (const marks of [
+    [pedal('start'), note(4)], [pedal('start'), note(4), pedal('discontinue')],
+    [pedal('sostenuto'), note(4), pedal('stop')], [note(4), pedal('stop')],
+    [pedal('start', 1, {number:2}), note(8), pedal('stop')],
+    [element('direction', [element('direction-type', [text('words','Ped.')])]), note(8)],
+    [element('sound', [], {'damper-pedal':'yes'}), note(4)]
+]) {
+    bind(damper, one([attributes(4), ...marks]));
+    equal(heldUntil(damper, 0), null, 'No paired damper release means no inferred sustain');
+}
+bind(damper, one([attributes(4), pedal('start', 1, {sign:'yes', line:'no'}), note(4),
+    pedal('stop', 1, {}, [element('offset', [], {sound:'yes'}, '2')]), note(4),
+    pedal('start'), note(4), pedal('stop'), pedal('start')]));
+equal(heldUntil(damper, 0), .375, 'A symbol without a line honors the audible release offset');
+equal(heldUntil(damper, .375), null, 'A gap leaves the next note dry');
+equal(heldUntil(damper, .5), .75, 'A dangling start does not invalidate an earlier pair');
+equal(heldUntil(damper, .75), null, 'No hold for the dangling start itself');
+bind(damper, one([attributes(4), pedal('start'), element('sound', [], {'damper-pedal':'100'}), note(4),
+    element('direction', [element('sound', [text('offset','2')], {'damper-pedal':'no'})]), note(4),
+    pedal('stop'), pedal('start'), note(4), pedal('stop')]));
+equal(heldUntil(damper, 0), .375, 'Timed sound controls take precedence over duplicated line symbols');
+equal(heldUntil(damper, .5), .75, 'A later printed pair still works without sound controls');
+bind(damper, null);
+equal(heldUntil(damper, 0), null, 'Rebinding clears the previous pedal map');
+
 // Outer dynamics affect a single staff only when opted in. Keep the other
 // staff's history intact through a seek, a local hairpin and a shared reset.
 function placeMark(score, at, staff, symbol, placement) {

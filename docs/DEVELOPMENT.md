@@ -1151,6 +1151,14 @@ The Audio/Routing option was visually inspected with the app frame at 1100 and 3
 
 On November 15, 2026, the owner reported that staccato, `pp`, and the return to forte were audibly noticeable in the supplied `chopin-nocturne-op-9-no-2-e-flat-major.mxl`. This records subjective acceptance of those effects on that score; the practice mode and output device were not specified. Ordinary-accent listening, broader release/velocity balance, physical MIDI/VST/LED response, measured metronome/latency behavior, other complex-score cases and ambiguous author-intended dynamic scope remain unverified. See [expression semantics](MIDI_AUDIO_LED.md#optional-expressive-score-playback) and [TODO](TODO.md).
 
+### Written pedal checks
+
+Run `node tests/source-hairpins.cjs`, `node tests/expressive-playback.cjs` and `node tests/loop-gate.cjs`. Check [pedal behavior](MIDI_AUDIO_LED.md#written-sustain-pedal) with both staff preferences, separate instruments, missing stops, changes, timed sound controls, mid-rest releases, repeated pitches, output switching, backward repeats, skipped endings and loop count-in.
+
+In isolated Chrome, the original `mozart-fantasy-in-d-minor-k397.mxl` had 16 complete pedal spans. Full traversal at 100% speed used a simulated clock, simulated MIDI input and captured sampler and MIDI output. Each run visited 1,099 positions. Realtime sustained 232 attacks across both hands. Follow Me sustained 109 left-hand or 123 right-hand attacks, including runs with delayed input. All three runs used every span. Realtime with expression off had no holds. Wait for Me played no score notes. No held voices remained at completion.
+
+With normal browser timers, the Standard sampler and simulated MIDI output, loop measure 1 inside the two-measure hold, start Follow Me at measure 7 and compare Realtime at measure 13. Verify the two separate holds in each of measures 7 and 13, including the eighth-note gap in 13. The loop restarted cleanly and pause and reset cleared tracked output. Wait advanced on simulated input with no score output. Physical MIDI and listening remain separate checks.
+
 ### Clementi dynamics
 
 December 21, 2026. In the [issue #26](https://github.com/ztbishop/piano-trainer-studio/issues/26) MXL, the first movement places *p* on staff 1 in measure 6 and *f* on staff 2 in measure 11. The old lookup held the lower staff at velocity 104 through measure 92 and missed the upper staff’s later changes. The [instrument-wide rule](MIDI_AUDIO_LED.md#optional-expressive-score-playback) also lets the crescendo in measure 10 reach the other staff’s forte.
