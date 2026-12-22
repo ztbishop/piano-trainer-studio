@@ -54,8 +54,9 @@ function expect(sheet, at, velocity, staffIndex = 0, articulations = [], tied = 
     if (tied) source.NoteTie = { StartNote: source };
     const result = resolve(source, sheet);
     equal(result.velocity, velocity, `velocity at ${at}, staff ${staffIndex}`);
-    const staccato = articulations.includes('staccato') && !tied;
-    equal(result.gate, staccato ? 0.5 : 0.9, 'expression does not alter ordinary/tied gate');
+    const short = articulations.includes('staccatissimo') && !tied;
+    const staccato = short || (articulations.includes('staccato') && !tied);
+    equal(result.gate, short ? 0.25 : staccato ? 0.5 : 0.9, 'hairpin preserves articulation and ties');
     equal(result.staccato, staccato, 'only supported untied staccato shortens output');
     equal(source.Length.RealValue, 0.25, 'source musical duration remains unchanged');
 }
@@ -66,6 +67,16 @@ dynamic(explicit, 0, 5); // p=56
 hairpin(explicit, 0, 2);
 dynamic(explicit, 1, 7); // mf=88 truncates the ramp at 1
 for (const [at, velocity] of [[0, 56], [0.25, 64], [0.5, 72], [0.75, 80], [1, 88], [1.5, 88], [4, 88], [0.5, 72]]) expect(explicit, at, velocity);
+const compound = fixture(2);
+dynamic(compound, 0, 5);
+hairpin(compound, 0, 1);
+dynamic(compound, 1, 18, 1); // fp
+dynamic(compound, 2, 16); // sfp
+for (const staff of [0, 1]) {
+    for (const [at, velocity] of [[0.5, 80], [1, 104], [1.25, 56], [2, 116], [2.25, 56], [0.5, 80]]) {
+        expect(compound, at, velocity, staff);
+    }
+}
 const descending = fixture();
 dynamic(descending, 0, 8); // f=104
 hairpin(descending, 0.5, 2.5, 1);

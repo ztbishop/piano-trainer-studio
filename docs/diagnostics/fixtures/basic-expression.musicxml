@@ -56,6 +56,7 @@
       <direction placement="below"><direction-type><dynamics><sfz/></dynamics></direction-type><staff>1</staff></direction>
       <note><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
       <note><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+      <direction placement="below"><direction-type><dynamics><sf/></dynamics></direction-type><staff>1</staff></direction>
       <note><pitch><step>F</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
       <backup><duration>16</duration></backup>
       <note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><voice>2</voice><type>quarter</type><staff>2</staff></note>
