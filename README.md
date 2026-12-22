@@ -176,7 +176,7 @@ Choose **Open trainer on this computer** to practice on the host. You can return
 
 ## Run a local copy
 
-1. Open the [latest stable release](https://github.com/ztbishop/piano-trainer-studio/releases/latest). Under **Assets**, choose **Source code (zip)** and extract the entire folder. See the [v1.65 release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.65) for PDF practice sheets and on-device music recognition, and the [webmscore source guide](assets/vendor/webmscore/SOURCE.md) for converter downloads and notices.
+1. Open the [latest stable release](https://github.com/ztbishop/piano-trainer-studio/releases/latest). Under **Assets**, choose **Source code (zip)** and extract the entire folder. See the [PDF tools guide](#built-in-pdf-tools) for practice sheets and music recognition and the [webmscore source guide](assets/vendor/webmscore/SOURCE.md) for converter downloads and notices.
 2. Install [Node.js LTS](https://nodejs.org/en) for the launchers. The [hosted app](https://www.pianotrainerstudio.com/) works without this step.
 3. Open the appropriate launcher below. Leave its window open while practicing.
 
@@ -193,7 +193,9 @@ Run one app server at a time. If the page fails to open, check the launcher wind
 
 If a Mac launcher lacks execute permission, open Terminal, type `bash` followed by a space, drag the downloaded `.command` file into Terminal and press Return. Keep the file in its original folder.
 
-**Updating a local copy?** Check the version in **Settings → About**. Back up your scores and settings from the old address first, especially if you used port 8080. Extract the new release, restart the launcher and restore both backups if the address changed. The hosted app updates when you reload.
+**Settings → About** shows **Web edition** on the website. Open **Build details** for the identifier to include in a bug report. **Download desktop version** opens the latest stable release on GitHub. Reload the website to get web updates.
+
+**Updating a local copy?** Check the installed version in **Settings → About** and choose **Download latest release**. Back up your scores and settings from the old address first, especially if you used port 8080. Extract the new release, restart the launcher and restore both backups if the address changed.
 
 ## LED guidance
 

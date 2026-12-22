@@ -26,9 +26,10 @@
     </style>
     <script>
         window.__PT_READY__ = (async () => {
-            const FALLBACK_ASSET_VERSION = '1.65';
+            const FALLBACK_ASSET_VERSION = '1.66';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'expressive-accents-ffcfcbd';
+            const ASSET_REVISION = 'release-1.66';
+            window.__PT_ASSET_REVISION__ = ASSET_REVISION;
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -60,7 +61,7 @@
                 'pdf-generated-scan', 'pdf-highlight-review', 'pdf-lesson-positions', 'pdf-measure-detection', 'pdf-omr-layout',
                 'pdf-pitch-match', 'pdf-reading-pages', 'pdf-recent-books', 'pdf-reference-staff', 'pdf-scan-hints',
                 'pdf-scan-layout', 'pdf-scan-octaves', 'pdf-scan-review', 'pdf-score-positions',
-                'pdf-tab-beats', 'pdf-tab-digits', 'pdf-view-layout', 'pdf-visits', 'pdf-written-beats',
+                'pdf-tab-beats', 'pdf-tab-digits', 'pdf-view-layout', 'pdf-repeat-controls', 'pdf-visits', 'pdf-written-beats',
                 'pdf-xml-beats', 'score-images', 'score-image-cleanup', 'score-image-review',
                 'score-excerpts', 'score-excerpt-layout', 'score-excerpt-render', 'score-excerpt-view',
                 'quick-start-content'
@@ -287,9 +288,9 @@
                                 <div id="pdf-reading-controls" hidden>
                                     <div class="pdf-placement-actions">
                                         <button type="button" id="pdf-start-marking">Mark measures</button>
-                                        <button type="button" id="pdf-start-order">Map repeats and endings</button>
+                                        <button type="button" id="pdf-start-order">Correct repeats and endings…</button>
                                     </div>
-                                    <label id="pdf-position" hidden>Score visit <select id="pdf-visit"></select></label>
+                                    <label id="pdf-position" hidden>Playback pass <select id="pdf-visit"></select></label>
                                 </div>
                                 <fieldset id="pdf-marker-controls" hidden>
                                     <legend>Practice markers</legend>
@@ -305,9 +306,9 @@
                                         </select>
                                     </label>
                                     <div id="pdf-clear-controls" class="pdf-placement-actions">
-                                        <button id="pdf-clear-boxes" type="button" title="Keep saved note positions and repeat mappings">Clear measure boxes…</button>
-                                        <button id="pdf-clear-notes" type="button" title="Keep measure boxes and repeat mappings">Clear note positions…</button>
-                                        <button id="pdf-forget" type="button" title="Clear measure boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
+                                        <button id="pdf-clear-boxes" type="button" title="Keep saved note positions and repeat corrections">Clear measure boxes…</button>
+                                        <button id="pdf-clear-notes" type="button" title="Keep measure boxes and repeat corrections">Clear note positions…</button>
+                                        <button id="pdf-forget" type="button" title="Clear measure boxes, note positions and repeat corrections for this score and PDF">Reset all PDF markings…</button>
                                     </div>
                                 </fieldset>
                                 <button type="button" id="pdf-attach" disabled>Attach PDF or images…</button>
@@ -581,10 +582,16 @@
                 <div class="about-update-stack">
                     <div class="update-check-row">
                         <div class="update-check-meta">
+                            <div class="app-edition">
+                                <strong id="app-version-display"></strong>
+                                <details id="app-build-details" hidden>
+                                    <summary>Build details</summary>
+                                    <code id="app-build-id"></code>
+                                </details>
+                            </div>
                             <a id="app-releases-link" href="https://github.com/ztbishop/piano-trainer-studio/releases/latest" target="_blank" rel="noopener noreferrer">Download latest release</a>
                             <a class="setting-note" href="README.html#project-and-credits" target="_blank" rel="noopener noreferrer">Source &amp; licenses ↗</a>
                         </div>
-                        <div id="app-version-display" class="setting-note">Version: --</div>
                         <a class="settings-doc-link" href="README.html" target="_blank" rel="noopener noreferrer">Full Guide <span aria-hidden="true">↗</span></a>
                         <a class="settings-doc-link" href="docs/LED-Setup.html" target="_blank" rel="noopener noreferrer">LED setup ↗</a>
                     </div>

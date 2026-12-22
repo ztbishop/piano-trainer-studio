@@ -165,7 +165,7 @@ async function main() {
         await el('pdf-visit').selectOption('3'); // visit 4, last measure before page two
         await el('btn-practice').click(); await el('mode-realtime').check(); await el('btn-practice').click();
         await el('btn-play').click();
-        await page.waitForFunction(() => AppState.isPlaying && document.querySelector('#pdf-target').textContent.startsWith('Visit 5 ·') &&
+        await page.waitForFunction(() => AppState.isPlaying && document.querySelector('#pdf-target').textContent.startsWith('Playback measure 5 ·') &&
             document.querySelector('.pdf-reading-page[data-page="2"] .pdf-box.current')?.dataset.measure === '3');
         await el('btn-play').click();
     }
@@ -175,7 +175,7 @@ async function main() {
         const options = id => el(id).locator('option').evaluateAll(nodes => nodes.map(o => [o.value,o.text]));
         const expected = [['1','0'],['2','1'],['3','7a'],['4','7a']];
         assert.deepEqual(await options('pdf-measure'),expected);
-        assert.deepEqual(await options('pdf-first'),expected);
+        assert.deepEqual(await options('pdf-first'),[['1','0'],['2','1'],['3','7a (box 3)'],['4','7a (box 4)']]);
         await el('pdf-find').click();
         await el('pdf-use-score').waitFor({state:'visible'});
         assert.deepEqual(await page.locator('.score-preview .pdf-box span').allTextContents(),['0','1','7a','7a']);
@@ -187,23 +187,23 @@ async function main() {
         await el('pdf-start-order').click();
         // The last two bars have the same label. Map to the fourth bar by position.
         await range(5,5,4);
-        assert.match(await el('pdf-status').textContent(),/printed measures 7a–7a/);
-        await page.locator('#pdf-order summary').click();
+        assert.match(await el('pdf-order-status').textContent(),/PDF 7a \(box 4\)/);
+        await page.locator('#pdf-order-done').click();
         await save('Pickup label study');
         const saved = (await scores())[0].pdf;
         assert.deepEqual(Object.keys(saved.boxes),['1','2','3','4']);
-        assert.deepEqual(saved.mapping,[1,2,1,2,4,4]);
+        assert.deepEqual(saved.mapping,[1,2,1,2,4,null]);
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);
         await openScore('Pickup label study');
         assert.deepEqual(await page.evaluate(() => CompanionPDF.attachment().pdf),saved);
-        assert.deepEqual(await options('pdf-first'),expected);
-        assert.match(await el('pdf-target').textContent(),/Visit 1 · score 0 · Printed 0/);
+        assert.deepEqual(await options('pdf-first'),[['1','0'],['2','1'],['3','7a (box 3)'],['4','7a (box 4)']]);
+        assert.match(await el('pdf-target').textContent(),/Playback measure 1 \(bar 0\) · PDF measure 0/);
         assert.equal(await page.getByRole('button',{name:'Go to measure 7a',exact:true}).count(),2);
         await page.getByRole('button',{name:'Go to measure 0',exact:true}).click();
         await openPdfMenu(page);
         await el('pdf-visit').selectOption('2');
-        assert.match(await el('pdf-target').textContent(),/Visit 3 · score 0 · pass 2 · Printed 0/);
+        assert.match(await el('pdf-target').textContent(),/Playback measure 3 \(bar 0, pass 2\) · PDF measure 0/);
         assert.equal(await page.locator('.pdf-box.current').getAttribute('data-measure'),'1');
         await page.setViewportSize({width:390,height:844});
         await openPdfMenu(page);
@@ -237,6 +237,8 @@ async function main() {
         await openPdfMenu(page); await el('pdf-start-order').click();
         assert(await el('pdf-view').isVisible());
         await range(3,4,1);
+        await el('pdf-order-done').click();
+        assert(await el('pdf-view').isHidden(),'Done restores notation-only view');
         const originalCache = await cachedPairs();
         assert.equal(Object.keys(originalCache).length,1);
         await page.setViewportSize({width:390,height:844});
@@ -274,8 +276,9 @@ async function main() {
         assert(await el('pdf-find').isVisible());
         await scan();
         await openPdfMenu(page);
-        await el('pdf-start-order').click(); await range(3,4,1); await range(5,6,3);
-        await page.locator('#pdf-order summary').click();
+        await el('pdf-start-order').click(); await range(3,4,1);
+        assert.equal(await el('pdf-corrections').locator('li').count(),1);
+        await page.locator('#pdf-order-done').click();
         await save('Piano A');
         const [first] = await scores();
         assert.equal(first.pdf.fileName,'grand-staff-repeat.pdf');

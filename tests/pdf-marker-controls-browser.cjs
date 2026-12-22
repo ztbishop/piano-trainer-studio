@@ -86,6 +86,35 @@ async function main() {
       assert.deepEqual(await snapshot(),initial);
     }
     if (!process.argv[2]) {
+      await menu();
+      await p.locator('#pdf-start-marking').click();
+      assert.equal(await p.locator('#pdf-mark-positions').innerText(),'Edit note positions…');
+      await p.locator('#pdf-map').click();
+      // A shifted box must not reuse a precise position from the wrong music.
+      await menu();
+      await p.locator('#pdf-start-order').click();
+      await p.locator('#pdf-first').selectOption('2');
+      await p.locator('#pdf-apply-range').click();
+      await p.locator('#pdf-order-done').click();
+      assert.deepEqual((await snapshot()).boxes,initial.boxes);
+      await p.locator('#mode-wait').evaluate(r=>r.click());
+      await p.locator('#btn-play').click();
+      const shifted=p.locator('[data-measure="2"] .pdf-beat-mark.active-event');
+      await shifted.waitFor();
+      assert.equal(await shifted.getAttribute('data-printed-position'),null);
+      await menu();
+      await p.locator('#pdf-show-beats').uncheck();
+      assert(await shifted.isHidden());
+      await p.locator('#pdf-show-beats').check();
+      assert(await shifted.isVisible());
+      await p.locator('#pdf-start-order').click();
+      p.once('dialog',d=>d.accept());
+      await p.locator('#pdf-order-saved summary').click();
+      await p.locator('#pdf-restore-order').click();
+      await p.locator('#pdf-order-done').click();
+      await p.locator('#btn-reset').click();
+      assert.deepEqual((await snapshot()).mapping,initial.mapping);
+      assert.deepEqual((await snapshot()).boxes,initial.boxes);
       // An older library entry can be edited with just its stored points and suggestions.
       async function expectPitches(pitches) {
         const staff = field('reference-staff').getByRole('img',{name:'Digital score pitches: '+pitches.join(', '),exact:true});
@@ -118,9 +147,9 @@ async function main() {
       await expectPitches(['D4']);
       assert(await field('next-bar').isDisabled());
       await field('clear').click();
-      assert.match(await field('status').innerText(),/1 missing position across this review \(1 in this measure\)/);
+      assert.match(await field('status').innerText(),/1 missing position · 1 in this measure/);
       await field('previous-bar').click();
-      assert.match(await field('status').innerText(),/1 missing position across this review \(0 in this measure\)/);
+      assert.match(await field('status').innerText(),/1 missing position · 0 in this measure/);
       await field('next-bar').click();
       await p.keyboard.press('ArrowLeft');
       assert.equal(await field('bar').inputValue(),'1');
@@ -129,7 +158,7 @@ async function main() {
       await field('clear').click();
       await field('missing').click();
       assert.equal(await field('bar').inputValue(),'2');
-      assert.match(await field('status').innerText(),/2 missing positions across this review \(1 in this measure\)/);
+      assert.match(await field('status').innerText(),/2 missing positions · 1 in this measure/);
       await p.setViewportSize({width:390,height:844});
       for (const name of ['bar','previous-bar','next-bar','attack','missing','auto-next-missing','auto-suggest','reference-staff']) {
         const rect = await field(name).boundingBox();
@@ -181,20 +210,30 @@ async function main() {
       assert.equal(await autoSuggest.isChecked(),false);
       assert(await field('accept').isHidden());
       await expectPitches(['D4']);
-      await field('previous-bar').click();
-      await field('clear').click();
+      await field('undo').click();
+      assert.equal(await field('bar').inputValue(),'1','Undo follows an accepted suggestion back across measures');
+      assert.match(await field('status').innerText(),/2 missing positions/);
+      assert.equal(await field('attack').inputValue(),'0');
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'2','placing the missing point advances to the next measure');
-      assert.match(await field('placed').innerText(),/Marked measure 1, attack 1\. 1 left\./);
+      assert.match(await field('placed').innerText(),/Marked measure 1, attack 1\./);
+      assert.match(await field('status').innerText(),/1 missing position · 1 in this measure/);
       await expectPitches(['D4']);
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'2','the last correction stays selected');
-      assert.match(await field('placed').innerText(),/Marked measure 2, attack 1\. All placed\./);
+      assert.match(await field('placed').innerText(),/Marked measure 2, attack 1\./);
+      assert.equal(await field('status').innerText(),'All positions placed.');
       assert(await field('missing').isDisabled());
+      await p.keyboard.press('Control+z');
+      assert.match(await field('status').innerText(),/1 missing position/);
+      await field('undo').click();
+      assert.equal(await field('bar').inputValue(),'1');
+      assert.match(await field('status').innerText(),/2 missing positions/);
       await field('cancel').click();
       assert.deepEqual(await snapshot(),initial,'cancel discards the entire correction pass');
       await p.setViewportSize({width:1240,height:820});
       await edit();
+      assert(await field('undo').isDisabled(),'Cancel clears the history');
       assert(await field('missing').isDisabled());
       await field('clear').click();
       await autoSuggest.check();

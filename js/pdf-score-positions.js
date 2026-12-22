@@ -114,7 +114,7 @@ export async function scorePositions({pdf,boxes,beats,describe,check,automatic=t
     estimates+=estimated.size;
     rows.push({number,box,source,signature,referenceNotes,points,estimated,needsReview:!!saved?.needsReview,enabled:saved?.enabled});
   }
-  if (!rows.length) throw Error('No notes to mark in these boxes. Check the measure numbers and repeat mapping.');
+  if (!rows.length) throw Error('No notes to mark in these boxes. Check the measure numbers and repeat corrections.');
   const added=placed-kept;
   const summary=[
     !automatic ? 'Manual placement.' :

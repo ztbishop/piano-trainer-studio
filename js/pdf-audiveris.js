@@ -194,7 +194,7 @@ async function readPositions(doc,notation,{boxes, guide, fillGaps, score, first,
     }
     left += width;
     const source = sourceFor(number);
-    if (!source) throw Error('Check Map repeats and endings. Each imported printed measure needs one corresponding written measure.');
+    if (!source) throw Error('Check Correct repeats and endings. Each imported printed measure needs one corresponding written measure.');
     const result = bar ? printedColumns(bar,width,box.w,divisions,tabStaff) : {divisions,groups:[]};
     projectColumns(result.groups,box,left-width,width,pw,{
       afterGap:i>0 && !bars[i-1] && !print?.querySelector('system-layout'),

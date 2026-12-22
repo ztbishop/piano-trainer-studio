@@ -73,6 +73,7 @@ async function checkBoot(href, options = {}) {
     assert.equal(preload.rel, 'modulepreload');
     const revision = new URL(preload.href, href).searchParams.get('rev');
     assert(revision, 'Same-version deployments need a cache key separate from the displayed version');
+    assert.equal(window.__PT_ASSET_REVISION__, revision);
     const asset = file => new URL(file + '?v=' + encodeURIComponent(expected) + '&rev=' + revision, href).href;
     assert.equal(new URL(preload.href, href).href, asset('js/pdf-companion.js'));
     const {imports} = JSON.parse(map.textContent);
@@ -171,11 +172,20 @@ async function main() {
     await checkBoot(roots[2], {failAsset: 'vendor', streaming: true});
     for (const failAsset of ['css', 'classic', 'pdf']) await checkBoot(roots[2], {failAsset});
 
-    const led = read('js/led.js'), version = {};
-    const context = vm.createContext({APP_VERSION: 'test-version', document: {getElementById: () => version}});
-    vm.runInContext(led.slice(led.indexOf('function initAboutControls'), led.indexOf('function hasAcceptedWledDdpWarning')), context);
-    context.initAboutControls();
-    assert.equal(version.textContent, 'Version: test-version');
+    const led = read('js/led.js');
+    const about = new vm.Script(led.slice(led.indexOf('function isLocalEdition'), led.indexOf('function hasAcceptedWledDdpWarning')));
+    const localUrls = [...roots.slice(0, 3), 'http://[::1]/', 'http://192.168.1.10/', 'http://172.16.1.1/', 'http://10.1.1.1/', 'http://music.local/'];
+    for (const href of [...localUrls, ...roots.slice(3), 'https://pianotrainerstudio.com/', 'https://172.32.0.1/', 'https://localhost.example.com/']) {
+        const local = localUrls.includes(href), nodes = {};
+        const context = vm.createContext({APP_VERSION: 'test-version', window: {location: new URL(href), __PT_ASSET_REVISION__: 'test-build'},
+            document: {getElementById: id => nodes[id] ||= {}}});
+        about.runInContext(context);
+        context.initAboutControls();
+        assert.equal(nodes['app-version-display'].textContent, local ? 'Version: test-version' : 'Web edition', href);
+        assert.equal(nodes['app-releases-link'].textContent, local ? 'Download latest release' : 'Download desktop version');
+        assert.equal(nodes['app-build-details'].hidden, local);
+        if (!local) assert.equal(nodes['app-build-id'].textContent, 'test-build');
+    }
     assert(!led.includes('checkForUpdates'));
     assert(!html.includes('btn-check-updates'));
     assert.doesNotMatch(html, /XMLHttpRequest|document\.write/);

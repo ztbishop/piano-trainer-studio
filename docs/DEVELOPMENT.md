@@ -748,7 +748,7 @@ With separately supplied MXL and PDF pairs, all 4,709 simulated events matched t
 
 ### Audiveris PDF highlight import
 
-Run `node tests/pdf-highlight-review-browser.cjs` with Playwright, Chrome and the local server. It exercises the [Guitar Trainer ordering fix](https://github.com/ztbishop/guitar-trainer-studio/commit/515b65e36f9b331cb1f313d136edecaf8c9becca) on Piano’s two-hand fixture. It checks collisions across gaps, suggestions, partial saves, reloads, cancellation, stale reviews, failed library writes and reimport around corrected positions. It also checks the original grand-staff scale, preview padding and page boundaries at laptop and narrow widths. Set `PT_TEST_SCREENSHOTS` to an output directory to inspect the previews and warning footer.
+Run `node tests/pdf-highlight-review-browser.cjs` with Playwright, Chrome and the local server. It exercises the [Guitar Trainer ordering fix](https://github.com/ztbishop/guitar-trainer-studio/commit/515b65e36f9b331cb1f313d136edecaf8c9becca) on Piano’s two-hand fixture. It checks undoing one slider drag, excluding rejected clicks from history, resetting history after Save, retaining it on a failed save, collisions across gaps, suggestions, partial saves, reloads, cancellation, stale reviews, failed library writes and reimport around corrected positions. It checks that the missing count stays visible at 1366 × 695 and while scrolling on a narrow screen. It also checks the original grand-staff scale, preview padding and page boundaries at laptop and narrow widths. Set `PT_TEST_SCREENSHOTS` to an output directory to inspect the previews and warning footer.
 
 The marker-controls test checks **Show suggestions automatically** with two candidate positions and with a gap that has none. It cycles between candidates, advances to another gap, and reopens the saved score to compare an unconfirmed preview, an accepted suggestion and a direct PDF click.
 
@@ -972,6 +972,10 @@ On December 13, 2026, the six-page MuseScore *Clair de Lune* PDF produced 91 box
 
 Cropping off the left brace on the first row of page 2 previously yielded separate boxes for the two staves. The revised scan found the three printed measures. On an image-only page of *Arirang Fantasy* with notation and TAB, all 23 box coordinates matched the previous detector.
 
+### Correcting PDF repeats
+
+Run `node --test tests/pdf-repeat-controls.mjs` for automatic shifts, later jumps, gaps, edits, overlaps and exact preservation of older saved orders. In isolated Chrome, [companion PDF](../tests/companion-pdf-browser.cjs) checked both entry points, the current measure default, temporary split view, selecting a PDF box without seeking, preview highlights on both sides, restored marking controls, the note positions shortcut, automatic continuation, a missing introduction, individual ending, repair, restoration, repeated seeking and phone layout. [Library checks](../tests/library-pdf-browser.cjs) covered duplicate pickup labels, save, reopening and backup. [Marker controls](../tests/pdf-marker-controls-browser.cjs) shifted playback onto a box with a different saved position, toggled the beat strip in Wait, restored the original order and compared saved boxes. Physical MIDI and tablets were outside these checks.
+
 ### Reader and library checks
 
 The library PDF regression opens the compressed pickup-label study, scans both pages and checks labels **0**, **1**, **7a**, **7a** in the editor, numbered preview and repeat selector. It maps a visit to the second **7a**, reopens the library entry, compares the saved numeric boxes and visits, and seeks to the second pass of the pickup. It also checks the repeat selector at phone width.
@@ -1116,7 +1120,7 @@ Historical score examples in `DEV_NOTES.md` include Mozart Fantasy in D minor K.
 - Documentation-only changes do not change application versions.
 - For an explicitly requested version/release update, keep `version.json` and `index.html`'s `FALLBACK_ASSET_VERSION` consistent. Set `downloadUrl` to the matching tagged ZIP. Verify the tag, release notes, GitHub Latest and Pages build separately. Publish only to the destinations the owner requested.
 - `trainer-state.js` derives `APP_VERSION` from bootstrap/manifest data; it has no separate hardcoded release number to bump.
-- Scripts and styles share the manifest version (or fallback) and the `ASSET_REVISION` in `index.html`. When deploying changed assets on the same release number, update the revision to identify the new build. It does not change About or the version in backups. Legacy URL `appv` and stored overrides are ignored and not deleted.
+- Scripts and styles share the manifest version (or fallback) and the `ASSET_REVISION` in `index.html`. Update the revision when deploying changed assets. On public hosts, Settings → About shows **Web edition** and exposes this revision under **Build details**. Loopback, private network addresses and local hostnames show the bundled version. The release link uses GitHub’s `/releases/latest` redirect without querying GitHub at startup. Keep release numbers out of player instructions. Backups still use the manifest version. Legacy URL `appv` and stored overrides are ignored and not deleted.
 - Historical version instructions in `DEV_NOTES.md` are superseded by this section.
 
 ## Black-key LED color checks

@@ -2,6 +2,17 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## PDF note positions
+
+- [x] Undo individual edits across measures and keep the missing count visible while scrolling. [Review checks](../tests/pdf-highlight-review-browser.cjs) · [Auto-advance checks](../tests/pdf-marker-controls-browser.cjs)
+
+## PDF repeat corrections
+
+- [x] Separate the digital and PDF measure ranges with a vertical divider on wide screens. Inspected the [Chrome preview](../tests/companion-pdf-browser.cjs) at 1160 and 390 pixels. The stacked controls omit the divider.
+- [x] Preview both ranges above a temporary split view, select the starting PDF box by clicking, restore the previous view on Done and open note positions from Mark measures. [Browser checks](../tests/companion-pdf-browser.cjs)
+- [x] Add **Correct repeats and endings…** to both entry points, show when to use it, shift subsequent measures and allow editing, removing and restoring assignments. [Guide](COMPANION_PDF.md#repeats-and-endings) · [Regression checks](DEVELOPMENT.md#correcting-pdf-repeats)
+- [ ] Player acceptance on a personal arrangement with alternate endings and previously placed notes. Verify the correct PDF bar on each pass and check the precise cursor wherever digital measures changed.
+
 ## PDF and image excerpts · 2026-12-19
 
 - [x] Clarify opening, pairing and [conversion results](COMPANION_PDF.md#if-you-only-have-a-piano-pdf). Chrome checked menu order, screenshot instructions, the paid export notice, the [non-music exclusion hint](../tests/homr-browser.cjs), collapsed and expanded retries, recovery and all three converters. [Verification](DEVELOPMENT.md#practice-sheet-checks) · [Guitar handoff](AUDIVERIS_GUITAR_HANDOFF.md#menus-and-review-behavior-to-carry-over)
@@ -62,6 +73,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Before the next release
 
+- [x] Prepare [v1.66](RELEASE_NOTES.md) with matching local version, fallback and download link. See the [release checklist](RELEASE_CHECKLIST.md) for device and listening checks.
+
+- [x] Show the bundled version on local copies and **Web edition** with optional build details on public sites. [Hosting tests](../tests/hosting-paths.cjs) and isolated Chrome checked both labels and the download links. Checked the Settings layout at 320 and 1280 pixels and verified the latest stable release redirect. See [deployment conventions](DEVELOPMENT.md#version-and-release-policy).
 - [x] Verify the v1.65 fallback, manifest and PDF module cache keys in the [hosting check](../tests/hosting-paths.cjs). Chrome passed the guides, practice sheets, recent and favorite books, PDF row edits and browser homr with the eight-measure sample and cached models. The [release checklist](RELEASE_CHECKLIST.md#pdf-practice-sheets-and-recognition) records outstanding acceptance on physical devices and personal scores.
 
 - [x] Add [Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) for scores without written beams. Verified the switch, saved setting, grouping, cursor and simulated practice in Chrome. [Checks](DEVELOPMENT.md#notation-layout-checks)

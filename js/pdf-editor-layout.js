@@ -3,6 +3,8 @@ export function mountPdfEditor(view) {
   view.innerHTML = `
           <div id="pdf-tools" class="pdf-tools" hidden>
             <button id="pdf-map" type="button">Done marking</button>
+            <button type="button" id="pdf-correct" disabled>Correct repeats and endings…</button>
+            <button type="button" id="pdf-mark-positions" disabled hidden>Add note positions…</button>
             <label>Page <select id="pdf-page"></select></label>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
               <label>Tool <select id="pdf-tool">
@@ -136,27 +138,49 @@ export function mountPdfEditor(view) {
               <button type="button" data-field="accept" hidden>Use suggestion</button>
               <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
               <button type="button" data-field="clear">Clear spot</button>
-              <p data-field="status" role="status"></p>
+              <p data-field="hint"></p>
             </div>
             <div class="pdf-review-actions">
-              <div data-field="placed" role="status" hidden></div>
+              <div class="pdf-review-progress" role="status">
+                <strong data-field="status"></strong>
+                <span data-field="placed" hidden></span>
+              </div>
               <div data-field="warning" role="alert" hidden></div>
               <label><input type="checkbox" data-field="enabled"> Show the precise note cursor during practice</label>
+              <button type="button" data-field="undo" title="Undo the last note position change (Ctrl+Z or ⌘Z)" disabled>Undo</button>
               <button type="button" data-field="save">Save positions</button>
               <button type="button" data-field="cancel">Cancel</button>
             </div>
           </dialog>
-          <details id="pdf-order"><summary>Map repeats and endings</summary>
-            <p id="pdf-target"></p>
-            <p>Visits count measures in playback order. Map a range to consecutive printed measures, or choose one visit to correct an ending.</p>
-            <div class="pdf-range">
-              <label>From visit <select id="pdf-from"></select></label>
-              <label>Through visit <select id="pdf-through"></select></label>
-              <label>First printed measure <select id="pdf-first"></select></label>
-              <button type="button" id="pdf-apply-range">Map range</button>
-              <button type="button" id="pdf-unmap">Leave unmapped</button>
+          <section id="pdf-order" hidden aria-labelledby="pdf-order-heading">
+            <div class="pdf-order-heading">
+              <h2 id="pdf-order-heading">Correct repeats and endings</h2>
+              <p id="pdf-order-help">Use only if the music plays correctly but the PDF highlights the wrong measures. Playback won’t change.</p>
+              <button type="button" id="pdf-order-done">Done</button>
             </div>
-          </details>
+            <p id="pdf-target" hidden></p>
+            <div class="pdf-order-fields">
+              <div><label for="pdf-from">Digital measures</label>
+                <select id="pdf-from" aria-label="First digital measure"></select>
+                through <select id="pdf-through" aria-label="Last digital measure"></select></div>
+              <div><label for="pdf-first">PDF measures</label>
+                <select id="pdf-first" aria-label="First PDF measure"></select>
+                through <output id="pdf-last" aria-label="Last PDF measure"></output></div>
+              <button type="button" id="pdf-apply-range">Apply correction</button>
+              <button type="button" id="pdf-cancel-edit" hidden>Cancel edit</button>
+            </div>
+            <div class="pdf-order-info">
+              <label class="pdf-order-gap"><input type="checkbox" id="pdf-unmap"> These measures don’t appear on my PDF</label>
+              <p id="pdf-order-preview" aria-live="polite"></p>
+            </div>
+            <p id="pdf-order-count" hidden>Digital measures count each pass in playback order. The written bar appears in parentheses when it differs.</p>
+            <p id="pdf-order-status" role="status"></p>
+            <details id="pdf-order-saved" hidden>
+              <summary>Your corrections</summary>
+              <ul id="pdf-corrections"></ul>
+              <button type="button" id="pdf-restore-order">Remove all repeat corrections</button>
+            </details>
+          </section>
           <p id="pdf-status" role="status" hidden></p>
           <div id="pdf-scroll" tabindex="0" aria-label="PDF page">
             <div id="pdf-pages"></div>

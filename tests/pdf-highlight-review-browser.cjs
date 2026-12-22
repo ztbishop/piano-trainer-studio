@@ -56,7 +56,7 @@ async function main() {
       },x);
     }
     async function inspect(name) {
-      for (const action of ['save','cancel','warning']) {
+      for (const action of ['status','undo','save','cancel','warning']) {
         const target = field(action);
         if (action==='warning' && await target.isHidden()) continue;
         assert(await target.evaluate(el=>{
@@ -86,7 +86,22 @@ async function main() {
       assert.equal(await field('attack').inputValue(),'1');
       assert.equal(await field('status').textContent(),originalStatus);
     }
+    assert(await field('undo').isDisabled(),'rejected placements leave no undo steps');
     await inspect('grand');
+    await page.setViewportSize({width:1366,height:695});
+    await inspect('laptop');
+    assert.match(await field('status').innerText(),/6 missing positions · 1 in this measure/);
+    await field('slider').scrollIntoViewIfNeeded();
+    const slider=await field('slider').boundingBox();
+    await page.mouse.move(slider.x+slider.width/2,slider.y+slider.height/2);
+    await page.mouse.down();
+    await page.mouse.move(slider.x+slider.width*.61,slider.y+slider.height/2,{steps:8});
+    await page.mouse.up();
+    assert(await field('undo').isEnabled());
+    await field('undo').click();
+    assert(await field('undo').isDisabled(),'one slider drag takes one Undo');
+    assert.match(await field('attack').locator('option:checked').innerText(),/missing/);
+    await moveSlider(.25);
     await page.setViewportSize({width:390,height:680});
     const scroll = dialog.locator('.pdf-review-scroll');
     assert(await scroll.evaluate(el=>el.scrollHeight>el.clientHeight));
@@ -105,6 +120,7 @@ async function main() {
     await save();
     await page.setViewportSize({width:1280,height:720});
     await reopen();
+    assert(await field('undo').isDisabled(),'saved changes are outside the new draft');
     const corrected = await snapshot();
     assert(Math.abs(corrected.boxes[1].highlights.points[1].x-placed)<.001);
     assert.deepEqual(corrected.mapping,before.mapping);
@@ -145,6 +161,7 @@ async function main() {
     await page.evaluate(()=>{ScoreLibrary.updatePdfMapping=async()=>{throw Error('Test write failed');};});
     await field('save').click();
     assert.match(await field('warning').innerText(),/Test write failed/);
+    assert(await field('undo').isEnabled(),'failed save keeps the draft history');
     assert.match(await field('attack').locator('option:checked').textContent(),/missing/);
     assert.deepEqual(await snapshot(),corrected);
     await field('cancel').click();

@@ -48,9 +48,9 @@ module.exports = async function checkExcerpts(page, save, openScore, attachOrigi
     await el('pdf-from').selectOption('5');
     await el('pdf-first').selectOption('6');
     await el('pdf-apply-range').click();
-    await page.locator('#pdf-order summary').click();
+    await page.locator('#pdf-order-done').click();
     const single = await snapshot();
-    assert.deepEqual(single.mapping,[1,2,3,4,6,6]);
+    assert.deepEqual(single.mapping,[1,2,3,4,6,null]);
     assert.deepEqual(Object.keys(single.boxes),['6']);
     assert(single.boxes[6].x >= .17 && single.boxes[6].h > .10);
     await save('Excerpt study');

@@ -1,5 +1,17 @@
 # Change history and future update records
 
+## Piano Trainer Studio v1.66
+
+The [release notes](RELEASE_NOTES.md) cover repeat corrections, note marker Undo, expressive playback and version details for local and web players.
+
+## PDF note positions
+
+[Undo](COMPANION_PDF.md#correct-a-missing-or-misplaced-note) reverses individual marker changes and returns to the previous attack after auto-advance. The taller editor keeps the missing count above the action buttons while the music scrolls.
+
+## PDF repeats and endings
+
+[Correct repeats and endings](COMPANION_PDF.md#repeats-and-endings) now previews the next measure, shifts subsequent PDF highlights and lets players edit or remove corrections. Compare both ranges side by side and click the first matching PDF box. Done restores your previous view. Mark measures now includes shortcuts for both repeat corrections and note positions.
+
 ## December 21, 2026 — Expressive accents and note lengths
 
 [Expressive score playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) now emphasizes *fz*, *sfz*, *sf* and *sffz* for a single attack, then continues the written dynamic or hairpin. *fp* and *sfp* start strongly and leave the following notes soft. Marcato adds emphasis and staccatissimo shortens notes in the marked voice. [Clementi checks](DEVELOPMENT.md#forzando-and-sforzando-checks)
@@ -10,7 +22,7 @@ Both hands now follow a [shared dynamic](MIDI_AUDIO_LED.md#optional-expressive-s
 
 ## Piano Trainer Studio v1.65
 
-The [release notes](RELEASE_NOTES.md) cover practice sheets made from PDFs or screenshots, recent and favorite books, on-device recognition, and the updated Quick start. The hosting regression caught PDF editor imports that missed the release cache key. Those imports now use the same version as the rest of the PDF reader.
+The [v1.65 release notes](https://github.com/ztbishop/piano-trainer-studio/releases/tag/v1.65) cover practice sheets made from PDFs or screenshots, recent and favorite books, on-device recognition, and the updated Quick start. The hosting regression caught PDF editor imports that missed the release cache key. Those imports now use the same version as the rest of the PDF reader.
 
 ## December 20, 2026 — PDF choices and practice score results
 

@@ -42,7 +42,8 @@ const LibraryPDF = {
         const scanSource = pdf.scanSource;
         if (scanSource !== undefined && (typeof scanSource!=='string' || !/^[a-f0-9]{32}$/.test(scanSource)))
             throw new Error('Invalid library backup: invalid Audiveris source.');
-        return {hash, fileName, pageCount, boxes, mapping, ...(scanSource && {scanSource}),
+        return {hash, fileName, pageCount, boxes, mapping,
+            ...(Array.isArray(pdf.corrections) && {corrections:pdf.corrections}), ...(scanSource && {scanSource}),
             ...(pdf.noteAnchors !== undefined && {noteAnchors:pdf.noteAnchors}),
             ...(pdf.showAutomaticNotes !== undefined && {showAutomaticNotes:pdf.showAutomaticNotes}),
             ...(pdf.showBeatGuide !== undefined && {showBeatGuide:pdf.showBeatGuide}),
