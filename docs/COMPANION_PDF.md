@@ -151,7 +151,7 @@ For colors, enable **Practice → Visual feedback → Correct and incorrect note
 
 ## Place notes without Audiveris
 
-If the line follows the right notes, you can skip this step. To improve it, open **Scores → PDF → Add note positions…**. After your first save this becomes **Edit note positions…**.
+If the line follows the right notes, you can skip this step. To improve it, open **Scores → PDF → Add note positions…**. Once you’ve marked a measure, you can also choose **Add note positions…** beside **Correct repeats and endings…** in **Mark measures**. After your first save this becomes **Edit note positions…**.
 
 - **Find notes automatically** looks for the notes of your digital score inside the marked measures, including for MIDI and Guitar Pro imports. It keeps compatible saved marks and tries to fill gaps. Check any positions labeled **estimated**. A faint scan or a different arrangement may leave gaps or yield no matches.
 - **Place manually…** opens the same editor without searching the page. Mark measures first if both buttons are unavailable.
@@ -182,16 +182,17 @@ If the printed edition shows notation above tablature, include both staves. For 
 
 Suppose the PDF has four measures and a repeat after measure 2. Your MIDI file plays six measures because it writes out both passes. The PDF should follow **1, 2, 1, 2, 3, 4**. Mark each of the four PDF measures once.
 
-1. Pause where the highlight goes wrong. Choose **Scores → PDF → Correct repeats and endings…** or use the button beside **Done marking** after saving the boxes.
-2. Set **Digital score measures** to **3** through **4**. The first number counts measures as you hear them, including each pass. When the score uses repeat signs, the list also identifies the written bar and pass where needed.
-3. Under **Correspond to PDF measures**, choose **1**. The end fills in as **2**. Check that the preview says digital measure 5 will show PDF measure 3.
-4. Choose **Apply correction**. The following measures shift automatically up to the next correction. Choose **Done**. If you’re marking boxes, choose **Done marking** to return to practice.
+1. Pause where the highlight goes wrong. Choose **Scores → PDF → Correct repeats and endings…** or use the button beside **Done marking** after saving the boxes. The controls open above the digital score and PDF, temporarily showing both side by side.
+2. Set **Digital measures** to **3** through **4**. The first number counts measures as you hear them, including each pass. When the score uses repeat signs, the list also identifies the written bar and pass where needed.
+3. Click measure **1** on the PDF or choose **1** under **PDF measures**. The end fills in as **2**. Check that the preview says digital measure 5 will show PDF measure 3.
+4. Compare the blue highlights on both sides. The panes scroll to the selected measures. You can scroll each side independently. Clicking a PDF box here only selects it for the preview.
+5. Choose **Apply correction**. The following measures shift automatically up to the next correction. **Done** returns to your previous view and discards any unapplied selection. If you opened the controls during marking, you can now draw and resize boxes again.
 
 For a different ending, select the same start and end for a single measure and choose the PDF box for that ending. For an introduction missing from the page, select its digital measures and check **These measures don’t appear on my PDF**. The music continues without a highlight and the first PDF box follows the introduction.
 
 You can turn **Beat markers & feedback** on before or after correcting repeats. The markers follow the corrected boxes. For the precise cursor, correct repeats before placing or importing note positions when possible. Existing positions stay saved, but the cursor can skip a position if the music assigned to that box changes. Check both passes after a correction.
 
-Under **Your corrections**, use **Edit** or **Remove** to change one assignment. **Restore automatic highlighting** removes all repeat corrections and keeps your boxes and note positions. To jump to another pass without changing any assignments, click a repeated box and choose **Scores → PDF → Playback pass**.
+Once you’ve applied a change, expand **Your corrections** to **Edit** or **Remove** one assignment. **Remove all repeat corrections** puts the PDF back in the digital score’s original order and keeps your boxes and note positions. To jump to another pass without changing any assignments, click a repeated box and choose **Scores → PDF → Playback pass**.
 
 ## Save and reopen a marked PDF
 

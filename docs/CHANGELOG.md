@@ -2,7 +2,7 @@
 
 ## PDF repeats and endings
 
-[Correct repeats and endings](COMPANION_PDF.md#repeats-and-endings) now previews the next measure, shifts subsequent PDF highlights and lets players edit or remove corrections. Access it from Scores → PDF or beside Done marking.
+[Correct repeats and endings](COMPANION_PDF.md#repeats-and-endings) now previews the next measure, shifts subsequent PDF highlights and lets players edit or remove corrections. Compare both ranges side by side and click the first matching PDF box. Done restores your previous view. Mark measures now includes shortcuts for both repeat corrections and note positions.
 
 ## December 21, 2026 — Expressive accents and note lengths
 

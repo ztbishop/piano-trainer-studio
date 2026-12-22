@@ -238,6 +238,7 @@ async function main() {
         assert(await el('pdf-view').isVisible());
         await range(3,4,1);
         await el('pdf-order-done').click();
+        assert(await el('pdf-view').isHidden(),'Done restores notation-only view');
         const originalCache = await cachedPairs();
         assert.equal(Object.keys(originalCache).length,1);
         await page.setViewportSize({width:390,height:844});

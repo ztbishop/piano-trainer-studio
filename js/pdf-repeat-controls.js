@@ -64,17 +64,107 @@ export function replaceCorrection(edits, change, editing) {
 
 const range = (a,b) => a === b ? String(a) : a + '–' + b;
 
-export function initRepeatControls({current, marked, apply}) {
+export function initRepeatControls({current, marked, apply, viewButton, begin, finish, notation, revealPdf}) {
   const get = id => document.getElementById('pdf-' + id);
-  const dialog = get('order'), from = get('from'), through = get('through'), first = get('first');
+  const panel = get('order'), from = get('from'), through = get('through'), first = get('first');
   const gap = get('unmap'), submit = get('apply-range'), status = get('order-status');
   const label = n => first.options[n-1]?.text ?? String(n);
   const pdfRange = edit => edit.first === null ? 'No PDF' :
     'PDF ' + range(label(edit.first),label(edit.first + edit.through - edit.from));
   let written = [], edits = [], mapping = [], editing;
 
+  // Keep the reader interactive. The temporary split never owns the saved view.
+  const stage = get('view').parentElement, pages = get('pages'), scroll = get('scroll');
+  stage.prepend(panel);
+  let previousScroll, focusEnd = false, frame;
+  const active = () => !panel.hidden;
+  function labelBoxes(enabled) {
+    for (const box of pages.querySelectorAll('button[data-measure]')) {
+      if (enabled) {
+        box.dataset.seekLabel ??= box.getAttribute('aria-label');
+        box.setAttribute('aria-label','Start PDF range at measure ' + label(Number(box.dataset.measure)));
+      } else if (box.dataset.seekLabel) {
+        box.setAttribute('aria-label',box.dataset.seekLabel);
+        delete box.dataset.seekLabel;
+      }
+    }
+  }
+  function clearPreview() {
+    cancelAnimationFrame(frame);
+    stage.querySelectorAll('.pdf-repeat-bar').forEach(el => el.remove());
+    pages.querySelectorAll('.pdf-repeat-selected').forEach(el => el.classList.remove('pdf-repeat-selected'));
+  }
+  function drawPreview(reveal = true) {
+    if (!active()) return;
+    clearPreview();
+    const change = draft(), count = change.through - change.from + 1;
+    if (count <= 0) return;
+    const bars = written.slice(change.from-1,change.through);
+    const focus = focusEnd ? bars.at(-1) : bars[0];
+    const layout = notation(new Set(bars));
+    if (layout) {
+      const {root, pane, boxes} = layout;
+      let selected;
+      for (const [number, box] of boxes) {
+        const mark = document.createElement('div');
+        mark.className = 'pdf-repeat-bar';
+        mark.setAttribute('aria-hidden','true');
+        mark.dataset.bar = number;
+        Object.assign(mark.style,{left:box.x+'px',top:box.y+'px',width:box.width+'px',height:box.height+'px'});
+        root.append(mark);
+        if (number === focus) selected = mark;
+      }
+      if (reveal && selected) {
+        const target = selected.getBoundingClientRect(), area = pane.getBoundingClientRect();
+        const top = area.top + pane.clientTop, left = area.left + pane.clientLeft;
+        if (target.top < top || target.bottom > top + pane.clientHeight) pane.scrollTop += target.top - top - 10;
+        if (target.left < left || target.right > left + pane.clientWidth) pane.scrollLeft += target.left - left - 10;
+      }
+    }
+    if (change.first === null || change.first + count - 1 > first.length) return;
+    for (const box of pages.querySelectorAll('button[data-measure]')) {
+      const n = Number(box.dataset.measure);
+      if (n >= change.first && n < change.first + count) box.classList.add('pdf-repeat-selected');
+    }
+    if (reveal) revealPdf(change.first + (focusEnd ? count-1 : 0));
+  }
+  // A reflow can replace the engraving after the selectors have changed.
+  function refresh() {
+    if (!active()) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => drawPreview());
+  }
+  function close(restore = true) {
+    if (!active()) return;
+    panel.hidden = true;
+    stage.classList.remove('pdf-correcting');
+    viewButton.disabled = false;
+    labelBoxes(false);
+    clearPreview();
+    document.removeEventListener('keydown',escape);
+    if (restore) {
+      finish();
+      scroll.scrollTo(previousScroll.left, previousScroll.top);
+    }
+  }
+  function escape(event) {
+    if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector(':popover-open,dialog[open]')) close();
+  }
+  for (const id of ['btn-scores','btn-play','play-pause-button']) {
+    document.getElementById(id)?.addEventListener('click',() => close(),true);
+  }
+  function chooseBox(number) {
+    if (!active()) return false;
+    gap.checked = false;
+    first.value = String(number);
+    status.textContent = '';
+    focusEnd = false;
+    preview(false);
+    return true;
+  }
+
   function reset(route = [], order, saved, passes = []) {
-    dialog.close();
+    close(false);
     written = route;
     mapping = order || route;
     edits = readCorrections(written, mapping, saved, get('measure').length);
@@ -105,7 +195,7 @@ export function initRepeatControls({current, marked, apply}) {
   function draft() {
     return {from:Number(from.value), through:Number(through.value), first:gap.checked ? null : Number(first.value)};
   }
-  function preview() {
+  function preview(reveal = true) {
     const change = draft(), end = change.first + change.through - change.from;
     const invalid = change.through < change.from || (!gap.checked && end > first.length);
     first.disabled = gap.checked;
@@ -120,8 +210,7 @@ export function initRepeatControls({current, marked, apply}) {
       const i = change.through;
       const changed = order.some((n,j) => n !== mapping[j]);
       submit.disabled = !changed && !editing;
-      text = gap.checked ? 'Playback continues without a PDF highlight here.' :
-        'Later measures shift automatically until the next correction.';
+      text = gap.checked ? 'No highlight here.' : 'Later measures shift automatically.';
       if (i < order.length) {
         text += ' Next, digital measure ' + (i+1) +
           (order[i] === null ? ' will have no PDF highlight.' : ' will show PDF measure ' + label(order[i]) + '.');
@@ -130,15 +219,17 @@ export function initRepeatControls({current, marked, apply}) {
         text += ' Some selected PDF measures still need boxes.';
       if (order.some((n,j) => j >= i && n === null && mapping[j] !== null))
         text += ' Later measures outside the PDF range will have no highlight.';
-      if (submit.disabled) text = 'Select the first and last measures to correct, then choose the matching starting measure on the PDF.';
+      if (submit.disabled) text = 'Choose a digital range, then click its first measure on the PDF or select it above.';
       else if (edits.some(e => e !== editing && e.from <= change.through && e.through >= change.from))
         text += ' This replaces the overlapping part of a saved correction.';
     }
     get('order-preview').textContent = text;
     get('order-preview').classList.toggle('invalid',invalid);
+    drawPreview(reveal);
   }
   function select(index, edit = null, suggested) {
     editing = edit;
+    focusEnd = false;
     from.value = String(index+1);
     through.value = String(edit?.through ?? index+1);
     gap.checked = suggested == null && (edit ? edit.first : mapping[index]) === null;
@@ -151,7 +242,8 @@ export function initRepeatControls({current, marked, apply}) {
   function render() {
     describe(current());
     get('order-saved').hidden = !edits.length;
-    get('restore-order').disabled = !edits.length;
+    get('restore-order').hidden = !edits.length;
+    if (!edits.length) get('order-saved').open = false;
     const list = get('corrections');
     list.replaceChildren();
     for (const edit of edits) {
@@ -168,6 +260,8 @@ export function initRepeatControls({current, marked, apply}) {
         button.onclick = () => {
           if (action === 'Edit') {
             select(edit.from-1,edit);
+            get('order-saved').open = false;
+            panel.scrollTop = 0;
             from.focus();
           } else {
             commit(edits.filter(row => row !== edit),'Correction removed.');
@@ -183,19 +277,25 @@ export function initRepeatControls({current, marked, apply}) {
     mapping = correctedOrder(written,next,first.length);
     edits = mapping.every((n,i) => n === written[i]) ? [] : next;
     apply(mapping, edits.length > 0);
+    labelBoxes(true);
     render();
     select(current());
     status.textContent = notice;
   }
   from.onchange = () => {
     const index = from.selectedIndex;
+    focusEnd = false;
     through.value = from.value;
     first.value = String(mapping[index] ?? 1);
     gap.checked = false;
     status.textContent = '';
     preview();
   };
-  through.onchange = first.onchange = gap.onchange = () => { status.textContent = ''; preview(); };
+  through.onchange = first.onchange = gap.onchange = event => {
+    focusEnd = event.target === through;
+    status.textContent = '';
+    preview();
+  };
   submit.onclick = () => {
     const change = draft();
     commit(replaceCorrection(edits,change,editing),
@@ -206,17 +306,26 @@ export function initRepeatControls({current, marked, apply}) {
     if (window.confirm('Remove all repeat and ending corrections? Your PDF boxes and note positions will stay.'))
       commit([], 'Automatic highlighting restored.');
   };
-  get('order-done').onclick = () => dialog.close();
+  get('order-done').onclick = () => close();
   return {
-    reset, describe,
+    reset, describe, active, close, chooseBox, refresh,
     data:() => edits.length ? edits : undefined,
     open(index = current(), suggested) {
+      if (active()) return;
+      previousScroll = {left:scroll.scrollLeft,top:scroll.scrollTop};
+      panel.hidden = false;
+      stage.classList.add('pdf-correcting');
+      viewButton.disabled = true;
+      get('order-saved').open = false;
+      document.addEventListener('keydown',escape);
+      begin();
+      labelBoxes(true);
       render();
       select(index,null,suggested);
       if (suggested != null) status.textContent = 'PDF measure ' + label(suggested) +
         ' has no matching music. Check the digital measure before applying.';
-      dialog.showModal();
-      dialog.scrollTop = 0;
+      panel.scrollTop = 0;
+      refresh();
       from.focus({preventScroll:true});
     }
   };

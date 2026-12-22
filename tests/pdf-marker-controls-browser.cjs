@@ -86,6 +86,10 @@ async function main() {
       assert.deepEqual(await snapshot(),initial);
     }
     if (!process.argv[2]) {
+      await menu();
+      await p.locator('#pdf-start-marking').click();
+      assert.equal(await p.locator('#pdf-mark-positions').innerText(),'Edit note positions…');
+      await p.locator('#pdf-map').click();
       // A shifted box must not reuse a precise position from the wrong music.
       await menu();
       await p.locator('#pdf-start-order').click();
@@ -105,6 +109,7 @@ async function main() {
       assert(await shifted.isVisible());
       await p.locator('#pdf-start-order').click();
       p.once('dialog',d=>d.accept());
+      await p.locator('#pdf-order-saved summary').click();
       await p.locator('#pdf-restore-order').click();
       await p.locator('#pdf-order-done').click();
       await p.locator('#btn-reset').click();

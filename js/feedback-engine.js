@@ -152,6 +152,7 @@ function refreshRenderedGeometry(width, afterLayout) {
     const stop = live?.EndReached && fineStops.get(live);
     GeometryEngine.renderMeasureHighlight(AppState.currentExpectedContext?.measureIndex ?? stop?.measureIndex ?? live?.CurrentMeasureIndex);
     GeometryEngine.renderLooper();
+    window.CompanionPDF?.refreshRepeatPreview?.();
     if (window.FeedbackDebug?.renderStickyDebug) {
         window.FeedbackDebug.renderStickyDebug();
     }

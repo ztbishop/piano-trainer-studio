@@ -201,6 +201,11 @@ async function main() {
             return b.left > document.getElementById('pdf-divider').getBoundingClientRect().right && b.right <= innerWidth;
         });
         await restore.tap();
+        await openPdfMenu(page);
+        await el('pdf-start-order').click();
+        await el('pdf-order-done').click();
+        assert(await el('pdf-divider').isVisible());
+        assert.equal(await el('pdf-divider').getAttribute('aria-valuenow'),'20');
         for (let n = 0; n < 6; n++) await el('pdf-divider').press('ArrowRight');
         await chooseView('pdf');
         for (const width of [1160,390]) {
@@ -221,15 +226,44 @@ async function main() {
             assert(await el('pdf-page').isVisible());
             assert.equal(await el('pdf-page').inputValue(),'2');
             assert.equal(await el('pdf-sheet').evaluate(s=>s.closest('[data-page]').dataset.page),'2');
+            assert.equal(await el('pdf-mark-positions').innerText(),'Add note positions…');
+            await el('pdf-mark-positions').click();
+            assert(await el('pdf-cursor-setup').isVisible());
+            await el('pdf-close-setup').click();
+            await el('pdf-tool').selectOption('split');
             await el('pdf-correct').click();
+            assert(await el('pdf-tools').isHidden());
+            assert(await el('pdf-divider').isVisible());
+            assert(await el('pdf-sheet').isHidden());
+            assert(await el('pdf-restore-order').isHidden());
+            await el('pdf-from').selectOption('3');
+            await el('pdf-through').selectOption('4');
+            await page.waitForFunction(()=>document.querySelectorAll('.pdf-repeat-bar').length===2);
+            assert.deepEqual(await page.locator('.pdf-repeat-selected').evaluateAll(els=>els.map(e=>e.dataset.measure)),['3','4']);
+            await box(1).click();
+            assert.equal(await el('pdf-first').inputValue(),'1');
+            assert.equal(await el('pdf-last').innerText(),'2');
+            assert.equal(await page.evaluate(()=>osmd.cursor.Iterator.CurrentMeasureIndex),0);
+            assert.deepEqual((await savedMap()).mapping,[1,2,3,4,5,6]);
+            const panel = await el('pdf-order').boundingBox();
+            assert(panel.height <= pane.height*.46 && panel.width >= width-80);
+            const fullscreen = await el('btn-score-fullscreen').boundingBox();
+            if (fullscreen) assert(panel.x + panel.width <= fullscreen.x);
+            if (process.env.PT_TEST_SCREENSHOTS) await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'pt-correct-'+width+'.png')});
             assert(await el('pdf-order').isVisible());
             if (width === 1160) {
                 await range(3,4,1);
+                assert(!await el('pdf-order-saved').evaluate(e=>e.open));
+                await page.locator('#pdf-order-saved summary').click();
                 await el('pdf-restore-order').click();
                 assert.deepEqual((await savedMap()).mapping,[1,2,3,4,5,6]);
                 assert.equal(Object.keys((await savedMap()).boxes).length,4);
             }
             await el('pdf-order-done').click();
+            assert.equal(await el('pdf-tool').inputValue(),'split');
+            assert.equal(await el('pdf-page').inputValue(),'2');
+            assert(await el('pdf-divider').isHidden());
+            assert.equal(await page.locator('.pdf-repeat-bar').count(),0);
             await el('pdf-map').click();
             assert(!await el('pdf-tools').isVisible());
             await scrollToPdfPage(page,1);
@@ -353,6 +387,7 @@ async function main() {
         await el('pdf-apply-range').click();
         assert.deepEqual((await savedMap()).mapping,[1,2,1,2,3,4]);
         assert.deepEqual((await savedMap()).corrections,[{from:3,through:4,first:1}]);
+        await page.locator('#pdf-order-saved summary').click();
         await el('pdf-corrections').getByRole('button',{name:/^Edit Digital/}).click();
         await el('pdf-through').selectOption('2');
         assert(await el('pdf-apply-range').isDisabled());
