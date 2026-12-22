@@ -1157,7 +1157,7 @@ December 21, 2026. In the [issue #26](https://github.com/ztbishop/piano-trainer-
 
 Isolated Chrome loaded the original MXL and checked 252 playback events on second visits to the two repeated sections at 100% speed, alternating the accompaniment hand in Realtime, Wait for Me and Follow Me. With expression enabled, both hands reached 80 midway through measure 10, 104 in measure 11 and 116 in measure 13. The late piano in measure 23 reached the right hand there and the next left-hand attack in measure 24 at 56. Both hands returned to 56 within measure 35 and changed from 104 to 56 within measure 50. Expression off stayed at 100. The check captured App Audio and MIDI Out requests, simulated satisfaction of required notes and suppressed future callbacks. Listening and physical devices remain pending. The supplied MXL is external to the repository.
 
-Use these cases to check [expressive playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) on a two-staff piano part. Compare new attacks without accents. The numbers are MIDI velocities.
+Use these cases to check [expressive playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) on a two-staff piano part with **Respect staff-specific dynamics** off. Compare new attacks without accents. The numbers are MIDI velocities.
 
 | Written dynamics | Right hand | Left hand |
 | --- | --- | --- |
@@ -1167,6 +1167,10 @@ Use these cases to check [expressive playback](MIDI_AUDIO_LED.md#optional-expres
 | Right-hand *f*, then a later *p* intended for the left hand alone | 104 → 56 | 104 → 56 |
 
 **Known limitation.** The last case can sound too soft in the right hand. The Clementi export records which staff carries a marking but omits MuseScore’s playback scope. Treating staff attachment alone as proof of independent dynamics would bring back issue #26.
+
+With **Respect staff-specific dynamics** on, a *p* explicitly below the lower staff in the last example changes only that staff. The source reader matches the staff, symbol and timestamp to the parsed direction. Do not infer scope from OSMD’s default placement when the XML omits it. Cache independent timelines for affected instruments so a seek or repeat retains the other staff’s level. The [source tests](../tests/source-hairpins.cjs) also check independent hairpin targets and scope recovery after a toggle.
+
+In isolated Chrome, all 4,493 pitched note visits in the original Clementi MXL matched the previous resolver with the option off. Enabling it changed only 24 upper-staff velocities in second-movement measures 27–29 (app 119–121). The upper staff kept *p* (56) over the lower *pp* (40) until the shared *f* (104) in measure 29. All note lengths stayed the same. At 100% speed, 756 captured playback cases covered both settings, both accompaniment hands, all three modes and repeat visits. Required input was simulated and future callbacks suppressed. Listening and physical MIDI remain separate.
 
 Run `node tests/score-expression.cjs` and `node tests/hairpin-expression.cjs` for the alternating staff and ramp cases. The [basic](diagnostics/basic-expression.html) and [hairpin](diagnostics/hairpin-expression.html) browser checks also cover simultaneous differences followed by shared changes.
 

@@ -5747,6 +5747,20 @@ details.menu-section > summary {
 #trainer-midiout-card.is-disabled :is(.routing-card-title,.routing-card-subtitle) { color: var(--menu-muted); opacity: 1; }
 #fs-audio-popup #playback-sound { margin-top: 12px; }
 #playback-sound .practice-inline-note { color: var(--menu-muted); opacity: 1; }
+#playback-sound .staff-dynamics {
+    margin-inline-start: 18px;
+    border-inline-start: 2px solid color-mix(in srgb, var(--menu-muted) 35%, transparent);
+    padding-inline-start: 8px;
+}
+#playback-sound .staff-dynamics label { margin: 0 0 4px; white-space: normal; font-size: .95rem; }
+#playback-sound .staff-dynamics input { flex-shrink: 0; }
+#playback-sound .staff-dynamics:has(input:disabled) :is(label, .practice-inline-note) {
+    color: #646464 !important;
+    cursor: default;
+}
+:root[data-appearance='dark'] #playback-sound .staff-dynamics:has(input:disabled) :is(label, .practice-inline-note) {
+    color: #b4b4b4 !important;
+}
 #playback-sound .piano-quality-row {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr);

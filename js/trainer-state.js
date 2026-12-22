@@ -108,6 +108,7 @@ const AppState = {
     liveLowLatencyMonitoringEnabled: true,
     pianoQuality: DEFAULT_PIANO_QUALITY,
     expressivePlaybackEnabled: false,
+    staffDynamicsEnabled: false,
     currentScoreFileType: '',
     currentScoreOriginalFileType: '',
     currentScoreLibraryId: null,
@@ -438,6 +439,7 @@ function clearSavedPreferences() {
 const HAND_ASSIGNMENT_PREFERENCE_KEY = /^pt_handAssignment_v1_[a-f0-9]{32}$/;
 const SCORE_LOOP_PREFERENCE_KEY = /^pt_scoreLoop_v1_[a-f0-9]{32}$/;
 const INSTRUMENT_VIEW_KEY = /^pt_visibleInstruments_v1_[a-f0-9]{32}$/;
+const STAFF_DYNAMICS_KEY = /^pt_staffDynamics_v1_[a-f0-9]{32}$/;
 
 function validInstrumentView(saved) {
     if (!Array.isArray(saved?.indices)) return false;
@@ -467,7 +469,8 @@ function buildSettingsBackupPayload() {
     });
 
     for (const key of appLocalStorage.keys()) {
-        if (HAND_ASSIGNMENT_PREFERENCE_KEY.test(key) || SCORE_LOOP_PREFERENCE_KEY.test(key) || INSTRUMENT_VIEW_KEY.test(key)) {
+        if (HAND_ASSIGNMENT_PREFERENCE_KEY.test(key) || SCORE_LOOP_PREFERENCE_KEY.test(key) ||
+            INSTRUMENT_VIEW_KEY.test(key) || STAFF_DYNAMICS_KEY.test(key)) {
             settings[key] = appLocalStorage.getItem(key);
         }
     }
@@ -620,6 +623,11 @@ function validateSettingsBackupPayload(payload) {
             assignment.overrides = saved.overrides;
         }
         normalized[key] = JSON.stringify(assignment);
+    }
+    for (const key of Object.keys(raw).filter(key => STAFF_DYNAMICS_KEY.test(key))) {
+        if (raw[key] === null) continue;
+        if (![true, false, 'true', 'false'].includes(raw[key])) invalid(key, 'expected true or false');
+        normalized[key] = String(raw[key]);
     }
     for (const key of Object.keys(raw).filter(key => INSTRUMENT_VIEW_KEY.test(key))) {
         if (raw[key] === null) continue;

@@ -16,6 +16,11 @@ async function main() {
         await el('welcome-demo').click();
         await page.getByText('Bach Musette in D BWV anh 126', {exact:true}).first().click();
         await page.waitForFunction(() => AppState.currentScoreData instanceof ArrayBuffer && !activeScoreLoads);
+        await el('btn-audio').click();
+        await page.click('#playback-sound > summary');
+        const staffDynamics = el('check-staff-dynamics');
+        assert(await staffDynamics.isEnabled() && !await staffDynamics.isChecked());
+        await staffDynamics.check();
         await el('btn-practice').click();
         await page.click('.practice-hand-assignment summary');
         await el('assignment-advanced').click();
@@ -57,6 +62,7 @@ async function main() {
             await el('transpose-semitones').fill(String(shift));
             await el('btn-transpose-apply').click();
             await page.waitForFunction(() => AppState.transpose.active && !activeScoreLoads);
+            assert(await staffDynamics.isChecked(), 'Transposition keeps the original dynamics preference');
             assert.deepEqual(await roles(), original);
             assert(await page.evaluate(() => typeof AppState.currentScoreData === 'string' &&
                 AppState.currentScoreFileName.endsWith('.musicxml') && !AppState.currentScoreLibraryId &&
@@ -68,6 +74,7 @@ async function main() {
         await el('btn-transpose-reset').click();
         await page.waitForFunction(() => !AppState.transpose.active && !activeScoreLoads);
         const checkSource = async () => {
+            assert(await staffDynamics.isChecked(), 'Reset and reopen restore staff dynamics');
             assert.deepEqual(await roles(), original);
             assert(await page.evaluate(() => AppState.currentScoreLibraryId === beforeTranspose.id &&
                 AppState.currentScoreFileName === beforeTranspose.name &&

@@ -122,8 +122,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     AppState.inputVelocityEnabled = true;
     AppState.liveLowLatencyMonitoringEnabled = true;
     AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
-    const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
-    if (expressivePlaybackToggle) expressivePlaybackToggle.checked = AppState.expressivePlaybackEnabled;
+    syncExpressionControls();
     setStoredBool(TRAINER_INPUT_VELOCITY_STORAGE_KEY, true);
     setStoredBool(TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY, true);
     AppState.visualPulseEnabled = getStoredBool(VISUAL_PULSE_STORAGE_KEY, true);
@@ -255,8 +254,7 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
     AppState.expressivePlaybackEnabled = DEFAULT_PREFERENCES.expressivePlaybackEnabled;
     setStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, AppState.expressivePlaybackEnabled);
-    const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
-    if (expressivePlaybackToggle) expressivePlaybackToggle.checked = AppState.expressivePlaybackEnabled;
+    syncExpressionControls();
     AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
     syncPianoQualitySelection();
     syncPianoSound();
@@ -3883,6 +3881,7 @@ let hasPlayableScore = false;
 
 function setPlaybackReady(ready) {
     hasPlayableScore = ready;
+    bindStaffDynamics();
     playPauseButton.disabled = !ready;
     document.getElementById('btn-reset').disabled = !ready;
     window.SpeedTrainer?.setReady(ready);
@@ -4616,6 +4615,34 @@ document.getElementById('piano-quality-reset').addEventListener('click', () => {
 });
 
 const expressivePlaybackCheckbox = document.getElementById('check-expressive-playback');
+const staffDynamicsCheckbox = document.getElementById('check-staff-dynamics');
+let staffDynamicsKey = null;
+
+function bindStaffDynamics() {
+    const identity = hasPlayableScore && HandAssignment.scoreIdentity();
+    const hasPair = identity && osmd.Sheet.Instruments.some(part => part.Staves.length === 2);
+    staffDynamicsKey = hasPair ? 'pt_staffDynamics_v1_' + identity.slice(-32) : null;
+    AppState.staffDynamicsEnabled = !!staffDynamicsKey && getStoredBool(staffDynamicsKey, false);
+    syncExpressionControls();
+}
+
+function syncExpressionControls() {
+    if (expressivePlaybackCheckbox) expressivePlaybackCheckbox.checked = AppState.expressivePlaybackEnabled;
+    if (!staffDynamicsCheckbox) return;
+    staffDynamicsCheckbox.checked = AppState.staffDynamicsEnabled;
+    staffDynamicsCheckbox.disabled = !staffDynamicsKey || !AppState.expressivePlaybackEnabled;
+    document.getElementById('staff-dynamics-note').textContent = staffDynamicsKey
+        ? 'Marks above the top staff or below the bottom staff affect only that staff. Saved for this score.'
+        : 'Open a two-staff score to set this option.';
+}
+
+staffDynamicsCheckbox?.addEventListener('change', () => {
+    if (!staffDynamicsKey || staffDynamicsCheckbox.disabled) return;
+    if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
+    AppState.staffDynamicsEnabled = staffDynamicsCheckbox.checked;
+    setStoredBool(staffDynamicsKey, AppState.staffDynamicsEnabled);
+});
+
 if (expressivePlaybackCheckbox) {
     expressivePlaybackCheckbox.checked = AppState.expressivePlaybackEnabled;
     expressivePlaybackCheckbox.addEventListener('change', (e) => {
@@ -4623,6 +4650,7 @@ if (expressivePlaybackCheckbox) {
         if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
         AppState.expressivePlaybackEnabled = e.target.checked;
         setStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, AppState.expressivePlaybackEnabled);
+        syncExpressionControls();
     });
 }
 
@@ -4837,6 +4865,7 @@ function restoreScoreLoop() {
 function bindPracticeCopy(copyId) {
     AppState.currentScoreCopyId = copyId;
     HandAssignment.bindCopy(copyId);
+    bindStaffDynamics();
     scoreLoopStorageKey = scoreLoopKey(HandAssignment.scoreIdentity());
 }
 
@@ -5170,7 +5199,7 @@ function playbackLoop(startScoreClock = false) {
 
                         const noteDurationSeconds = (combinedLength * 4) * (60 / (AppState.baseBpm * AppState.speedPercent));
                         const expression = AppState.expressivePlaybackEnabled
-                            ? ScoreExpression.resolve(n, osmd.Sheet)
+                            ? ScoreExpression.resolve(n, osmd.Sheet, AppState.staffDynamicsEnabled)
                             : { velocity: 100, gate: 0.9, staccato: false };
                         const durationMs = (noteDurationSeconds * 1000) * expression.gate;
                         

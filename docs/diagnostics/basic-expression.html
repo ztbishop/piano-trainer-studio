@@ -90,6 +90,8 @@ document.getElementById('checks').onclick=function(){
  try{
   document.getElementById('btn-help-close').click();
   const toggle=document.getElementById('check-expressive-playback');
+  const byStaff=document.getElementById('check-staff-dynamics');
+  check(byStaff.disabled&&!byStaff.checked,'Staff dynamics require an open two-staff score');
   check(!!toggle&&toggle.checked&&AppState.expressivePlaybackEnabled,'Fresh preferences default expression on');
   toggle.click();check(!AppState.expressivePlaybackEnabled&&expressionTestData.pt_expressivePlaybackEnabled==='false','Checkbox disables and persists expression');
   applyPersistedTrainerAndSettingsPreferences();
@@ -213,6 +215,33 @@ document.getElementById('checks').onclick=function(){
    check(on.output.length===2&&on.output.every(n=>n.options.toLocalAudio&&n.options.toMidiOut),mode+' '+t+': attack study routes both hands to audio and MIDI');
    check(['next','expected','visuals'].every(k=>JSON.stringify(off[k])===JSON.stringify(on[k]))&&near(off.wait,on.wait)&&near(off.beats,on.beats),mode+' '+t+': attack study preserves cursor, feedback and timing');
   }
+  // Keep the shared p but move the wedge and the fz above the upper staff.
+  const splitXml=xml.replace('placement="below"><direction-type><wedge type="crescendo"', 'placement="above"><direction-type><wedge type="crescendo"')
+   .replace('placement="below"><direction-type><dynamics><fz/>','placement="above"><direction-type><dynamics><fz/>');
+  const loadSplit=()=>loadScoreIntoApp(splitXml,{fileName:'split.musicxml',fileType:'musicxml'});
+  await loadSplit();
+  check(!byStaff.disabled&&!byStaff.checked,'Staff-specific dynamics default off');
+  const splitPaths=paths();
+  for(const mode of ['realtime','wait','follow']){
+   const shared=runEvent(mode,true,2,2.5);
+   byStaff.click();
+   const split=runEvent(mode,true,2,2.5,(m,t,midi)=>({...expectedExpression(m,t,midi),velocity:midi>=60?104:56}));
+   check(['next','expected','visuals'].every(k=>JSON.stringify(shared[k])===JSON.stringify(split[k]))&&near(shared.wait,split.wait),mode+': staff placement preserves timing and grading');
+   runEvent(mode,true,3,3.25);
+   byStaff.click();
+  }
+  check(paths()===splitPaths,'Changing staff dynamics leaves engraving alone');
+  byStaff.click();
+  check(buildSettingsBackupPayload().settings[staffDynamicsKey]==='true','Settings backup includes the current score preference');
+  toggle.click();
+  check(byStaff.checked&&byStaff.disabled,'Disabling expression keeps the per-score choice');
+  toggle.click();
+  check(byStaff.checked&&!byStaff.disabled,'Enabling expression restores the control');
+  await loadScoreIntoApp(xml,{fileName:'split.musicxml',fileType:'musicxml'});
+  check(!byStaff.checked,'Different score with the same name has its own preference');
+  await loadSplit();
+  check(byStaff.checked,'Reopening the first score restores its preference');
+  byStaff.click();
   const {fixture}=await import('./docs/diagnostics/fixtures/notation.mjs');
   const common=await fixture('clef-crossings.musicxml');
   for(const [mark,velocity] of [['pp',40],['p',56]]){

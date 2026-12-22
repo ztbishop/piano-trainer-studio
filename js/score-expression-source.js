@@ -1,4 +1,4 @@
-// Read-only MusicXML hairpin timing. Rendering, notes and playback traversal remain owned by OSMD/core.
+// Read-only MusicXML hairpin timing and explicit dynamics placement.
 (function () {
     const epsilon = 1e-9;
     const name = node => node?.localName || node?.nodeName?.split(':').pop();
@@ -11,7 +11,7 @@
         return number;
     };
 
-    function readPart(part, instrument, sheet, staffIndices) {
+    function readPart(part, instrument, sheet, staffIndices, outerMarks) {
         const measures = children(part).filter(node => name(node) === 'measure');
         const sourceMeasures = sheet.SourceMeasures || [];
         if (measures.length !== sourceMeasures.length || !measures.length) return null;
@@ -39,11 +39,26 @@
                     const duration = positive(text(element, 'duration')) / (4 * positive(divisions));
                     cursor += tag === 'backup' ? -duration : duration;
                 } else if (tag === 'direction') {
-                    const wedges = children(element).filter(node => name(node) === 'direction-type')
-                        .flatMap(node => children(node).filter(item => name(item) === 'wedge'));
-                    if (!wedges.length) continue;
+                    const directions = children(element).filter(node => name(node) === 'direction-type').flatMap(children);
+                    const wedges = directions.filter(item => name(item) === 'wedge');
                     const staffValue = text(element, 'staff');
                     const staff = staffValue == null ? 1 : Number(staffValue);
+                    // OSMD can supply a default "below" even when the export omits placement.
+                    const placement = element.getAttribute('placement');
+                    const outside = staffIds.length === 2 && staffValue != null &&
+                        ((staff === 1 && placement === 'above') || (staff === 2 && placement === 'below'));
+                    if (outside && outerMarks) {
+                        const symbols = directions.filter(item => name(item) === 'dynamics').flatMap(children).map(name);
+                        const expressions = sourceMeasures[index].StaffLinkedExpressions?.[staffIds[staff - 1]] || [];
+                        const offset = Number(text(element, 'offset') || 0);
+                        const timestamp = absolute + cursor + (offset ? offset / (4 * divisions) : 0);
+                        for (const expression of expressions) {
+                            const mark = expression.InstantaneousDynamic;
+                            if (mark && symbols.includes(mark.DynamicExpression) &&
+                                Math.abs(expression.AbsoluteTimestamp?.RealValue - timestamp) <= epsilon) outerMarks.add(mark);
+                        }
+                    }
+                    if (!wedges.length) continue;
                     if (!Number.isInteger(staff) || staff < 1 || staff > staffIds.length) return null;
                     let offset = 0;
                     const offsetElement = child(element, 'offset');
@@ -61,7 +76,7 @@
                         const numberValue = wedge.getAttribute('number');
                         const number = numberValue == null || numberValue === '' ? 1 : Number(numberValue);
                         if (!Number.isInteger(number) || number < 1) return null;
-                        events.push({ timestamp: absolute + cursor + offset, type, number, staffIndex: staffIds[staff - 1] });
+                        events.push({ timestamp: absolute + cursor + offset, type, number, staffIndex: staffIds[staff - 1], outside });
                     }
                 }
                 // An incompatible stream must not replace otherwise usable parsed OSMD expressions.
@@ -78,8 +93,10 @@
             if (event.type === 'stop') {
                 const start = open.get(event.number);
                 if (!start || event.timestamp <= start.timestamp + epsilon) return null;
-                result.get(start.staffIndex).push({ timestamp: start.timestamp, endTimestamp: event.timestamp,
-                    direction: start.type === 'crescendo' ? 1 : -1 });
+                const span = { timestamp: start.timestamp, endTimestamp: event.timestamp,
+                    direction: start.type === 'crescendo' ? 1 : -1 };
+                if (start.outside) outerMarks?.add(span);
+                result.get(start.staffIndex).push(span);
                 open.delete(event.number);
             } else {
                 if (open.has(event.number)) return null;
@@ -89,7 +106,7 @@
         return open.size ? null : result;
     }
 
-    function read(sheet, xml) {
+    function read(sheet, xml, outerMarks) {
         if (!sheet || typeof xml !== 'string' || !xml.trim() || typeof DOMParser !== 'function') return null;
         let root;
         try { root = new DOMParser().parseFromString(xml, 'application/xml').documentElement; }
@@ -106,8 +123,12 @@
             const matches = instruments.filter(instrument => instrument.IdString === id);
             if (!id || matches.length !== 1 || parts.filter(item => item.getAttribute('id') === id).length !== 1) continue;
             try {
-                const mapped = readPart(part, matches[0], sheet, staffIndices);
-                if (mapped) for (const [staff, spans] of mapped) result.set(staff, spans);
+                // Publish placement only after the full part passes the timing checks.
+                const marks = outerMarks && new Set();
+                const mapped = readPart(part, matches[0], sheet, staffIndices, marks);
+                if (!mapped) continue;
+                if (marks) for (const mark of marks) outerMarks.add(mark);
+                for (const [staff, spans] of mapped) result.set(staff, spans);
             } catch (_) { /* Invalid source metadata leaves this part on the existing OSMD fallback. */ }
         }
         return result.size ? result : null;

@@ -24,6 +24,13 @@ assert.equal(vm.runInContext('DEFAULT_PREFERENCES.pianoQuality', context), 'enha
 assert.equal(api.get(quality), null, 'First use must not write an explicit piano choice');
 assert.equal(readQualityOnReload(), 'enhanced', 'Initialized profiles without a selection use Enhanced');
 const key = 'pt_handAssignment_v1_' + 'c'.repeat(32);
+const dynamics = 'pt_staffDynamics_v1_' + 'd'.repeat(32);
+api.import({version:1, settings:{[dynamics]:true}});
+assert.equal(api.export().settings[dynamics], 'true');
+assert.throws(() => api.import({version:1, settings:{[dynamics]:'invalid'}}), /expected true or false/);
+assert.equal(api.get(dynamics), 'true');
+api.import({version:1, settings:{[dynamics]:'false'}});
+assert.equal(api.get(dynamics), 'false');
 const assignment = {mode:'voice', staff:{1:'right',2:'left'}, voice:{'["P1","5"]':'left'}};
 const overrides = {'["P1","5",0]':'right', '["P1","5",0,0]':'left', '["P2","5",26,4]':'right'};
 const backup = value => ({version:1, settings:{[key]:JSON.stringify(value)}});
