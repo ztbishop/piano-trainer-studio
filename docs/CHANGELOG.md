@@ -2,7 +2,7 @@
 
 ## PDF note positions
 
-[Undo](COMPANION_PDF.md#correct-a-missing-or-misplaced-note) reverses individual marker changes and returns to the previous attack after auto-advance.
+[Undo](COMPANION_PDF.md#correct-a-missing-or-misplaced-note) reverses individual marker changes and returns to the previous attack after auto-advance. The taller editor keeps the missing count above the action buttons while the music scrolls.
 
 ## PDF repeats and endings
 

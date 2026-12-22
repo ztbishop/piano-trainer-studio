@@ -4,7 +4,7 @@ import {renderReferenceStaff} from './pdf-reference-staff.js';
 export function highlightReview(dialog) {
   const get = name => dialog.querySelector('[data-field="'+name+'"]');
   const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
-  const status = get('status'), next = get('missing');
+  const status = get('status'), hint = get('hint'), next = get('missing');
   const warning = get('warning'), slider = get('slider');
   const content = dialog.querySelector('.pdf-review-scroll');
   const placed = get('placed'), undo = get('undo');
@@ -52,9 +52,11 @@ export function highlightReview(dialog) {
     get('save').disabled=empty;
     undo.disabled=!draft.history.length;
     const notice = row.needsReview ? 'Check the saved note positions against this printed measure. ' : '';
-    status.textContent = notice + (empty ? 'Place at least one note to save. You can fill the rest later.' : missing
-      ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' in this measure). You can save now. The vertical cursor skips unplaced notes. The horizontal guide appears in boxed measures when “Measure box and beat line” is on.'
-      : 'No missing positions. Check the marks before saving.');
+    status.textContent = missing
+      ? missing+' missing position'+(missing===1?'':'s')+' · '+missingHere+' in this measure'
+      : 'All positions placed.';
+    hint.textContent = notice + (empty ? 'Place at least one note to save.' : missing
+      ? 'You can save now. The cursor skips gaps.' : 'Check the marks before saving.');
     next.disabled = !missing;
     const options = suggestedPositions(points, attack.selectedIndex);
     if (autoSuggest.checked && preview === null && options.length) preview = 0;
@@ -67,9 +69,9 @@ export function highlightReview(dialog) {
       tick.style.left = 100*options[preview]+'%';
       tick.className = 'suggestion';
       markers.append(tick);
-      status.textContent = notice+'Suggestion '+(preview+1)+' of '+options.length+' · '+missing+' missing ('+missingHere+' in this measure). Click the printed note or choose Use suggestion.';
+      hint.textContent = notice+'Suggestion '+(preview+1)+' of '+options.length+'. Click the printed note or choose Use suggestion.';
     } else if (points[attack.selectedIndex]?.x === null && !options.length) {
-      status.textContent += ' No matching printed position is available here. Click the note or leave it open.';
+      hint.textContent += ' No matching printed position is available here. Click the note or leave it open.';
     }
     slider.value = preview === null ? (points[attack.selectedIndex]?.x ?? 0.5) : options[preview];
   }
@@ -103,7 +105,7 @@ export function highlightReview(dialog) {
       task = pg.render({canvas,viewport:vp,transform:[1,0,0,1,-vp.width*box.x,-vp.height*top]});
       await task.promise;
       if (id===renderId) picture.disabled=false;
-    } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
+    } catch (error) { if (id===renderId) warn('Could not display this measure. '+error.message); }
   }
   // Record only the changed point. A slider drag can emit many input events.
   function place(x, clicked = false, drag = null) {
@@ -139,8 +141,7 @@ export function highlightReview(dialog) {
     if (clicked && get('auto-next-missing').checked && filledGap && draft.missing) selectNextMissing();
     else update();
     if (clicked) {
-      placed.textContent = 'Marked measure '+draft.label(row.number)+', attack '+(index+1)+'. '+
-        (draft.missing ? draft.missing+' left.' : 'All placed.');
+      placed.textContent = 'Marked measure '+draft.label(row.number)+', attack '+(index+1)+'.';
       placed.hidden = false;
     }
   }

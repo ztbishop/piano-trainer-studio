@@ -4,7 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## PDF note positions
 
-- [x] Undo individual edits across measures in the current draft. [Review checks](../tests/pdf-highlight-review-browser.cjs) · [Auto-advance checks](../tests/pdf-marker-controls-browser.cjs)
+- [x] Undo individual edits across measures and keep the missing count visible while scrolling. [Review checks](../tests/pdf-highlight-review-browser.cjs) · [Auto-advance checks](../tests/pdf-marker-controls-browser.cjs)
 
 ## PDF repeat corrections
 

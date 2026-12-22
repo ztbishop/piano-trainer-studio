@@ -147,9 +147,9 @@ async function main() {
       await expectPitches(['D4']);
       assert(await field('next-bar').isDisabled());
       await field('clear').click();
-      assert.match(await field('status').innerText(),/1 missing position across this review \(1 in this measure\)/);
+      assert.match(await field('status').innerText(),/1 missing position · 1 in this measure/);
       await field('previous-bar').click();
-      assert.match(await field('status').innerText(),/1 missing position across this review \(0 in this measure\)/);
+      assert.match(await field('status').innerText(),/1 missing position · 0 in this measure/);
       await field('next-bar').click();
       await p.keyboard.press('ArrowLeft');
       assert.equal(await field('bar').inputValue(),'1');
@@ -158,7 +158,7 @@ async function main() {
       await field('clear').click();
       await field('missing').click();
       assert.equal(await field('bar').inputValue(),'2');
-      assert.match(await field('status').innerText(),/2 missing positions across this review \(1 in this measure\)/);
+      assert.match(await field('status').innerText(),/2 missing positions · 1 in this measure/);
       await p.setViewportSize({width:390,height:844});
       for (const name of ['bar','previous-bar','next-bar','attack','missing','auto-next-missing','auto-suggest','reference-staff']) {
         const rect = await field(name).boundingBox();
@@ -216,11 +216,13 @@ async function main() {
       assert.equal(await field('attack').inputValue(),'0');
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'2','placing the missing point advances to the next measure');
-      assert.match(await field('placed').innerText(),/Marked measure 1, attack 1\. 1 left\./);
+      assert.match(await field('placed').innerText(),/Marked measure 1, attack 1\./);
+      assert.match(await field('status').innerText(),/1 missing position · 1 in this measure/);
       await expectPitches(['D4']);
       await field('picture').click();
       assert.equal(await field('bar').inputValue(),'2','the last correction stays selected');
-      assert.match(await field('placed').innerText(),/Marked measure 2, attack 1\. All placed\./);
+      assert.match(await field('placed').innerText(),/Marked measure 2, attack 1\./);
+      assert.equal(await field('status').innerText(),'All positions placed.');
       assert(await field('missing').isDisabled());
       await p.keyboard.press('Control+z');
       assert.match(await field('status').innerText(),/1 missing position/);

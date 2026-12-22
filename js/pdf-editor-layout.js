@@ -138,10 +138,13 @@ export function mountPdfEditor(view) {
               <button type="button" data-field="accept" hidden>Use suggestion</button>
               <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
               <button type="button" data-field="clear">Clear spot</button>
-              <p data-field="status" role="status"></p>
+              <p data-field="hint"></p>
             </div>
             <div class="pdf-review-actions">
-              <div data-field="placed" role="status" hidden></div>
+              <div class="pdf-review-progress" role="status">
+                <strong data-field="status"></strong>
+                <span data-field="placed" hidden></span>
+              </div>
               <div data-field="warning" role="alert" hidden></div>
               <label><input type="checkbox" data-field="enabled"> Show the precise note cursor during practice</label>
               <button type="button" data-field="undo" title="Undo the last note position change (Ctrl+Z or ⌘Z)" disabled>Undo</button>

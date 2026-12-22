@@ -6098,20 +6098,29 @@ details.menu-section > summary {
 :is(#pdf-pages.hide-measure-boxes, #pdf-pages.hide-beat-guide, .pdf-notes-only) :is(.pdf-beat-mark, .pdf-rest-cursor)::before { display: none; }
 #pdf-highlight-review { width: min(46rem, 92vw); max-height: 90vh; box-sizing: border-box; padding: 1.1rem; overflow: auto; border: 1px solid #87929c; border-radius: .6rem; }
 #pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
-#pdf-highlight-review[open] { display: flex; flex-direction: column; overflow: hidden; max-height: 92dvh; }
+#pdf-highlight-review[open] { display: flex; flex-direction: column; overflow: hidden; max-height: 96dvh; }
 .pdf-review-scroll { min-height: 0; overflow: auto; padding: .25rem; margin: -.25rem; }
 #pdf-highlight-review .pdf-review-actions {
     display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; gap: .4rem;
     border-top: 1px solid #abb4bd; padding-top: .6rem; margin-top: .6rem;
 }
 #pdf-highlight-review .pdf-review-actions label { margin-right: auto; }
-#pdf-highlight-review [data-field="placed"] { flex-basis: 100%; font-size: .9rem; font-weight: 600; }
+#pdf-highlight-review .pdf-review-progress {
+  display: flex; flex-wrap: wrap; gap: .15rem .8rem; justify-content: space-between;
+  flex-basis: 100%; font-size: .9rem; overflow-wrap: anywhere;
+}
 #pdf-highlight-review [data-field="warning"] {
     box-sizing: border-box; flex-basis: 100%; border-radius: .3rem; padding: .35rem .5rem;
     background: #fff1cf; color: #683608; font-size: .9rem; font-weight: 600;
     overflow-wrap: anywhere; max-height: 18dvh; overflow: auto;
 }
-#pdf-highlight-review [data-field="status"] { font-size: .9rem; margin: .45rem 0 0; }
+#pdf-highlight-review [data-field="hint"] { font-size: .9rem; margin: .45rem 0 0; }
+@media (min-width: 700px) and (max-height: 840px) {
+  #pdf-highlight-review[open] { padding-block: .7rem; }
+  #pdf-highlight-review .pdf-review-scroll h2 { margin-bottom: .4rem; }
+  #pdf-highlight-review .pdf-review-scroll p,
+  #pdf-highlight-review .pdf-review-scroll [data-field="picture"] { margin-block: .4rem; }
+}
 #pdf-highlight-review [data-field="slider"] { min-width: 0; max-width: 35vw; }
 @media (max-height: 450px) {
     #pdf-highlight-review[open] { padding: .5rem; max-height: 98dvh; }

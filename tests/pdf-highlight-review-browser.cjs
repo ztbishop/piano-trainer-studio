@@ -56,7 +56,7 @@ async function main() {
       },x);
     }
     async function inspect(name) {
-      for (const action of ['undo','save','cancel','warning']) {
+      for (const action of ['status','undo','save','cancel','warning']) {
         const target = field(action);
         if (action==='warning' && await target.isHidden()) continue;
         assert(await target.evaluate(el=>{
@@ -88,6 +88,9 @@ async function main() {
     }
     assert(await field('undo').isDisabled(),'rejected placements leave no undo steps');
     await inspect('grand');
+    await page.setViewportSize({width:1366,height:695});
+    await inspect('laptop');
+    assert.match(await field('status').innerText(),/6 missing positions · 1 in this measure/);
     await field('slider').scrollIntoViewIfNeeded();
     const slider=await field('slider').boundingBox();
     await page.mouse.move(slider.x+slider.width/2,slider.y+slider.height/2);

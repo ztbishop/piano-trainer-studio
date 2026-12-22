@@ -164,6 +164,8 @@ If the line follows the right notes, you can skip this step. To improve it, open
 3. Use **Selected position** to fine-tune the spot. Keep the marks in left-to-right order. If one would cross a neighbor, the editor keeps the old position. Adjust the neighboring mark or use **Clear spot** to leave a gap.
 4. Check **Show the precise note cursor during practice** and choose **Save positions**. Click the corrected measure and press **Play** to check the line. **Cancel** in the editor keeps your previous save.
 
+The count above **Save positions** shows how many marks are missing overall and in the current measure. It stays visible when you scroll through the preview.
+
 Use **Undo** beside **Save positions** (Ctrl+Z or ⌘Z) to reverse a placement, move, accepted suggestion or **Clear spot**. One slider drag counts as one change. Undo returns to the affected measure and attack, even after auto-advance. You can keep undoing back to the start of this editing session. Saving or closing the editor ends the session.
 
 You can save after placing just one note. The vertical line skips unplaced notes in saved measures. The beat marker above the staff can still guide you.
