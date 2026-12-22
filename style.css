@@ -3792,7 +3792,7 @@ input[type="range"] {
 #options-overlay .update-check-row {
     margin-top: 0;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: start;
     gap: 10px;
 }
@@ -3800,6 +3800,25 @@ input[type="range"] {
 #options-overlay .update-check-meta {
     min-width: 0;
     flex: 1 1 220px;
+}
+
+.app-edition {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: .9rem;
+}
+
+#app-build-details {
+    min-width: 0;
+}
+
+#app-build-details summary {
+    cursor: pointer;
+}
+
+#app-build-id {
+    overflow-wrap: anywhere;
 }
 
 #options-overlay .update-check-row button {

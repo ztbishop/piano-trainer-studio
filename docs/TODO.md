@@ -62,6 +62,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Before the next release
 
+- [x] Show the bundled version on local copies and **Web edition** with optional build details on public sites. [Hosting tests](../tests/hosting-paths.cjs) and isolated Chrome checked both labels and the download links. Checked the Settings layout at 320 and 1280 pixels and verified the latest stable release redirect. See [deployment conventions](DEVELOPMENT.md#version-and-release-policy).
 - [x] Verify the v1.65 fallback, manifest and PDF module cache keys in the [hosting check](../tests/hosting-paths.cjs). Chrome passed the guides, practice sheets, recent and favorite books, PDF row edits and browser homr with the eight-measure sample and cached models. The [release checklist](RELEASE_CHECKLIST.md#pdf-practice-sheets-and-recognition) records outstanding acceptance on physical devices and personal scores.
 
 - [x] Add [Auto Beam](RENDERING_AND_TRANSPOSE.md#auto-beam) for scores without written beams. Verified the switch, saved setting, grouping, cursor and simulated practice in Chrome. [Checks](DEVELOPMENT.md#notation-layout-checks)

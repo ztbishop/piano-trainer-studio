@@ -1116,7 +1116,7 @@ Historical score examples in `DEV_NOTES.md` include Mozart Fantasy in D minor K.
 - Documentation-only changes do not change application versions.
 - For an explicitly requested version/release update, keep `version.json` and `index.html`'s `FALLBACK_ASSET_VERSION` consistent. Set `downloadUrl` to the matching tagged ZIP. Verify the tag, release notes, GitHub Latest and Pages build separately. Publish only to the destinations the owner requested.
 - `trainer-state.js` derives `APP_VERSION` from bootstrap/manifest data; it has no separate hardcoded release number to bump.
-- Scripts and styles share the manifest version (or fallback) and the `ASSET_REVISION` in `index.html`. When deploying changed assets on the same release number, update the revision to identify the new build. It does not change About or the version in backups. Legacy URL `appv` and stored overrides are ignored and not deleted.
+- Scripts and styles share the manifest version (or fallback) and the `ASSET_REVISION` in `index.html`. Update the revision when deploying changed assets. On public hosts, Settings → About shows **Web edition** and exposes this revision under **Build details**. Loopback, private network addresses and local hostnames show the bundled version. The release link uses GitHub’s `/releases/latest` redirect without querying GitHub at startup. Keep release numbers out of player instructions. Backups still use the manifest version. Legacy URL `appv` and stored overrides are ignored and not deleted.
 - Historical version instructions in `DEV_NOTES.md` are superseded by this section.
 
 ## Black-key LED color checks

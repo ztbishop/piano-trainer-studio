@@ -669,9 +669,26 @@ const WLED_HELPER_HEALTH_URL = `${WLED_HELPER_BASE_URL}/api/health`;
 const WLED_HELPER_FRAME_URL = `${WLED_HELPER_BASE_URL}/api/wled/frame`;
 const WLED_HELPER_CLEAR_URL = `${WLED_HELPER_BASE_URL}/api/wled/clear`;
 
+function isLocalEdition({hostname, protocol}) {
+    const host = hostname.replace(/\.$/, '');
+    const ipv4 = /^\d+\.\d+\.\d+\.\d+$/.test(host);
+    return protocol === 'file:' || (!host.includes('.') && !host.includes(':')) ||
+        host.endsWith('.localhost') || host.endsWith('.local') ||
+        (ipv4 && /^(?:127|10|192\.168|172\.(?:1[6-9]|2\d|3[01])|169\.254)\./.test(host)) ||
+        host === '[::1]' || /^\[(?:f[cd][\da-f]{2}|fe[89ab][\da-f]):/.test(host);
+}
+
 function initAboutControls() {
+    const local = isLocalEdition(window.location);
     const version = document.getElementById('app-version-display');
-    if (version) version.textContent = 'Version: ' + APP_VERSION;
+    if (version) version.textContent = local ? 'Version: ' + APP_VERSION : 'Web edition';
+    const link = document.getElementById('app-releases-link');
+    if (link) link.textContent = local ? 'Download latest release' : 'Download desktop version';
+    const details = document.getElementById('app-build-details');
+    if (details) {
+        details.hidden = local;
+        if (!local) document.getElementById('app-build-id').textContent = window.__PT_ASSET_REVISION__;
+    }
 }
 
 function hasAcceptedWledDdpWarning() {

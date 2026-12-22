@@ -28,7 +28,8 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.65';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'expressive-accents-ffcfcbd';
+            const ASSET_REVISION = 'edition-labels-1';
+            window.__PT_ASSET_REVISION__ = ASSET_REVISION;
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
             let manifest;
@@ -581,10 +582,16 @@
                 <div class="about-update-stack">
                     <div class="update-check-row">
                         <div class="update-check-meta">
+                            <div class="app-edition">
+                                <strong id="app-version-display"></strong>
+                                <details id="app-build-details" hidden>
+                                    <summary>Build details</summary>
+                                    <code id="app-build-id"></code>
+                                </details>
+                            </div>
                             <a id="app-releases-link" href="https://github.com/ztbishop/piano-trainer-studio/releases/latest" target="_blank" rel="noopener noreferrer">Download latest release</a>
                             <a class="setting-note" href="README.html#project-and-credits" target="_blank" rel="noopener noreferrer">Source &amp; licenses ↗</a>
                         </div>
-                        <div id="app-version-display" class="setting-note">Version: --</div>
                         <a class="settings-doc-link" href="README.html" target="_blank" rel="noopener noreferrer">Full Guide <span aria-hidden="true">↗</span></a>
                         <a class="settings-doc-link" href="docs/LED-Setup.html" target="_blank" rel="noopener noreferrer">LED setup ↗</a>
                     </div>
