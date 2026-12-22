@@ -5929,6 +5929,9 @@ details.menu-section > summary {
 #pdf-order #pdf-apply-range:enabled { color: white; background: #165f96; border-color: #165f96; }
 #pdf-order #pdf-apply-range:enabled:hover { background: #104977; }
 .pdf-order-fields { margin-block: .4rem; }
+@media (min-width: 771px) {
+  .pdf-order-fields > div + div { border-inline-start: 1px solid #8995a6; padding-inline-start: .85rem; }
+}
 .pdf-order-fields > div, .pdf-order-gap { display: flex; gap: .4rem; align-items: center; min-width: 0; }
 .pdf-order-fields label, #pdf-last, #pdf-order-status { font-weight: 600; }
 #pdf-order #pdf-unmap { flex: none; width: 1.05rem; height: 1.05rem; margin: 0; }

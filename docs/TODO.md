@@ -4,6 +4,7 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## PDF repeat corrections
 
+- [x] Separate the digital and PDF measure ranges with a vertical divider on wide screens. Inspected the [Chrome preview](../tests/companion-pdf-browser.cjs) at 1160 and 390 pixels. The stacked controls omit the divider.
 - [x] Preview both ranges above a temporary split view, select the starting PDF box by clicking, restore the previous view on Done and open note positions from Mark measures. [Browser checks](../tests/companion-pdf-browser.cjs)
 - [x] Add **Correct repeats and endings…** to both entry points, show when to use it, shift subsequent measures and allow editing, removing and restoring assignments. [Guide](COMPANION_PDF.md#repeats-and-endings) · [Regression checks](DEVELOPMENT.md#correcting-pdf-repeats)
 - [ ] Player acceptance on a personal arrangement with alternate endings and previously placed notes. Verify the correct PDF bar on each pass and check the precise cursor wherever digital measures changed.
