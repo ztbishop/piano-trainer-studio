@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## PDF note positions
+
+[Undo](COMPANION_PDF.md#correct-a-missing-or-misplaced-note) reverses individual marker changes and returns to the previous attack after auto-advance.
+
 ## PDF repeats and endings
 
 [Correct repeats and endings](COMPANION_PDF.md#repeats-and-endings) now previews the next measure, shifts subsequent PDF highlights and lets players edit or remove corrections. Compare both ranges side by side and click the first matching PDF box. Done restores your previous view. Mark measures now includes shortcuts for both repeat corrections and note positions.

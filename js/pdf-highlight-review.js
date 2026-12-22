@@ -7,7 +7,7 @@ export function highlightReview(dialog) {
   const status = get('status'), next = get('missing');
   const warning = get('warning'), slider = get('slider');
   const content = dialog.querySelector('.pdf-review-scroll');
-  const placed = get('placed');
+  const placed = get('placed'), undo = get('undo');
   function warn(message) {
     warning.textContent = message;
     placed.hidden = true;
@@ -50,6 +50,7 @@ export function highlightReview(dialog) {
     const missing = draft.missing;
     const empty = draft.fromScore && missing===draft.total;
     get('save').disabled=empty;
+    undo.disabled=!draft.history.length;
     const notice = row.needsReview ? 'Check the saved note positions against this printed measure. ' : '';
     status.textContent = notice + (empty ? 'Place at least one note to save. You can fill the rest later.' : missing
       ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' in this measure). You can save now. The vertical cursor skips unplaced notes. The horizontal guide appears in boxed measures when “Measure box and beat line” is on.'
@@ -104,7 +105,8 @@ export function highlightReview(dialog) {
       if (id===renderId) picture.disabled=false;
     } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
   }
-  function place(x, clicked = false) {
+  // Record only the changed point. A slider drag can emit many input events.
+  function place(x, clicked = false, drag = null) {
     const row = draft.rows[bar.selectedIndex];
     const index = attack.selectedIndex, point = row.points[index];
     if (x!==null) {
@@ -117,6 +119,15 @@ export function highlightReview(dialog) {
         slider.value = preview===null ? (point.x ?? .5) : suggestedPositions(row.points,index)[preview];
         warn('Measure '+draft.label(row.number)+' · Place attack '+(index+1)+' '+conflict+'. Position unchanged. You can still save.');
         return;
+      }
+    }
+    const estimated = !!row.estimated?.has(point.t);
+    if (x!==point.x || estimated) {
+      const last = draft.history.at(-1);
+      if (!drag || last?.drag!==drag || last.point!==point) {
+        draft.history.push({barIndex:bar.selectedIndex,index,point,x:point.x,estimated,missing:draft.missing,drag});
+      } else if (last.x===x && !last.estimated) {
+        draft.history.pop();
       }
     }
     preview = null;
@@ -140,7 +151,27 @@ export function highlightReview(dialog) {
     const x = Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width));
     placeOnClick(x);
   };
-  slider.oninput = e => place(Number(e.target.value));
+  slider.onpointerdown = () => { draft.drag = {}; };
+  slider.onpointerup = slider.onpointercancel = slider.onchange = () => { if (draft) draft.drag = null; };
+  slider.oninput = e => place(Number(e.target.value),false,draft.drag);
+  function undoPosition() {
+    if (!draft || undo.disabled || content.inert) return;
+    const edit = draft.history.pop();
+    const changedBar = bar.selectedIndex!==edit.barIndex;
+    bar.selectedIndex = edit.barIndex;
+    const row = draft.rows[edit.barIndex];
+    edit.point.x = edit.x;
+    if (edit.estimated) row.estimated.add(edit.point.t);
+    bar.selectedOptions[0].text = barLabel(row);
+    draft.missing = edit.missing;
+    draft.drag = null;
+    preview = null;
+    update(edit.index);
+    if (changedBar) showBar();
+    placed.textContent = 'Undid change to measure '+draft.label(row.number)+', attack '+(edit.index+1)+'.';
+    placed.hidden = false;
+  }
+  undo.onclick = undoPosition;
   get('clear').onclick = () => place(null);
   autoSuggest.onchange = () => { preview=null; update(); };
   get('suggest').onclick = () => {
@@ -163,6 +194,12 @@ export function highlightReview(dialog) {
   previousBar.onclick = () => stepMeasure(-1);
   nextBar.onclick = () => stepMeasure(1);
   dialog.onkeydown = event => {
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase()==='z') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) undoPosition();
+      return;
+    }
     if (event.key!=='ArrowLeft' && event.key!=='ArrowRight') return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest('input,select')) return;
     event.preventDefault();
@@ -191,6 +228,7 @@ export function highlightReview(dialog) {
   dialog.oncancel = event => { if (content.inert) event.preventDefault(); };
   function setSaving(saving) {
     content.inert = saving;
+    undo.disabled = saving || !draft?.history.length;
     for (const name of ['enabled','save','cancel']) get(name).disabled = saving;
   }
   get('save').onclick = async () => {
@@ -208,7 +246,7 @@ export function highlightReview(dialog) {
   dialog.onclose = () => { stopRender(); draft=null; };
   return (rows,pdf,label,save,startMeasure,summary) => {
     get('summary').textContent=summary ? summary+' ' : '';
-    preview=null; draft={rows,pdf,label,save,fromScore:!!summary,total:rows.reduce((sum,r)=>sum+r.points.length,0),
+    preview=null; draft={rows,pdf,label,save,history:[],fromScore:!!summary,total:rows.reduce((sum,r)=>sum+r.points.length,0),
       missing:rows.reduce((sum,r)=>sum+r.points.filter(p=>p.x===null).length,0)};
     const skipped=rows.filter(row=>row.skipped).length;
     get('skipped').hidden=!skipped;

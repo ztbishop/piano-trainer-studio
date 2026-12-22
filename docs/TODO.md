@@ -2,6 +2,10 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## PDF note positions
+
+- [x] Undo individual edits across measures in the current draft. [Review checks](../tests/pdf-highlight-review-browser.cjs) · [Auto-advance checks](../tests/pdf-marker-controls-browser.cjs)
+
 ## PDF repeat corrections
 
 - [x] Separate the digital and PDF measure ranges with a vertical divider on wide screens. Inspected the [Chrome preview](../tests/companion-pdf-browser.cjs) at 1160 and 390 pixels. The stacked controls omit the divider.
