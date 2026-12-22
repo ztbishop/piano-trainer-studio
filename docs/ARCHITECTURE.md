@@ -55,6 +55,10 @@ The frontend is static HTML/CSS/JavaScript with ordered classic scripts and shar
 
 ## Current modules
 
+[PDF repeat corrections](../js/pdf-repeat-controls.js) use one-based positions in playback order and consecutive PDF box IDs. Each explicit range sets the offset from its last written measure for subsequent bars, so written jumps retain their direction and size. A passage absent from the PDF reduces the offset by its length. Out-of-range destinations have no highlight. The next explicit PDF assignment sets its own offset. Overlapping changes split existing ranges, preserving untouched portions.
+
+The existing `mapping` array remains authoritative. Optional `corrections` records preserve the selected bounds in local storage, library entries and backups. On load, use them only if replay reproduces every saved destination. Otherwise group the differences as local overrides so old assignments stay intact until edited. The digital timeline, sound, grading and box coordinates are independent of these corrections.
+
 - `js/score-ornaments.js` binds marked trill pitches to OSMD source notes without changing the rendered file. It reads hidden pitches and grace notes from the current voice entries and supplies a limited exception for otherwise unmatched input. See [optional note grading](PRACTICE_ENGINE.md#matching-and-scoring).
 - `GeometryEngine.renderMeasureHighlight` in `js/feedback-engine.js` reuses the measure geometry for one noninteractive SVG rectangle behind the engraving. It follows the visible measure during practice and navigation, independently of note feedback and PDF boxes. The saved preference `pt_measureHighlightEnabled` defaults off.
 

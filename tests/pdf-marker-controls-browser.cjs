@@ -86,6 +86,30 @@ async function main() {
       assert.deepEqual(await snapshot(),initial);
     }
     if (!process.argv[2]) {
+      // A shifted box must not reuse a precise position from the wrong music.
+      await menu();
+      await p.locator('#pdf-start-order').click();
+      await p.locator('#pdf-first').selectOption('2');
+      await p.locator('#pdf-apply-range').click();
+      await p.locator('#pdf-order-done').click();
+      assert.deepEqual((await snapshot()).boxes,initial.boxes);
+      await p.locator('#mode-wait').evaluate(r=>r.click());
+      await p.locator('#btn-play').click();
+      const shifted=p.locator('[data-measure="2"] .pdf-beat-mark.active-event');
+      await shifted.waitFor();
+      assert.equal(await shifted.getAttribute('data-printed-position'),null);
+      await menu();
+      await p.locator('#pdf-show-beats').uncheck();
+      assert(await shifted.isHidden());
+      await p.locator('#pdf-show-beats').check();
+      assert(await shifted.isVisible());
+      await p.locator('#pdf-start-order').click();
+      p.once('dialog',d=>d.accept());
+      await p.locator('#pdf-restore-order').click();
+      await p.locator('#pdf-order-done').click();
+      await p.locator('#btn-reset').click();
+      assert.deepEqual((await snapshot()).mapping,initial.mapping);
+      assert.deepEqual((await snapshot()).boxes,initial.boxes);
       // An older library entry can be edited with just its stored points and suggestions.
       async function expectPitches(pitches) {
         const staff = field('reference-staff').getByRole('img',{name:'Digital score pitches: '+pitches.join(', '),exact:true});

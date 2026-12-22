@@ -61,7 +61,7 @@
                 'pdf-generated-scan', 'pdf-highlight-review', 'pdf-lesson-positions', 'pdf-measure-detection', 'pdf-omr-layout',
                 'pdf-pitch-match', 'pdf-reading-pages', 'pdf-recent-books', 'pdf-reference-staff', 'pdf-scan-hints',
                 'pdf-scan-layout', 'pdf-scan-octaves', 'pdf-scan-review', 'pdf-score-positions',
-                'pdf-tab-beats', 'pdf-tab-digits', 'pdf-view-layout', 'pdf-visits', 'pdf-written-beats',
+                'pdf-tab-beats', 'pdf-tab-digits', 'pdf-view-layout', 'pdf-repeat-controls', 'pdf-visits', 'pdf-written-beats',
                 'pdf-xml-beats', 'score-images', 'score-image-cleanup', 'score-image-review',
                 'score-excerpts', 'score-excerpt-layout', 'score-excerpt-render', 'score-excerpt-view',
                 'quick-start-content'
@@ -288,9 +288,9 @@
                                 <div id="pdf-reading-controls" hidden>
                                     <div class="pdf-placement-actions">
                                         <button type="button" id="pdf-start-marking">Mark measures</button>
-                                        <button type="button" id="pdf-start-order">Map repeats and endings</button>
+                                        <button type="button" id="pdf-start-order">Correct repeats and endings…</button>
                                     </div>
-                                    <label id="pdf-position" hidden>Score visit <select id="pdf-visit"></select></label>
+                                    <label id="pdf-position" hidden>Playback pass <select id="pdf-visit"></select></label>
                                 </div>
                                 <fieldset id="pdf-marker-controls" hidden>
                                     <legend>Practice markers</legend>
@@ -306,9 +306,9 @@
                                         </select>
                                     </label>
                                     <div id="pdf-clear-controls" class="pdf-placement-actions">
-                                        <button id="pdf-clear-boxes" type="button" title="Keep saved note positions and repeat mappings">Clear measure boxes…</button>
-                                        <button id="pdf-clear-notes" type="button" title="Keep measure boxes and repeat mappings">Clear note positions…</button>
-                                        <button id="pdf-forget" type="button" title="Clear measure boxes, note positions and repeat mappings for this score and PDF">Reset all PDF markings…</button>
+                                        <button id="pdf-clear-boxes" type="button" title="Keep saved note positions and repeat corrections">Clear measure boxes…</button>
+                                        <button id="pdf-clear-notes" type="button" title="Keep measure boxes and repeat corrections">Clear note positions…</button>
+                                        <button id="pdf-forget" type="button" title="Clear measure boxes, note positions and repeat corrections for this score and PDF">Reset all PDF markings…</button>
                                     </div>
                                 </fieldset>
                                 <button type="button" id="pdf-attach" disabled>Attach PDF or images…</button>

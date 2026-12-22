@@ -972,6 +972,10 @@ On December 13, 2026, the six-page MuseScore *Clair de Lune* PDF produced 91 box
 
 Cropping off the left brace on the first row of page 2 previously yielded separate boxes for the two staves. The revised scan found the three printed measures. On an image-only page of *Arirang Fantasy* with notation and TAB, all 23 box coordinates matched the previous detector.
 
+### Correcting PDF repeats
+
+Run `node --test tests/pdf-repeat-controls.mjs` for automatic shifts, later jumps, gaps, edits, overlaps and exact preservation of older saved orders. In isolated Chrome, [companion PDF](../tests/companion-pdf-browser.cjs) checked both entry points, the current measure default, preview, automatic continuation, a missing introduction, individual ending, repair, restoration, repeated seeking and phone layout. [Library checks](../tests/library-pdf-browser.cjs) covered duplicate pickup labels, save, reopening and backup. [Marker controls](../tests/pdf-marker-controls-browser.cjs) shifted playback onto a box with a different saved position, toggled the beat strip in Wait, restored the original order and compared saved boxes. Physical MIDI and tablets were outside these checks.
+
 ### Reader and library checks
 
 The library PDF regression opens the compressed pickup-label study, scans both pages and checks labels **0**, **1**, **7a**, **7a** in the editor, numbered preview and repeat selector. It maps a visit to the second **7a**, reopens the library entry, compares the saved numeric boxes and visits, and seeks to the second pass of the pickup. It also checks the repeat selector at phone width.

@@ -178,15 +178,20 @@ If the printed edition shows notation above tablature, include both staves. For 
 
 ## Repeats and endings
 
-A **visit** is one measure in playback order. When the score uses repeat signs, each pass usually points to the same printed box. Click the box to jump to the nearest pass inside the loop. If several passes qualify, **Scores → PDF → Score visit** lets you pick another.
+**Skip this if the PDF already follows the music.** Most scores handle repeats automatically. If you hear the wrong ending or a missing repeat, check the digital score. PDF corrections only change which measure lights up.
 
-A MIDI file may write out every pass. Suppose the PDF shows four measures and the digital score plays six, following **1, 2, 1, 2, 3, 4** on paper. Mark the four printed measures once.
+Suppose the PDF has four measures and a repeat after measure 2. Your MIDI file plays six measures because it writes out both passes. The PDF should follow **1, 2, 1, 2, 3, 4**. Mark each of the four PDF measures once.
 
-1. Open **Scores → PDF → Map repeats and endings**. Set **From visit** to 3, **Through visit** to 4 and **First printed measure** to 1. Choose **Map range**.
-2. Map visits 5–6 to printed measures starting at 3. To correct a single ending, select the same first and last visit and set its printed measure.
-3. To practice the second pass, choose **Loop → Enable Loop**. Set **Beginning Measure** to 3 and **Ending Measure** to 4. You should see the first two printed boxes highlight again. Measures outside the loop are shaded.
+1. Pause where the highlight goes wrong. Choose **Scores → PDF → Correct repeats and endings…** or use the button beside **Done marking** after saving the boxes.
+2. Set **Digital score measures** to **3** through **4**. The first number counts measures as you hear them, including each pass. When the score uses repeat signs, the list also identifies the written bar and pass where needed.
+3. Under **Correspond to PDF measures**, choose **1**. The end fills in as **2**. Check that the preview says digital measure 5 will show PDF measure 3.
+4. Choose **Apply correction**. The following measures shift automatically up to the next correction. Choose **Done**. If you’re marking boxes, choose **Done marking** to return to practice.
 
-For an introduction or interlude missing from the print, select the visits and choose **Leave unmapped**. Playback continues with the PDF highlight cleared. Clicking an unassigned box opens the mapping controls. Check the proposed visit before choosing **Map range**.
+For a different ending, select the same start and end for a single measure and choose the PDF box for that ending. For an introduction missing from the page, select its digital measures and check **These measures don’t appear on my PDF**. The music continues without a highlight and the first PDF box follows the introduction.
+
+You can turn **Beat markers & feedback** on before or after correcting repeats. The markers follow the corrected boxes. For the precise cursor, correct repeats before placing or importing note positions when possible. Existing positions stay saved, but the cursor can skip a position if the music assigned to that box changes. Check both passes after a correction.
+
+Under **Your corrections**, use **Edit** or **Remove** to change one assignment. **Restore automatic highlighting** removes all repeat corrections and keeps your boxes and note positions. To jump to another pass without changing any assignments, click a repeated box and choose **Scores → PDF → Playback pass**.
 
 ## Save and reopen a marked PDF
 

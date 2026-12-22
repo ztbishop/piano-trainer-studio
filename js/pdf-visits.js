@@ -41,13 +41,3 @@ export function visitIndex(visits, time) {
     }
     return lo;
 }
-
-export function mapVisitRange(mapping, first, last, printed, limit) {
-    if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first || last > mapping.length)
-        throw new Error('Choose a valid first and last score visit.');
-    if (printed !== null && (!Number.isInteger(printed) || printed < 1 || printed + last - first > limit))
-        throw new Error('The printed range must fit within the available measure numbers.');
-    const next = mapping.slice();
-    for (let i = first; i <= last; i++) next[i - 1] = printed === null ? null : printed + i - first;
-    return next;
-}

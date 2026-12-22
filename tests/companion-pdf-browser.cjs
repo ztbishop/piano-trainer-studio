@@ -15,7 +15,10 @@ async function main() {
         page.setDefaultTimeout(12000);
         const errors = [];
         page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
-        page.on('dialog', async d => { console.error(d.message()); await d.dismiss(); });
+        page.on('dialog', async d => {
+            if (d.message().startsWith('Remove all repeat and ending corrections?')) await d.accept();
+            else { console.error(d.message()); await d.dismiss(); }
+        });
         await page.route(/^https?:/, route => new URL(route.request().url()).origin === origin ?
             route.continue() : route.abort());
         await page.addInitScript(() => {
@@ -64,8 +67,9 @@ async function main() {
         async function range(from, through, first) {
             await el('pdf-from').selectOption(String(from));
             await el('pdf-through').selectOption(String(through));
+            await el('pdf-unmap').setChecked(first === null);
             if (first !== null) await el('pdf-first').selectOption(String(first));
-            await el(first === null ? 'pdf-unmap' : 'pdf-apply-range').click();
+            await el('pdf-apply-range').click();
         }
         async function expectBlankEditor() {
             assert.equal(await el('pdf-map').isVisible(), true);
@@ -112,7 +116,7 @@ async function main() {
         const active = () => page.locator('.pdf-boxes .current').getAttribute('data-measure');
         async function expectVisit(n, printed) {
             await page.waitForFunction(([visit, print]) =>
-                document.querySelector('#pdf-target').textContent.startsWith('Visit ' + visit + ' ·') &&
+                document.querySelector('#pdf-target').textContent.startsWith('Playback measure ' + visit + ' ') &&
                 (document.querySelector('.pdf-boxes .current')?.dataset.measure ?? null) === print,
                 [n, printed === null ? null : String(printed)]);
         }
@@ -217,6 +221,15 @@ async function main() {
             assert(await el('pdf-page').isVisible());
             assert.equal(await el('pdf-page').inputValue(),'2');
             assert.equal(await el('pdf-sheet').evaluate(s=>s.closest('[data-page]').dataset.page),'2');
+            await el('pdf-correct').click();
+            assert(await el('pdf-order').isVisible());
+            if (width === 1160) {
+                await range(3,4,1);
+                await el('pdf-restore-order').click();
+                assert.deepEqual((await savedMap()).mapping,[1,2,3,4,5,6]);
+                assert.equal(Object.keys((await savedMap()).boxes).length,4);
+            }
+            await el('pdf-order-done').click();
             await el('pdf-map').click();
             assert(!await el('pdf-tools').isVisible());
             await scrollToPdfPage(page,1);
@@ -311,12 +324,16 @@ async function main() {
         await openPdfMenu(page);
         await el('pdf-start-order').click();
         await range(1,1,null);
+        assert.deepEqual((await savedMap()).mapping,[null,1,2,3,4,5]);
+        await range(1,1,2);
+        await el('pdf-order-done').click();
         await box(1).click();
-        assert.match(await el('pdf-status').textContent(), /Printed measure 1 has no score visit/);
+        assert.match(await el('pdf-order-status').textContent(), /PDF measure 1 has no matching music/);
         assert.equal(await el('pdf-from').inputValue(),'1');
         assert.equal(await el('pdf-through').inputValue(),'1');
         assert.equal(await el('pdf-first').inputValue(),'1');
         await el('pdf-apply-range').click();
+        await el('pdf-order-done').click();
         await box(4).click(); await expectVisit(4,4);
         await el('btn-reset').click(); await expectVisit(1,1);
         await scrollToPdfPage(page,2);
@@ -324,16 +341,33 @@ async function main() {
         await page.waitForFunction(()=>document.querySelector('#pdf-page').value==='1' &&
             document.querySelector('.pdf-boxes .current').getBoundingClientRect().top <
             document.querySelector('#pdf-scroll').getBoundingClientRect().bottom);
-        await range(3,4,1);
-        await range(5,6,3);
+        await openPdfMenu(page); await el('pdf-start-order').click();
+        assert(await el('pdf-apply-range').isDisabled());
+        await el('pdf-from').selectOption('3');
+        await el('pdf-through').selectOption('4');
+        await el('pdf-first').selectOption('1');
+        assert.equal(await el('pdf-last').innerText(),'2');
+        assert.match(await el('pdf-order-preview').innerText(),/digital measure 5 will show PDF measure 3/);
+        if (process.env.PT_TEST_SCREENSHOTS)
+            await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'order-desktop.png')});
+        await el('pdf-apply-range').click();
+        assert.deepEqual((await savedMap()).mapping,[1,2,1,2,3,4]);
+        assert.deepEqual((await savedMap()).corrections,[{from:3,through:4,first:1}]);
+        await el('pdf-corrections').getByRole('button',{name:/^Edit Digital/}).click();
+        await el('pdf-through').selectOption('2');
+        assert(await el('pdf-apply-range').isDisabled());
+        await el('pdf-cancel-edit').click();
         await range(4,4,3); // individual ending override
+        await el('pdf-order-done').click();
         await box(3).click();
         await expectVisit(4,3);
+        await openPdfMenu(page); await el('pdf-start-order').click();
+        assert.equal(await el('pdf-from').inputValue(),'4');
         await range(4,4,null);
         await expectVisit(4,null);
         await range(4,4,2);
         await expectVisit(4,2);
-        await page.locator('#pdf-order summary').click();
+        await page.locator('#pdf-order-done').click();
         await box(1).click();
         await expectVisit(3,1);
         await openPdfMenu(page);
@@ -400,7 +434,7 @@ async function main() {
         await expectVisit(3,1);
         assert.deepEqual(await page.evaluate(() => AppState.score), {correct:1,wrong:2});
         await press(48);
-        await page.waitForFunction(() => document.querySelector('#pdf-target').textContent.startsWith('Visit 4 ·'));
+        await page.waitForFunction(() => document.querySelector('#pdf-target').textContent.startsWith('Playback measure 4 ·'));
         await chooseView('pdf', 'Enter');
         await expectVisit(4,2);
         assert.equal(await box(2).locator('.active-event').count(), 1);
@@ -485,7 +519,7 @@ async function main() {
         assert(bounds.x >= 0 && bounds.x + bounds.width <= 391);
         if (process.env.PT_TEST_SCREENSHOTS)
             await page.screenshot({path:path.join(process.env.PT_TEST_SCREENSHOTS,'qa-phone.png')});
-        await page.locator('#pdf-order summary').click();
+        await page.locator('#pdf-order-done').click();
         await page.setViewportSize({width:1160,height:800});
         await page.reload();
         await page.evaluate(() => window.__PT_READY__);

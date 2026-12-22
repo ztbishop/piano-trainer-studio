@@ -3,6 +3,7 @@ export function mountPdfEditor(view) {
   view.innerHTML = `
           <div id="pdf-tools" class="pdf-tools" hidden>
             <button id="pdf-map" type="button">Done marking</button>
+            <button type="button" id="pdf-correct" disabled>Correct repeats and endings…</button>
             <label>Page <select id="pdf-page"></select></label>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
               <label>Tool <select id="pdf-tool">
@@ -146,17 +147,35 @@ export function mountPdfEditor(view) {
               <button type="button" data-field="cancel">Cancel</button>
             </div>
           </dialog>
-          <details id="pdf-order"><summary>Map repeats and endings</summary>
+          <dialog id="pdf-order" aria-labelledby="pdf-order-heading" aria-describedby="pdf-order-help">
+            <h2 id="pdf-order-heading">Correct repeats and endings</h2>
+            <p id="pdf-order-help">Most scores handle repeats automatically. Use this only if the music plays correctly but the PDF highlights the wrong measures. Corrections won’t change playback.</p>
             <p id="pdf-target"></p>
-            <p>Visits count measures in playback order. Map a range to consecutive printed measures, or choose one visit to correct an ending.</p>
-            <div class="pdf-range">
-              <label>From visit <select id="pdf-from"></select></label>
-              <label>Through visit <select id="pdf-through"></select></label>
-              <label>First printed measure <select id="pdf-first"></select></label>
-              <button type="button" id="pdf-apply-range">Map range</button>
-              <button type="button" id="pdf-unmap">Leave unmapped</button>
+            <div class="pdf-order-fields">
+              <label for="pdf-from">Digital score measures</label>
+              <div><select id="pdf-from" aria-label="First digital measure"></select>
+                through <select id="pdf-through" aria-label="Last digital measure"></select></div>
+              <label for="pdf-first">Correspond to PDF measures</label>
+              <div><select id="pdf-first" aria-label="First PDF measure"></select>
+                through <output id="pdf-last" aria-label="Last PDF measure"></output></div>
             </div>
-          </details>
+            <p id="pdf-order-count" hidden>Count each played measure in order, including repeats. The score number and pass identify the music.</p>
+            <label class="pdf-order-gap"><input type="checkbox" id="pdf-unmap"> These measures don’t appear on my PDF</label>
+            <p id="pdf-order-preview" aria-live="polite"></p>
+            <div class="pdf-order-actions">
+              <button type="button" id="pdf-apply-range">Apply correction</button>
+              <button type="button" id="pdf-cancel-edit" hidden>Cancel edit</button>
+            </div>
+            <p id="pdf-order-status" role="status"></p>
+            <section id="pdf-order-saved" hidden>
+              <h3>Your corrections</h3>
+              <ul id="pdf-corrections"></ul>
+            </section>
+            <div class="pdf-order-actions pdf-order-footer">
+              <button type="button" id="pdf-restore-order">Restore automatic highlighting</button>
+              <button type="button" id="pdf-order-done">Done</button>
+            </div>
+          </dialog>
           <p id="pdf-status" role="status" hidden></p>
           <div id="pdf-scroll" tabindex="0" aria-label="PDF page">
             <div id="pdf-pages"></div>

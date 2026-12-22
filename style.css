@@ -5885,13 +5885,11 @@ details.menu-section > summary {
 @media (max-width: 380px) {
     #pdf-menu .pdf-placement-actions button { min-width: 0; padding-inline: 4px; overflow-wrap: anywhere; }
 }
-#pdf-target { font-size: .85rem; }
-#pdf-view:not(.editing) #pdf-order:not([open]) { display: none; }
 #pdf-view:not(.editing) #pdf-order:not([open]) ~ #pdf-status:not([hidden]) {
     position: absolute; z-index: 1; bottom: 2.5rem; left: .5rem; right: .5rem; width: fit-content;
     background: var(--score-paper); border-radius: .4rem; padding: .4rem .65rem; pointer-events: none;
 }
-.pdf-tools, .pdf-range { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .4rem .7rem; }
+.pdf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .4rem .7rem; }
 .pdf-tools { padding-right: 4rem; }
 #pdf-tools { max-height:45%; overflow:auto; }
 #pdf-progress:not(:empty) { display:inline-block; font-size:.85rem; font-weight:600; margin:.15rem .35rem; }
@@ -5902,12 +5900,48 @@ details.menu-section > summary {
   #pdf-progress:not(:empty) { margin-inline:0; }
 }
 #pdf-edit, #pdf-edit label { max-width:100%; }
-.pdf-tools :is(button, select), .pdf-range :is(button, select, input) { border: 1px solid #a3b1bf; }
-.pdf-tools label, .pdf-range label { display: inline-flex; align-items: center; gap: .3rem; }
+.pdf-tools :is(button, select) { border: 1px solid #a3b1bf; }
+.pdf-tools label { display: inline-flex; align-items: center; gap: .3rem; }
 #pdf-view :is(select, button, input) { max-width: 100%; }
-#pdf-order { padding: .25rem .7rem; max-height: 50%; overflow: auto; border-bottom: 1px solid #a3b1bf; }
-#pdf-order summary { cursor: pointer; }
-#pdf-order p, #pdf-status { margin: .25rem .7rem; }
+#pdf-order {
+  width: min(36rem, 96vw); max-width: calc(100vw - 1rem); max-height: 94dvh;
+  box-sizing: border-box; overflow: auto; padding: clamp(.75rem, 3vw, 1.3rem);
+  border: 1px solid #87929c; border-radius: .75rem; line-height: 1.4;
+  font-size: 1rem; box-shadow: 0 14px 44px #13283e35; overflow-wrap: anywhere;
+}
+#pdf-order::backdrop { background: rgb(20 29 42 / 46%); }
+#pdf-order h2 { font-size: 1.2rem; margin: 0; }
+#pdf-order h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+#pdf-order p { font-size: .92rem; margin: .6rem 0; }
+#pdf-order #pdf-order-help { border-left: 3px solid #c78a2c; padding: .2rem .7rem; background: #e8aa3212; }
+#pdf-order #pdf-target { font-weight: 600; margin-top: 1rem; }
+#pdf-order button, #pdf-order select {
+  box-sizing: border-box; min-width: 0; max-width: 100%; border: 1px solid #93a6b8;
+  border-radius: .4rem; min-height: 2.45rem; padding: .4rem .65rem; font-size: .93rem; white-space: normal;
+}
+#pdf-order select { width: 100%; padding-right: 1.3rem; }
+#pdf-order :is(button,select):disabled { opacity: .55; }
+#pdf-order #pdf-apply-range:enabled { color: white; background: #165f96; border-color: #165f96; }
+#pdf-order #pdf-apply-range:enabled:hover { background: #104977; }
+.pdf-order-fields { display: grid; gap: .45rem .7rem; align-items: center; font-size: .95rem; }
+.pdf-order-fields > div { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: .55rem; align-items: center; }
+#pdf-last { padding: .35rem .6rem; font-weight: 600; }
+.pdf-order-gap { display: flex; align-items: center; gap: .45rem; margin-top: .85rem; font-size: .93rem; }
+#pdf-order #pdf-unmap { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; }
+#pdf-order-preview { padding: .6rem .75rem; background: #5185b31a; border-radius: .4rem; }
+#pdf-order-preview.invalid { background: #e8aa3230; }
+#pdf-order-status { font-weight: 600; }
+#pdf-order-status:empty { display: none; }
+#pdf-corrections { list-style: none; margin: 0; padding: 0; }
+#pdf-corrections li, .pdf-order-actions { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+#pdf-corrections li { padding-block: .3rem; border-top: 1px solid #8995a655; font-size: .93rem; }
+#pdf-corrections span { flex: 1 0 10rem; }
+.pdf-order-footer { justify-content: space-between; margin-top: 1rem; border-top: 1px solid #8995a655; padding-top: .8rem; }
+@media (max-width: 450px) {
+  #pdf-corrections span { flex-basis: 100%; }
+  .pdf-order-footer button { flex: auto; }
+}
+#pdf-status { margin: .25rem .7rem; }
 #pdf-scroll { overflow: auto; flex: 1; min-height: 0; scrollbar-gutter: stable; background: #cbd1d6; }
 #pdf-pages { margin-inline: auto; }
 .pdf-reading-page { position: relative; background: white; margin-bottom: 12px; }

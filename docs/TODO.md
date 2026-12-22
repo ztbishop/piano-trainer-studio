@@ -2,6 +2,11 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## PDF repeat corrections
+
+- [x] Add **Correct repeats and endings…** to both entry points, show when to use it, shift subsequent measures and allow editing, removing and restoring assignments. [Guide](COMPANION_PDF.md#repeats-and-endings) · [Regression checks](DEVELOPMENT.md#correcting-pdf-repeats)
+- [ ] Player acceptance on a personal arrangement with alternate endings and previously placed notes. Verify the correct PDF bar on each pass and check the precise cursor wherever digital measures changed.
+
 ## PDF and image excerpts · 2026-12-19
 
 - [x] Clarify opening, pairing and [conversion results](COMPANION_PDF.md#if-you-only-have-a-piano-pdf). Chrome checked menu order, screenshot instructions, the paid export notice, the [non-music exclusion hint](../tests/homr-browser.cjs), collapsed and expanded retries, recovery and all three converters. [Verification](DEVELOPMENT.md#practice-sheet-checks) · [Guitar handoff](AUDIVERIS_GUITAR_HANDOFF.md#menus-and-review-behavior-to-carry-over)
