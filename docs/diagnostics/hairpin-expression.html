@@ -251,7 +251,7 @@ document.getElementById('owner').onclick=()=>runInApp(async function(){
     const row={appMeasure:m+1,time,sourceTime:note.ParentStaffEntry?.AbsoluteTimestamp?.RealValue,midi,staff,articulations:entry.Articulations?.map(a=>({enum:a.articulationEnum,name:opensheetmusicdisplay.ArticulationEnum[a.articulationEnum]})),expression:ScoreExpression.resolve(note,osmd.Sheet)};
     noteSummary.uniquePitchedNotes++;if(!note.NoteTie||note.NoteTie.StartNote===note)noteSummary.attackNotes++;
     noteSummary.minVelocity=Math.min(noteSummary.minVelocity,row.expression.velocity);noteSummary.maxVelocity=Math.max(noteSummary.maxVelocity,row.expression.velocity);
-    if(!Number.isInteger(row.expression.velocity)||row.expression.velocity<1||row.expression.velocity>127||![.5,.9].includes(row.expression.gate))noteSummary.invalidExpressionCount++;
+    if(!Number.isInteger(row.expression.velocity)||row.expression.velocity<1||row.expression.velocity>127||![.25,.5,.9].includes(row.expression.gate))noteSummary.invalidExpressionCount++;
     if(row.expression.staccato)noteSummary.staccatoCount++;
     if(firstSpan&&row.sourceTime>=firstSpan.start-1e-9&&row.sourceTime<=firstSpan.end+1e-9)firstSpanNotes.push({appMeasure:row.appMeasure,time:row.time,sourceTime:row.sourceTime,midi,staff,velocity:row.expression.velocity,gate:row.expression.gate});
     if(recoveredHairpins.some(h=>row.sourceTime>=h.start-1e-9&&row.sourceTime<=h.sourceEnd+1e-9))recoveredNotes.push({note,row});

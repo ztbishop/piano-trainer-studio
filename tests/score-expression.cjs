@@ -68,7 +68,15 @@ for (const [enumValue, velocity] of [[3, 28], [4, 40], [5, 56], [6, 72], [7, 88]
 expect(note(sheet, 0, 0.5, 0, ['accent', 'accent']), sheet, 80); // A duplicated marking is one accent.
 expect(note(sheet, 0, 0.5, 0, ['staccato']), sheet, 56, 0.5, true);
 expect(note(sheet, 0, 0.5, 0, ['staccato', 'accent']), sheet, 80, 0.5, true);
-expect(note(sheet, 0, 0.5, 0, ['fermata', 'tenuto', 'staccatissimo']), sheet, 56);
+expect(note(sheet, 0, 0.5, 0, ['fermata', 'tenuto', 'staccatissimo']), sheet, 56, 0.25, true);
+expect(note(sheet, 0, 0.5, 0, ['staccato', 'staccatissimo', 'marcatoup']), sheet, 88, 0.25, true);
+expect(note(sheet, 0, 0.5, 0, ['accent', 'marcatodown']), sheet, 88);
+expect(note(sheet, 0, 0.5, 0, [], 2), sheet, 56);
+expect(note(sheet, 0, 0.5, 1, ['staccato', 'staccato'], 5), sheet, 56, 0.5, true);
+expect(note(sheet, 0, 0.5, 1, ['marcatoup']), null, 127);
+const tiedShort = note(sheet, 0, 0.5, 0, ['staccatissimo']);
+tiedShort.NoteTie = { StartNote: tiedShort };
+expect(tiedShort, sheet, 56);
 const tiedStart = note(sheet, 0, 0.5, 0, ['staccato', 'accent']);
 tiedStart.NoteTie = { StartNote: tiedStart };
 expect(tiedStart, sheet, 80);
@@ -132,11 +140,67 @@ separateParts.Staves[1] = new OSMD.Staff({ Visible: true }, 1);
 dynamic(separateParts, 0, 0, 0, 5);
 expect(note(separateParts, 0, 0, 1), separateParts, 100);
 
-// Incomplete hairpins and compound attacks (sfz/fp/etc.) cannot become accidental persistent fixed dynamics.
+// The same attack gets one boost on both staves, regardless of voice or query order.
+for (const name of ['fz', 'sfz', 'sf', 'sffz']) {
+    const emphasized = name === 'sffz' ? 96 : 88;
+    const mark = OSMD.InstantaneousDynamicExpression.dynamicEnumFromText(name);
+    const score = fixture(3);
+    score.Staves[2] = new OSMD.Staff({ Visible: true }, 1);
+    dynamic(score, 0, 0, 0, mark);
+    dynamic(score, 0, 0, 0.25, 5);
+    dynamic(score, 1, 1, 0.5, mark);
+    dynamic(score, 2, 0, 0, mark);
+    dynamic(score, 2, 1, 0, mark);
+    dynamic(score, 3, 0, 0, 9);
+    dynamic(score, 3, 0, 0.25, mark);
+    expect(note(score, 0, 0), score, 127);
+    expect(note(score, 0, 0.125), score, 100);
+    expect(note(score, 1, 0.4999), score, 56);
+    expect(note(score, 1, 0.5, 0, ['accent', 'staccato']), score, emphasized, 0.5, true);
+    expect(note(score, 1, 0.5, 1, ['marcatoup'], 5), score, emphasized);
+    expect(note(score, 1, 0.5, 2), score, 100);
+    expect(note(score, 1, 0.5001, 1), score, 56);
+    expect(note(score, 2, 0), score, emphasized);
+    expect(note(score, 3, 0.25), score, 127);
+    expect(note(score, 3, 0.5), score, 116);
+    expect(note(score, 1, 0.5), score, emphasized);
+}
+
+// fp/sfp have a definite initial attack and a lasting piano level, even after seeking.
+for (const [name, attack] of [['fp', 104], ['sfp', 116]]) {
+    const mark = OSMD.InstantaneousDynamicExpression.dynamicEnumFromText(name);
+    const score = fixture(3);
+    score.Staves[2] = new OSMD.Staff({ Visible: true }, 1);
+    dynamic(score, 0, 0, 0, 7);
+    dynamic(score, 1, 1, 0, mark);
+    dynamic(score, 2, 0, 0, mark);
+    dynamic(score, 2, 1, 0, 4);
+    for (const staff of [0, 1]) {
+        expect(note(score, 1, 0.25, staff), score, 56);
+        expect(note(score, 1, 0, staff, ['accent']), score, attack);
+        expect(note(score, 0, 0.75, staff), score, 88);
+    }
+    expect(note(score, 2, 0, 0), score, attack);
+    expect(note(score, 2, 0, 1), score, 40);
+    expect(note(score, 2, 0.25, 0), score, 56);
+    expect(note(score, 2, 0.25, 1), score, 40);
+    expect(note(score, 1, 0, 2), score, 100);
+    expect(note(score, 1, 0.25, 2), score, 100);
+}
+
+// An explicit dynamic on the other staff at the same instant keeps its own attack.
+const split = fixture();
+dynamic(split, 0, 0, 0, 5);
+dynamic(split, 0, 1, 0, 23);
+expect(note(split, 0, 0, 0), split, 56);
+expect(note(split, 0, 0, 1), split, 88);
+expect(note(split, 0, 0.25, 1), split, 56);
+
+// Incomplete hairpins and unsupported marks cannot become persistent fixed dynamics.
 const unsupported = fixture(1);
 dynamic(unsupported, 0, 0, 0, 5);
 dynamic(unsupported, 1, 0, 0, 21); // sfz
-dynamic(unsupported, 2, 0, 0, 18); // fp
+dynamic(unsupported, 2, 0, 0, 20); // rfz
 unsupported.SourceMeasures[0].StaffLinkedExpressions[0].push({ AbsoluteTimestamp: fraction(0.25), StartingContinuousDynamic: { DynamicType: 0 } });
 unsupported.SourceMeasures[2].StaffLinkedExpressions[0].push({ AbsoluteTimestamp: fraction(2.5), InstantaneousDynamic: { DynEnum: 999 } });
 expect(note(unsupported, 0, 0.5), unsupported, 56);

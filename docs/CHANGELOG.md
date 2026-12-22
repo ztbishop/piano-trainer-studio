@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## December 21, 2026 — Expressive accents and note lengths
+
+[Expressive score playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) now emphasizes *fz*, *sfz*, *sf* and *sffz* for a single attack, then continues the written dynamic or hairpin. *fp* and *sfp* start strongly and leave the following notes soft. Marcato adds emphasis and staccatissimo shortens notes in the marked voice. [Clementi checks](DEVELOPMENT.md#forzando-and-sforzando-checks)
+
 ## December 21, 2026 — Expressive playback across both hands
 
 Both hands now follow a [shared dynamic](MIDI_AUDIO_LED.md#optional-expressive-score-playback) even when the next marking moves to the other staff. If the score gives the hands different dynamics at the same beat, playback preserves both. [Issue #26](https://github.com/ztbishop/piano-trainer-studio/issues/26) · [Clementi checks](DEVELOPMENT.md#clementi-dynamics)

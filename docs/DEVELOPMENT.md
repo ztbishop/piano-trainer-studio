@@ -1153,7 +1153,34 @@ December 21, 2026. In the [issue #26](https://github.com/ztbishop/piano-trainer-
 
 Isolated Chrome loaded the original MXL and checked 252 playback events on second visits to the two repeated sections at 100% speed, alternating the accompaniment hand in Realtime, Wait for Me and Follow Me. With expression enabled, both hands reached 80 midway through measure 10, 104 in measure 11 and 116 in measure 13. The late piano in measure 23 reached the right hand there and the next left-hand attack in measure 24 at 56. Both hands returned to 56 within measure 35 and changed from 104 to 56 within measure 50. Expression off stayed at 100. The check captured App Audio and MIDI Out requests, simulated satisfaction of required notes and suppressed future callbacks. Listening and physical devices remain pending. The supplied MXL is external to the repository.
 
+Use these cases to check [expressive playback](MIDI_AUDIO_LED.md#optional-expressive-score-playback) on a two-staff piano part. Compare new attacks without accents. The numbers are MIDI velocities.
+
+| Written dynamics | Right hand | Left hand |
+| --- | --- | --- |
+| One *p* between the staves | *p* (56) | *p* (56) |
+| One *f* attached to either staff | *f* (104) | *f* (104) |
+| Right-hand *f* and left-hand *p* at the same position | *f* (104) | *p* (56) |
+| Right-hand *f*, then a later *p* intended for the left hand alone | 104 → 56 | 104 → 56 |
+
+**Known limitation.** The last case can sound too soft in the right hand. The Clementi export records which staff carries a marking but omits MuseScore’s playback scope. Treating staff attachment alone as proof of independent dynamics would bring back issue #26.
+
 Run `node tests/score-expression.cjs` and `node tests/hairpin-expression.cjs` for the alternating staff and ramp cases. The [basic](diagnostics/basic-expression.html) and [hairpin](diagnostics/hairpin-expression.html) browser checks also cover simultaneous differences followed by shared changes.
+
+### Forzando and sforzando checks
+
+[Playback rules](MIDI_AUDIO_LED.md#optional-expressive-score-playback) · [Resolver](../js/score-expression.js) · [Browser fixture](diagnostics/fixtures/basic-expression.musicxml)
+
+The bundled OSMD exposes *fz*, *sfz*, *sf* and *sffz* as instantaneous dynamics 23, 21, 14 and 22. Apply the boost only at the matching source timestamp. Keep these marks out of the fixed levels used to calculate ramp targets. A lone mark covers simultaneous attacks across the instrument. A concurrent fixed marking on the other staff keeps that staff’s attack independent.
+
+Run the two expression suites above and the [basic browser check](diagnostics/basic-expression.html). In measure 3, check that *fz* raises the third beat of the crescendo from 72 to 104 and the next beat continues at 80. In measure 4, *sfz* raises the second beat from 88 to 120, the third returns to 88 and *sf* raises the fourth to 120.
+
+The same browser check loads the [three-bar attack and release study](diagnostics/fixtures/attack-dynamics.musicxml). On both passes, measure 1 plays 56 → 88 → 96 → 56 for *p*, *sf*, *sffz* and the following note. Measure 2 tests both marcato orientations and independent staccatissimo in either hand. In measure 3, *fp* and *sfp* give 104 → 56 → 116 → 56. Compare expression on and off in all three modes for duration, velocity, routing, cursor, feedback and rhythmic timing.
+
+December 21, 2026. Compared the original Clementi MXL with the resolver at `b1a7d21` in isolated Chrome. All 16 *fz* positions recurred on the second pass. The 44 marked notes gained emphasis and the other 2,499 pitched notes kept their velocities. The file has no *sfz* or *sf*, so two in-memory MusicXML copies substituted each at those same positions. Captured 576 playback cases across the three versions, both accompaniment hands, expression on and off and all three modes at 100% speed. These targeted checks simulated completion of required notes and suppressed future callbacks.
+
+Only the three right-hand staccatissimo D5s changed duration, from 90% to 25%. Checked six positions in the original file on both passes with both accompaniment hands, all three modes and expression on and off (144 cases). In first-movement measure 23, the three left-hand attacks use 50% while the right hand uses 90%, 50%, 50%. In second-movement printed measures 23–24 (app 115–116), the left hand uses 50%, 50%, 90% under the three short D5s. A separate Follow Me run using simulated MIDI captured the first movement’s opening pair of releases in measure 23 at about 298 ms left and 535 ms right, and the first short D5 at 72 ms.
+
+In a separate Follow Me run, simulated MIDI input released the accompaniment in measure 27 on the second pass with either hand practicing. Standard piano and MIDI Out both received 88 with expression on and 100 with it off. Listening and physical hardware checks remain open.
 
 ## Hairpin expression checks
 

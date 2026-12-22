@@ -63,11 +63,12 @@ document.getElementById('checks').onclick=function(){
   const rh=midi>=60;
   // The opening p/pp split lasts until the shared f. Measure 2 splits again before a shared ramp.
   let velocity=m===0?(t<.5?(rh?56:40):104):m===1?(rh?116:56):m===2?Math.round(56+32*(t-2)):88;
+  if(near(t,2.5)||near(t,3.25)||near(t,3.75))velocity+=32; // fz during the crescendo, sfz and sf after mf.
   if(rh&&((m===0&&near(t,.25))||(m===3&&near(t,3))))velocity=Math.min(127,velocity+24);
   const staccato=rh&&((m===0&&near(t,0))||(m===3&&near(t,3)));
   return{velocity,gate:staccato?.5:.9,staccato};
  };
- const runEvent=(mode,enabled,m,t)=>{
+ const runEvent=(mode,enabled,m,t,expected=expectedExpression)=>{
   AppState.isPlaying=false;resetPlaybackForLoadedScore();const it=seek(m,t);
   AppState.mode=mode;AppState.expressivePlaybackEnabled=enabled;AppState.practice={left:true,right:true};AppState.playback={left:true,right:true};
   AppState.audioEnabled.hands=true;AppState.midiOutEnabled.hands=true;AppState.speedPercent=.75;AppState.pendingAudio=[];
@@ -79,7 +80,7 @@ document.getElementById('checks').onclick=function(){
    visuals:AppState.visualNotesToStart.map(n=>({midi:n.midi,durationMs:n.durationMs,endTimestamp:n.endTimestamp})),
    wait:mode==='follow'?AppState.followAdvanceInfo?.waitSeconds:metronomes[0]?.[3],beats:mode==='follow'?AppState.followAdvanceInfo?.beatsToWait:metronomes[0]?.[4]};
   check(result.output.length===source.length,mode+' '+enabled+' m'+(m+1)+' '+t+': correct attack count');
-  for(const note of source){const midi=note.halfTone+12,item=result.output.find(n=>n.midi===midi),expr=enabled?expectedExpression(m,t,midi):{velocity:100,gate:.9,staccato:false};
+  for(const note of source){const midi=note.halfTone+12,item=result.output.find(n=>n.midi===midi),expr=enabled?expected(m,t,midi):{velocity:100,gate:.9,staccato:false};
    const length=note.NoteTie?getCombinedTieLength(note):note.Length.RealValue;
    const expectedDuration=length*4*60/(AppState.baseBpm*AppState.speedPercent)*1000*expr.gate;
    check(!!item&&item.velocity===expr.velocity&&near(item.durationMs,expectedDuration)&&!!item.options.staccato===expr.staccato,mode+' '+enabled+' m'+(m+1)+' '+t+' MIDI '+midi+': velocity, gate, articulation');
@@ -126,7 +127,7 @@ document.getElementById('checks').onclick=function(){
   schedulePlaybackForDestinations=(midi,durationMs,velocity,options={})=>scheduled.push({midi,durationMs,velocity,options});
   schedulePlaybackTimeout=(fn,delay)=>{waits.push({fn,delay});return 0;};schedulePlaybackFrame=()=>0;
   scheduleMetronomeForPlaybackWindow=(...args)=>metronomes.push(args);startVisualSustains=()=>{};
-  for(const mode of ['realtime','wait','follow'])for(const [m,t] of [[0,0],[0,.25],[0,.5],[1,1.25],[1,1.5],[2,2.75],[3,3],[3,3.75]]){
+  for(const mode of ['realtime','wait','follow'])for(const [m,t] of [[0,0],[0,.25],[0,.5],[1,1.25],[1,1.5],[2,2.5],[2,2.75],[3,3],[3,3.25],[3,3.5],[3,3.75]]){
    const off=runEvent(mode,false,m,t),on=runEvent(mode,true,m,t);
    check(JSON.stringify(off.next)===JSON.stringify(on.next),mode+' '+m+' '+t+': cursor progression unchanged '+JSON.stringify({off:off.next,on:on.next}));
    check(JSON.stringify(off.expected)===JSON.stringify(on.expected),mode+' '+m+' '+t+': expected notes and original feedback anchors unchanged');
@@ -185,8 +186,33 @@ document.getElementById('checks').onclick=function(){
   await loadScoreIntoApp(score.rawData,{fileName:score.fileName,fileType:score.fileType,title:score.title});
   check(AppState.currentScoreData===score.rawData,'Original bundled MXL remains the render source');
   const mxlPaths=paths();osmd.cursor.reset();let inspected=0;
-  while(!osmd.cursor.Iterator.EndReached&&inspected<20){for(const e of osmd.cursor.Iterator.CurrentVoiceEntries||[])for(const n of e.Notes||[]){if(n.isRest())continue;const expr=ScoreExpression.resolve(n,osmd.Sheet);check(Number.isInteger(expr.velocity)&&expr.velocity>=1&&expr.velocity<=127&&(expr.gate===.5||expr.gate===.9),'Real MXL produces bounded expression parameters');inspected++;}osmd.cursor.Iterator.moveToNext();}
+  while(!osmd.cursor.Iterator.EndReached&&inspected<20){for(const e of osmd.cursor.Iterator.CurrentVoiceEntries||[])for(const n of e.Notes||[]){if(n.isRest())continue;const expr=ScoreExpression.resolve(n,osmd.Sheet);check(Number.isInteger(expr.velocity)&&expr.velocity>=1&&expr.velocity<=127&&[.25,.5,.9].includes(expr.gate),'Real MXL produces bounded expression parameters');inspected++;}osmd.cursor.Iterator.moveToNext();}
   check(paths()===mxlPaths,'MXL expression cache leaves original engraving unchanged');
+  const study=await fetch('docs/diagnostics/fixtures/attack-dynamics.musicxml');
+  if(!study.ok)throw Error('Attack fixture HTTP '+study.status);
+  await loadScoreIntoApp(await study.text(),{fileName:'attack-dynamics.musicxml',fileType:'musicxml',title:'Attack and release study'});
+  const expectedAttack=(m,t,midi)=>{
+   const beat=Math.round((t-m)*4),rh=midi>=60;
+   const velocity=[[56,88,96,56],rh?[88,120,120,88]:[88,88,88,88],[104,56,116,56]][m][beat];
+   const staccato=m===1&&beat===(rh?2:3);
+   return {velocity,gate:staccato ? .25 : .9,staccato};
+  };
+  osmd.cursor.reset();let visits=0;
+  while(!osmd.cursor.Iterator.EndReached&&visits<25){
+   const it=osmd.cursor.Iterator,m=it.CurrentMeasureIndex,t=it.currentTimeStamp.RealValue;
+   check(near(t,(visits%12)/4),'Attack study traverses both passes in order at '+visits);
+   for(const n of it.CurrentVoiceEntries.flatMap(e=>e.Notes)){
+    const actual=ScoreExpression.resolve(n,osmd.Sheet),expected=expectedAttack(m,t,n.halfTone+12);
+    check(actual.velocity===expected.velocity&&actual.gate===expected.gate,'Repeated attack study '+t+' MIDI '+(n.halfTone+12));
+   }
+   visits++;it.moveToNext();
+  }
+  check(visits===24,'Attack study repeats all three bars');
+  for(const mode of ['realtime','wait','follow'])for(let i=0;i<12;i++){
+   const m=Math.floor(i/4),t=i/4,off=runEvent(mode,false,m,t,expectedAttack),on=runEvent(mode,true,m,t,expectedAttack);
+   check(on.output.length===2&&on.output.every(n=>n.options.toLocalAudio&&n.options.toMidiOut),mode+' '+t+': attack study routes both hands to audio and MIDI');
+   check(['next','expected','visuals'].every(k=>JSON.stringify(off[k])===JSON.stringify(on[k]))&&near(off.wait,on.wait)&&near(off.beats,on.beats),mode+' '+t+': attack study preserves cursor, feedback and timing');
+  }
   const {fixture}=await import('./docs/diagnostics/fixtures/notation.mjs');
   const common=await fixture('clef-crossings.musicxml');
   for(const [mark,velocity] of [['pp',40],['p',56]]){
