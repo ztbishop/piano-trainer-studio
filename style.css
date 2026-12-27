@@ -5522,6 +5522,9 @@ input[type="range"] {
 :root[data-appearance='dark'] :is(a,.info-panel-help a) { color:#8dccff !important; }
 :root[data-appearance='dark'] .scores-action-menu-button-danger { color:#ff9393 !important; }
 :root[data-appearance='dark'] #osmd-container svg { color:#e8edf2; fill:#e8edf2; }
+/* VexFlow covers the string behind each fret with a white rectangle. */
+:root:is([data-appearance='soft-light'],[data-appearance='dark']) #osmd-container .vf-tabnote > rect[fill='white'] { fill:var(--score-paper); }
+:root[data-appearance='dark'] #osmd-container .vf-tabnote > text:not([fill]) { fill:currentColor; }
 /* Only neutral engraving ink is recolored. Exclude production/debug overlays and preserve authored colors. */
 :root[data-appearance='dark'] #osmd-container svg :is([fill='#000000'],[fill='#000'],[fill='black'],[fill='#000000ff']):not(:is(#pt-feedback-group,#pt-looper-group,#pt-debug-group) *) { fill:#e8edf2; }
 :root[data-appearance='dark'] #osmd-container svg :is([stroke='#000000'],[stroke='#000'],[stroke='black'],[stroke='#000000ff']):not(:is(#pt-feedback-group,#pt-looper-group,#pt-debug-group) *) { stroke:#e8edf2; }

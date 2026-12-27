@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Tablature in Soft Light and Dark
+
+The gaps in the strings behind [fret numbers](RENDERING_AND_TRANSPOSE.md#appearance) now match the score background. Dark mode also uses light digits.
+
 ## Open a score and PDF together
 
 Drop [a score and its matching PDF](COMPANION_PDF.md#attach-your-own-pages) together in either order. **View → Mark measures** keeps your reading view selected. An amber dot on **View** indicates that no measures are marked.

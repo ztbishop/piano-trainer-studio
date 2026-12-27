@@ -2,6 +2,11 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Tablature appearance
+
+- [x] Match [fret backgrounds](RENDERING_AND_TRANSPOSE.md#appearance) to the score and use light digits in Dark. In Chrome at 390 and 1440 px, all 329 fret numbers in *All The Things You Are – Essentials* stayed in place across Light, Soft Light and Dark.
+- [ ] Investigate low contrast in other Dark mode markings. In the same score, the TAB clef, measure number and time signature remained black in measure 2 at 390 px.
+
 ## PDF note positions
 
 - [x] Undo individual edits across measures and keep the missing count visible while scrolling. [Review checks](../tests/pdf-highlight-review-browser.cjs) · [Auto-advance checks](../tests/pdf-marker-controls-browser.cjs)

@@ -70,7 +70,22 @@ function score(kind) {
             });
             assert.deepEqual(notes, {both:[[60],[64],[65,67]],
                 right:[[60],[],[65]], left:[[60],[64],[67]]}, kind);
-            if (kind === 'tab') continue;
+            if (kind === 'tab') {
+                const fret = await page.locator('#osmd-container .vf-tabnote').first().elementHandle();
+                const bounds = await fret.boundingBox();
+                for (const theme of ['soft-light', 'dark', 'light']) {
+                    await page.locator('#appearance').selectOption(theme, {force:true});
+                    const colors = await fret.evaluate(group => ({
+                        mask: getComputedStyle(group.querySelector('rect')).fill,
+                        paper: getComputedStyle(document.getElementById('osmd-container')).backgroundColor,
+                        ink: getComputedStyle(group.querySelector('text')).fill
+                    }));
+                    assert.equal(colors.mask, colors.paper, theme);
+                    assert.equal(colors.ink, theme === 'dark' ? 'rgb(232, 237, 242)' : 'rgb(0, 0, 0)', theme);
+                    assert.deepEqual(await fret.boundingBox(), bounds, theme);
+                }
+                continue;
+            }
             for (const mode of kind === 'piano' ? ['wait','realtime'] : ['wait','realtime','follow']) {
                 await page.locator('#btn-reset').click();
                 if (mode === 'follow') {
