@@ -96,6 +96,10 @@ Keep the native cursor image dimensions, position, and center intact: feedback f
 
 Display offers Light, Soft Light (gray paper), and Dark (charcoal paper/light neutral notation). `js/appearance.js` persists `pt_appearance`; CSS changes surface and neutral SVG ink colors only. No renderer call, CSS inversion, beam recalculation, coordinate transform, or anchor invalidation occurs on a theme change. Authored score colors and feedback/debug/loop overlay ink are excluded from the neutral-ink override. Browser contrast, glyph coverage and protected geometry acceptance must be recorded separately from mocked preference tests.
 
+For tablature, VexFlow draws a white rectangle behind each fret number to interrupt the string line. CSS fills those rectangles with `--score-paper`. When measure highlighting is on, `GeometryEngine.renderMeasureHighlight()` marks the current bar's TAB groups so CSS can mix the same 13% blue tint into the paper. Moving or clearing the highlight removes the previous tint.
+
+OSMD 3 sets the default black fill inline on each SVG page. Dark overrides this page default so notation and text inherit light ink. Keep the override on the page itself so individual glyphs retain their own colors, transparent fills and unfilled paths. The [score appearance check](../tests/score-appearance-browser.cjs) covers notation, text, ties, explicit colors and head position. The [TAB check](../tests/tab-grading-browser.cjs) covers fret colors, markings and highlight transitions across all three themes.
+
 ## Debugging a placement problem
 
 1. Record the score/edition, measure, pitch, staff/voice role, mode, zoom, and whether resize triggered it.

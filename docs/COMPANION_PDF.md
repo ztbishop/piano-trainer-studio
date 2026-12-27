@@ -16,7 +16,9 @@ Try the rest of the page. Watch for the whole notes in measures 4 and 8. If the 
 
 ## Attach your own pages
 
-Open your music with **Scores → Open File**. A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Once a score is loaded, **Scores → PDF → Attach PDF or images…** appears as a shortcut. It changes to **Detach PDF or images** when pages are attached.
+Drop **one digital score and one matching PDF** together onto Piano Trainer, or select both in **Scores → Open File**. Either order works. Save your current work first. Piano Trainer opens the new score and attaches the PDF without scanning it. If the PDF fails to open, the new score stays open so you can attach a different copy.
+
+A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Once a score is loaded, **Scores → PDF → Attach PDF or images…** appears as a shortcut. It changes to **Detach PDF or images** when pages are attached.
 
 If you opened a PDF first, look under **Have a matching score?** in **Use this PDF**. Choose **Attach to current score** when the right music is already open. Otherwise choose **Open digital score…** to open matching music with the PDF attached. Both choices skip scanning. [Only have a PDF?](#if-you-only-have-a-piano-pdf)
 
@@ -63,7 +65,9 @@ Cleanup runs in your browser. For a better crop, photograph a flat page against 
 
 ## Mark measures
 
-A new pairing opens in **Mark measures**. If you already see the reading view, choose **Scores → PDF → Mark measures** to edit the page in view. A partial set of boxes is fine. You can start with the passage you're learning.
+A new pairing opens in **Mark measures**. An amber dot on **View** means the PDF has no marked measures. It disappears when you save your first box.
+
+Choose **View → Mark measures** or **Scores → PDF → Mark measures** to edit the page. Your reading view stays selected. From **Notation**, the PDF appears temporarily until you choose **Done marking**. A partial set of boxes is fine. You can start with the passage you're learning.
 
 - **Find boxes in score** checks every page, starting at page 1. Use **Page** or scroll through the preview. Check the first and last number on each line, then choose **Use score boxes** once for the whole PDF.
 - **Find on this page** checks one page. Set **First measure** and choose **Use page boxes**, then **Done marking**. Existing boxes stay unless you check **Replace saved boxes on this page**.

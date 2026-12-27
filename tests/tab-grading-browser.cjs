@@ -43,7 +43,10 @@ function score(kind) {
             await page.waitForFunction(n => AppState.currentScoreFileName === n && !activeScoreLoads, name);
         }
         for (const kind of ['tab','alternate','piano']) {
-            await load(kind + '.musicxml', score(kind));
+            // Include a printed measure number and a second highlight destination on TAB.
+            const xml = kind === 'tab' ? score(kind).replace(/<measure number="1".*?<\/measure>/,
+                bar => [1,2,3].map(n => bar.replace('number="1"', `number="${n}"`)).join('')) : score(kind);
+            await load(kind + '.musicxml', xml);
             const notes = await page.evaluate(() => {
                 const columns = osmd.Sheet.SourceMeasures[0].VerticalSourceStaffEntryContainers;
                 const scan = () => columns.map(column => {
@@ -70,7 +73,40 @@ function score(kind) {
             });
             assert.deepEqual(notes, {both:[[60],[64],[65,67]],
                 right:[[60],[],[65]], left:[[60],[64],[67]]}, kind);
-            if (kind === 'tab') continue;
+            if (kind === 'tab') {
+                const fret = await page.locator('#osmd-container .vf-tabnote').first().elementHandle();
+                const bounds = await fret.boundingBox();
+                const markings = ['.vf-clef path', '.vf-timesignature path', '.osmd-measure-number text'];
+                const toggle = () => page.locator('#check-measure-highlight').evaluate(box => box.click());
+                const masks = () => page.evaluate(() => osmd.GraphicSheet.MeasureList.map(row =>
+                    getComputedStyle(row[1].getSVGGElement().querySelector('.vf-tabnote rect')).fill));
+                for (const theme of ['soft-light', 'dark', 'light']) {
+                    await page.locator('#appearance').selectOption(theme, {force:true});
+                    const colors = await fret.evaluate(group => ({
+                        mask: getComputedStyle(group.querySelector('rect')).fill,
+                        paper: getComputedStyle(document.getElementById('osmd-container')).backgroundColor,
+                        ink: getComputedStyle(group.querySelector('text')).fill
+                    }));
+                    assert.equal(colors.mask, colors.paper, theme);
+                    assert.equal(colors.ink, theme === 'dark' ? 'rgb(232, 237, 242)' : 'rgb(0, 0, 0)', theme);
+                    for (const selector of markings) {
+                        const ink = await page.locator('#osmd-container ' + selector + ':visible')
+                            .evaluateAll(nodes => [...new Set(nodes.map(node => getComputedStyle(node).fill))]);
+                        assert.deepEqual(ink, [colors.ink], theme + ' ' + selector);
+                    }
+                    await toggle();
+                    const [tint] = await masks();
+                    assert.notEqual(tint, colors.paper);
+                    assert.deepEqual(await masks(), [tint, colors.paper, colors.paper]);
+                    await page.evaluate(() => GeometryEngine.renderMeasureHighlight(1));
+                    assert.deepEqual(await masks(), [colors.paper, tint, colors.paper]);
+                    await toggle();
+                    assert.deepEqual(await masks(), Array(3).fill(colors.paper));
+                    await page.evaluate(() => GeometryEngine.renderMeasureHighlight(0));
+                    assert.deepEqual(await fret.boundingBox(), bounds, theme);
+                }
+                continue;
+            }
             for (const mode of kind === 'piano' ? ['wait','realtime'] : ['wait','realtime','follow']) {
                 await page.locator('#btn-reset').click();
                 if (mode === 'follow') {

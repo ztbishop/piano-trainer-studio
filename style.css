@@ -1110,9 +1110,7 @@ fieldset {
 .score-empty-state[hidden] {
     display: none;
 }
-#music-area.score-drag-over .score-empty-state {
-    outline: 3px dashed currentColor;
-    outline-offset: -6px;
+#score-stage.score-drag-over .score-empty-state {
     background: rgba(70, 151, 226, 0.14);
 }
 #score-file-hint {
@@ -1482,6 +1480,11 @@ body.app-fullscreen-active .score-overlay-controls {
 }
 #score-stage.pdf-split::before { grid-area: 1 / 1 / 2 / 2; }
 #score-stage.pdf-split::after { grid-area: 1 / 3 / 2 / 4; }
+#score-stage.score-drag-over::before,
+#score-stage.pdf-split.score-drag-over::after {
+    outline: 3px dashed #388bd0;
+    outline-offset: -6px;
+}
 #music-area, #pdf-view { border-radius: 12px; }
 #pdf-view { overflow: clip; }
 #trainer-bottom-stack { position: relative; }
@@ -1772,18 +1775,6 @@ body.app-fullscreen-active .score-overlay-controls {
 @media (max-width: 640px) {
     .calibration-buttons {
         grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 760px) {
-    #music-area {
-        padding: 12px 10px 10px;
-    }
-
-    #canvas-wrapper {
-        padding: 12px 12px 16px;
-        margin-bottom: 12px;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
     }
 }
 
@@ -5521,7 +5512,17 @@ input[type="range"] {
 :root[data-appearance='dark'] :is(.setting-note,.scores-item-meta,.scores-section-label,.scores-item-badge,.info-panel-help,.info-panel-help *) { color:#b4c1cf !important; }
 :root[data-appearance='dark'] :is(a,.info-panel-help a) { color:#8dccff !important; }
 :root[data-appearance='dark'] .scores-action-menu-button-danger { color:#ff9393 !important; }
-:root[data-appearance='dark'] #osmd-container svg { color:#e8edf2; fill:#e8edf2; }
+/* OSMD 3 sets black inline on the page. Override only that inherited default,
+   leaving each glyph's own fill (including none and transparent) intact. */
+:root[data-appearance='dark'] #osmd-container svg[id^='osmdSvgPage'] {
+    color:#e8edf2;
+    fill:currentColor !important;
+}
+/* VexFlow covers the string behind each fret. Match the paper even over the measure tint. */
+#osmd-container .vf-tabnote > rect[fill='white'] { fill:var(--score-paper); }
+#osmd-container .pt-highlighted-tab > .vf-tabnote > rect[fill='white'] {
+    fill:color-mix(in srgb, #3da4e2 13%, var(--score-paper));
+}
 /* Only neutral engraving ink is recolored. Exclude production/debug overlays and preserve authored colors. */
 :root[data-appearance='dark'] #osmd-container svg :is([fill='#000000'],[fill='#000'],[fill='black'],[fill='#000000ff']):not(:is(#pt-feedback-group,#pt-looper-group,#pt-debug-group) *) { fill:#e8edf2; }
 :root[data-appearance='dark'] #osmd-container svg :is([stroke='#000000'],[stroke='#000'],[stroke='black'],[stroke='#000000ff']):not(:is(#pt-feedback-group,#pt-looper-group,#pt-debug-group) *) { stroke:#e8edf2; }
@@ -5837,7 +5838,14 @@ details.menu-section > summary {
 }
 #pdf-view [hidden], #pdf-toggle[hidden] { display: none !important; }
 #pdf-view-menu { position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid #8695a3; border-radius: 8px; background: var(--bg-color); }
+#pdf-toggle { position: relative; }
+#pdf-toggle[data-unmarked]::after {
+    content: ""; position: absolute; right: 3px; top: 3px;
+    width: 8px; height: 8px; border-radius: 50%; background: #ffbd55; box-shadow: 0 0 0 1px #23374d;
+}
 #pdf-view-menu:popover-open { display: grid; gap: 2px; }
+#pdf-view-menu hr { margin: 4px 2px; border: 0; border-top: 1px solid #8695a3; }
+#pdf-view-menu [data-view][aria-pressed="true"]::before { content: "✓ "; }
 /* Hover must not move a View option away from a tap at its edge. */
 #static-menu #pdf-view-menu button:hover { transform: none; }
 #pdf-view-menu button[aria-pressed="true"] { background: #c5dff3; color: #173a55; }

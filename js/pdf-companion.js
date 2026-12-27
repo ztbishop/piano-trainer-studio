@@ -51,7 +51,9 @@ function initPdfCompanion() {
     return showAutomaticNotes ? 'automatic' : null;
   }
   let drag, current, visits = [], mapping = [], currentVisit = 0, displayTime;
+  let temporaryPdf = false;
   const display = initPdfViewLayout(value => {
+    temporaryPdf = false;
     mode = value;
     current = undefined;
     sync();
@@ -591,6 +593,11 @@ function initPdfCompanion() {
     const guides = savedGuides();
     showBoxes.checked = showMeasureBoxes;
     showBoxes.disabled = byId('clear-boxes').disabled = !Object.keys(boxes).length;
+    const toggle = byId('toggle'), unmarked = !!pdf && showBoxes.disabled;
+    toggle.toggleAttribute('data-unmarked', unmarked);
+    toggle.title = unmarked ? 'No PDF measures marked. Choose View → Mark measures.' : 'Score view';
+    if (unmarked) toggle.setAttribute('aria-description', toggle.title);
+    else toggle.removeAttribute('aria-description');
     updateRepeatButtons();
     showBeats.disabled = showBoxes.disabled || !showMeasureBoxes;
     showBeats.checked = !showBeats.disabled && showBeatGuide;
@@ -1086,6 +1093,7 @@ function initPdfCompanion() {
     tool.value='draw';
     progress.textContent='';
     editing = value;
+    if (!editing) temporaryPdf = false;
     endReview();byId('position').hidden=true;
     cancelDrag();
     byId('tools').hidden = !editing;
@@ -1113,15 +1121,16 @@ function initPdfCompanion() {
       message('Beat markers appear above the music. Adjust them in Scores → PDF.');
       statusTimer = setTimeout(() => message(''), 4000);
     }
-    scroll.focus({preventScroll:true});
+    (view.hidden ? byId('toggle') : scroll).focus({preventScroll:true});
   }
   function refreshView() {
     // The printed page is a read-only reference during hand preview. Keep
     // the chosen view intact, including when a PDF finishes loading late.
     const preview = !!window.HandPreview?.active;
     pagesRoot.inert = preview;
-    const shown = repeatControls.active() ? 'split' : preview && mode === 'pdf' ? 'notation' : mode;
-    display(pdf ? shown : null);
+    const active = temporaryPdf ? 'pdf' : mode;
+    const shown = repeatControls.active() ? 'split' : preview && active === 'pdf' ? 'notation' : active;
+    display(pdf ? shown : null, pdf ? mode : null);
   }
   function sync() {
     refreshView();
@@ -1258,6 +1267,7 @@ function initPdfCompanion() {
       for (let i = 1; i <= limit; i++) measure.add(new Option(printedMeasure(i),i));
       repeatControls.reset(visits.map(v => v.measure),mapping,saved?.corrections,visits.map(v => v.pass));
       displayTime = osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue;
+      temporaryPdf = false;
       mode = initialView; updateAttachStatus(''); hideToolbarPanels();
       const offerScan = createdFromScan && scanXml && !savedGuides().length;
       // An empty saved map is a deliberate reset. Only new pairs need initial setup.
@@ -1436,11 +1446,12 @@ function initPdfCompanion() {
     loopKey = undefined;
     readAfterClear(true);
   };
-  byId('start-marking').onclick = () => {
+  byId('view-mark').onclick = byId('start-marking').onclick = () => {
     const viewedPage = page;
+    byId('view-menu').hidePopover();
     hideToolbarPanels(true);
     pausePlaybackFromToolbar();
-    if (mode === 'notation') mode = 'pdf';
+    temporaryPdf = mode === 'notation';
     // Re-entering an open editor must not discard a scan or selected areas.
     if (!editing) {
       if (page !== viewedPage) goPage(viewedPage);

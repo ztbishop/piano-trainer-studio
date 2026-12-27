@@ -1,5 +1,25 @@
 # Change history and future update records
 
+## Mobile score width
+
+Removed extra padding that caused [sideways scrolling](DEVELOPMENT.md#notation-layout-checks) on screens up to 760 px wide. Wide measures can still scroll when the music needs more room.
+
+## Replace a score by dropping a file
+
+With a score open, drop a [new score](../README.md#open-your-own-music) anywhere in Piano Trainer, with or without its PDF. Playback stops when the new score opens. Save any work you want to keep before switching.
+
+## Dark mode score contrast
+
+Restored light ink for notes, beams, ties, titles, instrument names and directions on [digital scores](RENDERING_AND_TRANSPOSE.md#appearance). These markings could appear black on charcoal after the OSMD 3 upgrade.
+
+## Tablature in Soft Light and Dark
+
+The gaps in the strings behind [fret numbers](RENDERING_AND_TRANSPOSE.md#appearance) now match the score background, including the highlighted measure. Dark mode uses light digits, clefs, measure numbers and time signatures on scores with tablature.
+
+## Open a score and PDF together
+
+Drop [a score and its matching PDF](COMPANION_PDF.md#attach-your-own-pages) together in either order. **View → Mark measures** keeps your reading view selected. An amber dot on **View** indicates that no measures are marked.
+
 ## Written sustain pedal
 
 Expressive score playback now follows [timed sustain markings](MIDI_AUDIO_LED.md#written-sustain-pedal) in Realtime and Follow Me. A pedal on either piano staff covers both hands of that instrument. Unpaired starts are ignored.

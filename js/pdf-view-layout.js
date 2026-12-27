@@ -6,7 +6,8 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
   const divider = document.getElementById('pdf-divider');
   const button = document.getElementById('pdf-toggle');
   const menu = document.getElementById('pdf-view-menu');
-  let displayed, share = 50, drag;
+  const choices = menu.querySelectorAll('[data-view]');
+  let displayed, selected, share = 50, drag;
   let layoutFrame, layoutTimer;
 
   // The PDF zoom row can wrap. Keep the keyboard shortcut above it or
@@ -22,7 +23,7 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
     menu.style.left = rect.left + 'px';
     menu.style.top = rect.bottom + 'px';
   };
-  for (const choice of menu.querySelectorAll('[data-view]')) {
+  for (const choice of choices) {
     choice.onclick = () => {
       menu.hidePopover();
       chooseView(choice.dataset.view);
@@ -100,16 +101,19 @@ export function initPdfViewLayout(chooseView, resizeNotation) {
     event.preventDefault();
     setShare(values[event.key], true);
   };
-  return mode => {
+  return (mode, readingMode = mode) => {
+    if (selected !== readingMode) {
+      selected = readingMode;
+      for (const choice of choices) {
+        choice.setAttribute('aria-pressed', String(choice.dataset.view === selected));
+      }
+    }
     if (displayed === mode) return;
     displayed = mode;
     endDrag();
     cancelLayout();
     button.hidden = !mode;
     if (!mode && menu.matches(':popover-open')) menu.hidePopover();
-    for (const choice of menu.querySelectorAll('[data-view]')) {
-      choice.setAttribute('aria-pressed', String(choice.dataset.view === mode));
-    }
     native.inert = mode === 'pdf';
     view.hidden = mode !== 'pdf' && mode !== 'split';
     divider.hidden = mode !== 'split';

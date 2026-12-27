@@ -2,6 +2,16 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Score appearance
+
+- [x] Remove the redundant mobile score padding. [Chrome measurements](DEVELOPMENT.md#notation-layout-checks) confirmed the extra 24 px of horizontal scrolling is gone on scores that fit.
+
+- [x] Restore Dark mode contrast for notation and TAB, including titles, part names, directions and ties. The [score appearance check](../tests/score-appearance-browser.cjs) covers the inherited fill regression. Chrome also verified both *Clair de lune* MXL editions and the guitar score below at phone and desktop widths. With violin and piano visible, all 4,084 black fills became light at 1410 px and the SVG paths stayed unchanged.
+
+- [x] Match [fret backgrounds](RENDERING_AND_TRANSPOSE.md#appearance) to the score and use light digits in Dark. In Chrome at 390 and 1440 px, all 329 fret numbers in *All The Things You Are – Essentials* stayed in place across Light, Soft Light and Dark.
+- [x] Lighten the TAB clef, measure numbers and time signatures in Dark and match the fret backgrounds to the highlighted bar. [TAB browser checks](../tests/tab-grading-browser.cjs) cover theme changes and moving and clearing the highlight. Verified all 42 measures of the same score at 390 and 1440 px.
+- [ ] Deferred TAB cursor offset. In Chrome at 1280 px and 100% zoom, the cursor center was 10.3 px to the right of the first fret number in measure 1. Preserve [native cursor geometry](RENDERING_AND_TRANSPOSE.md#score-cursor-appearance).
+
 ## PDF note positions
 
 - [x] Undo individual edits across measures and keep the missing count visible while scrolling. [Review checks](../tests/pdf-highlight-review-browser.cjs) · [Auto-advance checks](../tests/pdf-marker-controls-browser.cjs)
@@ -279,6 +289,8 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 ## Things still to test or investigate
 
+- [ ] Check timing in [menu contrast](../tests/menu-appearance-browser.cjs), [Help dismissal](../tests/guides-browser.cjs) and [loop button width](../tests/icon-toolbar-browser.cjs). All three failed at full speed and passed with a 55 ms Playwright action delay during the score contrast checks. The menu and Help failures also reproduced with the previous stylesheet at `5503e55`.
+
 - [ ] Try automatic PDF placement on another matching MIDI arrangement and a scanned edition with uneven print. Check saved corrections, dashed gaps and paused mistakes on a tablet. Confirm the updated Practice and Settings menus with a physical keyboard and LEDs, then check a fresh Audiveris conversion. [December 14 checks](DEVELOPMENT.md#pdf-placement-and-menu-checks)
 
 - Check the [PDF beat guide](COMPANION_PDF_NOTES.md#beat-guide-trial-and-guitar-trainer-handoff) on physical piano. Try the [spacing choices](COMPANION_PDF.md#space-above-the-staff) at your usual playing zoom.
@@ -301,7 +313,8 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 - [x] Display the reviewed Audiveris position across the printed staff during practice and handle a single five-line staff when proposing measure boxes. Checked the six-page Arirang scan with the recognized MXL and the separate digital score. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)
 
-- [x] **Open a single desktop score in empty notation.** Chrome fixture drops covered native and converted formats, retry, picker replacement and preservation of active practice and its PDF. [Coverage and platform limits](DEVELOPMENT.md#desktop-score-drops)
+- [x] **Drop a score and PDF together and mark measures from View.** [Chrome coverage](DEVELOPMENT.md#desktop-score-drops) includes both file orders, replacement, saved boxes and the selected view. A physical Explorer or Finder drag remains a manual check.
+- [x] **Drop a single score to open or replace music.** [Chrome checks](DEVELOPMENT.md#desktop-score-drops) cover the notation, PDF and toolbar, replacing active practice and retaining the current session after a failed drop.
 - [x] Accept PDFs in Open File and empty-pane drops. Offer local Audiveris conversion explicitly, flag transcription errors before grading, and offer attachment to an existing digital score. [Browser checks](DEVELOPMENT.md#desktop-score-drops)
 - [x] **Practice with notation and a companion PDF side by side.** Verified shared grading, independent zoom, horizontal beat following and a loop across the printed page turn in *Clair de Lune*. [Browser checks and timings](DEVELOPMENT.md#split-view-practice-checks)
 - [ ] **Reduce the divider-release pause on long piano scores.** At 3440 × 1440 the single re-engraving of the 72-measure *Clair de Lune* took 695 ms, with a 775 ms frame gap. The guide moved without re-engraving during the drag. [Measured comparison](DEVELOPMENT.md#split-view-practice-checks)

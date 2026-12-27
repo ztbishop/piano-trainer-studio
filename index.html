@@ -28,7 +28,7 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.66';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'expressive-12007cb';
+            const ASSET_REVISION = 'score-pdf-pair-c05a306';
             window.__PT_ASSET_REVISION__ = ASSET_REVISION;
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
@@ -181,6 +181,8 @@
                 <button type="button" data-view="notation">Notation</button>
                 <button type="button" data-view="pdf">PDF</button>
                 <button type="button" data-view="split">Side by side</button>
+                <hr>
+                <button type="button" id="pdf-view-mark" aria-controls="pdf-tools">Mark measures</button>
             </div>
             <input type="file" id="score-import-input" accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx,.gp,.gp3,.gp4,.gp5,.gpx,.gtp,.ptb" multiple style="display:none;">
             <input type="file" id="library-backup-input" multiple accept=".json,application/json" style="display:none;">
@@ -1059,7 +1061,7 @@
                 <button type="button" id="welcome-open" title="Open a score, PDF or image pages">Open File</button>
                 <button type="button" id="welcome-demo">Try a demo</button>
               </div>
-              <p class="score-empty-details">Drop a score here. MusicXML and MXL work best. You can also open MIDI, PDFs, images or Trainer JSON files.</p>
+              <p class="score-empty-details">Drop a score here with or without its PDF. MusicXML and MXL work best. You can also open MIDI, images or Trainer JSON files.</p>
               <p class="welcome-guitar">Play a stringed instrument or need multimedia sync? Try&nbsp;<a href="https://ztbishop.github.io/guitar-trainer-studio/" target="_blank" rel="noopener noreferrer">Guitar Trainer Studio</a>.</p>
               <section id="recent-scores" aria-labelledby="recent-title" hidden>
                 <h3 id="recent-title">Recently opened</h3>
