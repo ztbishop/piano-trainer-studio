@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Replace a score by dropping a file
+
+With a score open, drop a [new score](../README.md#open-your-own-music) anywhere in Piano Trainer, with or without its PDF. Playback stops when the new score opens. Save any work you want to keep before switching.
+
 ## Dark mode score contrast
 
 Restored light ink for notes, beams, ties, titles, instrument names and directions on [digital scores](RENDERING_AND_TRANSPOSE.md#appearance). These markings could appear black on charcoal after the OSMD 3 upgrade.

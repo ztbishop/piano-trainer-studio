@@ -1110,9 +1110,7 @@ fieldset {
 .score-empty-state[hidden] {
     display: none;
 }
-#music-area.score-drag-over .score-empty-state {
-    outline: 3px dashed currentColor;
-    outline-offset: -6px;
+#score-stage.score-drag-over .score-empty-state {
     background: rgba(70, 151, 226, 0.14);
 }
 #score-file-hint {
@@ -1482,6 +1480,11 @@ body.app-fullscreen-active .score-overlay-controls {
 }
 #score-stage.pdf-split::before { grid-area: 1 / 1 / 2 / 2; }
 #score-stage.pdf-split::after { grid-area: 1 / 3 / 2 / 4; }
+#score-stage.score-drag-over::before,
+#score-stage.pdf-split.score-drag-over::after {
+    outline: 3px dashed #388bd0;
+    outline-offset: -6px;
+}
 #music-area, #pdf-view { border-radius: 12px; }
 #pdf-view { overflow: clip; }
 #trainer-bottom-stack { position: relative; }

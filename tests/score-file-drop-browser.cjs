@@ -34,15 +34,18 @@ async function main() {
             if (route.request().method()==='POST') conversions++;
             return setup ? route.fulfill({json:setup}) : route.fulfill({status:404,body:'Not found'});
         });
-        async function drop(files, target = 'music-area', expectCue = false) {
+        async function drop(files, target = 'music-area', expectCue = true) {
             const box = await el(target).boundingBox();
             const drag = { x: box.x + box.width / 2, y: box.y + box.height / 2,
                 data: { items: [], files, dragOperationsMask: 1 } };
             for (const type of ['dragEnter', 'dragOver']) await cdp.send('Input.dispatchDragEvent', { type, ...drag });
-            assert.equal(await el('music-area').evaluate(n => n.classList.contains('score-drag-over')), expectCue);
-            if (expectCue) assert.equal(await el('score-empty-state').evaluate(n => getComputedStyle(n).outlineStyle), 'dashed');
+            const cue = () => el('score-stage').evaluate(n => getComputedStyle(n, '::before').outlineStyle);
+            assert.equal(await cue(), expectCue ? 'dashed' : 'none');
+            if (expectCue && await el('pdf-divider').isVisible()) {
+                assert.equal(await el('score-stage').evaluate(n => getComputedStyle(n, '::after').outlineStyle), 'dashed');
+            }
             await cdp.send('Input.dispatchDragEvent', { type: 'drop', ...drag });
-            assert.equal(await el('music-area').evaluate(n => n.classList.contains('score-drag-over')), false);
+            assert.equal(await cue(), 'none');
         }
         const hint = async pattern => assert.match(await el('score-file-hint').innerText(), pattern);
         async function loaded(name) {
@@ -90,7 +93,7 @@ async function main() {
             return ['dragenter','dragover','drop'].every(type => document.querySelector('#music-area')
                 .dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true })));
         }));
-        await drop([study('musicxml')], 'btn-scores');
+        await drop([study('musicxml')], 'btn-scores', false);
         await hint(/empty notation pane/);
         const pdfDialog = el('pdf-analysis');
         // The public site can still offer converters without the local launcher.
@@ -165,12 +168,13 @@ async function main() {
             window.original = {renderer:osmd, cursor:osmd.cursor.Iterator, pdf:CompanionPDF.attachment().pdf,
                 svg:document.querySelector('#osmd-container svg')};
         });
-        for (const failure of ['parse','render']) {
+        for (const failure of ['picker','parse','render']) {
             if (failure === 'render') await page.evaluate(() => {
                 const render = engraveScore;
                 engraveScore = () => { engraveScore = render; render(); throw Error('Test engraving failure'); };
             });
-            await el('file-input').setInputFiles(failure === 'parse' ? broken : xml);
+            if (failure === 'picker') await el('file-input').setInputFiles(broken);
+            else await drop([failure === 'parse' ? broken : xml], 'pdf-view');
             await page.waitForFunction(() => !activeScoreLoads &&
                 document.querySelector('#score-file-hint').textContent.startsWith('Could not open'));
             if (failure === 'render') await hint(/Test engraving failure/);
@@ -213,7 +217,9 @@ async function main() {
         const converterRequested = page.waitForRequest('**/webmscore.js');
         await drop([study('mid'), study('pdf')], 'music-area', true);
         await converterRequested;
-        await drop([mxl, path.join(fixtures, 'wide-measure.pdf')]);
+        await drop([mxl, path.join(fixtures, 'wide-measure.pdf')], 'music-area', false);
+        await hint(/score is opening/);
+        await drop([mxl], 'music-area', false);
         await hint(/score is opening/);
         release();
         await loaded('grand-staff-repeat.musicxml');
@@ -267,7 +273,7 @@ async function main() {
         const before = await session();
         assert(before.playing && before.pdf.hash);
         for (const [files, warning] of [
-            [[mxl], /Open File/], [[study('pdf')], /Attach PDF/],
+            [[study('pdf')], /Attach PDF/],
             [[path.join(__dirname, '../assets/audio/salamander/C4.mp3')], /Audio and video/],
             [[path.join(fixtures, 'README.md')], /Unsupported file type/],
             [[fixtures], /folder/], [[xml, mxl], /one digital score file at a time/],
@@ -280,7 +286,15 @@ async function main() {
             await hint(warning);
             assert.deepEqual(await session(), before);
         }
-        await el('btn-play').click();
+        // Replace an active, graded session without carrying its PDF or results forward.
+        await drop([mxl]);
+        await loaded('pickup-labels.mxl');
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment()), null);
+        assert.equal(await page.evaluate(() => AppState.score.correct), 0);
+        await drop([xml], 'btn-scores');
+        await loaded('study.XML');
+        await drop([study('mid')]);
+        await loaded('grand-staff-repeat.musicxml');
         await el('btn-scores').press('Enter');
         await page.locator('#scores-panel.is-open').waitFor({ state: 'visible' });
         const picker = page.waitForEvent('filechooser');
@@ -326,6 +340,12 @@ async function main() {
         await el('file-input').setInputFiles([wide('pdf'), wide('musicxml')]);
         await loaded('wide-measure.musicxml');
         assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.name), 'wide-measure.pdf');
+        await drop([mxl], 'pdf-view');
+        await loaded('pickup-labels.mxl');
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment()), null);
+        await drop([wide('pdf'), wide('musicxml')], 'btn-scores');
+        await loaded('wide-measure.musicxml');
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.name), 'wide-measure.pdf');
         await el('file-input').setInputFiles([
             {name:'study.XML', mimeType:'application/xml', buffer:await fs.readFile(xml)},
             {name:'invalid.pdf', mimeType:'application/pdf', buffer:Buffer.from('bad PDF')}
@@ -334,7 +354,7 @@ async function main() {
         await hint(/PDF could not be attached/);
         assert.equal(await page.evaluate(() => CompanionPDF.attachment()), null);
         assert.deepEqual(errors, []);
-        console.log('Score/PDF pairs and View shortcuts passed. File drops passed for MusicXML, XML, original MXL and converted MIDI. Retry, competing drops, practice/PDF protection, keyboard replacement and both layouts passed.');
+        console.log('Single and paired score replacement, active practice, failed loads, competing drops, conversion, PDF views and keyboard opening passed.');
     } finally {
         await browser.close();
         for (const file of [xml, broken, ...museFiles]) await fs.rm(file, { force: true });
