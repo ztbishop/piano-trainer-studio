@@ -1704,15 +1704,16 @@ async function handleDirectScoreFileSelection(file, dropTarget = null, onOpened 
     const warning = scoreFileTypeWarning(file);
     if (warning) return showScoreFileHint(warning);
     await runScoreOpen(async () => {
-        if (dropTarget && AppState.currentScoreData != null && isScorePdf(file)) {
-            return showScoreFileHint('Choose Scores → PDF → Attach PDF or images to use this page with the current score, or Scores → Open File for conversion options.');
-        }
         if (dropTarget && AppState.currentScoreData == null && !document.getElementById('music-area').contains(dropTarget)) {
             return showScoreFileHint('Drop the score in the empty notation pane.');
         }
         try {
             if (isScorePdf(file)) {
-                await window.CompanionPDF.offerPracticePdf(file);
+                if (dropTarget && AppState.currentScoreData != null) {
+                    await window.CompanionPDF.openDropped(file);
+                } else {
+                    await window.CompanionPDF.offerPracticePdf(file);
+                }
                 return;
             }
             const score = window.MidiImport?.isConverterImportFileName(file.name)

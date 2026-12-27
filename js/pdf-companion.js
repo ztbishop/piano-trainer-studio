@@ -1519,6 +1519,12 @@ function initPdfCompanion() {
   bindPicker(file, open);
   new ResizeObserver(renderPage).observe(scroll);
   return {get splitReading() { return !!pdf && mode==='split' && !editing && !pagesRoot.inert; },
+    async openDropped(selected) {
+      if (attachedFile && !window.confirm('Replace “'+attachedFile.name+'” with “'+selected.name+'” for the current score?')) return;
+      const score = osmd.Sheet;
+      if (await open(selected)) books.remember(selected);
+      else if (score === osmd.Sheet) showScoreFileHint('Could not attach the PDF. Check the file and try again.');
+    },
     attachFile: (selected, positions) => open(selected, null, null, 'pdf', {positions}),
     position, reset, attachment, bindSaved, restoreLibrary,
     offerPracticePdf(file) { books.remember(file); return offerPracticePdf(file); },

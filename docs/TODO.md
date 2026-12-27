@@ -313,6 +313,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 - [x] Display the reviewed Audiveris position across the printed staff during practice and handle a single five-line staff when proposing measure boxes. Checked the six-page Arirang scan with the recognized MXL and the separate digital score. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)
 
+- [x] **Drop a PDF after opening a score.** Verified separate Guitar Pro and PDF drops, cancellation and PDF replacement in [isolated Chrome](DEVELOPMENT.md#desktop-score-drops).
 - [x] **Drop a score and PDF together and mark measures from View.** [Chrome coverage](DEVELOPMENT.md#desktop-score-drops) includes both file orders, replacement, saved boxes and the selected view. A physical Explorer or Finder drag remains a manual check.
 - [x] **Drop a single score to open or replace music.** [Chrome checks](DEVELOPMENT.md#desktop-score-drops) cover the notation, PDF and toolbar, replacing active practice and retaining the current session after a failed drop.
 - [x] Accept PDFs in Open File and empty-pane drops. Offer local Audiveris conversion explicitly, flag transcription errors before grading, and offer attachment to an existing digital score. [Browser checks](DEVELOPMENT.md#desktop-score-drops)

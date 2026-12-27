@@ -65,7 +65,7 @@ Use **Display → Visible tracks** to show other instruments alongside the parts
 
 ## Open your own music
 
-Drop a score into the music area or choose **Scores → Open File**. If a score is already open, save your work first, then drop the new score anywhere in Piano Trainer to replace it. To open a matching PDF too, drop **one score and one PDF together** in either order or select both in **Open File**.
+Drop a score into the music area or choose **Scores → Open File**. If a score is already open, save your work first, then drop the new score anywhere in Piano Trainer to replace it. To attach a PDF to the current score, **drop the PDF by itself** onto Piano Trainer. You can also drop **one score and one PDF together** in either order or select both in **Open File**.
 
 The **PDF** menu is beside **Open File**. Choose **Save to Library** to keep the score or **Save a copy** for a separate edition. **Library backup & restore** follows the save controls.
 

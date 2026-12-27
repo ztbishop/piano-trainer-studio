@@ -16,7 +16,9 @@ Try the rest of the page. Watch for the whole notes in measures 4 and 8. If the 
 
 ## Attach your own pages
 
-Drop **one digital score and one matching PDF** together onto Piano Trainer, or select both in **Scores → Open File**. Either order works. Save your current work first. Piano Trainer opens the new score and attaches the PDF without scanning it. If the PDF fails to open, the new score stays open so you can attach a different copy.
+If your score is open, **drop the PDF onto Piano Trainer**. The score stays open. If there’s already a PDF attached, confirm the replacement or cancel to keep the current pages.
+
+To open both files at once, drop **one digital score and one matching PDF** together onto Piano Trainer, or select both in **Scores → Open File**. Either order works. Save your current work first. Piano Trainer opens the new score and attaches the PDF without scanning it. If the PDF fails to open, the new score stays open so you can attach a different copy.
 
 A MusicXML or MXL file of the same edition works best. You can also use a playable MIDI, MuseScore or Guitar Pro import. Check the first notes, measure numbers and endings against the print. Once a score is loaded, **Scores → PDF → Attach PDF or images…** appears as a shortcut. It changes to **Detach PDF or images** when pages are attached.
 

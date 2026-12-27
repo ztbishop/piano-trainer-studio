@@ -673,6 +673,8 @@ Run `node tests/score-navigation-browser.cjs` for standalone OSMD versus Realtim
 
 ## Desktop score drops
 
+The [file drop test](../tests/score-file-drop-browser.cjs) checks attaching a PDF over the toolbar, replacing it over the PDF pane and cancelling during graded practice. In a separate isolated Chrome check, dropping the reported Guitar Pro file followed by its two-page PDF opened Mark measures on the same score. A physical Explorer or Finder drag remains a manual check.
+
 [Single-score replacement](../tests/score-file-drop-browser.cjs) uses the same loading path as **Open File**. Chrome verified a drop during graded Wait for Me practice, a drop over the toolbar and replacement from the PDF pane. Successful replacement stopped playback, reset results and detached the previous PDF. A malformed score and a forced engraving failure preserved the original renderer, iterator, results and split PDF view. The dashed outline covers both panes in split view and clears on drop.
 
 [Score and PDF pairs](../tests/score-file-drop-browser.cjs) passed in isolated Chrome in both orders, including a MIDI conversion with a competing drop, replacement over a different PDF, the Open File picker and restoring saved boxes. Duplicate or mixed files and a broken score left the current pairing intact. An invalid PDF left the new score open with a hint. **View → Mark measures** kept the selected reading mode at 320, 390 and 1280 px, preserved a pending scan and cleared the amber dot on accepting boxes. For manual acceptance, drag a matching pair from Explorer or Finder over a different score and check the printed page and markings.

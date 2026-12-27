@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Attach a PDF to open music
+
+[Drop a PDF by itself](COMPANION_PDF.md#attach-your-own-pages) after opening a digital score. Piano Trainer asks before replacing an existing PDF.
+
 ## Mobile score width
 
 Removed extra padding that caused [sideways scrolling](DEVELOPMENT.md#notation-layout-checks) on screens up to 760 px wide. Wide measures can still scroll when the music needs more room.
