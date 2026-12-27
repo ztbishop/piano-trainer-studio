@@ -673,6 +673,8 @@ Run `node tests/score-navigation-browser.cjs` for standalone OSMD versus Realtim
 
 ## Desktop score drops
 
+[Score and PDF pairs](../tests/score-file-drop-browser.cjs) passed in isolated Chrome in both orders, including a MIDI conversion with a competing drop, replacement over a different PDF, the Open File picker and restoring saved boxes. Duplicate or mixed files and a broken score left the current pairing intact. An invalid PDF left the new score open with a hint. **View → Mark measures** kept the selected reading mode at 320, 390 and 1280 px, preserved a pending scan and cleared the amber dot on accepting boxes. For manual acceptance, drag a matching pair from Explorer or Finder over a different score and check the printed page and markings.
+
 The PDF cases in `tests/score-file-drop-browser.cjs` exercise an unavailable desktop launcher, a missing Audiveris installation and an available converter. They check the digital-score picker, cancellation, attachment to an open score and zero conversion submissions for those choices. `tests/pdf-first-score-browser.cjs` uses **Open File** with a real piano PDF and checks for exactly one conversion after confirmation.
 
 Run `node tests/score-file-drop-browser.cjs` with the app served locally, Chrome installed and Playwright available to Node. Set `PT_TEST_ORIGIN` for a different loopback port. Optional trailing paths exercise additional converter fixtures. The test sends disk-backed files through Chrome's drag protocol in a disposable profile. It uses the repeat study for MusicXML, uppercase XML, MIDI and MuseScore exports, and compares the original pickup MXL bytes with the file passed to OSMD.

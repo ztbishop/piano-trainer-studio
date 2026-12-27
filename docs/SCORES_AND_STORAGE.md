@@ -41,7 +41,7 @@ Use **Scores → Save to Library** to keep the open score. [Back up your library
 
 ## Import paths and source identity
 
-Desktop file drops into the empty notation pane use the same selection path as **Scores → Open File**. A digital score opens for practice with playback stopped. A PDF opens a choice of conversion or attachment. Only an explicit open can replace the current score. The open guard covers digital score reads, conversion, saved-score lookup and rendering. A rejected drop shows a brief hint and leaves practice and any companion PDF in place.
+Desktop file drops into the empty notation pane use the same selection path as **Scores → Open File**. A digital score opens for practice with playback stopped. A PDF opens a choice of conversion or attachment. Dropping a single score cannot replace an open score. Use **Open File** or drop [one score together with its PDF](COMPANION_PDF.md#attach-your-own-pages) onto the trainer to replace it. Keep media files and timing JSON out of the selection. The open guard covers digital score reads, conversion, saved-score lookup and rendering. An unsupported combination or unreadable score leaves the current score and PDF in place. If only the PDF fails, a hint appears and the new score stays open.
 
 | Input | Path and stored data |
 | --- | --- |

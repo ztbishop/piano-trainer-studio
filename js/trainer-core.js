@@ -1773,7 +1773,20 @@ function openScoreSelection(files, dropTarget = null) {
         }
         return runScoreOpen(() => window.CompanionPDF.offerImages(list));
     }
-    if (list.length !== 1) return showScoreFileHint('Choose one digital score file at a time, one PDF or a set of images.');
+    if (list.length === 2 && list.some(isScorePdf)) {
+        const pdf = list.find(isScorePdf);
+        const score = list.find(file => !isScorePdf(file));
+        const formats = document.getElementById('score-import-input').accept.split(',');
+        if (score && formats.some(ext => score.name.toLowerCase().endsWith(ext))) {
+            // A complete pair explicitly replaces the score. Attach only after successful engraving.
+            return handleDirectScoreFileSelection(score, null, async () => {
+                if (!await window.CompanionPDF.attachFile(pdf)) {
+                    showScoreFileHint('The score is open, but the PDF could not be attached. Check the file and try again.');
+                }
+            });
+        }
+    }
+    if (list.length !== 1) return showScoreFileHint('Choose one digital score file at a time, optionally with one matching PDF, or choose a set of images.');
     return handleDirectScoreFileSelection(list[0], dropTarget);
 }
 
@@ -1814,7 +1827,7 @@ function bindScoreFileDrops() {
         if (entries.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
             return showScoreFileHint('Choose one digital score file from the folder.');
         }
-        if (!files.length || entries.length > files.length) return showScoreFileHint('Drop one digital score file at a time or a set of images.');
+        if (!files.length || entries.length > files.length) return showScoreFileHint('Drop a score with or without one PDF, or a set of images.');
         void openScoreSelection(files, event.target);
     });
     document.addEventListener('paste', event => {

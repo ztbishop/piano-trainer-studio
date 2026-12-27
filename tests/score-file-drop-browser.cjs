@@ -142,8 +142,12 @@ async function main() {
         await page.unroute('**/desktop/audiveris');
 
         // A bad replacement must not abandon a graded practice session or its PDF.
+        assert(await el('pdf-toggle').evaluate(b => b.hasAttribute('data-unmarked')));
         await el('pdf-find').click();
+        await el('pdf-toggle').click();
+        await el('pdf-view-mark').click();
         await el('pdf-use-score').click();
+        assert.equal(await el('pdf-toggle').getAttribute('data-unmarked'), null);
         await el('pdf-toggle').click();
         await page.locator('[data-view=split]').click();
         await el('btn-practice').click();
@@ -207,12 +211,14 @@ async function main() {
         const gate = new Promise(resolve => { release = resolve; });
         await page.route('**/webmscore.js', async route => { await gate; await route.continue(); });
         const converterRequested = page.waitForRequest('**/webmscore.js');
-        await drop([study('mid')], 'music-area', true);
+        await drop([study('mid'), study('pdf')], 'music-area', true);
         await converterRequested;
-        await drop([mxl]);
+        await drop([mxl, path.join(fixtures, 'wide-measure.pdf')]);
         await hint(/score is opening/);
         release();
         await loaded('grand-staff-repeat.musicxml');
+
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.name), 'grand-staff-repeat.pdf');
 
         // Export the small repeat study as real MuseScore files for the drop protocol.
         const museBytes = await page.evaluate(async midi => {
@@ -264,7 +270,11 @@ async function main() {
             [[mxl], /Open File/], [[study('pdf')], /Attach PDF/],
             [[path.join(__dirname, '../assets/audio/salamander/C4.mp3')], /Audio and video/],
             [[path.join(fixtures, 'README.md')], /Unsupported file type/],
-            [[fixtures], /folder/], [[xml, mxl], /one digital score file at a time/]
+            [[fixtures], /folder/], [[xml, mxl], /one digital score file at a time/],
+            [[study('pdf'), path.join(fixtures,'wide-measure.pdf')], /one matching PDF/],
+            [[study('pdf'), path.join(__dirname,'../assets/audio/salamander/C4.mp3')], /one matching PDF/],
+            [[study('pdf'), xml, mxl], /one matching PDF/],
+            [[xml, study('pdf'), path.join(__dirname,'../version.json')], /JSON files separately/]
         ]) {
             await drop(files);
             await hint(warning);
@@ -278,8 +288,53 @@ async function main() {
         await (await picker).setFiles(mxl);
         await loaded('pickup-labels.mxl');
         assert.equal(await page.evaluate(() => CompanionPDF.attachment()), null);
+        // A pair is an explicit replacement in either order, even over the existing PDF.
+        const wide = ext => path.join(fixtures, 'wide-measure.' + ext);
+        await page.reload();
+        await page.evaluate(() => window.__PT_READY__);
+        await drop([wide('pdf'), wide('musicxml')], 'music-area', true);
+        await loaded('wide-measure.musicxml');
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.name), 'wide-measure.pdf');
+        assert(await pdfDialog.isHidden() && await el('pdf-map').isVisible());
+        assert.equal(await el('pdf-toggle').evaluate(b => getComputedStyle(b, '::after').backgroundColor), 'rgb(255, 189, 85)');
+        await el('pdf-map').click();
+        for (const [view, width] of [['notation', 320], ['pdf', 390], ['split', 1280]]) {
+            await page.setViewportSize({width, height:820});
+            await el('pdf-toggle').click();
+            await page.locator('[data-view=' + view + ']').click();
+            await el('pdf-toggle').click();
+            const menu = await el('pdf-view-menu').boundingBox();
+            assert(menu.x >= 0 && menu.x + menu.width <= width && menu.y + menu.height <= 820);
+            await el('pdf-view-mark').press('Enter');
+            assert(await el('pdf-view-menu').isHidden() && await el('pdf-map').isVisible());
+            const selected = () => page.locator('#pdf-view-menu [aria-pressed=true]').evaluateAll(nodes => nodes.map(n => n.dataset.view));
+            assert.deepEqual(await selected(), [view]);
+            await el('pdf-map').click();
+            assert.deepEqual(await selected(), [view]);
+            assert.equal(await el('pdf-view').isVisible(), view !== 'notation');
+            assert.equal(await el('pdf-divider').isVisible(), view === 'split');
+            assert(await el('pdf-toggle').evaluate(b => b.hasAttribute('data-unmarked')));
+        }
+        await drop([broken, study('pdf')], 'pdf-view');
+        await page.waitForFunction(() => !activeScoreLoads && document.querySelector('#score-file-hint').textContent.includes('Could not open broken'));
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.name), 'wide-measure.pdf');
+        await drop([xml, study('pdf')], 'pdf-view');
+        await loaded('study.XML');
+        assert.equal(await page.evaluate(() => Object.keys(CompanionPDF.attachment().pdf.boxes).length), 4);
+        assert(await el('pdf-map').isHidden());
+        assert.equal(await el('pdf-toggle').getAttribute('data-unmarked'), null);
+        await el('file-input').setInputFiles([wide('pdf'), wide('musicxml')]);
+        await loaded('wide-measure.musicxml');
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment().file.name), 'wide-measure.pdf');
+        await el('file-input').setInputFiles([
+            {name:'study.XML', mimeType:'application/xml', buffer:await fs.readFile(xml)},
+            {name:'invalid.pdf', mimeType:'application/pdf', buffer:Buffer.from('bad PDF')}
+        ]);
+        await loaded('study.XML');
+        await hint(/PDF could not be attached/);
+        assert.equal(await page.evaluate(() => CompanionPDF.attachment()), null);
         assert.deepEqual(errors, []);
-        console.log('File drops passed for MusicXML, XML, original MXL and converted MIDI. Retry, competing drops, practice/PDF protection, keyboard replacement and both layouts passed.');
+        console.log('Score/PDF pairs and View shortcuts passed. File drops passed for MusicXML, XML, original MXL and converted MIDI. Retry, competing drops, practice/PDF protection, keyboard replacement and both layouts passed.');
     } finally {
         await browser.close();
         for (const file of [xml, broken, ...museFiles]) await fs.rm(file, { force: true });

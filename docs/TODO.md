@@ -301,6 +301,7 @@ The previously reproduced runtime defects FIX-001–FIX-007 have implementations
 
 - [x] Display the reviewed Audiveris position across the printed staff during practice and handle a single five-line staff when proposing measure boxes. Checked the six-page Arirang scan with the recognized MXL and the separate digital score. [PDF highlights](COMPANION_PDF.md#optional-audiveris-highlights)
 
+- [x] **Drop a score and PDF together and mark measures from View.** [Chrome coverage](DEVELOPMENT.md#desktop-score-drops) includes both file orders, replacement, saved boxes and the selected view. A physical Explorer or Finder drag remains a manual check.
 - [x] **Open a single desktop score in empty notation.** Chrome fixture drops covered native and converted formats, retry, picker replacement and preservation of active practice and its PDF. [Coverage and platform limits](DEVELOPMENT.md#desktop-score-drops)
 - [x] Accept PDFs in Open File and empty-pane drops. Offer local Audiveris conversion explicitly, flag transcription errors before grading, and offer attachment to an existing digital score. [Browser checks](DEVELOPMENT.md#desktop-score-drops)
 - [x] **Practice with notation and a companion PDF side by side.** Verified shared grading, independent zoom, horizontal beat following and a loop across the printed page turn in *Clair de Lune*. [Browser checks and timings](DEVELOPMENT.md#split-view-practice-checks)

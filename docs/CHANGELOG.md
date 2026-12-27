@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Open a score and PDF together
+
+Drop [a score and its matching PDF](COMPANION_PDF.md#attach-your-own-pages) together in either order. **View → Mark measures** keeps your reading view selected. An amber dot on **View** indicates that no measures are marked.
+
 ## Written sustain pedal
 
 Expressive score playback now follows [timed sustain markings](MIDI_AUDIO_LED.md#written-sustain-pedal) in Realtime and Follow Me. A pedal on either piano staff covers both hands of that instrument. Unpaired starts are ignored.
