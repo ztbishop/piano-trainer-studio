@@ -4,6 +4,8 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 
 ## Score appearance
 
+- [x] Remove the redundant mobile score padding. [Chrome measurements](DEVELOPMENT.md#notation-layout-checks) confirmed the extra 24 px of horizontal scrolling is gone on scores that fit.
+
 - [x] Restore Dark mode contrast for notation and TAB, including titles, part names, directions and ties. The [score appearance check](../tests/score-appearance-browser.cjs) covers the inherited fill regression. Chrome also verified both *Clair de lune* MXL editions and the guitar score below at phone and desktop widths. With violin and piano visible, all 4,084 black fills became light at 1410 px and the SVG paths stayed unchanged.
 
 - [x] Match [fret backgrounds](RENDERING_AND_TRANSPOSE.md#appearance) to the score and use light digits in Dark. In Chrome at 390 and 1440 px, all 329 fret numbers in *All The Things You Are – Essentials* stayed in place across Light, Soft Light and Dark.

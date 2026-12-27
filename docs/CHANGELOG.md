@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Mobile score width
+
+Removed extra padding that caused [sideways scrolling](DEVELOPMENT.md#notation-layout-checks) on screens up to 760 px wide. Wide measures can still scroll when the music needs more room.
+
 ## Replace a score by dropping a file
 
 With a score open, drop a [new score](../README.md#open-your-own-music) anywhere in Piano Trainer, with or without its PDF. Playback stops when the new score opens. Save any work you want to keep before switching.

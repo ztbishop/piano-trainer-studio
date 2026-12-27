@@ -103,8 +103,14 @@ async function main() {
             return title.width;
         }
         const fullTitle = await checkTitle();
-        await page.setViewportSize({width:320, height:844});
-        await page.waitForFunction(() => !scoreRenderWidthChanged());
+        // At 100% this study fits. A second layer of mobile padding used to
+        // push the full-width canvas 24px beyond the scroll pane.
+        for (const width of [761, 760, 744, 390, 320]) {
+            await page.setViewportSize({width, height:844});
+            await page.waitForFunction(() => !scoreRenderWidthChanged());
+            const overflow = await page.locator('#music-area').evaluate(area => area.scrollWidth - area.clientWidth);
+            assert.equal(overflow, 0, 'Unexpected horizontal scrolling at ' + width + 'px');
+        }
         const fitted = await checkTitle();
         assert(fitted < fullTitle);
         await page.evaluate(() => applyZoom(150));

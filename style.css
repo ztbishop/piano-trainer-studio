@@ -1779,18 +1779,6 @@ body.app-fullscreen-active .score-overlay-controls {
 }
 
 @media (max-width: 760px) {
-    #music-area {
-        padding: 12px 10px 10px;
-    }
-
-    #canvas-wrapper {
-        padding: 12px 12px 16px;
-        margin-bottom: 12px;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-    }
-}
-
-@media (max-width: 760px) {
     .two-col-inline { grid-template-columns: 1fr; }
     #fs-tempo-popup,
     #fs-practice-popup,
