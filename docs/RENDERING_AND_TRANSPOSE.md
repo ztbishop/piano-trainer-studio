@@ -96,7 +96,9 @@ Keep the native cursor image dimensions, position, and center intact: feedback f
 
 Display offers Light, Soft Light (gray paper), and Dark (charcoal paper/light neutral notation). `js/appearance.js` persists `pt_appearance`; CSS changes surface and neutral SVG ink colors only. No renderer call, CSS inversion, beam recalculation, coordinate transform, or anchor invalidation occurs on a theme change. Authored score colors and feedback/debug/loop overlay ink are excluded from the neutral-ink override. Browser contrast, glyph coverage and protected geometry acceptance must be recorded separately from mocked preference tests.
 
-For tablature, VexFlow draws a white rectangle behind each fret number to interrupt the string line. In Soft Light and Dark, CSS fills those rectangles with `--score-paper`. Dark also uses the score's text color for fret numbers without an explicit fill. The [TAB browser test](../tests/tab-grading-browser.cjs) checks the rectangle, digit color and position across all three themes.
+For tablature, VexFlow draws a white rectangle behind each fret number to interrupt the string line. CSS fills those rectangles with `--score-paper`. When measure highlighting is on, `GeometryEngine.renderMeasureHighlight()` marks the current bar's TAB groups so CSS can mix the same 13% blue tint into the paper. Moving or clearing the highlight removes the previous tint.
+
+In Dark, scores containing TAB use light ink for fret numbers, clefs, time signatures and measure numbers that inherit black from the SVG. Explicit fills, including hidden time signatures, remain intact. The [TAB browser test](../tests/tab-grading-browser.cjs) checks these markings, highlight transitions and fret position across all three themes.
 
 ## Debugging a placement problem
 

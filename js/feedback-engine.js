@@ -213,12 +213,14 @@ const GeometryEngine = {
     measureBoxCache: new Map(),
     displayedMeasure: null,
     measureHighlight: null,
+    highlightedTabGroups: [],
     liveFeedbackNodes: new Map(),
 
     invalidate() {
         this.noteAnchorCache = new WeakMap();
         this.feedbackAnchorCache = new WeakMap();
         this.measureBoxCache.clear();
+        this.clearTabHighlight();
         this.measureHighlight?.remove();
         this.measureHighlight = null;
         this.clearSvgFeedback();
@@ -793,10 +795,16 @@ const GeometryEngine = {
         return box;
     },
 
+    clearTabHighlight() {
+        for (const group of this.highlightedTabGroups) group.classList.remove('pt-highlighted-tab');
+        this.highlightedTabGroups.length = 0;
+    },
+
     // Remember the visible bar even when the tint is off. During Wait the
     // playback iterator can already point at the following bar.
     renderMeasureHighlight(index = this.displayedMeasure) {
         if (index === this.displayedMeasure && this.measureHighlight && AppState.measureHighlightEnabled) return;
+        this.clearTabHighlight();
         this.displayedMeasure = index;
         const box = AppState.measureHighlightEnabled && Number.isInteger(index) && this.getMeasureBox(index);
         if (!box) {
@@ -816,6 +824,14 @@ const GeometryEngine = {
             this.measureHighlight = rect;
         }
         for (const key of ['x', 'y', 'width', 'height']) this.measureHighlight.setAttribute(key, box[key]);
+        // Opaque fret backgrounds must match the tint behind the strings.
+        for (const measure of osmd.GraphicSheet.MeasureList[index]) {
+            if (!measure?.isTabMeasure) continue;
+            const group = measure.getSVGGElement?.();
+            if (!group) continue;
+            group.classList.add('pt-highlighted-tab');
+            this.highlightedTabGroups.push(group);
+        }
     },
 
     drawFeedbackMarker(anchor, isCorrect, group = this.getFeedbackGroup()) {

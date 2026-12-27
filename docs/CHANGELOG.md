@@ -2,7 +2,7 @@
 
 ## Tablature in Soft Light and Dark
 
-The gaps in the strings behind [fret numbers](RENDERING_AND_TRANSPOSE.md#appearance) now match the score background. Dark mode also uses light digits.
+The gaps in the strings behind [fret numbers](RENDERING_AND_TRANSPOSE.md#appearance) now match the score background, including the highlighted measure. Dark mode uses light digits, clefs, measure numbers and time signatures on scores with tablature.
 
 ## Open a score and PDF together
 

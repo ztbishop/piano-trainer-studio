@@ -5,7 +5,9 @@ Reconciled October 30, 2026 against current source and the [change history](CHAN
 ## Tablature appearance
 
 - [x] Match [fret backgrounds](RENDERING_AND_TRANSPOSE.md#appearance) to the score and use light digits in Dark. In Chrome at 390 and 1440 px, all 329 fret numbers in *All The Things You Are – Essentials* stayed in place across Light, Soft Light and Dark.
-- [ ] Investigate low contrast in other Dark mode markings. In the same score, the TAB clef, measure number and time signature remained black in measure 2 at 390 px.
+- [x] Lighten the TAB clef, measure numbers and time signatures in Dark and match the fret backgrounds to the highlighted bar. [TAB browser checks](../tests/tab-grading-browser.cjs) cover theme changes and moving and clearing the highlight. Verified all 42 measures of the same score at 390 and 1440 px.
+- [ ] Deferred TAB cursor offset. In Chrome at 1280 px and 100% zoom, the cursor center was 10.3 px to the right of the first fret number in measure 1. Preserve [native cursor geometry](RENDERING_AND_TRANSPOSE.md#score-cursor-appearance).
+- [ ] The title, part name, directions and ties on the same score still appear black in Dark. Reproduced in Chrome at 1440 px.
 
 ## PDF note positions
 
