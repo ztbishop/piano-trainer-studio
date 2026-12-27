@@ -98,7 +98,7 @@ Display offers Light, Soft Light (gray paper), and Dark (charcoal paper/light ne
 
 For tablature, VexFlow draws a white rectangle behind each fret number to interrupt the string line. CSS fills those rectangles with `--score-paper`. When measure highlighting is on, `GeometryEngine.renderMeasureHighlight()` marks the current bar's TAB groups so CSS can mix the same 13% blue tint into the paper. Moving or clearing the highlight removes the previous tint.
 
-In Dark, scores containing TAB use light ink for fret numbers, clefs, time signatures and measure numbers that inherit black from the SVG. Explicit fills, including hidden time signatures, remain intact. The [TAB browser test](../tests/tab-grading-browser.cjs) checks these markings, highlight transitions and fret position across all three themes.
+OSMD 3 sets the default black fill inline on each SVG page. Dark overrides this page default so notation and text inherit light ink. Keep the override on the page itself so individual glyphs retain their own colors, transparent fills and unfilled paths. The [score appearance check](../tests/score-appearance-browser.cjs) covers notation, text, ties, explicit colors and head position. The [TAB check](../tests/tab-grading-browser.cjs) covers fret colors, markings and highlight transitions across all three themes.
 
 ## Debugging a placement problem
 

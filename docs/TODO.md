@@ -2,12 +2,13 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
-## Tablature appearance
+## Score appearance
+
+- [x] Restore Dark mode contrast for notation and TAB, including titles, part names, directions and ties. The [score appearance check](../tests/score-appearance-browser.cjs) covers the inherited fill regression. Chrome also verified both *Clair de lune* MXL editions and the guitar score below at phone and desktop widths. With violin and piano visible, all 4,084 black fills became light at 1410 px and the SVG paths stayed unchanged.
 
 - [x] Match [fret backgrounds](RENDERING_AND_TRANSPOSE.md#appearance) to the score and use light digits in Dark. In Chrome at 390 and 1440 px, all 329 fret numbers in *All The Things You Are – Essentials* stayed in place across Light, Soft Light and Dark.
 - [x] Lighten the TAB clef, measure numbers and time signatures in Dark and match the fret backgrounds to the highlighted bar. [TAB browser checks](../tests/tab-grading-browser.cjs) cover theme changes and moving and clearing the highlight. Verified all 42 measures of the same score at 390 and 1440 px.
 - [ ] Deferred TAB cursor offset. In Chrome at 1280 px and 100% zoom, the cursor center was 10.3 px to the right of the first fret number in measure 1. Preserve [native cursor geometry](RENDERING_AND_TRANSPOSE.md#score-cursor-appearance).
-- [ ] The title, part name, directions and ties on the same score still appear black in Dark. Reproduced in Chrome at 1440 px.
 
 ## PDF note positions
 
@@ -285,6 +286,8 @@ The short-hairpin boundary defect is now fixed for valid source XML, with the fo
 The previously reproduced runtime defects FIX-001–FIX-007 have implementations and recorded regression results. Their remaining device/score acceptance is consolidated below; they are not outstanding unfixed bugs. This does not establish that the app has no other defects.
 
 ## Things still to test or investigate
+
+- [ ] Check timing in [menu contrast](../tests/menu-appearance-browser.cjs), [Help dismissal](../tests/guides-browser.cjs) and [loop button width](../tests/icon-toolbar-browser.cjs). All three failed at full speed and passed with a 55 ms Playwright action delay during the score contrast checks. The menu and Help failures also reproduced with the previous stylesheet at `5503e55`.
 
 - [ ] Try automatic PDF placement on another matching MIDI arrangement and a scanned edition with uneven print. Check saved corrections, dashed gaps and paused mistakes on a tablet. Confirm the updated Practice and Settings menus with a physical keyboard and LEDs, then check a fresh Audiveris conversion. [December 14 checks](DEVELOPMENT.md#pdf-placement-and-menu-checks)
 

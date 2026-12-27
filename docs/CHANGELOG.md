@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Dark mode score contrast
+
+Restored light ink for notes, beams, ties, titles, instrument names and directions on [digital scores](RENDERING_AND_TRANSPOSE.md#appearance). These markings could appear black on charcoal after the OSMD 3 upgrade.
+
 ## Tablature in Soft Light and Dark
 
 The gaps in the strings behind [fret numbers](RENDERING_AND_TRANSPOSE.md#appearance) now match the score background, including the highlighted measure. Dark mode uses light digits, clefs, measure numbers and time signatures on scores with tablature.
