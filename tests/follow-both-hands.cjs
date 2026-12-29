@@ -70,4 +70,21 @@ for (const id of ['practice-lh', 'practice-rh']) {
     assert.match(handler, /setFollowPracticeHands\(left, right\)/);
     assert.match(handler, /!left && !right/);
 }
+// The "App plays" text follows a score load or assignment change.
+{
+    const note = { textContent: '' };
+    let staff = {};
+    const context = vm.createContext({
+        AppState: { mode: 'follow', playback: { left: false, right: false } },
+        HandAssignment: { snapshot: () => ({ state: { mode: 'staff', staff, voice: {} } }), playAccompaniment: () => true },
+        document: { getElementById: () => note }
+    });
+    vm.runInContext(section('function followModeNote(', 'function applyModeSettings('), context);
+    context.refreshFollowModeNote();
+    assert.equal(note.textContent, 'Nothing');
+    staff = { a: 'accompaniment' };
+    context.refreshFollowModeNote();
+    assert.equal(note.textContent, 'Accompaniment only');
+    assert.match(fs.readFileSync('js/hand-assignment.js', 'utf8'), /refreshFollowModeNote/);
+}
 console.log('Follow Me practice hands regressions passed: left, right, both, no-hand fallback, setter sync, other modes and checkbox handlers.');

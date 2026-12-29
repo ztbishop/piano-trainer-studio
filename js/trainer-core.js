@@ -3474,6 +3474,24 @@ function scheduleSatisfiedGroup() {
 // ==========================================
 // UI LISTENERS & SYNC LOGIC
 // ==========================================
+function followModeNote() {
+    if (AppState.playback.left) return 'Left hand automatically';
+    if (AppState.playback.right) return 'Right hand automatically';
+    // Both hands practiced: only an accompaniment role can still play.
+    const assignment = HandAssignment.snapshot()?.state;
+    const hasAccompaniment = !!assignment && HandAssignment.playAccompaniment() &&
+        (Object.values(assignment.staff || {}).includes('accompaniment') ||
+        (assignment.mode === 'voice' && Object.values(assignment.voice || {}).includes('accompaniment')));
+    return hasAccompaniment ? 'Accompaniment only' : 'Nothing';
+}
+
+// Called when a score loads or its hand assignment changes.
+function refreshFollowModeNote() {
+    if (AppState.mode !== 'follow') return;
+    const note = document.getElementById('practice-wait-note');
+    if (note) note.textContent = followModeNote();
+}
+
 function applyModeSettings() {
     globalThis.SpeedTrainer?.sync();
     applyToneLatencyProfileForMode();
@@ -3543,18 +3561,7 @@ function applyModeSettings() {
 
     let modeNote = '';
     if (isWait) modeNote = 'Score playback off';
-    else if (isFollow) {
-        if (AppState.playback.left) modeNote = 'Left hand automatically';
-        else if (AppState.playback.right) modeNote = 'Right hand automatically';
-        else {
-            // Both hands practiced: only an accompaniment role can still play.
-            const assignment = HandAssignment.snapshot()?.state;
-            const hasAccompaniment = !!assignment && HandAssignment.playAccompaniment() &&
-                (Object.values(assignment.staff || {}).includes('accompaniment') ||
-                (assignment.mode === 'voice' && Object.values(assignment.voice || {}).includes('accompaniment')));
-            modeNote = hasAccompaniment ? 'Accompaniment only' : 'Nothing';
-        }
-    }
+    else if (isFollow) modeNote = followModeNote();
     waitNoteRow?.classList.toggle('is-hidden', !modeNote);
     const followDynamicRow = document.getElementById('follow-dynamic-row');
     if (followDynamicRow) followDynamicRow.hidden = !isFollow;

@@ -543,6 +543,7 @@ window.HandAssignment = (() => {
         const compact = !state || (state.mode === 'staff' && staffInfo.length <= 2 && !Object.values(state.staff).includes('accompaniment') && new Set(Object.values(state.staff)).size === staffInfo.length);
         el('assignment-compact').hidden = !compact;
         el('assignment-advanced').hidden = !state || state.mode !== 'staff' || !compact;
+        window.refreshFollowModeNote?.();
         if (!state) return;
         const advanced = el('assignment-advanced').getAttribute('aria-expanded') === 'true';
         if (!compact || advanced) {
