@@ -123,7 +123,6 @@ function applyPersistedTrainerAndSettingsPreferences() {
     AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
     const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
     if (expressivePlaybackToggle) expressivePlaybackToggle.checked = AppState.expressivePlaybackEnabled;
-    AppState.followDynamicEnabled = getStoredBool(FOLLOW_DYNAMIC_STORAGE_KEY, false);
     resetFollowDynamicState();
     const followDynamicToggle = document.getElementById('check-follow-dynamic');
     if (followDynamicToggle) followDynamicToggle.checked = AppState.followDynamicEnabled;
@@ -4798,7 +4797,6 @@ if (followDynamicCheckbox) {
         // Finish active/deferred notes through the existing cancellation path.
         if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
         AppState.followDynamicEnabled = e.target.checked;
-        setStoredBool(FOLLOW_DYNAMIC_STORAGE_KEY, AppState.followDynamicEnabled);
         resetFollowDynamicState();
     });
 }

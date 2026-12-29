@@ -3,7 +3,7 @@
 ## Attach a PDF to open music
 ## December 19, 2026 — Follow Me tempo adaptation (experimental)
 
-Follow Me gets an optional **Adapt to my playing (experimental)** checkbox in the Practice menu, off by default and saved with the other preferences and settings backups. When on, the follow tempo moves slowly toward the pace the player actually keeps; pauses, rushed passages and early-credited groups do not count. Other modes and the default Follow Me behavior are unchanged. [Tempo adaptation checks](../tests/follow-dynamic-tempo.cjs). Not tested on MIDI hardware.
+Follow Me gets an optional **Adapt to my playing (experimental)** checkbox in the Practice menu, off by default and not saved between sessions. When on, the follow tempo moves slowly toward the pace the player actually keeps; pauses, rushed passages and early-credited groups do not count. Other modes and the default Follow Me behavior are unchanged. [Tempo adaptation checks](../tests/follow-dynamic-tempo.cjs). Not tested on MIDI hardware.
 
 ## December 19, 2026 — Follow Me early input with both hands
 

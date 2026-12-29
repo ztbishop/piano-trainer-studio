@@ -76,9 +76,7 @@ for (const overrides of [{ mode: 'wait' }, { mode: 'realtime' }, { followDynamic
     assert.deepEqual({ ...ctx.AppState.followDynamic }, { scale: 1, nominalClock: 0, groupPos: null, last: null });
 }
 
-// The preference is saved, resettable and accepted in backups; the Practice menu row exists.
-assert.match(state, /const FOLLOW_DYNAMIC_STORAGE_KEY = 'pt_followDynamic'/);
-assert.match(section(state, 'const RESETTABLE_PREFERENCE_KEYS = [', '];'), /FOLLOW_DYNAMIC_STORAGE_KEY/);
-assert.match(section(state, "const booleans = [", '];'), /FOLLOW_DYNAMIC_STORAGE_KEY/);
+// The preference is session only.
+assert.doesNotMatch(state, /pt_followDynamic/);
 assert.match(fs.readFileSync('index.html', 'utf8'), /id="follow-dynamic-row" hidden>[\s\S]*id="check-follow-dynamic"/);
-console.log('Follow Me tempo adaptation regressions passed: activation, scale math and limits, ignored samples, reset and saved preference.');
+console.log('Follow Me tempo adaptation regressions passed: activation, scale math and limits, ignored samples, reset and session-only preference.');
