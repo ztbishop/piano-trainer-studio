@@ -82,13 +82,13 @@ async function run(browser, adaptive) {
             await sleep(3000);
             const partial = [AppState.score.correct, AppState.score.wrong, scoreOutput.length];
             tapMidi(48);
-            const learned = AppState.followDynamic.last;
+            const learned = getFollowPlaybackBpm();
             await waitUntil(() => scoreOutput.length === 4);
             await sleep((AppState.anchorTime - Tone.now()) * 1000 - 65);
             tapMidi(62);
             const reserved = AppState.earlyGraceReservations.has(62);
             await waitUntil(() => scoreOutput.length === 5);
-            const end = [AppState.score.correct, AppState.score.wrong, AppState.followDynamic.last === learned];
+            const end = [AppState.score.correct, AppState.score.wrong, getFollowPlaybackBpm() === learned];
             return {partial, reserved, end, output: [...scoreOutput]};
         });
         assert.deepEqual(result, {partial: [1, 0, 0], reserved: true, end: [3, 0, true], output: [69, 69, 69, 69, 69]});

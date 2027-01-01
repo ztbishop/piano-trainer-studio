@@ -3239,7 +3239,12 @@ function triggerVirtualKey(midi, isPressed, source = 'midi', velocity = 100, eve
             const isCorrect = !!expectedMatch;
             const isAcceptedRepeat = !expectedMatch && !!sustainMatch;
             const isEarlyGraceReserved = !!earlyGraceReservation;
-            if (earlyGraceReservation) earlyGraceReservation.inputSource = source;
+            if (earlyGraceReservation) {
+                earlyGraceReservation.inputSource = source;
+                if (isFollowDynamicActive()) {
+                    earlyGraceReservation.followAttackMs = gatedMidiTime ?? performance.now();
+                }
+            }
             const targetStaffId = expectedMatch ? expectedMatch.staffId : (sustainMatch ? sustainMatch.staffId : (earlyGraceReservation ? earlyGraceReservation.staffId : null));
             
             if (AppState.practice.left || AppState.practice.right) {
@@ -3369,11 +3374,13 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null, alreadySa
     if (allHit) {
         AppState.isAudioBusy = false;
         const satisfiedAt = AppState.mode === 'follow' ? (attackTime ?? Tone.now()) : null;
-        if (!alreadySatisfied && AppState.followDynamicEnabled && satisfiedAt != null) {
+        if (AppState.followDynamicEnabled && satisfiedAt != null) {
             const info = AppState.followAdvanceInfo;
-            const hitTime = gatedMidiTime == null || !info ? satisfiedAt
-                : info.openedAt + (gatedMidiTime - info.openedAtMs) / 1000;
-            recordFollowDynamicHit(hitTime);
+            // A carried chord completes at its last real attack, independent of its opening callback.
+            const hitMs = alreadySatisfied
+                ? Math.max(...AppState.expectedNotes.map(note => note.followAttackMs))
+                : gatedMidiTime ?? performance.now();
+            recordFollowDynamicHit(hitMs / 1000, alreadySatisfied || hitMs <= info?.openedAtMs);
         }
         
         AppState.pendingAudio.forEach(audio => {
@@ -3757,11 +3764,15 @@ function schedulePedalWindow(step, durationMs) {
     }
 }
 
-// Opt-in Follow Me tempo adaptation. After each satisfied group the real time since the
-// previous one is compared with the score's nominal time and the follow tempo scale is
-// nudged toward it (above 1 is slower than the score tempo). Pace outside the sample
-// range is ignored, so a pause or a rushed passage does not move the tempo.
-const FOLLOW_DYNAMIC = Object.freeze({ smoothing: 0.1, sampleMin: 0.8, sampleMax: 1.5, scaleMin: 0.8, scaleMax: 1.5 });
+// The scale represents the interval relative to the selected tempo. Larger is slower.
+const FOLLOW_DYNAMIC = Object.freeze({
+    smoothing: 0.1,
+    sampleMin: 0.8,
+    sampleMax: 1.5,
+    recoverySmoothing: 0.55,
+    recoveryMinChange: 0.02,
+    recoveryTolerance: 0.08
+});
 
 function isFollowDynamicActive() {
     return AppState.mode === 'follow' && !!AppState.followDynamicEnabled;
@@ -3774,26 +3785,33 @@ function getFollowPlaybackBpm() {
 
 function resetFollowDynamicState() {
     if (!AppState.followDynamic) return;
-    Object.assign(AppState.followDynamic, { scale: 1, nominalClock: 0, groupPos: null, last: null });
+    Object.assign(AppState.followDynamic, { scale: 1, nominalClock: 0, groupPos: null, last: null, fasterSample: null });
 }
 
-function recordFollowDynamicHit(hitTime) {
+function recordFollowDynamicHit(hitTime, early = false) {
     if (!isFollowDynamicActive()) return;
     const dyn = AppState.followDynamic;
-    const info = AppState.followAdvanceInfo;
-    // Skip groups credited before they opened (early input): they say nothing about the pace.
-    if (dyn.groupPos == null || !info || hitTime <= info.openedAt) return;
-    if (dyn.last) {
-        const nominalSpan = dyn.groupPos - dyn.last.pos;
-        if (nominalSpan > 0.05) {
-            const sample = (hitTime - dyn.last.time) / nominalSpan;
-            if (sample >= FOLLOW_DYNAMIC.sampleMin && sample <= FOLLOW_DYNAMIC.sampleMax) {
-                dyn.scale = Math.min(FOLLOW_DYNAMIC.scaleMax, Math.max(FOLLOW_DYNAMIC.scaleMin,
-                    dyn.scale * (1 - FOLLOW_DYNAMIC.smoothing) + sample * FOLLOW_DYNAMIC.smoothing));
-            }
-        }
+    const previous = dyn.last;
+    const fasterSample = dyn.fasterSample;
+    dyn.fasterSample = null;
+    if (dyn.groupPos == null || !Number.isFinite(hitTime)) {
+        dyn.last = null;
+        return;
     }
     dyn.last = { pos: dyn.groupPos, time: hitTime };
+    const nominalSpan = previous ? dyn.groupPos - previous.pos : 0;
+    if (nominalSpan <= 0.05) return;
+    const sample = (hitTime - previous.time) / nominalSpan;
+    if (sample < FOLLOW_DYNAMIC.sampleMin || sample > FOLLOW_DYNAMIC.sampleMax) return;
+    let smoothing = FOLLOW_DYNAMIC.smoothing;
+    if (early) {
+        // Require two agreeing faster intervals before using carried input to catch up.
+        if (sample > dyn.scale * (1 - FOLLOW_DYNAMIC.recoveryMinChange)) return;
+        dyn.fasterSample = sample;
+        if (!Number.isFinite(fasterSample) || Math.abs(fasterSample - sample) > FOLLOW_DYNAMIC.recoveryTolerance) return;
+        smoothing = FOLLOW_DYNAMIC.recoverySmoothing;
+    }
+    dyn.scale += (sample - dyn.scale) * smoothing;
 }
 
 function cancelPlaybackRun() {
@@ -5496,7 +5514,10 @@ function playbackLoop(startScoreClock = false) {
             clearVisuals();
 
             const restartLoopPlayback = () => {
-                if (isFollowDynamicActive()) AppState.followDynamic.last = null;
+                if (isFollowDynamicActive()) {
+                    AppState.followDynamic.last = null;
+                    AppState.followDynamic.fasterSample = null;
+                }
                 GeometryEngine.clearSvgFeedback(); 
                 AppState.pendingAudio = []; 
                 AppState.score.correct = 0;
@@ -5565,7 +5586,7 @@ function playbackLoop(startScoreClock = false) {
         if (AppState.expectedNotes.length > 0) {
             const allExpectedAlreadyHit = AppState.expectedNotes.every(n => n.hit);
             if (allExpectedAlreadyHit) {
-                // One-hand early-grace reservations can promote held notes to hit as soon as
+                // Early-grace reservations can satisfy targets as soon as
                 // a new expected group is built. In wait/follow modes, that means this step
                 // is already satisfied before any fresh keydown event occurs, so we need to
                 // advance immediately instead of deadlocking on an already-hit group.

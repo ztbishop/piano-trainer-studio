@@ -6,7 +6,7 @@ Wait for Me mutes score accompaniment and retains the saved App Audio and MIDI O
 
 ## Practice both hands with accompaniment in Follow Me
 
-Choose **Left**, **Right** or **Both** in Follow Me. Selecting **Both** lets you play the piano part while the app plays enabled accompaniment. Correct early taps can carry into the next required group. **Adaptive tempo (experimental)** is available in the Practice menu and starts off. Thanks to Ricardo Jim for the contribution. [Pull request #32](https://github.com/ztbishop/piano-trainer-studio/pull/32) · [Practice engine](PRACTICE_ENGINE.md#early-input-and-follow-me-waits)
+Choose **Left**, **Right** or **Both** in Follow Me. Selecting **Both** lets you play the piano part while the app plays enabled accompaniment. Correct early taps can carry into the next required group. **Adaptive tempo (experimental)** starts off. When enabled, it can pick up the pace after a hesitation once you play several correct groups at a steady faster pace. Thanks to Ricardo Jim for the contribution. [Pull request #32](https://github.com/ztbishop/piano-trainer-studio/pull/32) · [Practice engine](PRACTICE_ENGINE.md#early-input-and-follow-me-waits)
 
 ## Attach a PDF to open music
 

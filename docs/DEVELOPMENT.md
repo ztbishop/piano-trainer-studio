@@ -1083,6 +1083,8 @@ For two-hand Follow Me, run [the accompaniment test](../tests/follow-accompanime
 
 The same accompaniment test switches to Wait for Me with both backing routes enabled and grades the opening chord through the intervening violin notes. It checks for zero score attacks in App Audio and MIDI Out while the stored routes stay enabled. It switches back to Follow Me and verifies both outputs resume, with labels and playback checked for one- and two-hand practice.
 
+Run [the tempo recovery test](../tests/follow-tempo-recovery-browser.cjs) with a separate simulated MIDI player clock. The selected tempo is 100 BPM. The player keeps 80 BPM, hesitates for three seconds, then resumes at 100 BPM. At `8aa376e`, the enabled estimate stayed near 85 BPM and five inputs were marked wrong. The regression requires 54 correct notes and zero wrong notes with the option off and on, no tempo change during the hesitation, and recovery to within 4 BPM of the resumed pace when enabled. [Estimator checks](../tests/follow-dynamic-tempo.cjs) cover isolated early intervals and pauses. Physical piano and listening checks remain separate.
+
 | Area | Cases and expected behavior |
 | --- | --- |
 | Load/import | XML, MusicXML, original MXL, and an affected converted format load; MXL engraving preserves slurs/grace notes/grouping. Conversion failures give useful feedback. |

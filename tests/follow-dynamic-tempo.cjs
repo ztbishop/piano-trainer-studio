@@ -9,18 +9,16 @@ function section(source, start, end) { const a = source.indexOf(start), b = sour
 function makeContext(overrides = {}) {
     const AppState = {
         mode: 'follow', followDynamicEnabled: true, baseBpm: 100, speedPercent: 1,
-        followDynamic: { scale: 1, nominalClock: 0, groupPos: null, last: null },
-        followAdvanceInfo: { openedAt: 0 }, ...overrides
+        followDynamic: { scale: 1, nominalClock: 0, groupPos: null, last: null, fasterSample: null },
+        ...overrides
     };
     const context = vm.createContext({ AppState });
     vm.runInContext(section(core, 'const FOLLOW_DYNAMIC =', 'function cancelPlaybackRun('), context);
     return { context, AppState };
 }
-// Records one satisfied group: its nominal position, the time the group opened and the time it was hit.
-function hit({ context, AppState }, pos, openedAt, time) {
+function hit({ context, AppState }, pos, time, early = false) {
     AppState.followDynamic.groupPos = pos;
-    AppState.followAdvanceInfo = { openedAt };
-    context.recordFollowDynamicHit(time);
+    context.recordFollowDynamicHit(time, early);
 }
 const round = value => Math.round(value * 1e6) / 1e6;
 
@@ -29,7 +27,7 @@ for (const overrides of [{ mode: 'wait' }, { mode: 'realtime' }, { followDynamic
     const { context, AppState } = makeContext(overrides);
     AppState.followDynamic.scale = 1.2;
     assert.equal(context.getFollowPlaybackBpm(), 100, JSON.stringify(overrides));
-    hit({ context, AppState }, 1, 0, 2); hit({ context, AppState }, 2, 2, 4);
+    hit({ context, AppState }, 1, 2); hit({ context, AppState }, 2, 4);
     assert.equal(AppState.followDynamic.scale, 1.2, 'inactive Follow Me adaptation records nothing');
 }
 {
@@ -42,38 +40,56 @@ for (const overrides of [{ mode: 'wait' }, { mode: 'realtime' }, { followDynamic
 // The scale moves toward the real pace: 10% of the difference per group, within the limits.
 {
     const ctx = makeContext();
-    hit(ctx, 0, 0, 0.5);                       // first group only sets the reference
+    hit(ctx, 0, 0.5);                          // first group only sets the reference
     assert.equal(ctx.AppState.followDynamic.scale, 1);
-    hit(ctx, 1, 1.4, 1.5);                     // 1 s nominal took 1 s real: sample 1
+    hit(ctx, 1, 1.5);                          // 1 s nominal took 1 s real
     assert.equal(round(ctx.AppState.followDynamic.scale), 1);
-    hit(ctx, 2, 2.9, 3);                       // 1 s nominal took 1.5 s real: sample 1.5
+    hit(ctx, 2, 3);                            // 1 s nominal took 1.5 s real
     assert.equal(round(ctx.AppState.followDynamic.scale), 1.05);
-    for (let i = 0; i < 60; i++) { const last = ctx.AppState.followDynamic.last; hit(ctx, last.pos + 1, last.time + 1.4, last.time + 1.5); }
+    for (let i = 0; i < 60; i++) { const last = ctx.AppState.followDynamic.last; hit(ctx, last.pos + 1, last.time + 1.5); }
     assert(ctx.AppState.followDynamic.scale <= 1.5 && ctx.AppState.followDynamic.scale > 1.45, 'Scale approaches but never passes the upper limit');
 }
 
-// Samples outside the range, groups credited early and a missing group are ignored.
+// Outliers and groups without a real attack timestamp do not affect the estimate.
 {
     const ctx = makeContext();
-    hit(ctx, 0, 0, 0.5); hit(ctx, 1, 1, 1.5);
+    hit(ctx, 0, 0.5); hit(ctx, 1, 1.5);
     const before = ctx.AppState.followDynamic.scale;
-    hit(ctx, 2, 3, 9);                         // a long pause: sample 7.5
-    hit(ctx, 3, 9, 9.2);                       // a rush: sample 0.2
+    hit(ctx, 2, 9);                            // a long pause: sample 7.5
+    hit(ctx, 3, 9.2);                          // a rush: sample 0.2
     assert.equal(ctx.AppState.followDynamic.scale, before);
-    const last = { ...ctx.AppState.followDynamic.last };
-    hit(ctx, 4, 12, 12);                       // credited at the moment it opened (early input)
-    assert.deepEqual({ ...ctx.AppState.followDynamic.last }, last, 'Early credit leaves the reference alone');
-    ctx.AppState.followDynamic.groupPos = null; ctx.context.recordFollowDynamicHit(20);
-    ctx.AppState.followDynamic.groupPos = 1; ctx.AppState.followAdvanceInfo = null; ctx.context.recordFollowDynamicHit(21);
-    assert.deepEqual({ ...ctx.AppState.followDynamic.last }, last, 'No open group means nothing to record');
+    hit(ctx, 4, NaN, true);
+    assert.equal(ctx.AppState.followDynamic.last, null);
+    assert.equal(ctx.AppState.followDynamic.scale, before);
+}
+
+// Two compatible samples from correct early groups restore a faster pace after a pause.
+{
+    const ctx = makeContext();
+    const dyn = ctx.AppState.followDynamic;
+    dyn.scale = 1.2;
+    hit(ctx, 0, 0);
+    hit(ctx, 1, 3);
+    assert.equal(dyn.scale, 1.2, 'Hesitation alone leaves tempo unchanged');
+    hit(ctx, 2, 4, true);
+    assert.equal(dyn.scale, 1.2, 'One early interval never speeds up accompaniment');
+    hit(ctx, 3, 4.85, true);
+    assert.equal(dyn.scale, 1.2, 'Intervals that disagree need more evidence');
+    hit(ctx, 4, 5.85, true);
+    assert.equal(dyn.scale, 1.2);
+    hit(ctx, 5, 6.85, true);
+    assert.equal(round(dyn.scale), 1.09, 'Consistent early intervals speed up playback');
+    hit(ctx, 6, 8.20, true);
+    assert.equal(round(dyn.scale), 1.09, 'Early groups cannot slow the playback');
+    assert.equal(dyn.fasterSample, null);
 }
 
 // Reset returns to the score tempo.
 {
     const ctx = makeContext();
-    hit(ctx, 0, 0, 0.5); hit(ctx, 1, 1.4, 1.5); hit(ctx, 2, 2.9, 3);
+    hit(ctx, 0, 0.5); hit(ctx, 1, 1.5); hit(ctx, 2, 3);
     ctx.context.resetFollowDynamicState();
-    assert.deepEqual({ ...ctx.AppState.followDynamic }, { scale: 1, nominalClock: 0, groupPos: null, last: null });
+    assert.deepEqual({ ...ctx.AppState.followDynamic }, { scale: 1, nominalClock: 0, groupPos: null, last: null, fasterSample: null });
 }
 
 // The preference is session only.
