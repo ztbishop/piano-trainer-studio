@@ -51,7 +51,7 @@ In the picture, the blue cursor has reached measure 2. The highlighted **F** is 
 ### Work on a difficult passage
 
 1. Click a measure to start there. Try **Tempo → Speed (%)** at 75% in Realtime. Turn on **Metronome** to hear the pulse.
-2. Open **Loop**, check **Enable Loop** and set **Beginning Measure** and **Ending Measure**. Try measures 1–2.
+2. Open **Loop**, check **Enable Loop** and set **Beginning Measure** and **Ending Measure**. Try measures 1–2. Loop plays the selected bars in written order through repeat signs, alternate endings, D.C., D.S., To Coda, and Fine. Turn Loop off to follow the score’s navigation.
 3. To build speed in Realtime, choose **Loop → Speed Trainer → Enable speed training**. The defaults give you two passes at 60%, then two at 65%, continuing to 100%. Press **Play** when ready.
 4. Pause and select the status beside **Settings** for **Practice results**. If you see **Loop to review**, select a measure and press **Play**. In **Loop**, choose **Save this loop** or **Return to previous loop**.
 

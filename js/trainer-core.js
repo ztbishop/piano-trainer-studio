@@ -1054,10 +1054,18 @@ function rebuildMeasureTimingCache(sourceMusicXml) {
     const totalMeasures = osmd?.Sheet?.SourceMeasures?.length || 0;
     const nextStarts = new Array(totalMeasures).fill(null);
     const firstEvents = new Array(totalMeasures).fill(null);
+    const safetyMax = 100000;
     const observeTempo = ScoreTempo.begin(osmd.Sheet, sourceMusicXml);
+    if (osmd.Sheet.Repetitions.length) {
+        const observeLinearTempo = ScoreTempo.begin(osmd.Sheet, sourceMusicXml, true);
+        const linear = osmd.Sheet.MusicPartManager.getIterator();
+        for (let step = 0; !linear.EndReached && step < safetyMax; step++) {
+            observeLinearTempo(linear);
+            advancePracticeIterator(linear, true);
+        }
+    }
 
     cursor.reset();
-    const safetyMax = 100000;
     let safety = 0;
     let previousMeasureIndex = null;
 
@@ -2332,9 +2340,7 @@ function buildLedPreviewTimelineEvent(entries, measureIndex, timestamp) {
 }
 
 
-// WARNING:
-// Cursor restoration is shared by LED preview traversal and score-navigation work.
-// Preserve current iterator stepping assumptions until repeat/jump handling is stabilized.
+// Enrolled time identifies the specific visit when the route repeats a measure.
 function restoreCursorToMeasureAndTimestamp(targetMeasureIndex, targetTimestamp, enrolledTime) {
     if (!osmd?.cursor) return;
 
@@ -2349,7 +2355,7 @@ function restoreCursorToMeasureAndTimestamp(targetMeasureIndex, targetTimestamp,
             (enrolledTime == null || osmd.cursor.Iterator.CurrentEnrolledTimestamp?.RealValue === enrolledTime)) {
             break;
         }
-        osmd.cursor.Iterator.moveToNext();
+        advancePracticeIterator();
         safety += 1;
     }
 
@@ -2357,7 +2363,9 @@ function restoreCursorToMeasureAndTimestamp(targetMeasureIndex, targetTimestamp,
 }
 
 function ensureLedPreviewTimelineBuilt() {
-    if (!AppState.ledPreviewTimelineDirty && Array.isArray(AppState.ledPreviewTimeline) && AppState.ledPreviewTimeline.length > 0) {
+    const linear = AppState.looper.enabled;
+    if (AppState.ledPreviewLinear === linear && !AppState.ledPreviewTimelineDirty &&
+        Array.isArray(AppState.ledPreviewTimeline) && AppState.ledPreviewTimeline.length > 0) {
         return AppState.ledPreviewTimeline;
     }
 
@@ -2367,33 +2375,30 @@ function ensureLedPreviewTimelineBuilt() {
         return AppState.ledPreviewTimeline;
     }
 
-    const savedMeasureIndex = cursor.Iterator.CurrentMeasureIndex;
-    const savedTimestamp = cursor.Iterator.currentTimeStamp?.RealValue ?? null;
-
     const timeline = [];
     const safetyMax = 100000;
-    const savedEnrolledTime = cursor.Iterator.CurrentEnrolledTimestamp?.RealValue;
-    let safety = 0;
-
-    cursor.reset();
-
-    while (!cursor.Iterator.EndReached && safety < safetyMax) {
-        const entries = cursor.Iterator.CurrentVoiceEntries;
-        if (entries && entries.length > 0) {
-            timeline.push(buildLedPreviewTimelineEvent(
-                entries,
-                cursor.Iterator.CurrentMeasureIndex,
-                cursor.Iterator.currentTimeStamp?.RealValue ?? null
-            ));
+    const sheet = osmd.Sheet;
+    const rhythm = sheet.SheetPlaybackSetting.rhythm;
+    try {
+        const preview = sheet.MusicPartManager.getIterator();
+        preview.SkipInvisibleNotes = cursor.Iterator.SkipInvisibleNotes;
+        for (let step = 0; !preview.EndReached && step < safetyMax; step++) {
+            const entries = preview.CurrentVoiceEntries;
+            if (entries?.length) {
+                timeline.push(buildLedPreviewTimelineEvent(
+                    entries,
+                    preview.CurrentMeasureIndex,
+                    preview.currentTimeStamp?.RealValue ?? null
+                ));
+            }
+            advancePracticeIterator(preview, linear);
         }
-
-        cursor.Iterator.moveToNext();
-        safety += 1;
+    } finally {
+        sheet.SheetPlaybackSetting.rhythm = rhythm;
     }
 
-    restoreCursorToMeasureAndTimestamp(savedMeasureIndex, savedTimestamp, savedEnrolledTime);
-
     AppState.ledPreviewTimeline = timeline;
+    AppState.ledPreviewLinear = linear;
     AppState.ledPreviewTimelineDirty = false;
     AppState.ledPreviewTraversalIndex = -1;
 
@@ -3700,13 +3705,17 @@ document.querySelectorAll('input[name="practice-mode"]').forEach((radio) => {
 // ===== Playback navigation + metronome scheduling =====
 
 // Replaying iterator steps restores OSMD's own repeat/ending state.
-function seekCompanionVisit(step) {
+function seekCompanionVisit(step, sourceMeasure) {
     pausePlaybackFromToolbar();
     AppState.resumePending = false;
     globalThis.PracticeHistory?.interrupt();
-    osmd.cursor.reset();
-    for (let i = 0; i < step && !osmd.cursor.Iterator.EndReached; i++) {
-        osmd.cursor.Iterator.moveToNext();
+    if (AppState.looper.enabled && sourceMeasure != null) {
+        seekPracticeMeasure(sourceMeasure - 1);
+    } else {
+        osmd.cursor.reset();
+        for (let i = 0; i < step && !osmd.cursor.Iterator.EndReached; i++) {
+            osmd.cursor.Iterator.moveToNext();
+        }
     }
     globalThis.SpeedTrainer?.seek();
     syncStepTempo();
@@ -3848,7 +3857,7 @@ function schedulePlaybackFrame(callback) {
 // TempoInBPM can already contain the tempo of its final eighth note.
 function currentStepBpm() {
     const it = osmd.cursor.Iterator;
-    const corrected = globalThis.ScoreTempo?.correction(osmd.Sheet, it);
+    const corrected = globalThis.ScoreTempo?.correction(osmd.Sheet, it, AppState.looper.enabled);
     if (corrected != null) return corrected;
     const bpm = it.CurrentBpm;
     if (osmd.Sheet.HasBPMInfo && Number.isFinite(bpm) && bpm > 0) {
@@ -3952,10 +3961,7 @@ document.getElementById('canvas-wrapper').addEventListener('click', (e) => {
         Tone.Transport.stop();
         AppState.resumePending = false;
 
-        osmd.cursor.reset();
-        while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < targetMeasureIdx) {
-            osmd.cursor.Iterator.moveToNext();
-        }
+        seekPracticeMeasure(targetMeasureIdx);
         globalThis.PracticeHistory?.interrupt();
         window.SpeedTrainer.seek();
         syncStepTempo();
@@ -4070,20 +4076,6 @@ function updatePlayPauseButton() {
     globalThis.PracticeUI?.sync();
 }
 
-function preserveMusicAreaScroll(callback) {
-    const musicArea = document.getElementById('music-area');
-    if (!musicArea || typeof callback !== 'function') {
-        return typeof callback === 'function' ? callback() : undefined;
-    }
-
-    const savedScrollTop = musicArea.scrollTop;
-    const savedScrollLeft = musicArea.scrollLeft;
-    const result = callback();
-    musicArea.scrollTop = savedScrollTop;
-    musicArea.scrollLeft = savedScrollLeft;
-    return result;
-}
-
 async function startPlaybackFromToolbar() {
     if (globalThis.HandPreview?.active) return;
     if (!hasPlayableScore || !osmd.cursor?.Iterator || AppState.isPlaying || playbackStartPending) return;
@@ -4117,12 +4109,7 @@ async function startPlaybackFromToolbar() {
         AppState.lastLedPreviewEvents = [];
         AppState.ledPreviewTraversalIndex = -1;
 
-        // WARNING:
-        // Building the LED preview timeline temporarily resets/traverses the OSMD cursor.
-        // Preserve the user's pre-play viewport so auto-scroll does not jump to measure 1 during count-in.
-        preserveMusicAreaScroll(() => {
-            ensureLedPreviewTimelineBuilt();
-        });
+        ensureLedPreviewTimelineBuilt();
 
         applyToneLatencyProfileForMode();
 
@@ -4261,7 +4248,7 @@ function pausePlaybackFromToolbar() {
     } else if (finalTime != null) {
         osmd.cursor.reset();
         while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue < finalTime) {
-            osmd.cursor.Iterator.moveToNext();
+            advancePracticeIterator();
         }
         osmd.cursor.update();
         handleAutoScroll();
@@ -4296,6 +4283,13 @@ document.getElementById('check-hide-toolbar').addEventListener('change', event =
 });
 
 document.getElementById('btn-reset').onclick = () => resetPlaybackToLoopStart(true);
+function seekPracticeMeasure(targetMeasureIndex) {
+    osmd.cursor.reset();
+    while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < targetMeasureIndex) {
+        advancePracticeIterator();
+    }
+}
+
 function resetPlaybackToLoopStart(fromToolbar) {
     if (!hasPlayableScore || !osmd.cursor?.Iterator) return;
     AppState.resumePending = false;
@@ -4316,14 +4310,7 @@ function resetPlaybackToLoopStart(fromToolbar) {
     AppState.score.wrong = 0;
     updateScoreDisplay();
 
-    osmd.cursor.reset(); 
-    const isLoopEnabled = document.getElementById('check-looper').checked;
-    if (isLoopEnabled) {
-        const minLoop = getLoopMeasure('min');
-        while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < minLoop - 1) {
-            osmd.cursor.Iterator.moveToNext();
-        }
-    }
+    seekPracticeMeasure(AppState.looper.enabled ? getLoopMeasure('min') - 1 : 0);
     osmd.cursor.update();
     globalThis.SpeedTrainer?.reset();
     syncStepTempo();
@@ -5082,6 +5069,13 @@ function syncLooperDependentUi() {
 looperCheckbox.addEventListener('change', () => {
     globalThis.PracticeHistory?.interrupt();
     AppState.looper.enabled = looperCheckbox.checked;
+    const iterator = osmd.cursor?.Iterator;
+    if (!AppState.isPlaying && osmd.Sheet?.Repetitions.length && iterator && !iterator.EndReached) {
+        restoreCursorToMeasureAndTimestamp(iterator.CurrentMeasureIndex, iterator.currentTimeStamp.RealValue);
+        if (osmd.cursor.Iterator.EndReached) seekPracticeMeasure(iterator.CurrentMeasureIndex);
+        osmd.cursor.update();
+        syncStepTempo();
+    }
     renderLooper();
     enforceLooperBounds();
     syncLooperDependentUi();
@@ -5304,6 +5298,21 @@ window.addEventListener('blur', clearLooperHold);
 // WARNING:
 // This loop coordinates cursor movement, repeat/jump behavior, trainer expectations, and timer-based playback.
 // Change with regression testing for repeats, metronome drift, and complex score navigation.
+// OSMD 3's CursorIgnoreRepetitions still permits forward jumps and Fine.
+// Bypass measure-end routing for a practice step. OSMD still advances
+// the entries, clocks, meter and tempo on the written route.
+function advancePracticeIterator(iterator = osmd.cursor.Iterator, linear = AppState.looper.enabled) {
+    if (!linear) return iterator.moveToNext();
+    iterator.handleRepetitionsAtMeasureEnd = function () {
+        this.currentMeasureIndex++;
+    };
+    try {
+        iterator.moveToNext();
+    } finally {
+        delete iterator.handleRepetitionsAtMeasureEnd;
+    }
+}
+
 function playbackLoop(startScoreClock = false) {
     if (!AppState.isPlaying) return;
     
@@ -5319,7 +5328,7 @@ function playbackLoop(startScoreClock = false) {
     renderFeedbackOverlay({ newBeat: true, iterator: osmd.cursor.Iterator });
     const entries = osmd.cursor.Iterator.CurrentVoiceEntries;
     if (!entries || entries.length === 0) {
-        osmd.cursor.Iterator.moveToNext();
+        advancePracticeIterator();
         if (!osmd.cursor.Iterator.EndReached) osmd.cursor.update();
         schedulePlaybackFrame(() => playbackLoop(startScoreClock));
         return;
@@ -5418,7 +5427,7 @@ function playbackLoop(startScoreClock = false) {
     const trainingEventTime = globalThis.SpeedTrainer?.active ? osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue : null;
     // OSMD clears the outgoing entries in place when the iterator advances.
     const noteLength = entries[0]?.Notes?.[0]?.Length?.RealValue;
-    osmd.cursor.Iterator.moveToNext();
+    advancePracticeIterator();
     
     const nextMeasureIdx = osmd.cursor.Iterator.CurrentMeasureIndex;
     let nextTimestamp = osmd.cursor.Iterator.currentTimeStamp.RealValue;
@@ -5493,7 +5502,11 @@ function playbackLoop(startScoreClock = false) {
             if (!AppState.isPlaying) return;
             
             processMissedNotes();
-            if (!document.getElementById('check-looper').checked) {
+            if (!AppState.looper.enabled) {
+                if (osmd.Sheet.Repetitions?.length) {
+                    restoreCursorToMeasureAndTimestamp(currentMeasureIdx, currentTimestamp);
+                    advancePracticeIterator();
+                }
                 updatePlaybackPosition();
                 AppState.anchorTime = Tone.now();
                 playbackLoop();
@@ -5503,10 +5516,7 @@ function playbackLoop(startScoreClock = false) {
             Tone.Transport.stop(); 
             globalThis.CompanionPDF?.resetBeats(true);
 
-            osmd.cursor.reset();
-            while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < minLoop - 1) {
-                osmd.cursor.Iterator.moveToNext();
-            }
+            seekPracticeMeasure(minLoop - 1);
             osmd.cursor.update();
             globalThis.PracticeHistory?.finish();
             globalThis.SpeedTrainer?.finishPass();

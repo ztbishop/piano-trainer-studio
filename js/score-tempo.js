@@ -57,9 +57,11 @@ window.ScoreTempo = (() => {
         return changes;
     }
 
-    function begin(sheet, xml) {
+    const linearBySheet = new WeakMap();
+
+    function begin(sheet, xml, linear = false) {
         const corrections = new Map();
-        bySheet.set(sheet, corrections);
+        (linear ? linearBySheet : bySheet).set(sheet, corrections);
         const expressions = sheet.TimestampSortedTempoExpressionsList;
         if (!expressions?.length || !sheet.HasBPMInfo) return () => {};
         const changes = numericChanges(expressions, passLimits(sheet, xml));
@@ -118,8 +120,9 @@ window.ScoreTempo = (() => {
         };
     }
 
-    function correction(sheet, it) {
-        return bySheet.get(sheet)?.get(it.CurrentMeasureIndex)?.get(it.CurrentEnrolledTimestamp?.RealValue);
+    function correction(sheet, it, linear = false) {
+        const corrections = (linear && linearBySheet.get(sheet)) || bySheet.get(sheet);
+        return corrections?.get(it.CurrentMeasureIndex)?.get(it.CurrentEnrolledTimestamp?.RealValue);
     }
     return {begin, correction};
 })();

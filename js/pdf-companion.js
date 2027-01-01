@@ -51,6 +51,7 @@ function initPdfCompanion() {
     return showAutomaticNotes ? 'automatic' : null;
   }
   let drag, current, visits = [], mapping = [], currentVisit = 0, displayTime;
+  const firstVisitByMeasure = new Map();
   let temporaryPdf = false;
   const display = initPdfViewLayout(value => {
     temporaryPdf = false;
@@ -734,7 +735,7 @@ function initPdfCompanion() {
       }
       return {root,pane:document.getElementById('music-area'),boxes};
     },
-    current:() => currentVisit,
+    current:() => Math.max(0, currentVisit),
     marked:n => !!(boxes[n] || noteAnchors[n]),
     apply(next) {
       mapping = next;
@@ -773,7 +774,7 @@ function initPdfCompanion() {
     }
     const nearest = choices.reduce((best, i) =>
       Math.abs(i - currentVisit) < Math.abs(best - currentVisit) ? i : best);
-    seekCompanionVisit(visits[nearest].step);
+    seekCompanionVisit(visits[nearest].step, visits[nearest].measure);
     message('');
     const picker = byId('visit');
     picker.replaceChildren(...choices.map(i => new Option(visitLabel(i), i)));
@@ -783,7 +784,7 @@ function initPdfCompanion() {
   byId('visit').onchange = event => {
     hideToolbarPanels(true);
     const visit = visits[Number(event.target.value)];
-    if (visit && inLoop(visit)) seekCompanionVisit(visit.step);
+    if (visit && inLoop(visit)) seekCompanionVisit(visit.step, visit.measure);
   };
   function reviewControls() {
     const reviewing = !!(scoreReview || proposals);
@@ -1143,7 +1144,7 @@ function initPdfCompanion() {
       loopKey = rangeKey;
       loopMeasures = rangeKey ? new Set(mapping.filter((n,i) => n != null && inLoop(visits[i]))) : null;
     }
-    repeatControls.describe(currentVisit);
+    if (currentVisit >= 0) repeatControls.describe(currentVisit);
     if (!view.hidden && (current !== number || changed)) {
       current = number;
       byId('position').hidden = true;
@@ -1151,10 +1152,18 @@ function initPdfCompanion() {
     }
     renderPage();
   }
+  function playbackVisit(iterator) {
+    // Saved PDF mappings retain the normal visits. The written loop route
+    // uses the first mapped visit for each source measure.
+    if (AppState.looper.enabled && !iterator.EndReached) {
+      return firstVisitByMeasure.get(iterator.CurrentMeasureIndex + 1) ?? -1;
+    }
+    return iterator.EndReached ? visits.length - 1 : visitIndex(visits, iterator.CurrentEnrolledTimestamp.RealValue);
+  }
   function position(iterator, reveal = false, notationClick = false) {
     if (!pdf || !iterator || !visits.length) return false;
     displayTime = iterator.CurrentEnrolledTimestamp.RealValue;
-    const next = iterator.EndReached ? visits.length - 1 : visitIndex(visits, displayTime);
+    const next = playbackVisit(iterator);
     if (next !== currentVisit) {
       currentVisit = next;
       // A single printed bar can also be the first bar of the next repeat.
@@ -1182,6 +1191,7 @@ function initPdfCompanion() {
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     repeatControls.reset();
+    firstVisitByMeasure.clear();
     pdf = null; key = null; boxes = {}; visits = []; mapping = []; labels = []; mode = 'pdf'; displayTime = undefined;
     noteAnchors = {}; showMeasureBoxes = true; showBeatGuide = true; showAutomaticNotes = false;
     updateMarkerControls();
@@ -1252,6 +1262,10 @@ function initPdfCompanion() {
       const space = appLocalStorage.getItem('pt_pdfScrollSpace_' + hash);
       scrollSpace.value = space === 'compact' || space === 'extra' ? space : 'standard';
       visits = traversal;
+      firstVisitByMeasure.clear();
+      visits.forEach((visit, i) => {
+        if (!firstVisitByMeasure.has(visit.measure)) firstVisitByMeasure.set(visit.measure, i);
+      });
       const root = xml && new DOMParser().parseFromString(xml,'application/xml').documentElement;
       labels = sourceMeasureLabels(root,score.SourceMeasures);
       scanLayout = /^(xml|musicxml|mxl)$/i.test(AppState.currentScoreFileType)
@@ -1272,7 +1286,7 @@ function initPdfCompanion() {
       const offerScan = createdFromScan && scanXml && !savedGuides().length;
       // An empty saved map is a deliberate reset. Only new pairs need initial setup.
       setEditing(mode === 'pdf' && (offerScan || !saved));
-      currentVisit = visitIndex(visits, osmd.cursor.Iterator.CurrentEnrolledTimestamp.RealValue);
+      currentVisit = playbackVisit(osmd.cursor.Iterator);
       sync();
       window.ScoresUI?.updateScoresActionButtonsState();
       if (offerScan) await reviewScan(scanXml);

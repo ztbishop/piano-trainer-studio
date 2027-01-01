@@ -68,7 +68,8 @@ function fixture(mode, { hits = [false, false], endReached = false, countIn = fa
     vm.runInContext(section('// Stop invalidates callbacks', "document.getElementById('canvas-wrapper')"), context);
     vm.runInContext(section('function checkWaitModeAdvance(', '// UI LISTENERS & SYNC LOGIC'), context);
     vm.runInContext(fs.readFileSync('js/score-ornaments.js', 'utf8'), context);
-    vm.runInContext(section('function playbackLoop(', 'const backupSettingsButton'), context);
+    if (!baseline) vm.runInContext(section('function seekPracticeMeasure(', 'function resetPlaybackToLoopStart('), context);
+    vm.runInContext(section(baseline ? 'function playbackLoop(' : 'function advancePracticeIterator(', 'const backupSettingsButton'), context);
     function next() {
         assert(timers.size > 0, 'Expected a pending callback');
         const [id, timer] = [...timers].sort((a, b) => a[1].at - b[1].at)[0];

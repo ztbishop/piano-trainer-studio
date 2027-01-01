@@ -187,7 +187,7 @@ function resizePracticeNotation(displayTime, { widthOnly = false } = {}) {
         function drawAt(time) {
             if (visual.CurrentEnrolledTimestamp.RealValue > time) visual = osmd.Sheet.MusicPartManager.getIterator();
             visual.SkipInvisibleNotes = live.SkipInvisibleNotes;
-            while (!visual.EndReached && visual.CurrentEnrolledTimestamp.RealValue < time) visual.moveToNext();
+            while (!visual.EndReached && visual.CurrentEnrolledTimestamp.RealValue < time) advancePracticeIterator(visual);
             cursor.iterator = visual;
             cursor.update();
         }
@@ -921,10 +921,7 @@ function enforceLooperBounds(followStart = false) {
     
     if (followStart || current < minLoop || current > maxLoop) {
         AppState.resumePending = false;
-        osmd.cursor.reset();
-        while (!osmd.cursor.Iterator.EndReached && osmd.cursor.Iterator.CurrentMeasureIndex < minLoop - 1) {
-            osmd.cursor.Iterator.moveToNext();
-        }
+        seekPracticeMeasure(minLoop - 1);
         if (!AppState.isPlaying) syncStepTempo();
         osmd.cursor.update();
         handleAutoScroll(true);

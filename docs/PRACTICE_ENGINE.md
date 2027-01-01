@@ -15,7 +15,7 @@ Sources: [trainer-core.js](../js/trainer-core.js), [trainer-timing.js](../js/tra
 
 `AppState.currentExpectedContext` identifies the event being graded. The OSMD iterator can already point at the following event because `playbackLoop()` advances it before waiting. Do not match a key solely against the iterator's current position.
 
-The timing cache and LED preview timeline both temporarily reset and traverse the same cursor, then restore measure/timestamp. Preview is also used by early-input matching, so it is not merely a cosmetic LED feature. The traversals have 100,000-step safety limits. Preserve cursor and viewport during these operations, especially through repeats and count-in.
+The timing cache temporarily traverses the cursor and then restores its position. LED preview and early-input matching use a separate iterator on the current practice route. The traversals have 100,000-step safety limits.
 
 ## One playback event
 
@@ -34,6 +34,8 @@ Empty-entry traversal uses animation-frame continuation. **Play** and **Reset** 
 
 ## Loop range and resume
 
+With Loop enabled, playback traverses the selected measures in written order, including both alternate endings when they are inside the range. Loop bypasses repeat barlines, D.C., D.S., To Coda and Fine during playback. Disabling Loop restores the score route. The repeat markings stay visible on the score.
+
 Type a beginning or ending measure and press **Enter** or leave the field to apply it. **Escape** cancels the edit. An empty or fractional entry restores the previous measure. Sliders and step buttons apply immediately. While typing, playback keeps using the committed range so an unfinished ending measure cannot move the start.
 
 Pause during a loop's final group and press **Play** to reopen that group, including at the end of the score. The trainer restores the original OSMD visit and rebuilds targets from the score. Already credited notes in a partial chord retain their credit by source-note identity. In Wait for Me and Follow Me, play the remaining notes to complete the group. Clearing the attempt, seeking, loading another score or changing the range discards that pending credit. Disabling Loop before a pending wrap continues through the score or finishes normally at its end.
@@ -50,7 +52,7 @@ With a playable score in Realtime, enable **Loop**, select the measures and expa
 
 Pause and resume preserve the completed-pass count. Pausing during the final sounding group resumes on that group so the transport can finish the pass once. Seeking into the middle of a pass gives that pass no credit. Reset or a change to either end of the range returns to the loop start and starting speed. Turning Loop off, leaving Realtime, opening another score or manually changing tempo ends the run. **End speed training** keeps the current speed.
 
-The transport counts a pass after grading the outgoing loop's final group. The next count-in uses the tempo at the loop entrance and the new percentage. Written repeats, page turns and simultaneous notes all stay within the transport's pass. The notation and PDF readers use their existing loop shading. The controls and progression were adapted from Guitar Trainer Studio under the project AGPL. [Reference implementation](https://github.com/ztbishop/guitar-trainer-studio/tree/2bf5d3b)
+The transport counts a pass after grading the outgoing loop's final group. The next count-in uses the tempo at the loop entrance and the new percentage. Page turns and simultaneous notes stay within the transport's pass. The notation and PDF readers use their existing loop shading. The controls and progression were adapted from Guitar Trainer Studio under the project AGPL. [Reference implementation](https://github.com/ztbishop/guitar-trainer-studio/tree/2bf5d3b)
 
 ## Modes and routing
 

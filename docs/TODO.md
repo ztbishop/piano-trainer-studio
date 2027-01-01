@@ -2,6 +2,11 @@
 
 Reconciled October 30, 2026 against current source and the [change history](CHANGELOG.md). This is an outstanding-work list, not a list of known failures. An unchecked test means evidence is still needed. Recording an item does not authorize implementation; follow [AGENTS.md](../AGENTS.md).
 
+## Loop navigation
+
+- [x] Chrome verified Musette in D measures 7–8 return to 7, plus repeats, alternate endings, D.S. al Coda, D.C. al Fine and disabling Loop at a pending repeat. [Route regression](../tests/score-navigation-browser.cjs)
+- [ ] Owner acceptance for [issue #34](https://github.com/ztbishop/piano-trainer-studio/issues/34). Replay Musette in D measures 7–8 with a physical MIDI piano and confirm the loop returns to measure 7. Check count-in and audible timing on a score with alternate endings or a coda. [Chrome route regression](../tests/score-navigation-browser.cjs)
+
 ## Score appearance
 
 - [x] Remove the redundant mobile score padding. [Chrome measurements](DEVELOPMENT.md#notation-layout-checks) confirmed the extra 24 px of horizontal scrolling is gone on scores that fit.

@@ -1,5 +1,6 @@
-// Compare the bundled OSMD by itself with normal Realtime playback.
+// Compare native navigation with normal and looped trainer playback.
 const assert = require('node:assert/strict');
+const starter = require('../assets/Starter_Scores.json');
 const {chromium} = require('playwright');
 const origin = process.env.PT_TEST_ORIGIN || 'http://127.0.0.1:5500';
 const note = '<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>';
@@ -26,9 +27,9 @@ function score(bars) {
         const native=await browser.newPage();
         await native.setContent('<div id="score"></div>');
         await native.addScriptTag({path:'assets/js/opensheetmusicdisplay.min.js'});
-        const app=await browser.newPage();
+        const app=await browser.newPage({viewport:{width:1366,height:820}});
         await app.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-        await app.addInitScript(()=>{localStorage.setItem('pt_firstRunIntroSeen','true');Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});});
+        await app.addInitScript(()=>{localStorage.setItem('pt_firstRunIntroSeen','true');localStorage.setItem('pt_playCountInEnabled','false');Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined});});
         await app.goto(origin);
         await app.evaluate(() => window.__PT_READY__);
         await app.waitForFunction(()=>typeof playbackLoop==='function');
@@ -60,6 +61,72 @@ function score(bars) {
             console.log(name,JSON.stringify({written:expected,osmd:order,trainer:visited}));
             assert.deepEqual(visited,order);
             assert.deepEqual(order,expected);
+
+            for (const mode of name === 'repeat' ? ['realtime','wait','follow'] : ['realtime']) {
+                await app.locator('#btn-practice').click();
+                await app.locator('#mode-' + mode).check();
+                await app.locator('#btn-looper').click();
+                await app.locator('#check-looper').check();
+                const first = 2;
+                const last = name === 'repeat' ? 2 : bars.length;
+                for (const [field,value] of [['max',last],['min',first]]) {
+                    await app.locator('#val-loop-' + field).fill(String(value));
+                    await app.locator('#val-loop-' + field).press('Tab');
+                }
+                await app.locator('#btn-reset').click();
+                await app.evaluate(() => { window.visits = []; });
+                await app.locator('#btn-play').click();
+                const written = Array.from({length:last-first+1}, (_,i) => i+first);
+                const looped = [...written,first];
+                for (let i = 0; i < looped.length; i++) {
+                    await app.waitForFunction(index => window.visits.length > index, i);
+                    if (mode !== 'realtime' && i < looped.length - 1) {
+                        await app.evaluate(() => {
+                            const pitch = AppState.expectedNotes.find(note => !note.hit).midi;
+                            triggerVirtualKey(pitch, true);
+                            triggerVirtualKey(pitch, false);
+                        });
+                    }
+                }
+                assert.deepEqual(await app.evaluate(n => window.visits.slice(0,n), looped.length),looped);
+                if (mode === 'wait') {
+                    // Disable Loop while the closing group is still waiting for input.
+                    await app.locator('#btn-looper').click();
+                    await app.locator('#check-looper').uncheck();
+                    await app.evaluate(() => {
+                        const pitch = AppState.expectedNotes.find(note => !note.hit).midi;
+                        triggerVirtualKey(pitch, true);
+                        triggerVirtualKey(pitch, false);
+                    });
+                    await app.waitForFunction(() => window.visits.length === 3);
+                    assert.deepEqual(await app.evaluate(() => window.visits), [2,2,1]);
+                }
+                await app.locator('#btn-play').click();
+                console.log(name, mode, 'loop', looped);
+                if (!await app.locator('#looper-popup').isVisible()) await app.locator('#btn-looper').click();
+                await app.locator('#check-looper').uncheck();
+            }
         }
+
+        const demo = starter.scores.find(entry => entry.fileName === 'bach-musette-in-d-bwv-anh-126.mxl');
+        await app.locator('#file-input').setInputFiles({
+            name:demo.fileName, mimeType:'application/vnd.recordare.musicxml', buffer:Buffer.from(demo.rawData.bytes)
+        });
+        await app.waitForFunction(name => AppState.currentScoreFileName === name && !activeScoreLoads, demo.fileName);
+        if (!await app.locator('#looper-popup').isVisible()) await app.locator('#btn-looper').click();
+        await app.locator('#check-looper').check();
+        await app.locator('#check-loop-countin').uncheck();
+        for (const [field,value] of [['max',8],['min',7]]) {
+            await app.locator('#val-loop-' + field).fill(String(value));
+            await app.locator('#val-loop-' + field).press('Tab');
+        }
+        await app.locator('#btn-reset').click();
+        await app.evaluate(() => { window.visits = []; });
+        await app.locator('#btn-play').click();
+        await app.waitForFunction(() => window.visits.includes(8) && window.visits.at(-1) !== 8);
+        await app.locator('#btn-play').click();
+        const musette = await app.evaluate(() => window.visits.filter((bar,i) => bar !== window.visits[i-1]));
+        assert.deepEqual(musette.slice(0,3),[7,8,7]);
+        console.log('Musette in D, measures 7–8',musette);
     } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

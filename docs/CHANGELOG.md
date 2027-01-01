@@ -1,5 +1,9 @@
 # Change history and future update records
 
+## Follow written measure order in Loop
+
+Loop plays the selected measures in order, then returns to the beginning of the range. While Loop is enabled, playback bypasses repeat barlines, alternate-ending skips, D.C., D.S., To Coda, and Fine. [Issue #34](https://github.com/ztbishop/piano-trainer-studio/issues/34)
+
 ## Keep backing tracks quiet in Wait for Me
 
 Wait for Me mutes score accompaniment and retains the saved App Audio and MIDI Out routes. Follow Me lists enabled backing tracks alongside the other hand for one-hand practice and shows **Accompaniment only** when you practice both hands.
