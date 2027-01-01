@@ -273,7 +273,6 @@ async function main() {
         const before = await session();
         assert(before.playing && before.pdf.hash);
         for (const [files, warning] of [
-            [[study('pdf')], /Attach PDF/],
             [[path.join(__dirname, '../assets/audio/salamander/C4.mp3')], /Audio and video/],
             [[path.join(fixtures, 'README.md')], /Unsupported file type/],
             [[fixtures], /folder/], [[xml, mxl], /one digital score file at a time/],
@@ -286,6 +285,13 @@ async function main() {
             await hint(warning);
             assert.deepEqual(await session(), before);
         }
+        const cancelPdf = page.waitForEvent('dialog').then(async dialog => {
+            const message = dialog.message();
+            await dialog.dismiss();
+            assert.match(message, /Replace .*grand-staff-repeat.pdf/);
+        });
+        await Promise.all([drop([path.join(fixtures,'wide-measure.pdf')]), cancelPdf]);
+        assert.deepEqual(await session(), before);
         // Replace an active, graded session without carrying its PDF or results forward.
         await drop([mxl]);
         await loaded('pickup-labels.mxl');
@@ -302,6 +308,16 @@ async function main() {
         await (await picker).setFiles(mxl);
         await loaded('pickup-labels.mxl');
         assert.equal(await page.evaluate(() => CompanionPDF.attachment()), null);
+        // A PDF by itself belongs to the existing score, without reloading or converting it.
+        await page.evaluate(() => { window.loadedScore = osmd.Sheet; });
+        await drop([study('pdf')], 'btn-scores');
+        await el('pdf-map').waitFor();
+        assert(await pdfDialog.isHidden());
+        assert(await page.evaluate(() => osmd.Sheet === loadedScore && CompanionPDF.attachment().file.name === 'grand-staff-repeat.pdf'));
+        page.once('dialog', dialog => dialog.accept());
+        await drop([path.join(fixtures,'wide-measure.pdf')], 'pdf-view');
+        await page.waitForFunction(() => !activeScoreLoads && CompanionPDF.attachment().file.name === 'wide-measure.pdf');
+        assert(await page.evaluate(() => osmd.Sheet === loadedScore));
         // A pair is an explicit replacement in either order, even over the existing PDF.
         const wide = ext => path.join(fixtures, 'wide-measure.' + ext);
         await page.reload();

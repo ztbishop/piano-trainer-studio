@@ -673,6 +673,8 @@ Run `node tests/score-navigation-browser.cjs` for standalone OSMD versus Realtim
 
 ## Desktop score drops
 
+The [file drop test](../tests/score-file-drop-browser.cjs) checks attaching a PDF over the toolbar, replacing it over the PDF pane and cancelling during graded practice. In a separate isolated Chrome check, dropping the reported Guitar Pro file followed by its two-page PDF opened Mark measures on the same score. A physical Explorer or Finder drag remains a manual check.
+
 [Single-score replacement](../tests/score-file-drop-browser.cjs) uses the same loading path as **Open File**. Chrome verified a drop during graded Wait for Me practice, a drop over the toolbar and replacement from the PDF pane. Successful replacement stopped playback, reset results and detached the previous PDF. A malformed score and a forced engraving failure preserved the original renderer, iterator, results and split PDF view. The dashed outline covers both panes in split view and clears on drop.
 
 [Score and PDF pairs](../tests/score-file-drop-browser.cjs) passed in isolated Chrome in both orders, including a MIDI conversion with a competing drop, replacement over a different PDF, the Open File picker and restoring saved boxes. Duplicate or mixed files and a broken score left the current pairing intact. An invalid PDF left the new score open with a hint. **View → Mark measures** kept the selected reading mode at 320, 390 and 1280 px, preserved a pending scan and cleared the amber dot on accepting boxes. For manual acceptance, drag a matching pair from Explorer or Finder over a different score and check the printed page and markings.
@@ -1077,6 +1079,12 @@ In one local comparison at +1, alternating the previous and updated engines in C
 
 Run checks relevant to the changed area. Timing/input/rendering changes need the corresponding protected-system checks, not just syntax validation. Record score, measure, browser, input device, mode, tempo, expected result, and actual result. Separate passed checks from those awaiting hardware or sample scores. Use backups before tests that intentionally change library/settings; never clear storage as a shortcut.
 
+For two-hand Follow Me, run [the accompaniment test](../tests/follow-accompaniment-browser.cjs) and [the Practice menu test](../tests/practice-ui-browser.cjs) in local Chrome. The accompaniment test uses a CC0 piano study with a separate violin part. With simulated MIDI near 100 BPM, it holds a partial chord for three seconds, completes it, and taps the next correct note early. Check that accompaniment waits for the whole chord, the early tap earns one credit with zero wrong notes, and opening a solo score restores the one-hand default with adaptation off. The menu test checks the desktop and 320 px layouts. Listening and physical MIDI checks are separate.
+
+The same accompaniment test switches to Wait for Me with both backing routes enabled and grades the opening chord through the intervening violin notes. It checks for zero score attacks in App Audio and MIDI Out while the stored routes stay enabled. It switches back to Follow Me and verifies both outputs resume, with labels and playback checked for one- and two-hand practice.
+
+Run [the tempo recovery test](../tests/follow-tempo-recovery-browser.cjs) with a separate simulated MIDI player clock. The selected tempo is 100 BPM. The player keeps 80 BPM, hesitates for three seconds, then resumes at 100 BPM. At `8aa376e`, the enabled estimate stayed near 85 BPM and five inputs were marked wrong. The regression requires 54 correct notes and zero wrong notes with the option off and on, no tempo change during the hesitation, and recovery to within 4 BPM of the resumed pace when enabled. [Estimator checks](../tests/follow-dynamic-tempo.cjs) cover isolated early intervals and pauses. Physical piano and listening checks remain separate.
+
 | Area | Cases and expected behavior |
 | --- | --- |
 | Load/import | XML, MusicXML, original MXL, and an affected converted format load; MXL engraving preserves slurs/grace notes/grouping. Conversion failures give useful feedback. |
@@ -1084,7 +1092,7 @@ Run checks relevant to the changed area. Timing/input/rendering changes need the
 | Hidden notes/ties | Hidden/non-rendered notes do not block practice. Tie continuations do not require fresh attacks; tied playback duration and visual sustain remain correct. |
 | Realtime | Continuous tempo progression; correct, wrong, and missed notes grade correctly. Test early held notes, score tempo changes, tempo scaling, and metronome alignment. |
 | Wait for Me | Required chord notes must all be satisfied before progression. Wrong input cannot release the wait. Rests/inactive-hand gaps do not deadlock. Saved routing preferences survive mode changes. |
-| Follow Me | Exactly one practiced hand and opposite-hand playback. Test on-time/late input, early input, repeated notes, rests, and cross-hand timeline gaps. Already-satisfied early notes advance without deadlock or false wrong-note classification. |
+| Follow Me | Default Right with opposite-hand playback. Switch directly between Left, Right and Both, and verify accompaniment status and routing. Test on-time, late and early input, repeated notes, rests and cross-hand gaps. With adaptive tempo off and on, verify an early tap after a hesitation advances once without a wrong-note mark. |
 | Navigation/timing | Backward repeats and first/second endings have no added stall or playback burst. Test pickup measures, long final notes, ties, click-to-start, loops, count-in, and metronome handoff. |
 | Hand assignment | Staff and voice modes, cross-staff voices, multiple parts with reused voice IDs, accompaniment/ignore, missing-voice fallback, persistence on reopening, settings backup/restore and [library transfers](#hand-assignment-backup-checks). Assignment changes stop queued playback and refresh colors/expected notes. |
 | Audio/MIDI | Device/channel selection, reconnect, velocity-zero note-off, virtual input, routing controls, pause/reset cleanup without stuck notes, and audio recovery after minimizing/focus changes. |

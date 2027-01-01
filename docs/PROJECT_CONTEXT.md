@@ -33,7 +33,7 @@ The [developer index](README.md) links subsystem guides. The [October 20 review]
 - Practice with notation, a mapped companion PDF, or both side by side. The panes have independent zoom and scroll positions and share the piano grading session. Library entries can retain the PDF and markings across reopening and backup restore. [Practice with a companion PDF](COMPANION_PDF.md)
 
 - MusicXML/XML/MXL loading through OSMD; local browser conversion of MIDI, MuseScore, and Guitar Pro formats using bundled webmscore/WASM. Converted files vary in compatibility; MusicXML is preferred.
-- Realtime mode advances at tempo. Wait for Me advances when required notes are satisfied. Follow Me practices one hand with adaptive timing and opposite-hand playback.
+- Realtime mode advances at tempo. Wait for Me advances when required notes are satisfied. Follow Me waits for correct notes while maintaining rhythmic spacing, with [one- or two-hand practice and optional adaptive tempo](PRACTICE_ENGINE.md#modes-and-routing).
 - Direct file, demo and recent-score access on the start screen. Larger libraries show 50 matches per page. The toolbar shows practice status, effective tempo and accuracy, with results and Reset for the score or loop.
 - Correct/wrong/missed-note feedback, multitouch virtual input with fit and large key sizes, hand colors and future-note preview.
 - Score tempo changes, tempo scaling, independently saved Play, Resume and Loop count-ins, metronome and MIDI click output, measure looping, Realtime loop Speed Trainer, click-to-start navigation, zoom, scrolling, and fullscreen.

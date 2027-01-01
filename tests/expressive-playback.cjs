@@ -198,6 +198,7 @@ const expressionContext = vm.createContext({ window: {} });
 vm.runInContext(fs.readFileSync('js/score-expression.js', 'utf8'), expressionContext);
 const mergeOutputs = expressionContext.window.ScoreExpression.mergeOutputs;
 const scoreBranch = '(function () {\n' + fs.readFileSync('js/score-ties.js', 'utf8') +
+    section('function isFollowDynamicActive(', 'function resetFollowDynamicState(') +
     section('    const expressionOutputs = [];', '    osmd.cursor.Iterator.moveToNext();') + '\n})()';
 for (const enabled of [false, true]) for (const mode of ['realtime', 'wait', 'follow']) {
     const note = { halfTone: 48, Length: { RealValue: 0.25 }, isRest: () => false };
@@ -254,7 +255,8 @@ check(joined.emitted.length === 1 && joined.emitted[0].toLocalAudio && joined.em
 for (const mode of ['wait', 'follow']) {
     const phased = mixedOnset({ mode, localOther: true });
     check(phased.emitted.length === 1 && phased.emitted[0].durationMs === 900 && phased.emitted[0].velocity === 56 && !phased.emitted[0].staccato, mode + ': immediate ordinary output stays separate from deferred notes');
-    check(phased.state.pendingAudio.length === 1 && phased.state.pendingAudio[0].durationMs === 250 && phased.state.pendingAudio[0].velocity === 116 && phased.state.pendingAudio[0].staccato, mode + ': deferred same-pitch staccatos merge only within their satisfaction phase');
+    const expectedVelocity = mode === 'follow' ? 116 : 71;
+    check(phased.state.pendingAudio.length === 1 && phased.state.pendingAudio[0].durationMs === 250 && phased.state.pendingAudio[0].velocity === expectedVelocity && phased.state.pendingAudio[0].staccato, mode + ': deferred same-pitch staccatos merge only within their satisfaction phase and respect the accompaniment mute');
 }
 const disabledMixed = mixedOnset({ enabled: false });
 check(disabledMixed.emitted.length === 3 && disabledMixed.emitted.every(event => event.velocity === 100 && !event.staccato), 'Disabled mixed unisons retain separate legacy requests and fixed velocity');

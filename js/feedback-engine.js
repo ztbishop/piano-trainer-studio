@@ -1619,6 +1619,7 @@ function buildExpectedNotesFromEntries(entries, currentMeasureIdx, currentTimest
         AppState.earlyGraceReservations.delete(expected.midi);
         creditedEarlyInput = true;
         expected.hit = true;
+        if (Number.isFinite(reservation.followAttackMs)) expected.followAttackMs = reservation.followAttackMs;
         if (isStillHeld) {
             AppState.heldCorrectNotes.set(expected.midi, expected.staffId);
             AppState.preExpectedHeldNotes.add(expected.midi);

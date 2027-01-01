@@ -143,7 +143,7 @@ async function main() {
         await click('btn-reset');
         await click('btn-practice');
         await el('mode-follow').check();
-        await el('practice-lh').check();
+        await el('follow-hand-left').check();
         await click('btn-looper');
         await el('check-looper').check();
         await el('check-loop-countin').uncheck();

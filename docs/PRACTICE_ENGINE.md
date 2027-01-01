@@ -57,10 +57,12 @@ The transport counts a pass after grading the outgoing loop's final group. The n
 | Mode | Progression | Hand controls |
 | --- | --- | --- |
 | Realtime | Advances continuously against an accumulated audio-clock anchor; no wait for correctness | Practice and score-playback hands independently selectable |
-| Wait for Me | Blocks on unsatisfied required notes; satisfied groups and groups with no required notes continue through a short callback | Practice hands selectable; score-playback hands disabled/default off |
-| Follow Me | Waits for correct input while adapting progression delays to player timing | Exactly one practice hand; playback automatically uses the opposite hand |
+| Wait for Me | Blocks on unsatisfied required notes; satisfied groups and groups with no required notes continue through a short callback | Practice hands selectable; score hands and accompaniment muted |
+| Follow Me | Waits for correct input while adapting progression delays to player timing | Practice one or both hands. The app can play the other hand and enabled accompaniment. With Both selected, the app plays accompaniment alone. |
 
 `getCurrentModeSettings()` and `syncActiveHandStateFromMode()` separate per-mode hand choices from output-routing flags. Choices in `modeSettings` live in memory; they are not restored from the legacy `pt_practiceLeft/Right` and `pt_audioLeft/Right` keys. The mode itself and audio/MIDI routing flags are persisted. Do not promise that all hand toggles survive reload.
+
+Follow Me starts with Right selected. Switching practice modes retains the last Follow Me choice for the open score. Opening a score returns Both to Right and keeps an existing one-hand selection. Changing the hand selection or toggling adaptive tempo pauses active playback so any queued accompaniment can be cleared.
 
 Wait's UI says score playback is unavailable and disables accompaniment routing controls, but saved routing flags remain intact. The engine's routing branch should be checked separately if changing accompaniment behavior; disabled controls alone are not a playback policy.
 
@@ -97,12 +99,14 @@ Realtime keeps the most recently closed group during continuous play. A MIDI not
 - In Realtime, `tryReserveRealtimeEarlyAttack()` accepts a fresh key press for the immediately following played column up to 50 ms early, capped at 40% of the scheduled interval leading to that column. At 100 ms between steps the allowance is 40 ms. This works after long notes and rests, and includes taps released before the target opens. The current required pitch and optional ornaments still take priority. Holding a key through a repeat earns no second hit. The reservation uses the iterator's next performed step and stops at a practice-loop boundary or the end of playback. [Timing checks](DEVELOPMENT.md#realtime-early-attacks)
 - The allowance supplements the existing held-note and one-hand rules below. It does not change late scoring or the playback clock.
 - `tryReserveRealtimeUpcomingHeldNote()` searches future timeline events within 1.1 quarter-note beats and requires the note to remain held for carry.
-- `tryReserveSingleHandEarlyGrace()` applies only with one practice hand and no unsatisfied current group. Follow Me permits tap carry: the note may be released before its target. In Realtime this path allows tap carry within 1.05 beats.
+- `tryReserveSingleHandEarlyGrace()` applies with one practice hand, or with both hands in Follow Me (`getEarlyNotePracticeRoles()`), and no unsatisfied current group. Realtime and Wait for Me with both hands are unchanged. Follow Me permits tap carry: the note may be released before its target. In Realtime this path allows tap carry within 1.05 beats.
 - Building the target group consumes eligible reservations and adds credit. If all required notes are already satisfied, a callback enters `checkWaitModeAdvance()` to avoid waiting for a redundant keydown.
 - Each reservation is removed as soon as it credits one target. Prefer the preview's staff, including a staff represented by a merged piano or TAB target. If that staff is unavailable, use the first surviving target of the pitch. Both hands sharing a piano note keep one credit and all distinct feedback markers. A second independent target still requires another press. The map holds one pending input per pitch. [Regression results](OSMD3_RESULTS.md#single-credit-for-early-input)
 - Repeated satisfied notes, sustain matches, and reservations are checked before classifying wrong input. Preserve that order when fixing false errors.
 
 Follow Me carries an audio-clock deadline from group to group. Preparing the next target, drawing feedback and releasing accompaniment consume time within that interval. When the final required attack comes late enough that less than 60% of the interval remains from the opening of the playable target, the next deadline moves to one full interval after that attack. Early reservations use the same gate. Empty-practice groups follow tempo in Follow Me. Wait skips them with a short delay. [Steady-input and latency checks](DEVELOPMENT.md#midi-grading-latency-benchmark)
+
+**Adaptive tempo (experimental)** in the Practice menu starts off and resets on score open or reload. While enabled, Follow Me compares the time between completed note groups with the nominal score interval. It uses the MIDI event timestamp when available and valid. The interval scale usually moves 10% toward each sample within 0.8–1.5. A chord that was entirely credited early uses its last attack timestamp. Two consecutive, similar intervals ending in early groups can speed up the estimate more quickly after a hesitation. An isolated early interval leaves the tempo alone. This does not change which early taps receive credit or when a completed group releases accompaniment. Pause and Reset clear the estimate while retaining the checkbox choice. Loop restarts retain the scale and start a new sampling interval. Tempo controls continue to show the selected tempo. The constants live in `FOLLOW_DYNAMIC`.
 
 ### Queued MIDI in Wait and Follow
 

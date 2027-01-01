@@ -414,7 +414,8 @@ function updatePracticeSummary() {
     if (!summary) return;
     const checked = id => document.getElementById(id)?.checked;
     const mode = checked('mode-follow') ? 'Follow' : checked('mode-wait') ? 'Wait' : 'Realtime';
-    const hands = checked('practice-lh') && checked('practice-rh') ? 'Both hands' : checked('practice-lh') ? 'Left hand' : checked('practice-rh') ? 'Right hand' : 'No hands';
+    const { left, right } = AppState.practice;
+    const hands = left && right ? 'Both hands' : left ? 'Left hand' : right ? 'Right hand' : 'No hands';
     const loop = checked('check-looper') ? ` · Loop ${AppState.looper.min}–${AppState.looper.max}` : '';
     summary.textContent = `${mode} · ${hands}${loop}`;
     const setSummary = (id, text) => {

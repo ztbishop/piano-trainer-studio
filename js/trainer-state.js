@@ -23,6 +23,7 @@ const AppState = {
     speedPercent: 1.0,
     waitTempo: null, // Session-only click setting, independent of played score steps.
     looper: { enabled: false, min: 1, max: 100 },
+    followDynamic: { scale: 1, nominalClock: 0, groupPos: null, last: null, fasterSample: null },
     hands: { left: 2, right: 1 },
     practice: { left: true, right: true },
     playback: { left: true, right: true },
@@ -700,6 +701,7 @@ AppState.liveLowLatencyMonitoringEnabled = true;
 const storedPianoQuality = getStoredPianoQuality() ?? DEFAULT_PREFERENCES.pianoQuality;
 AppState.pianoQuality = TRAINER_PIANO_QUALITIES.includes(storedPianoQuality) ? storedPianoQuality : 'standard';
 AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
+AppState.followDynamicEnabled = false;
 setStoredBool(TRAINER_INPUT_VELOCITY_STORAGE_KEY, true);
 setStoredBool(TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY, true);
 

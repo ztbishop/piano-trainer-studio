@@ -24,7 +24,7 @@ Opening Scores resets both bulk selection modes without changing the chosen fold
 
 ## Direct Trainer File opening
 
-`openScoreSelection` accepts one digital score with an optional PDF anywhere in the main trainer when replacing an open score. A first single score still goes in the empty notation pane. A PDF alone cannot replace a score. The score-open guard covers conversion, engraving and the subsequent `CompanionPDF.attachFile` callback. A failed score never attaches the new PDF.
+`openScoreSelection` accepts one digital score with an optional PDF anywhere in the main trainer when replacing an open score. A first single score still goes in the empty notation pane. With music loaded, a single PDF drop calls `CompanionPDF.openDropped` under the same guard. It confirms replacement of an existing PDF and keeps the current score and renderer. The file picker and empty-pane PDF drops still offer pairing or conversion. The score-open guard covers conversion, engraving and the subsequent `CompanionPDF.attachFile` callback. A failed score never attaches the new PDF.
 
 The Open File picker and empty-pane drops route JSON through openScoreSelection and the existing ScoresUI library preview. The merge transaction returns the actual allocated or matched ID for openLibraryScore, including when a source ID collides with different music. Only an explicit **Import and open** click on a validated single-song file requests opening. Skip, deselection, validation failures and collections suppress the action. The normal library restore entry point remains import-only.
 

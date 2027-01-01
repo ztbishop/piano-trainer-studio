@@ -145,7 +145,7 @@ async function main() {
         assert(await parts.first().isDisabled());
         await el('mode-follow').evaluate(input => input.click());
         await expectStaves('Piano','Piano');
-        await toggleHand('lh');
+        await el('follow-hand-left').evaluate(input => input.click());
         await expectStaves('Violin','Piano','Piano');
         await violinRole('');
         await assignmentMode('staff');
