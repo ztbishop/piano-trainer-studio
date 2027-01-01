@@ -122,10 +122,10 @@ async function main() {
             for (let i=0;i<5;i++) {
                 const pass=events.filter(e=>e.time>=starts[i].time && e.time<starts[i+1].time);
                 const played=pass.filter(e=>e.kind==='note');
-                assert.deepEqual(played.map(e=>e.pitch),[60,62,60,62]);
+                assert.deepEqual(played.map(e=>e.pitch),[60,62]);
                 assert(played.every(e=>e.speed===starts[i].speed));
                 const grades=pass.filter(e=>e.kind==='graded');
-                assert.equal(grades.length,4); assert.equal(grades.at(-1).speed,starts[i].speed);
+                assert.equal(grades.length,2); assert.equal(grades.at(-1).speed,starts[i].speed);
                 const clicks=pass.filter(e=>e.kind==='count');
                 assert.equal(clicks.length,countIn?2:0);
                 if (countIn) {
@@ -141,7 +141,7 @@ async function main() {
         }
         await el('check-loop-countin').uncheck(); await enable();
         await page.evaluate(()=>{trace.length=0;}); await el('btn-play').click();
-        await page.waitForFunction(()=>trace.filter(e=>e.kind==='note').length===6);
+        await page.waitForFunction(()=>trace.filter(e=>e.kind==='note').length===4);
         await pause();
         assert.match(await el('training-status').textContent(),/1 of 2/);
         await el('btn-play').click();

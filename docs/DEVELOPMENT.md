@@ -1100,6 +1100,8 @@ Run [the tempo recovery test](../tests/follow-tempo-recovery-browser.cjs) with a
 | Library/settings | Starter import, add/open/rename/move, folders, bulk import, both backup types, and restore preserve data. Test intentional deletions only with disposable data. |
 | LEDs | Simulator and hardware colors match expected/correct/wrong/future states. Test calibration, brightness, test-stop cleanup, HTTP JSON, DDP helper availability/fallback, and clear on pause/reset. |
 
+Run the [score navigation test](../tests/score-navigation-browser.cjs) to compare the normal route with Loop enabled across repeat barlines, alternate endings, D.S. al Coda and D.C. al Fine. Check that the selected bars play in written order and return to the beginning of the loop.
+
 Additional regression cases identified during the deep dive:
 
 - Leave the final practiced note/chord of an enabled loop unplayed in Wait and Follow; verify it does not restart until satisfied. Compare Realtime's intended timed behavior. FIX-003 addresses the former boundary-gate defect; retain this regression case.

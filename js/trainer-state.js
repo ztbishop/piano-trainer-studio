@@ -74,6 +74,7 @@ const AppState = {
     resumePending: false,
     lastLedPreviewEvents: [],
     ledPreviewTimeline: [],
+    ledPreviewLinear: false,
     ledPreviewTimelineDirty: true,
     ledPreviewTraversalIndex: -1,
     playerPianoType: 88,
