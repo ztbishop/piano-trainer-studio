@@ -3074,7 +3074,7 @@ function syncTrainerRoutingUiState() {
     ['enable-midiout-hand-staves', 'enable-midiout-other', 'enable-midiout-instrument', 'enable-midiout-virtual-keyboard'].forEach((id) => {
         const input = document.getElementById(id);
         if (!input) return;
-        const shouldDisable = !hasMidiOut;
+        const shouldDisable = !hasMidiOut || (id === 'enable-midiout-other' && AppState.mode === 'wait');
         input.disabled = shouldDisable;
         input.closest('label')?.classList.toggle('is-disabled', shouldDisable);
     });
@@ -3479,15 +3479,19 @@ function scheduleSatisfiedGroup() {
 // UI LISTENERS & SYNC LOGIC
 // ==========================================
 function followModeNote() {
-    if (AppState.playback.left) return 'Left hand automatically';
-    if (AppState.playback.right) return 'Right hand automatically';
-    // Both hands practiced: only an accompaniment role can still play.
-    if (!HandAssignment.ready()) return 'Any enabled accompaniment';
-    if (!HandAssignment.hasAccompaniment()) return 'No accompaniment. Try Wait for Me to play at your own pace.';
-    if (!HandAssignment.playAccompaniment()) return 'Accompaniment off in Hand assignment';
+    const hand = AppState.playback.left ? 'Left hand' : AppState.playback.right ? 'Right hand' : '';
+    const handOnly = hand ? hand + ' automatically' : '';
+    if (!HandAssignment.ready()) return handOnly || 'Any enabled accompaniment';
+    if (!HandAssignment.hasAccompaniment()) {
+        return handOnly || 'No accompaniment. Try Wait for Me to play at your own pace.';
+    }
+    if (!HandAssignment.playAccompaniment()) {
+        return hand ? hand + ' · accompaniment off' : 'Accompaniment off in Hand assignment';
+    }
     const local = AppState.audioEnabled.other && Number(document.getElementById('slider-piano-vol').value) > 0;
     const midi = AppState.midiOutEnabled.other && AppState.midiOutVolume > 0 && getSelectedMidiOutOutput();
-    return local || midi ? 'Accompaniment only' : 'Accompaniment muted. Check Audio / Routing.';
+    if (local || midi) return hand ? hand + ' + accompaniment' : 'Accompaniment only';
+    return hand ? hand + ' · accompaniment muted' : 'Accompaniment muted. Check Audio / Routing.';
 }
 
 // Called when a score loads or its hand assignment changes.
@@ -3530,7 +3534,6 @@ function applyModeSettings() {
     const audioHandsToggle = document.getElementById('enable-hand-staves');
     const otherAudioToggle = document.getElementById('enable-other');
     const midiOutHandsToggle = document.getElementById('enable-midiout-hand-staves');
-    const midiOutOtherToggle = document.getElementById('enable-midiout-other');
     const playbackRow = document.querySelector('.practice-playback-row');
     const waitNoteRow = document.getElementById('practice-wait-note-row');
     const waitNote = document.getElementById('practice-wait-note');
@@ -3574,7 +3577,6 @@ function applyModeSettings() {
         midiOutHandsToggle.disabled = disableMidiOutHands;
         midiOutHandsToggle.closest('label')?.classList.toggle('is-disabled', disableMidiOutHands);
     }
-    if (midiOutOtherToggle) midiOutOtherToggle.disabled = isWait || !getSelectedMidiOutOutput();
 
     let modeNote = '';
     if (isWait) modeNote = 'Score playback off';
@@ -5342,7 +5344,8 @@ function playbackLoop(startScoreClock = false) {
         const handRole = HandAssignment.roleForNote(n);
         const isRH = handRole === 'right';
         const isLH = handRole === 'left';
-        const isOther = handRole === 'accompaniment' && HandAssignment.playAccompaniment();
+        // Wait switches both playback hands off. Apply its mute to accompaniment too.
+        const isOther = AppState.mode !== 'wait' && handRole === 'accompaniment' && HandAssignment.playAccompaniment();
         const isPracticingThisHand = (isRH && AppState.practice.right) || (isLH && AppState.practice.left);
         const playbackLeftEnabled = !!AppState.playback.left;
         const playbackRightEnabled = !!AppState.playback.right;

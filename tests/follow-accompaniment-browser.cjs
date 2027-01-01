@@ -13,7 +13,7 @@ const duet = piano.replace('<part-list>', '<part-list><score-part id="V"><part-n
     .replace('<part id="P1">', '<part id="V">' + violin + '</part><part id="P1">');
 
 async function run(browser, adaptive) {
-    const page = await browser.newPage({viewport: {width: 1280, height: 820}});
+    const page = await browser.newPage({viewport: {width: adaptive ? 390 : 1280, height: 820}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     try {
@@ -22,9 +22,14 @@ async function run(browser, adaptive) {
         await page.addInitScript(() => {
             localStorage.setItem('pt_firstRunIntroSeen', 'true');
             localStorage.setItem('pt_savedMidiIn', 'piano');
+            localStorage.setItem('pt_savedMidiOut', 'score-output');
+            window.midiScoreOutput = [];
             const port = {id: 'piano', name: 'Piano', state: 'connected'};
+            const output = {id: 'score-output', name: 'Score output', state: 'connected', send: ([status, note, velocity]) => {
+                if ((status & 0xf0) === 0x90 && velocity > 0) midiScoreOutput.push(note);
+            }};
             Object.defineProperty(navigator, 'requestMIDIAccess', {value: async () => ({
-                inputs: new Map([['piano', port]]), outputs: new Map()
+                inputs: new Map([['piano', port]]), outputs: new Map([[output.id, output]])
             })});
             window.tapMidi = midi => {
                 for (const status of [144, 128]) {
@@ -89,6 +94,62 @@ async function run(browser, adaptive) {
         assert.deepEqual(result, {partial: [1, 0, 0], reserved: true, end: [3, 0, true], output: [69, 69, 69, 69, 69]});
         await el('btn-play').click();
         assert.equal(await el('check-follow-dynamic').isChecked(), adaptive);
+
+        await el('btn-practice').click();
+        await page.waitForFunction(() => getSelectedMidiOutOutput()?.id === 'score-output');
+        await el('enable-midiout-other').evaluate(input => input.click());
+        const savedRoutes = () => page.evaluate(() => [
+            AppState.audioEnabled.other, AppState.midiOutEnabled.other,
+            appLocalStorage.getItem(TRAINER_AUDIO_OTHER_STORAGE_KEY),
+            appLocalStorage.getItem(TRAINER_MIDIOUT_OTHER_STORAGE_KEY),
+            HandAssignment.playAccompaniment()
+        ]);
+        const enabled = [true, true, 'true', 'true', true];
+        const startAtBeginning = async () => {
+            await el('btn-reset').click();
+            await page.evaluate(() => { scoreOutput.length = 0; midiScoreOutput.length = 0; });
+            await el('btn-play').click();
+            await page.waitForFunction(() => AppState.isPlaying && !AppState.countInActive &&
+                AppState.currentExpectedContext?.measureIndex === 0 && AppState.expectedNotes.length);
+        };
+        assert.deepEqual(await savedRoutes(), enabled);
+        await el('mode-wait').check();
+        assert.equal(await el('practice-wait-note').innerText(), 'Score playback off');
+        assert(await el('enable-other').isDisabled() && await el('enable-other').isChecked());
+        assert(await el('enable-midiout-other').isDisabled() && await el('enable-midiout-other').isChecked());
+        await startAtBeginning();
+        await page.evaluate(() => { tapMidi(60); tapMidi(48); });
+        await page.waitForFunction(() => AppState.currentExpectedContext?.measureIndex === 1 && AppState.expectedNotes.some(note => note.midi === 62));
+        assert.deepEqual(await page.evaluate(() => [scoreOutput, midiScoreOutput, AppState.score]), [[], [], {correct: 2, wrong: 0}]);
+        assert.deepEqual(await savedRoutes(), enabled);
+
+        await el('btn-practice').click();
+        await el('mode-follow').check();
+        assert(await el('follow-hand-both').isChecked());
+        assert.equal(await el('practice-wait-note').innerText(), 'Accompaniment only');
+        assert(await el('enable-other').isEnabled() && await el('enable-midiout-other').isEnabled());
+        assert.deepEqual(await savedRoutes(), enabled);
+        await startAtBeginning();
+        assert.deepEqual(await page.evaluate(() => {
+            tapMidi(60);
+            tapMidi(48);
+            return [scoreOutput, midiScoreOutput];
+        }), [[69], [69]]);
+        await el('btn-play').click();
+        await el('btn-practice').click();
+        await el('follow-hand-left').check();
+        assert.equal(await el('practice-wait-note').innerText(), 'Right hand + accompaniment');
+        await el('follow-hand-right').check();
+        assert.equal(await el('practice-wait-note').innerText(), 'Left hand + accompaniment');
+        assert(await el('practice-popup').evaluate(el => el.scrollWidth === el.clientWidth));
+        await startAtBeginning();
+        assert.deepEqual(await page.evaluate(() => {
+            tapMidi(60);
+            return [[...scoreOutput].sort(), midiScoreOutput];
+        }), [[48, 69], [69]]);
+        await el('btn-play').click();
+        await el('btn-practice').click();
+        await el('follow-hand-both').check();
         await load(piano, 'Solo.musicxml');
         assert(await el('follow-hand-right').isChecked());
         assert(!await el('check-follow-dynamic').isChecked());
@@ -102,7 +163,7 @@ async function main() {
     const browser = await chromium.launch({channel: 'chrome', args: ['--mute-audio']});
     try {
         for (const adaptive of [false, true]) await run(browser, adaptive);
-        console.log('Follow Me accompaniment, early recovery, and score replacement passed with adaptive tempo off and on.');
+        console.log('Wait mute and saved routing, one- and two-hand Follow accompaniment, early recovery, and score replacement passed.');
     } finally {
         await browser.close();
     }

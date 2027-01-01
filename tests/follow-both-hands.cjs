@@ -85,7 +85,17 @@ for (const [left, right, expected] of [
     AppState.audioEnabled.other = true;
     context.refreshFollowModeNote();
     assert.equal(note.textContent, 'Accompaniment only');
+    AppState.playback.left = true;
+    context.refreshFollowModeNote();
+    assert.equal(note.textContent, 'Left hand + accompaniment');
+    AppState.playback.left = false;
+    AppState.playback.right = true;
+    context.refreshFollowModeNote();
+    assert.equal(note.textContent, 'Right hand + accompaniment');
     enabled = false;
+    context.refreshFollowModeNote();
+    assert.equal(note.textContent, 'Right hand · accompaniment off');
+    AppState.playback.right = false;
     context.refreshFollowModeNote();
     assert.match(note.textContent, /Accompaniment off/);
     assert.match(fs.readFileSync('js/hand-assignment.js', 'utf8'), /refreshFollowModeNote/);

@@ -50,7 +50,7 @@ The October 30 checks cover every listed size and real-score size changes; see [
 | Live MIDI keyboard | `instrument` |
 | Virtual keyboard | `virtual` |
 
-Local and MIDI destinations have independent flags. Wait/Follow controls constrain score-hand playback without rewriting saved output flags. Live MIDI monitoring can double the piano's own sound if both are enabled; this is a routing choice, not grading.
+Local and MIDI destinations have independent flags. Wait for Me mutes score hands and backing tracks while preserving these choices. Live input monitoring and the metronome have their own controls. In Follow Me, **App plays** lists the other hand and enabled accompaniment when you practice one hand. Choose **Both** for accompaniment alone. Live MIDI monitoring alongside your piano's own sound can double the sound.
 
 The bundled Standard piano prefers OGG where supported and otherwise uses MP3. Each root covers a small group of nearby pitches, in three-semitone steps from A0 to C8. A virtual key can request its nearest Standard recording immediately while the selected layered piano prepares. `ensureLiveAudioReady()` resumes the audio context before waiting for samples. Ordinary gestures and focus recovery can unlock audio without loading a piano.
 

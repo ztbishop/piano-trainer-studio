@@ -27,7 +27,7 @@ Open **Practice → You play** and select the hands you want the trainer to chec
 | **Follow Me** | Play just the right hand of **C Major Scale**. | Choose **Left**, **Right** or **Both**. The app waits for the correct notes and keeps the written timing between them. |
 | **Realtime** | Keep a steady pulse through **C Major Chords**. | The cursor keeps moving at tempo. Choose the hands you want to hear under **App plays**. |
 
-With one hand selected in Follow Me, the app can play the other hand plus any enabled accompaniment. Choose **Both** to play the piano part yourself with the accompaniment. If your score has no accompaniment, try **Wait for Me** to work through the notes at your own pace, or stay in **Follow Me** to practice the rhythmic spacing. **Adaptive tempo (experimental)** in the Practice menu lets the app gradually adjust playback toward the pace you keep. It starts off and resets when you open a score or reload the app.
+With one hand selected in Follow Me, **App plays** shows the other hand and any enabled accompaniment. Choose **Both** to play the piano part yourself with the accompaniment. Wait for Me mutes score playback and keeps your saved routes for when you switch back. If your score has no accompaniment, try **Wait for Me** to work through the notes at your own pace, or stay in **Follow Me** to practice the rhythmic spacing. **Adaptive tempo (experimental)** in the Practice menu lets the app gradually adjust playback toward the pace you keep. It starts off and resets when you open a score or reload the app.
 
 ### Practice a scale and chords
 

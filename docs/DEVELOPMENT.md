@@ -1081,6 +1081,8 @@ Run checks relevant to the changed area. Timing/input/rendering changes need the
 
 For two-hand Follow Me, run [the accompaniment test](../tests/follow-accompaniment-browser.cjs) and [the Practice menu test](../tests/practice-ui-browser.cjs) in local Chrome. The accompaniment test uses a CC0 piano study with a separate violin part. With simulated MIDI near 100 BPM, it holds a partial chord for three seconds, completes it, and taps the next correct note early. Check that accompaniment waits for the whole chord, the early tap earns one credit with zero wrong notes, and opening a solo score restores the one-hand default with adaptation off. The menu test checks the desktop and 320 px layouts. Listening and physical MIDI checks are separate.
 
+The same accompaniment test switches to Wait for Me with both backing routes enabled and grades the opening chord through the intervening violin notes. It checks for zero score attacks in App Audio and MIDI Out while the stored routes stay enabled. It switches back to Follow Me and verifies both outputs resume, with labels and playback checked for one- and two-hand practice.
+
 | Area | Cases and expected behavior |
 | --- | --- |
 | Load/import | XML, MusicXML, original MXL, and an affected converted format load; MXL engraving preserves slurs/grace notes/grouping. Conversion failures give useful feedback. |

@@ -255,7 +255,8 @@ check(joined.emitted.length === 1 && joined.emitted[0].toLocalAudio && joined.em
 for (const mode of ['wait', 'follow']) {
     const phased = mixedOnset({ mode, localOther: true });
     check(phased.emitted.length === 1 && phased.emitted[0].durationMs === 900 && phased.emitted[0].velocity === 56 && !phased.emitted[0].staccato, mode + ': immediate ordinary output stays separate from deferred notes');
-    check(phased.state.pendingAudio.length === 1 && phased.state.pendingAudio[0].durationMs === 250 && phased.state.pendingAudio[0].velocity === 116 && phased.state.pendingAudio[0].staccato, mode + ': deferred same-pitch staccatos merge only within their satisfaction phase');
+    const expectedVelocity = mode === 'follow' ? 116 : 71;
+    check(phased.state.pendingAudio.length === 1 && phased.state.pendingAudio[0].durationMs === 250 && phased.state.pendingAudio[0].velocity === expectedVelocity && phased.state.pendingAudio[0].staccato, mode + ': deferred same-pitch staccatos merge only within their satisfaction phase and respect the accompaniment mute');
 }
 const disabledMixed = mixedOnset({ enabled: false });
 check(disabledMixed.emitted.length === 3 && disabledMixed.emitted.every(event => event.velocity === 100 && !event.staccato), 'Disabled mixed unisons retain separate legacy requests and fixed velocity');
