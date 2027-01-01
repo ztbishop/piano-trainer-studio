@@ -121,11 +121,7 @@ function applyPersistedTrainerAndSettingsPreferences() {
     AppState.inputVelocityEnabled = true;
     AppState.liveLowLatencyMonitoringEnabled = true;
     AppState.expressivePlaybackEnabled = getStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, false);
-    const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
-    if (expressivePlaybackToggle) expressivePlaybackToggle.checked = AppState.expressivePlaybackEnabled;
     resetFollowDynamicState();
-    const followDynamicToggle = document.getElementById('check-follow-dynamic');
-    if (followDynamicToggle) followDynamicToggle.checked = AppState.followDynamicEnabled;
     syncExpressionControls();
     setStoredBool(TRAINER_INPUT_VELOCITY_STORAGE_KEY, true);
     setStoredBool(TRAINER_LIVE_LOW_LATENCY_STORAGE_KEY, true);
@@ -258,12 +254,8 @@ function restoreDefaultPreferences({ reloadDevices = true } = {}) {
     if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
     AppState.expressivePlaybackEnabled = DEFAULT_PREFERENCES.expressivePlaybackEnabled;
     setStoredBool(TRAINER_EXPRESSIVE_PLAYBACK_STORAGE_KEY, AppState.expressivePlaybackEnabled);
-    const expressivePlaybackToggle = document.getElementById('check-expressive-playback');
-    if (expressivePlaybackToggle) expressivePlaybackToggle.checked = AppState.expressivePlaybackEnabled;
     AppState.followDynamicEnabled = false;
     resetFollowDynamicState();
-    const followDynamicToggle = document.getElementById('check-follow-dynamic');
-    if (followDynamicToggle) followDynamicToggle.checked = false;
     syncExpressionControls();
     AppState.pianoQuality = DEFAULT_PREFERENCES.pianoQuality;
     syncPianoQualitySelection();
@@ -1641,6 +1633,12 @@ async function loadScoreIntoApp(rawData, { fileName = 'Untitled Score', fileType
         if (replacement) replacement.install(resetSession);
         else renderScoreAndRefreshGeometry();
         HandAssignment.deactivate();
+        if (!skipTransposeReset) {
+            AppState.followDynamicEnabled = false;
+            const hands = AppState.modeSettings.follow.practice;
+            if (hands.left && hands.right) setFollowPracticeHands(false, true);
+            syncFollowOptions();
+        }
         initSongUI(sourceMusicXml);
         await HandAssignment.initialize(canonicalOriginalMusicXml, transposeSourceRawData, libraryCopyId);
         InstrumentVisibility.bind(osmd);
@@ -3081,6 +3079,7 @@ function syncTrainerRoutingUiState() {
         input.closest('label')?.classList.toggle('is-disabled', shouldDisable);
     });
     syncTempoMetronomeDependentUi();
+    refreshFollowModeNote();
 }
 
 function shouldRouteLiveSourceToLocalAudio(source) {
@@ -3360,7 +3359,7 @@ function releaseMidiInputNotes(keepChannel = null) {
 
 // ===== Trainer mode flow =====
 
-function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
+function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null, alreadySatisfied = false) {
     if (!AppState.isPlaying || (AppState.mode !== 'wait' && AppState.mode !== 'follow') || !AppState.isAudioBusy) return;
 
     if (AppState.expectedNotes.length === 0) return; 
@@ -3370,7 +3369,12 @@ function checkWaitModeAdvance(attackTime = null, gatedMidiTime = null) {
     if (allHit) {
         AppState.isAudioBusy = false;
         const satisfiedAt = AppState.mode === 'follow' ? (attackTime ?? Tone.now()) : null;
-        recordFollowDynamicHit(satisfiedAt);
+        if (!alreadySatisfied && AppState.followDynamicEnabled && satisfiedAt != null) {
+            const info = AppState.followAdvanceInfo;
+            const hitTime = gatedMidiTime == null || !info ? satisfiedAt
+                : info.openedAt + (gatedMidiTime - info.openedAtMs) / 1000;
+            recordFollowDynamicHit(hitTime);
+        }
         
         AppState.pendingAudio.forEach(audio => {
             schedulePlaybackForDestinations(audio.midi, audio.durationMs, audio.velocity ?? 100, audio);
@@ -3467,7 +3471,7 @@ function scheduleSatisfiedGroup() {
     // A carried attack satisfied this target as it opened, even if the
     // zero-delay callback that dispatches accompaniment runs later.
     const openedAt = AppState.followAdvanceInfo?.openedAtMs;
-    schedulePlaybackTimeout(() => checkWaitModeAdvance(null, openedAt), 0);
+    schedulePlaybackTimeout(() => checkWaitModeAdvance(null, openedAt, true), 0);
 }
 
 
@@ -3478,18 +3482,30 @@ function followModeNote() {
     if (AppState.playback.left) return 'Left hand automatically';
     if (AppState.playback.right) return 'Right hand automatically';
     // Both hands practiced: only an accompaniment role can still play.
-    const assignment = HandAssignment.snapshot()?.state;
-    const hasAccompaniment = !!assignment && HandAssignment.playAccompaniment() &&
-        (Object.values(assignment.staff || {}).includes('accompaniment') ||
-        (assignment.mode === 'voice' && Object.values(assignment.voice || {}).includes('accompaniment')));
-    return hasAccompaniment ? 'Accompaniment only' : 'Nothing';
+    if (!HandAssignment.ready()) return 'Any enabled accompaniment';
+    if (!HandAssignment.hasAccompaniment()) return 'No accompaniment. Try Wait for Me to play at your own pace.';
+    if (!HandAssignment.playAccompaniment()) return 'Accompaniment off in Hand assignment';
+    const local = AppState.audioEnabled.other && Number(document.getElementById('slider-piano-vol').value) > 0;
+    const midi = AppState.midiOutEnabled.other && AppState.midiOutVolume > 0 && getSelectedMidiOutOutput();
+    return local || midi ? 'Accompaniment only' : 'Accompaniment muted. Check Audio / Routing.';
 }
 
 // Called when a score loads or its hand assignment changes.
 function refreshFollowModeNote() {
     if (AppState.mode !== 'follow') return;
     const note = document.getElementById('practice-wait-note');
-    if (note) note.textContent = followModeNote();
+    if (!note) return;
+    const text = followModeNote();
+    if (note.textContent !== text) note.textContent = text;
+}
+
+function syncFollowOptions() {
+    const isFollow = AppState.mode === 'follow';
+    document.getElementById('practice-hand-checkboxes').hidden = isFollow;
+    document.getElementById('follow-options').hidden = !isFollow;
+    const hand = AppState.practice.left ? (AppState.practice.right ? 'both' : 'left') : 'right';
+    document.getElementById('follow-hand-' + hand).checked = true;
+    document.getElementById('check-follow-dynamic').checked = AppState.followDynamicEnabled;
 }
 
 function applyModeSettings() {
@@ -3521,6 +3537,7 @@ function applyModeSettings() {
 
     if (practiceLeftToggle) practiceLeftToggle.checked = AppState.practice.left;
     if (practiceRightToggle) practiceRightToggle.checked = AppState.practice.right;
+    syncFollowOptions();
     if (playbackLeftToggle) playbackLeftToggle.checked = AppState.playback.left;
     if (playbackRightToggle) playbackRightToggle.checked = AppState.playback.right;
 
@@ -3563,8 +3580,6 @@ function applyModeSettings() {
     if (isWait) modeNote = 'Score playback off';
     else if (isFollow) modeNote = followModeNote();
     waitNoteRow?.classList.toggle('is-hidden', !modeNote);
-    const followDynamicRow = document.getElementById('follow-dynamic-row');
-    if (followDynamicRow) followDynamicRow.hidden = !isFollow;
     waitNoteRow?.classList.toggle('is-disabled-context', playbackDisabled && !!modeNote);
     if (waitNote) {
         waitNote.textContent = modeNote;
@@ -4623,6 +4638,7 @@ function updatePianoVolume(value, { save = true } = {}) {
     }
     if (val === 0) masterPianoVolume.volume.value = -Infinity;
     else masterPianoVolume.volume.value = 20 * Math.log10(val / 100);
+    refreshFollowModeNote();
 }
 
 const midiOutVolSlider = document.getElementById('slider-midiout-vol');
@@ -4637,6 +4653,7 @@ function updateMidiOutVolume(value, { save = true } = {}) {
         appLocalStorage.setItem(TRAINER_MIDIOUT_VOL_STORAGE_KEY, String(val));
     }
     sendMidiOutExpressionLevel(val);
+    refreshFollowModeNote();
 }
 
 const midiInBoostSlider = document.getElementById('slider-midiin-boost');
@@ -4809,36 +4826,25 @@ if (followDynamicCheckbox) {
 }
 
 document.getElementById('practice-lh').addEventListener('change', (e) => {
-    if (AppState.mode === 'follow') {
-        const left = document.getElementById('practice-lh').checked;
-        const right = document.getElementById('practice-rh').checked;
-        if (!left && !right) {
-            e.target.checked = true;
-            return;
-        }
-        setFollowPracticeHands(left, right);
-        applyModeSettings();
-        return;
-    }
+    if (AppState.mode === 'follow') return;
     const settings = getCurrentModeSettings();
     settings.practice.left = e.target.checked;
     syncActiveHandStateFromMode();
 });
 document.getElementById('practice-rh').addEventListener('change', (e) => {
-    if (AppState.mode === 'follow') {
-        const left = document.getElementById('practice-lh').checked;
-        const right = document.getElementById('practice-rh').checked;
-        if (!left && !right) {
-            e.target.checked = true;
-            return;
-        }
-        setFollowPracticeHands(left, right);
-        applyModeSettings();
-        return;
-    }
+    if (AppState.mode === 'follow') return;
     const settings = getCurrentModeSettings();
     settings.practice.right = e.target.checked;
     syncActiveHandStateFromMode();
+});
+
+document.querySelectorAll('input[name="follow-hand"]').forEach(input => {
+    input.addEventListener('change', () => {
+        if (!input.checked || AppState.mode !== 'follow') return;
+        if (AppState.isPlaying || AppState.countInActive || playbackStartPending) pausePlaybackFromToolbar();
+        setFollowPracticeHands(input.value !== 'right', input.value !== 'left');
+        applyModeSettings();
+    });
 });
 
 const enableStaffLh = document.getElementById('enable-staff-lh');
@@ -4877,6 +4883,7 @@ if (enableOther) {
     enableOther.addEventListener('change', (e) => {
         AppState.audioEnabled.other = e.target.checked;
         setStoredBool(TRAINER_AUDIO_OTHER_STORAGE_KEY, AppState.audioEnabled.other);
+        refreshFollowModeNote();
     });
 }
 const enableInstrument = document.getElementById('enable-instrument');
@@ -4906,6 +4913,7 @@ if (enableMidiOutOther) {
     enableMidiOutOther.addEventListener('change', (e) => {
         AppState.midiOutEnabled.other = e.target.checked;
         setStoredBool(TRAINER_MIDIOUT_OTHER_STORAGE_KEY, AppState.midiOutEnabled.other);
+        refreshFollowModeNote();
     });
 }
 const enableMidiOutInstrument = document.getElementById('enable-midiout-instrument');
@@ -5485,6 +5493,7 @@ function playbackLoop(startScoreClock = false) {
             clearVisuals();
 
             const restartLoopPlayback = () => {
+                if (isFollowDynamicActive()) AppState.followDynamic.last = null;
                 GeometryEngine.clearSvgFeedback(); 
                 AppState.pendingAudio = []; 
                 AppState.score.correct = 0;

@@ -1,15 +1,10 @@
 # Change history and future update records
 
+## Practice both hands with accompaniment in Follow Me
+
+Choose **Left**, **Right** or **Both** in Follow Me. Selecting **Both** lets you play the piano part while the app plays enabled accompaniment. Correct early taps can carry into the next required group. **Adaptive tempo (experimental)** is available in the Practice menu and starts off. Thanks to Ricardo Jim for the contribution. [Pull request #32](https://github.com/ztbishop/piano-trainer-studio/pull/32) · [Practice engine](PRACTICE_ENGINE.md#early-input-and-follow-me-waits)
+
 ## Attach a PDF to open music
-## December 19, 2026 — Follow Me tempo adaptation (experimental)
-
-Follow Me gets an optional **Adapt to my playing (experimental)** checkbox in the Practice menu, off by default and not saved between sessions. When on, the follow tempo moves slowly toward the pace the player actually keeps; pauses, rushed passages and early-credited groups do not count. Other modes and the default Follow Me behavior are unchanged. [Tempo adaptation checks](../tests/follow-dynamic-tempo.cjs). Not tested on MIDI hardware.
-
-## December 19, 2026 — Follow Me early input with both hands
-
-The early-input grace that already worked with one practiced hand now also applies in Follow Me when both hands are practiced, so a key pressed slightly before the next group is credited instead of waiting for the cursor. One-hand behavior, Realtime and Wait for Me are unchanged. [Early-input roles](../tests/follow-both-hands-early.cjs). Not tested on MIDI hardware.
-
-## December 19, 2026 — Follow Me practices one or both hands
 
 [Drop a PDF by itself](COMPANION_PDF.md#attach-your-own-pages) after opening a digital score. Piano Trainer asks before replacing an existing PDF.
 

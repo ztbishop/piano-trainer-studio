@@ -62,6 +62,8 @@ The transport counts a pass after grading the outgoing loop's final group. The n
 
 `getCurrentModeSettings()` and `syncActiveHandStateFromMode()` separate per-mode hand choices from output-routing flags. Choices in `modeSettings` live in memory; they are not restored from the legacy `pt_practiceLeft/Right` and `pt_audioLeft/Right` keys. The mode itself and audio/MIDI routing flags are persisted. Do not promise that all hand toggles survive reload.
 
+Follow Me starts with Right selected. Switching practice modes retains the last Follow Me choice for the open score. Opening a score returns Both to Right and keeps an existing one-hand selection. Changing the hand selection or toggling adaptive tempo pauses active playback so any queued accompaniment can be cleared.
+
 Wait's UI says score playback is unavailable and disables accompaniment routing controls, but saved routing flags remain intact. The engine's routing branch should be checked separately if changing accompaniment behavior; disabled controls alone are not a playback policy.
 
 ## Matching and scoring
@@ -104,7 +106,7 @@ Realtime keeps the most recently closed group during continuous play. A MIDI not
 
 Follow Me carries an audio-clock deadline from group to group. Preparing the next target, drawing feedback and releasing accompaniment consume time within that interval. When the final required attack comes late enough that less than 60% of the interval remains from the opening of the playable target, the next deadline moves to one full interval after that attack. Early reservations use the same gate. Empty-practice groups follow tempo in Follow Me. Wait skips them with a short delay. [Steady-input and latency checks](DEVELOPMENT.md#midi-grading-latency-benchmark)
 
-Optional **Adapt to my playing (experimental)** in the Practice menu (Follow Me only, off by default, not saved between sessions) nudges the follow tempo toward the pace you keep. After each satisfied group the real time since the previous group is compared with the score's nominal time, and the tempo scale moves 10% of the difference, clamped to 0.8-1.5. Samples outside 0.8-1.5 (pauses, rushed passages) and groups credited before they opened (early input) are ignored. The scale resets when playback is stopped or cleared and when the option is toggled. The constants live in `FOLLOW_DYNAMIC`.
+**Adaptive tempo (experimental)** in the Practice menu starts off and resets on score open or reload. While enabled, Follow Me compares the time between completed note groups with the nominal score interval. It uses the MIDI event timestamp when available and valid. The interval scale moves 10% toward each sample within 0.8–1.5. A group already satisfied at opening and samples outside that range leave the scale unchanged. Pause and Reset clear the estimate while retaining the checkbox choice. Loop restarts retain the scale and start a new sampling interval. Tempo controls continue to show the selected tempo. The constants live in `FOLLOW_DYNAMIC`.
 
 ### Queued MIDI in Wait and Follow
 

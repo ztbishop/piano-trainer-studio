@@ -64,27 +64,30 @@ for (const [left, right, expected] of [
     assert.deepEqual(hands(AppState), [true, true, true, true]);
 }
 
-// Both Practice checkboxes feed the same setter and the last hand cannot be unchecked.
-for (const id of ['practice-lh', 'practice-rh']) {
-    const handler = section(`document.getElementById('${id}').addEventListener`, 'const enableStaffLh');
-    assert.match(handler, /setFollowPracticeHands\(left, right\)/);
-    assert.match(handler, /!left && !right/);
-}
 // The "App plays" text follows a score load or assignment change.
 {
     const note = { textContent: '' };
-    let staff = {};
+    let assigned = false;
+    let enabled = true;
+    const AppState = { mode: 'follow', playback: { left: false, right: false },
+        audioEnabled: { other: false }, midiOutEnabled: { other: false }, midiOutVolume: 65 };
     const context = vm.createContext({
-        AppState: { mode: 'follow', playback: { left: false, right: false } },
-        HandAssignment: { snapshot: () => ({ state: { mode: 'staff', staff, voice: {} } }), playAccompaniment: () => true },
-        document: { getElementById: () => note }
+        AppState, getSelectedMidiOutOutput: () => null,
+        HandAssignment: { ready: () => true, hasAccompaniment: () => assigned, playAccompaniment: () => enabled },
+        document: { getElementById: id => id === 'slider-piano-vol' ? {value: 80} : note }
     });
-    vm.runInContext(section('function followModeNote(', 'function applyModeSettings('), context);
+    vm.runInContext(section('function followModeNote(', 'function syncFollowOptions('), context);
     context.refreshFollowModeNote();
-    assert.equal(note.textContent, 'Nothing');
-    staff = { a: 'accompaniment' };
+    assert.match(note.textContent, /No accompaniment.*Wait for Me/);
+    assigned = true;
+    context.refreshFollowModeNote();
+    assert.match(note.textContent, /Accompaniment muted/);
+    AppState.audioEnabled.other = true;
     context.refreshFollowModeNote();
     assert.equal(note.textContent, 'Accompaniment only');
+    enabled = false;
+    context.refreshFollowModeNote();
+    assert.match(note.textContent, /Accompaniment off/);
     assert.match(fs.readFileSync('js/hand-assignment.js', 'utf8'), /refreshFollowModeNote/);
 }
-console.log('Follow Me practice hands regressions passed: left, right, both, no-hand fallback, setter sync, other modes and checkbox handlers.');
+console.log('Follow Me practice hands regressions passed: left, right, both, no-hand fallback, setter sync, other modes and accompaniment status.');

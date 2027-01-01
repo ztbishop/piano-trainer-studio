@@ -393,6 +393,10 @@ window.HandAssignment = (() => {
         return assignment.staff[getResolvedStaffAssignmentIdFromNote(note)] || 'ignore';
     }
     function roleForNote(note) { return state && resolveRole(note, state); }
+    function hasAccompaniment() {
+        return !!state && (Object.values(state.staff).includes('accompaniment') ||
+            (state.mode === 'voice' && Object.values(state.voice).includes('accompaniment')));
+    }
 
     // Keep edits local to the preview. Grading, output and backups only see
     // the committed roles, including while a different mode is being tried.
@@ -574,12 +578,12 @@ window.HandAssignment = (() => {
         const notice = el('assignment-notice');
         notice.hidden = state.mode !== 'staff' || cross || staffInfo.length <= 2;
         notice.textContent = notice.hidden ? '' : 'Review assignments for this score. Extra staves default to Ignore.';
-        const hasAccompaniment = Object.values(state.staff).includes('accompaniment') || (state.mode === 'voice' && Object.values(state.voice).includes('accompaniment'));
-        el('assignment-accompaniment').hidden = !hasAccompaniment;
+        const accompanimentAssigned = hasAccompaniment();
+        el('assignment-accompaniment').hidden = !accompanimentAssigned;
         el('play-accompaniment').checked = state.playAccompaniment;
         const output = el('assignment-output');
         output.replaceChildren();
-        output.hidden = !hasAccompaniment || !state.playAccompaniment || AppState.audioEnabled.other || AppState.midiOutEnabled.other;
+        output.hidden = !accompanimentAssigned || !state.playAccompaniment || AppState.audioEnabled.other || AppState.midiOutEnabled.other;
         if (!output.hidden) {
             output.append(document.createTextNode('Accompaniment output is muted. '));
             const enable = document.createElement('button');
@@ -612,6 +616,6 @@ window.HandAssignment = (() => {
     }
     return { deactivate: () => { state = null; }, initialize, roleForStaff, roleForNote, setCompact, ready: () => !!state,
         scoreIdentity: () => storageKey, sourceIdentity, copyIdentity, bindCopy, practicedInstruments, mergePracticeUnisons, beginPreview, makeSelect,
-        playAccompaniment: () => state?.playAccompaniment !== false,
+        hasAccompaniment, playAccompaniment: () => state?.playAccompaniment !== false,
         snapshot: () => JSON.parse(JSON.stringify({ state, voices, staffInfo })) };
 })();

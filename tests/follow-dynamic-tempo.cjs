@@ -78,5 +78,5 @@ for (const overrides of [{ mode: 'wait' }, { mode: 'realtime' }, { followDynamic
 
 // The preference is session only.
 assert.doesNotMatch(state, /pt_followDynamic/);
-assert.match(fs.readFileSync('index.html', 'utf8'), /id="follow-dynamic-row" hidden>[\s\S]*id="check-follow-dynamic"/);
+assert.match(fs.readFileSync('index.html', 'utf8'), /id="follow-options" hidden>[\s\S]*id="check-follow-dynamic"/);
 console.log('Follow Me tempo adaptation regressions passed: activation, scale math and limits, ignored samples, reset and session-only preference.');

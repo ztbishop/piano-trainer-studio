@@ -10,7 +10,7 @@ Open **?** on the toolbar for **Quick start**. Choose **Full Guide** there to re
 
 1. Choose **Try a demo → Five White Keys**. If a song is open, use **Scores → Demo Scores**.
 2. In **Practice → Wait for Me**, select **Right** under **You play**. Press **Play**. After the count-in, play the highlighted notes on screen or on your MIDI piano. The cursor waits for each note.
-3. Try **Follow Me** with **C Major Scale**. Play one hand while the trainer plays the other at your pace.
+3. Try **Follow Me** with **C Major Scale**. Play the right hand while the trainer plays the left at the selected tempo and waits if you get stuck.
 4. Choose **Realtime** to keep a steady beat. Slow down with **Tempo** or repeat a passage with **Loop**.
 
 **Scores → Open File** accepts MusicXML (including MXL), MIDI, MuseScore and Guitar Pro files. Pair a PDF or photos with a matching score.
@@ -24,8 +24,10 @@ Open **Practice → You play** and select the hands you want the trainer to chec
 | Mode | Try it | What happens |
 | --- | --- | --- |
 | **Wait for Me** | Learn the opening of **Five White Keys**. | Score playback is off. The cursor waits for every required note, including all the notes of a chord. |
-| **Follow Me** | Play just the right hand of **C Major Scale**. | Choose one or both hands. The app plays any hand you leave out and adjusts to your pace. |
+| **Follow Me** | Play just the right hand of **C Major Scale**. | Choose **Left**, **Right** or **Both**. The app waits for the correct notes and keeps the written timing between them. |
 | **Realtime** | Keep a steady pulse through **C Major Chords**. | The cursor keeps moving at tempo. Choose the hands you want to hear under **App plays**. |
+
+With one hand selected in Follow Me, the app can play the other hand plus any enabled accompaniment. Choose **Both** to play the piano part yourself with the accompaniment. If your score has no accompaniment, try **Wait for Me** to work through the notes at your own pace, or stay in **Follow Me** to practice the rhythmic spacing. **Adaptive tempo (experimental)** in the Practice menu lets the app gradually adjust playback toward the pace you keep. It starts off and resets when you open a score or reload the app.
 
 ### Practice a scale and chords
 

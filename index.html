@@ -28,7 +28,7 @@
         window.__PT_READY__ = (async () => {
             const FALLBACK_ASSET_VERSION = '1.66';
             // Keep cached scripts and styles in sync when main ships between releases.
-            const ASSET_REVISION = 'pdf-drop-ef8e244';
+            const ASSET_REVISION = 'follow-both-hands-32';
             window.__PT_ASSET_REVISION__ = ASSET_REVISION;
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 3000);
@@ -914,17 +914,17 @@
                 <div class="practice-mode-group" role="radiogroup" aria-label="Practice mode">
                     <label class="practice-mode-option">
                         <input type="radio" name="practice-mode" id="mode-realtime" value="realtime">
-                        <span class="practice-mode-title">Realtime<span class="practice-mode-desc">Follow the tempo</span></span>
+                        <span class="practice-mode-title">Realtime<span class="practice-mode-desc">Keeps going at tempo</span></span>
                     </label>
 
                     <label class="practice-mode-option">
                         <input type="radio" name="practice-mode" id="mode-wait" value="wait">
-                        <span class="practice-mode-title">Wait for Me<span class="practice-mode-desc">Advance on correct notes</span></span>
+                        <span class="practice-mode-title">Wait for Me<span class="practice-mode-desc">Play at your own pace</span></span>
                     </label>
 
                     <label class="practice-mode-option">
                         <input type="radio" name="practice-mode" id="mode-follow" value="follow">
-                        <span class="practice-mode-title">Follow Me<span class="practice-mode-desc">Lead with one or both hands</span></span>
+                        <span class="practice-mode-title">Follow Me<span class="practice-mode-desc">Plays at tempo and waits for you</span></span>
                     </label>
                 </div>
 
@@ -932,9 +932,20 @@
 
                 <div class="practice-row practice-hands-row">
                     <div class="practice-row-label">You play</div>
-                    <div class="inline-checkboxes compact-checkboxes">
+                    <div class="inline-checkboxes compact-checkboxes" id="practice-hand-checkboxes">
                         <label><input type="checkbox" id="practice-lh" checked> Left ✋</label>
                         <label><input type="checkbox" id="practice-rh" checked> Right 🤚</label>
+                    </div>
+                    <div class="follow-options" id="follow-options" hidden>
+                        <div class="follow-hand-options" role="radiogroup" aria-label="You play">
+                            <label><input type="radio" name="follow-hand" id="follow-hand-left" value="left"> Left</label>
+                            <label><input type="radio" name="follow-hand" id="follow-hand-right" value="right" checked> Right</label>
+                            <label><input type="radio" name="follow-hand" id="follow-hand-both" value="both"> Both</label>
+                        </div>
+                        <label class="follow-tempo-option" title="Gradually adjusts playback toward the pace you keep.">
+                            <input type="checkbox" id="check-follow-dynamic">
+                            <span>Adaptive tempo <small>(experimental)</small></span>
+                        </label>
                     </div>
                 </div>
 
@@ -948,13 +959,7 @@
 
                 <div class="practice-row practice-mode-status-row" id="practice-wait-note-row">
                     <div class="practice-row-label">App plays</div>
-                    <div class="practice-inline-note" id="practice-wait-note">Score playback off</div>
-                </div>
-
-                <div class="practice-row" id="follow-dynamic-row" hidden>
-                    <div class="practice-row-label">Tempo</div>
-                    <label class="inline-row-flex"><input type="checkbox" id="check-follow-dynamic" aria-describedby="follow-dynamic-note"> Adapt to my playing (experimental)</label>
-                    <div class="practice-inline-note" id="follow-dynamic-note">Follow Me slowly adjusts its tempo to the pace you keep.</div>
+                    <div class="practice-inline-note" id="practice-wait-note" aria-live="polite">Score playback off</div>
                 </div>
 
                 <details class="practice-hand-assignment menu-section"><summary>Hand assignment <span class="menu-value" id="practice-assignment-summary"></span></summary>
